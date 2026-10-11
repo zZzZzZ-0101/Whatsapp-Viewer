@@ -185,7 +185,8 @@ bench at 123k: loadMs < 3000, heapMB < 100, rowsInMemory <= 6000 (record before/
 
 ## 阶段 3 · 手机 + 界面打磨
 
-**目标**：手机上也能打开并好用；界面在保持你现有设计（Bright 默认主题、吉祥物、奶油色底）的前提下更精致、更省电。
+**目标**：手机上也能打开并好用；界面在保持你现有设计（Bright 默认主题、吉祥物、奶油色底）的前提下更精致、更省电；
+**群聊（4–5 人）打开后要清楚、不乱**（L-17，2026-10-11 加入）。
 
 **这一阶段有一个需要你拍板的决定**——手机怎么打开：
 
@@ -213,6 +214,9 @@ Read CLAUDE.md and docs/LEGACY_ISSUES.md (L-08, L-13) first.
    refreshMessageTopCache incremental. Keep Lai's visual identity (Bright default,
    mascot, cream palette, accent picker); polish spacing/typography consistency.
 5. Accessibility pass (contrast, focus order, screen-reader names) — WCAG 2.1 AA.
+6. Group chats (L-17): opening a 4–5 person group must feel calm, not messy —
+   who is who (names, colours, avatars), who "I" am, the header and the
+   participant switcher. Start from the review + proposal in docs/HANDOVER.md.
 Plan first, include before/after screenshots for my review, and wait for approval.
 ```
 

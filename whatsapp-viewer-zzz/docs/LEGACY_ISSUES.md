@@ -62,15 +62,25 @@ Rewind → click a memory → drag both ways; search far back → scrub to newes
 61.7 MB heap. The render functions already self-heal missing rows, so rows can be
 built lazily. Also restores the documented window invariant.
 
-## L-04 Three outside dependencies, one of them broken — **OPEN (Phase 1)**
+## L-04 Three outside dependencies, one of them broken — **FIXED 2026-10-11**
 
-1. Google Fonts `<link>` (network on every open).
-2. JSZip from cdnjs when a `.zip` is opened (offline → zip opening fails).
-3. `<script src="html2canvas.min.js">` — a sibling file that does not ship with the
-   single file, so "Export analytics as image" always fails (`ERR_FILE_NOT_FOUND`).
-The info modal still says "exactly two" outside requests. Target: zero.
-Native replacement for ZIP: `DecompressionStream('deflate-raw')` + a small
-central-directory reader (lazy per-file extraction, ZIP64).
+1. Google Fonts `<link>` → removed. System stacks only (`FONT_STACKS`: System /
+   Serif, SC fonts before generic families). Stored Outfit/Inter/Roboto migrate.
+2. JSZip from cdnjs → replaced by a built-in reader (`readZipDirectory`,
+   `zipEntryBlob`): central directory, ZIP64, UTF-8/unflagged-UTF-8/CP437 names,
+   STORE + DEFLATE via `DecompressionStream('deflate-raw')`, nested zips (≤ 3
+   levels), several chats per drop ("Which chat?" chooser). **Media is extracted
+   on first view**: a 61k-message / 1,500-media zip opens having extracted 1
+   entry (was: every file inflated into RAM before the chat appeared).
+   Gallery "Download selected" writes a STORE zip natively (`buildStoreZip`).
+3. `html2canvas.min.js` → removed; "Export analytics" is now a print → Save as
+   PDF keepsake (`body.print-analytics`, `@media print`).
+Info modal (EN + ZH) now says **zero** outside requests. `KNOWN_EXTERNAL` and
+`ALLOWED_ATTEMPTS` are empty: any request fails `npm run check` and every
+browser suite.
+**Evidence:** `tests/e2e/zip.mjs` Z1–Z12 (archives from `tests/zip-writer.mjs`,
+gallery output checked by Python `zipfile`); smoke R-L04a/R-L04b; static checks
+(external: 0, banned-feature rules).
 
 ## L-05 Event lines rendered as if someone said them — **OPEN (Phase 2)**
 
@@ -82,18 +92,20 @@ counted alongside two people flips a chat into group mode. Polls, locations,
 bubbles. Corpus today: **8/23** lines render as WhatsApp would.
 See `docs/EDGE_CASES.md`; the corpus strings are UNVERIFIED and need real lines.
 
-## L-06 Second chat via drag-and-drop duplicates event handlers — **OPEN (Phase 1)**
+## L-06 Second chat via drag-and-drop duplicates event handlers — **FIXED 2026-10-11**
 
-`parseAndRender` calls `wireToolbar()` and adds a document click listener on
-every load; dropping a second chat without reloading wires them again (search
-runs twice per keystroke, slider renders twice). Found by code reading; not
-reproduced in the browser suite (Playwright can't fake a folder drop). Fix: wire
-once at startup, guard with a flag, or use one delegated listener.
+Reproduced once drops could be scripted: after two more chats, `#search-input`
+had 12 listeners instead of 4 and one keystroke ran 3 searches. Also stacked:
+the document click listener, soft-refresh, date picker, slider. Fix:
+`wireChatChromeOnce()` (guarded) + `setDatePickerBounds()` per chat.
+**Evidence:** smoke R-L06 (CDP `getEventListeners` counts equal after 3 chats;
+1 search per keystroke).
 
-## L-07 Response-time card prints "125m 3s" — **OPEN (Phase 1)**
+## L-07 Response-time card prints "125m 3s" — **FIXED 2026-10-11**
 
-Analytics uses the activity-log `formatDuration` (minutes+seconds) instead of the
-existing `humaniseDuration` ("2h 5m"). Code-read.
+Now `humaniseDuration` ("2h 5m"). The old formatter was only used by the
+activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
+2 h 5 min 3 s apart → "2h 5m"; failed on the old file with "125m 3s").
 
 ## L-08 Paint cost — **OPEN (Phase 3)**
 
@@ -101,28 +113,45 @@ existing `humaniseDuration` ("2h 5m"). Code-read.
 `refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
 Flagged June 2, never done.
 
-## L-09 Strings that bypass i18n — **OPEN (Phase 1)**
+## L-09 Strings that bypass i18n — **FIXED 2026-10-11**
 
-16 hard-coded alerts/confirms/titles (`npm run check` lists them). EN/ZH dictionaries
-themselves are in parity (286/287; `wp.default` is a dead ZH-only key).
+All alerts/confirms/loading/error messages, element titles, `aria-label`s
+(new `data-i18n-aria`), gallery/lightbox/bookmark labels and the "nothing
+parsed" diagnostic panel go through `t()` with EN + ZH. Dead `wp.default`
+removed. `npm run check` now **fails** on an English literal in
+`alert/confirm/showLoading/showError/showLoadingProgress`, `.title =`,
+`.textContent =`, or a markup `title=`/`aria-label=` without a translation key.
+**Evidence:** static check; smoke R-L09 (Chinese UI: load error, gallery count,
+import alert). Not covered by the static rule: English inside other template
+literals (e.g. analytics card internals) — spot-check when touching them.
 
-## L-10 Activity logs — **NEEDS-LAI**
+## L-10 Activity logs — **FIXED 2026-10-11 (removed, Lai's choice)**
 
-Logs which chat was opened and for how long into localStorage; the button is
-hidden and `.log-entry` has no CSS (renders unstyled). For a comfort/privacy tool,
-a silent usage log is questionable. Options: remove entirely, or keep opt-in.
+Logging was on for everyone (chat name, duration, search/gallery counts kept 14
+days in localStorage; viewable only via Settings). Removed entirely: UI, code,
+strings, `logRetention` setting; the old `wa-viewer-activity-logs` key is
+deleted on startup (the app's own usage record, not the user's memories).
+**Evidence:** smoke R-L10; static check bans `logActivity(` / `initSession(`.
 
-## L-11 Imported backups can inject HTML — **OPEN (Phase 1, security)**
+## L-11 Imported backups can inject HTML — **FIXED 2026-10-11 (security)**
 
-Avatar/background data URLs from an imported backup JSON are written into
-`innerHTML` unescaped (`setAvatarDisplay`, profile modal, message avatars).
-A crafted backup could run script. Validate on import (`^data:image/(png|jpeg|webp|gif);base64,`)
-and build `<img>` via DOM APIs. Code-read.
+Worse than recorded: a crafted backup **ran script** (avatar `x" onerror=…`
+reached `<img src>` in the header and profile modal) and **made outside
+requests** (`bubbleWidth` / `fontFamily` / `globalBg` went into CSS; even
+`escapeHtml`'d `src` allowed a remote URL = tracking pixel). Fix:
+`safeImageSrc` / `cssUrl` (only `data:image/*;base64` or `blob:`) at all 20
+image/CSS sinks; `sanitizeSettings` (whitelist + ranges) on load and import;
+`sanitizeChatMeta` on import and on every chat load; import reports skipped
+items. **Evidence:** smoke R-L11 — two crafted imports; with the sanitizers
+disabled the same test records `__pwned = "avatar"` and a request to the
+attacker host; static check fails on any unchecked `src="${…}"` / `url(${…})`.
 
-## L-12 Dead code from removed features — **OPEN (Phase 1)**
+## L-12 Dead code from removed features — **FIXED 2026-10-11**
 
-Backup import still touches `.wp-tile` / `settings.wallpaper` (wallpaper presets
-were removed in May). Remove.
+Import touched `.wp-tile` (now theme tiles), so after an import the Settings
+dialog kept showing the old theme. Removed `.wp-tile` CSS, unused
+`body.wp-pattern`, `wp.default`; import now calls `syncSettingsUI()`.
+**Evidence:** smoke R-L12 (theme + accent tiles reflect the import).
 
 ## L-13 Phones — **NEEDS-LAI (Phase 3 decision)**
 
@@ -135,6 +164,32 @@ ROADMAP Phase 3 for the options (offline PWA vs file-only).
 Lazy loads are suppressed for 180 ms after every DOM op; flicking faster than
 that only loads when the user pauses. Prefetch earlier (larger edge threshold
 proportional to scroll velocity) instead of shortening the settle window.
+
+## L-15 Name/avatar memo never cleared on chat load — **FIXED 2026-10-11**
+
+Found while testing L-11. `invalidateNameAvatarCache()` ran only after a profile
+save although its comment said "chat load": after opening another chat (now
+routine with the chooser) or importing a backup, the previous chat's display
+names and photos could show. Now cleared in `resetState` and after `chatMeta`
+loads. **Evidence:** smoke R-L11 "imported name shown … not a stale cached name".
+
+## L-16 Drops without file-system entries opened nothing — **FIXED 2026-10-11**
+
+`handleDataTransfer` used `webkitGetAsEntry()` and, when it returned `null`
+(some browsers, scripted drops), silently dropped every file. Now falls back to
+`dataTransfer.files`. **Evidence:** every scripted drop in smoke/zip suites.
+
+## L-17 Group chats (4–5 people) are messy and confusing — **OPEN (Lai, 2026-10-11; later stage)**
+
+Lai: "opening a group chat … is messy and right now the UI is extremely bad and
+confusing." Not in the roadmap before; added to Phase 3 (item 6). Review of
+six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
+`docs/design/group-chat-review/`. Waiting for Lai's approval of a plan.
+
+## L-18 Hygiene noticed in Phase 1 — **OPEN (Phase 3)**
+
+`.modal-backdrop` is defined three times in the CSS (≈ lines 2846, 3522,
+4569); 22 EN/ZH keys are unused. Cosmetic, no user impact.
 
 ## Retracted — do not redo without new evidence
 

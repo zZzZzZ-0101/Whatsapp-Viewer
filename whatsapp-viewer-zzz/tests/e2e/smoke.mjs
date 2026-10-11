@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, loadFixture, windowState, settle, makeChecker } from './harness.mjs';
+import { regressionScenarios } from './regressions.mjs';
 
 const fixtures = [
   ['tests/out/fx-ios', ['--messages', '3000']],
@@ -22,9 +23,10 @@ for (const [dir, flags] of fixtures) {
   if (!fs.existsSync(dir + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', dir, ...flags], { stdio: 'inherit' });
 }
 
-// Requests the file is still allowed to ATTEMPT (they are blocked here anyway).
-// Phase 1 empties this list; after that ANY request fails the suite.
-const ALLOWED_ATTEMPTS = [/^https:\/\/fonts\.googleapis\.com\//];
+// Requests the file is allowed to ATTEMPT (they are blocked here anyway).
+// Empty since Phase 1 (L-04): ANY request fails the suite. Never add one
+// without Lai's explicit approval.
+const ALLOWED_ATTEMPTS = [];
 
 const { results, check } = makeChecker();
 const metrics = {};
@@ -56,7 +58,9 @@ const metrics = {};
   metrics.networkAttempts = net;
   metrics.iosHeapMB = await page.evaluate(() => performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null);
   metrics.iosPrebuiltRows = await page.evaluate(() => state.messageEls.filter(Boolean).length);
-  check('no page errors', errors.filter(e => !/ERR_FILE_NOT_FOUND|ERR_FAILED/.test(e)).length === 0, errors.join(' | ').slice(0, 200));
+  // No filter since Phase 1: the missing html2canvas.min.js and the blocked
+  // font request were the only expected errors, and both are gone.
+  check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
   await browser.close();
 }
 
@@ -74,6 +78,9 @@ const metrics = {};
   check('no message fails to render', buildErrors.length === 0, buildErrors[0] ? buildErrors[0].split('\n')[0] : '');
   await browser.close();
 }
+
+// ---- Phase 1 regression scenarios (L-04 fonts/export, L-06, L-07, L-10, L-11, L-12)
+await regressionScenarios({ check, metrics });
 
 fs.mkdirSync('tests/out', { recursive: true });
 fs.writeFileSync('tests/out/metrics.json', JSON.stringify({ when: new Date().toISOString(), metrics, results }, null, 2));

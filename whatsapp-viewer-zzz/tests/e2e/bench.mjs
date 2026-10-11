@@ -5,7 +5,9 @@
 
    Records: time to first chat paint, JS heap after load, how
    many message rows exist in memory vs in the DOM, search
-   latency, a far scrubber jump, and analytics open time.
+   latency, a far scrubber jump, and analytics open time — and,
+   since Phase 1, the same export opened as a .zip (built-in reader:
+   load time, heap, and how many entries were extracted at load).
 
    Appends a line to tests/bench-history.jsonl (COMMITTED) so
    the numbers survive across phases and years. Hardware differs
@@ -15,7 +17,8 @@
    ============================================================ */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { openViewer, loadFixture, settle, dragSlider, windowState } from './harness.mjs';
+import { openViewer, loadFixture, loadZip, settle, dragSlider, windowState } from './harness.mjs';
+import { zipDir } from '../zip-writer.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const N = arg('messages', '123000'), M = arg('media', '12000'), label = arg('label', 'unlabelled');
@@ -38,5 +41,16 @@ await page.fill('#search-input', ''); await settle(page);
 let t = Date.now(); await dragSlider(page, 1, 0.02, 2, 5); await settle(page, 300); r.farJumpMs = Date.now() - t - 300;
 t = Date.now(); await page.click('#analytics-btn'); await page.waitForSelector('.an-card', { timeout: 120000 }); r.analyticsMs = Date.now() - t;
 await browser.close();
+
+// Same export as a .zip (deflate), opened in a fresh browser.
+const zipPath = `${dir}.zip`;
+if (!fs.existsSync(zipPath)) fs.writeFileSync(zipPath, zipDir(dir, { prefix: 'WhatsApp Chat - Bench/' }));
+{
+  const { browser: zb, page: zp } = await openViewer();
+  r.zipLoadMs = await loadZip(zp, zipPath, { timeout: 600000 });
+  r.zipHeapMB = await zp.evaluate(() => { try { if (window.gc) gc(); } catch (_) {} return performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null; });
+  r.zipExtractedAtLoad = await zp.evaluate(() => zipStats.extracted);
+  await zb.close();
+}
 console.log(JSON.stringify(r, null, 2));
 fs.appendFileSync('tests/bench-history.jsonl', JSON.stringify(r) + '\n');

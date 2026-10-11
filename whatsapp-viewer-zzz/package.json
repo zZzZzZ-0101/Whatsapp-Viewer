@@ -11,8 +11,9 @@
     "fixture": "node tests/gen-fixture.mjs",
     "test:smoke": "node tests/e2e/smoke.mjs",
     "test:scrub": "node tests/e2e/scrubber.mjs",
+    "test:zip": "node tests/e2e/zip.mjs",
     "test:corpus": "node tests/e2e/corpus.mjs",
-    "test": "npm run check && npm run test:smoke && npm run test:scrub && npm run test:corpus",
+    "test": "npm run check && npm run test:smoke && npm run test:zip && npm run test:scrub && npm run test:corpus",
     "bench": "node tests/e2e/bench.mjs"
   }
 }

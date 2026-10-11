@@ -6,6 +6,83 @@ years from now with a different model.
 
 ---
 
+## 2026-10-11 · Phase 1 done: zero outside requests, built-in ZIP, L-04/06/07/09/10/11/12
+
+**Who/where:** Claude (Opus 5.5) in a Claude Code cloud session, with Lai.
+Branch `claude/nifty-volta-wd4t9e`. `/handover` skill does not exist in the
+repo (`.claude/skills/handover/` is missing, as is `开始这里.md`), so this entry
+was written by hand.
+
+**Lai's decisions this session:** A fonts = System + Serif; B analytics export =
+print → Save as PDF; C activity logs = remove and delete the stored log;
+D several chats per drop = "Which chat?" chooser, reopenable until reload.
+Also: group chats need work, "in the later stages" → L-17 / Phase 3 item 6.
+
+**Done** (each issue: reproduced in the browser first, then fixed; details and
+evidence in LEGACY_ISSUES.md)
+- L-04: no Google Fonts, no JSZip, no html2canvas. Built-in ZIP reader (ZIP64,
+  UTF-8/CP437 names, STORE/DEFLATE, nested, multi-chat, lazy per-file
+  extraction) and STORE writer for the gallery. Info modal says zero requests.
+- L-06 wire-once · L-07 humanised durations · L-09 all strings through t()
+  (static check now fails on literals, incl. markup title/aria-label) ·
+  L-10 logs removed · L-11 image/CSS sinks + import/settings validation
+  (was real script execution) · L-12 dead wallpaper code, import refreshes tiles.
+- Found and fixed: L-15 name/avatar memo never cleared on chat load; L-16 drops
+  without file-system entries opened nothing.
+- Tests: `tests/zip-writer.mjs` (node:zlib, independent of the viewer),
+  `tests/e2e/zip.mjs` (Z1–Z12), `tests/e2e/regressions.mjs` (one scenario per
+  fix, runs inside smoke; `regressions-run.mjs` alone), harness `loadZip`,
+  `dropFiles`, `dropFolder`. `KNOWN_EXTERNAL` and `ALLOWED_ATTEMPTS` emptied.
+  Added `.gitignore` (tests/out, private, node_modules).
+
+**Gates (cloud VM, final code):** check OK (external 0) · smoke 35/35 · zip
+57/57 · scrub 20/20 · corpus 8/23 (report-only, unchanged — Phase 2).
+
+**Measured (bench-history.jsonl, label phase-1):** 123k messages → folder load
+7.1 s, heap 61.5 MB, search 2 ms, far jump 0.41 s, analytics 0.76 s; **same
+export as .zip: 5.8 s, 63.2 MB, 5 entries extracted at load** (chat + what is on
+screen). The folder number is not a regression: the 2026-10-10 line came from a
+different machine; on this VM, back-to-back ×6, the old file loads in ~6.3 s and
+the new one in ~5.9 s. Compare runs from the same environment only.
+
+**Not verified / open for Lai**
+- Real phone/desktop check from ROADMAP Phase 1: Wi-Fi off, double-click the
+  html, drag the *original* .zip in: photos, voice notes, albums; switch to 中文
+  and trigger a few dialogs. Browsers older than Chrome 103 / Safari 16.4 /
+  Firefox 113 can't unpack deflate zips natively; they get a message to unzip
+  first (no network fallback).
+- Print keepsake was verified with print emulation + a stubbed `print()`; please
+  save one real PDF and look at it (page breaks, colours in Dark theme).
+- L-02, L-13 and the corpus strings are still waiting as before.
+
+**Group chats (L-17) — review, nothing changed yet.** Screenshots (synthetic
+5-person group) in `docs/design/group-chat-review/`. What makes it confusing:
+1. "Me" is guessed silently (Mei Ling here); nobody is asked "which one is you?".
+2. One person, several colours: Mei Ling is green in the chat but orange in the
+   lists; Alex Tan and Mei Ling share orange; Priya's lime name is hard to read
+   on white.
+3. Two different places/words for the same thing: ⇄ "View chat as…" and
+   Group info "Set as me"; each participant also has a bare "×" that demotes
+   them to system lines — alarming in a comfort tool.
+4. Header numbers disagree: "100 media" (53 files + 47 "media omitted" lines)
+   vs Group info "53 media items".
+5. Phone (390 px): the group name disappears from the header (stats take the
+   space), the refresh button falls off-screen, "Jump to date" takes a whole row.
+6. Your own messages show your avatar on every bubble (WhatsApp shows none);
+   the header says "5 participants" instead of who they are.
+Proposal (needs Lai's approval, plan-first): ask "Which one is you?" on the
+first open of a group (with "just viewing"); one colour per person everywhere,
+contrast-checked, no repeats up to 8 members; WhatsApp-style header subtitle
+("Alex, Jordan, Priya, Sam, You") and stats moved into Group info; merge the two
+"me" controls; move "not a real person" behind "…" with undo; drop own-avatar;
+label the two media counts; phone header/toolbar fixes. Regression scenarios:
+colour uniqueness/contrast, first-open question, 390×844 screenshots.
+
+**Next:** Lai's real-device check above → Phase 2 (`docs/ROADMAP.md`), or group
+chats first if Lai prefers.
+
+---
+
 ## 2026-10-10 · Repo created, legacy bugs re-checked in a real browser
 
 **Who/where:** Claude (Opus 5.5) in a claude.ai project chat, with Lai.

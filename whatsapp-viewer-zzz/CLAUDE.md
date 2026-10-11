@@ -21,8 +21,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 1. **Offline. The user's data never leaves the device.** No network requests at
    runtime — no fonts, CDNs, analytics, telemetry, update checks, or "optional"
    calls. `tests/static-checks.mjs` fails on any new external dependency and the
-   browser suites block and record every request. The KNOWN_EXTERNAL list in
-   that file may only shrink.
+   browser suites block and record every request. KNOWN_EXTERNAL in that file
+   (and ALLOWED_ATTEMPTS in the smoke suite) are empty since Phase 1 — keep
+   them empty.
 2. **Single self-contained file** (`whatsapp_viewer.html`). No build step is
    required to use it. Any optional distribution wrapper (e.g. a PWA manifest +
    service worker for phones) must ship the *same* file and must not add
@@ -87,7 +88,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 
 ```
 npm run check        # static: syntax, offline rule, i18n, personal-data guard  (~1 s)
-npm run test:smoke   # real Chromium: open, albums, search, offline, group/ZH   (~1 min)
+npm run test:smoke   # real Chromium: open, albums, search, offline, group/ZH,
+                     #   + one regression scenario per Phase 1 fix            (~3 min)
+npm run test:zip     # real Chromium: built-in ZIP reader/writer, chooser      (~2 min)
 npm run test:scrub   # real Chromium: every reported scrubber/jump scenario     (~2 min)
 npm run test:corpus  # edge-case corpus (report-only until Phase 2; then --strict)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

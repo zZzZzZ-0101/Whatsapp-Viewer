@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WhatsApp Viewer-Zzz</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <script src="html2canvas.min.js"></script>
 <style>
   :root {
     /* ROOT defaults = BRIGHT theme.
@@ -239,7 +237,9 @@
   }
 
   body {
-    font-family: var(--app-font, 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    /* System fonts only (L-04: no web fonts). SC fonts sit before the generic
+       family so Chinese text never falls back to Japanese glyph shapes. */
+    font-family: var(--app-font, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji");
     letter-spacing: -0.015em;
     background: var(--bg);
     color: var(--text);
@@ -1503,39 +1503,10 @@
     gap: 8px;
     margin-top: 8px;
   }
-  .wp-tile {
-    aspect-ratio: 4 / 3;
-    border-radius: 8px;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: border-color 0.15s, transform 0.05s;
-    overflow: hidden;
-    position: relative;
-  }
-  .wp-tile:hover { transform: scale(1.03); }
-  .wp-tile.active { border-color: var(--accent); }
-  .wp-tile-label {
-    position: absolute;
-    bottom: 2px;
-    left: 0;
-    right: 0;
-    text-align: center;
-    color: white;
-    font-size: 10px;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-    pointer-events: none;
-  }
-
   /* Wallpaper. We only ship two themes (dark / light, picked via the
      theme tiles) and a per-chat custom upload. Old multi-preset code
      was removed in favour of a simpler model. */
   body.wp-default #chat-area { background: var(--bg); }
-  body.wp-pattern #chat-area {
-    background:
-      var(--bg)
-      radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 1px, transparent 1px) 0 0/22px 22px,
-      radial-gradient(circle at 11px 11px, rgba(0,0,0,0.03) 1px, transparent 1px) 0 0/22px 22px;
-  }
   /* Custom wallpaper: image is set via CSS variable from JS. Per-chat —
      stored in chatMeta.customBg and applied when the chat is opened. */
   body.wp-custom #chat-area {
@@ -1716,6 +1687,29 @@
     flex: 1;
     overflow-y: auto;
     padding: 18px clamp(18px, 5vw, 32px);
+  }
+  /* Analytics keepsake (Save as PDF). Screen: hidden. Print (only while
+     body.print-analytics is set by the export button, so an ordinary
+     Ctrl+P is untouched): only the analytics, unclipped, with a title
+     line, in the current theme. */
+  .an-print-header { display: none; }
+  @media print {
+    @page { margin: 12mm; }
+    body.print-analytics * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html:has(body.print-analytics), body.print-analytics { height: auto !important; overflow: visible !important; background: var(--bg) !important; }
+    body.print-analytics > *:not(#analytics) { display: none !important; }
+    body.print-analytics #analytics {
+      display: block !important; position: static !important; inset: auto !important;
+      height: auto !important; max-height: none !important; overflow: visible !important;
+      transform: none !important; opacity: 1 !important; backdrop-filter: none !important;
+      background: var(--bg) !important;
+    }
+    body.print-analytics #analytics .ov-header { display: none !important; }
+    body.print-analytics #an-body { overflow: visible !important; height: auto !important; max-height: none !important; }
+    body.print-analytics .an-print-header { display: block !important; padding: 0 clamp(18px, 5vw, 32px) 6px; color: var(--text); }
+    .an-print-title { font-size: 20px; font-weight: 600; }
+    .an-print-sub { font-size: 12px; color: var(--text-dim); }
+    .an-card { break-inside: avoid; }
   }
   .bm-item {
     background: var(--panel);
@@ -2895,6 +2889,19 @@
     text-align: right;
   }
   .modal .red { color: #f9a8a8; }
+
+  /* "Which chat?" chooser (several chats in one drop) */
+  .cc-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .cc-item {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid var(--border-2); background: var(--panel-2); color: var(--text);
+    font: inherit; cursor: pointer;
+  }
+  .cc-item:hover, .cc-item:focus-visible { border-color: var(--accent); outline: none; }
+  .cc-item.current { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .cc-name { font-weight: 600; font-size: 15px; }
+  .cc-sub { font-size: 12px; color: var(--text-dim); word-break: break-all; }
 
   /* ---------- Scrollbar ---------- */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -4652,15 +4659,15 @@
     <div class="stat"><div class="stat-num" id="s-days">0</div><div class="stat-label" data-i18n="stat.days">Days</div></div>
     <div class="stat"><div class="stat-num" id="s-media">0</div><div class="stat-label" data-i18n="stat.media">Media</div></div>
   </div>
+  <button class="icon-btn" id="switch-chat-btn" data-i18n-title="btn.switchChat" title="Switch to another chat from this drop" style="display:none">🗂</button>
   <button class="icon-btn" id="gallery-btn" data-i18n-title="btn.gallery" title="Open media gallery" style="display:none">▦</button>
   <button class="icon-btn" id="analytics-btn" data-i18n-title="btn.analytics" title="Chat analytics" style="display:none">📊</button>
   <button class="icon-btn" id="bookmarks-btn" data-i18n-title="btn.bookmarks" title="Bookmarked messages" style="display:none">★</button>
-  <button class="icon-btn" id="logs-btn" data-i18n-title="btn.logs" title="Activity Logs" style="display:none">📜</button>
   <button class="icon-btn" id="settings-btn" data-i18n-title="btn.settings" title="Settings (font, wallpaper)">⚙</button>
   <button class="icon-btn" id="lang-btn" data-i18n-title="btn.language" title="Switch language · 切换语言" style="display:none">🌐<span id="lang-btn-label" class="lang-btn-label">中文</span></button>
   <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Swap which side is 'me' (or pick a participant in groups)" style="display:none">⇄</button>
   <div class="refresh-menu-wrapper" id="refresh-menu-wrapper" style="display:none">
-    <button class="icon-btn" id="refresh-menu-btn" title="Refresh" aria-label="Refresh">↻</button>
+    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.refreshMenu" title="Refresh">↻</button>
     <div class="refresh-dropdown" id="refresh-dropdown">
       <button class="refresh-item" id="soft-refresh-btn"
               data-i18n-title="btn.softRefreshTitle"
@@ -4693,7 +4700,7 @@
 <div id="timeline-bar" style="display:none">
   <span class="tl-date tl-start" id="tl-start">—</span>
   <div class="tl-wrap">
-    <input type="range" id="tl-slider" min="0" max="10000" value="10000" step="1" aria-label="Scrub through chat timeline" />
+    <input type="range" id="tl-slider" min="0" max="10000" value="10000" step="1" data-i18n-aria="aria.timeline" aria-label="Scrub through chat timeline" />
     <div class="tl-tooltip" id="tl-tooltip"></div>
   </div>
   <span class="tl-date tl-end" id="tl-end">—</span>
@@ -4710,15 +4717,15 @@
        1+ matches. Lazy-renders rows on scroll, can be sorted, and shows
        autocomplete suggestions for the active query. Lives OUTSIDE
        #main-stage so it survives loading/chat-rebuild wipes. -->
-  <aside id="search-panel" aria-label="Search results" data-open="false">
+  <aside id="search-panel" data-i18n-aria="aria.searchResults" aria-label="Search results" data-open="false">
     <div class="sp-header">
       <span class="sp-title" data-i18n="search.panelTitle">Search results</span>
-      <button class="sp-close" id="sp-close" title="Close panel" aria-label="Close" style="display:none">×</button>
+      <button class="sp-close" id="sp-close" data-i18n-title="btn.closePanel" title="Close panel" style="display:none">×</button>
     </div>
     <div class="sp-stats" style="flex-direction: column; gap: 8px; align-items: stretch; padding-bottom: 12px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <span class="sp-count" id="sp-count">—</span>
-        <select id="sp-sort" class="sp-sort" aria-label="Sort results">
+        <select id="sp-sort" class="sp-sort" data-i18n-aria="aria.sortResults" aria-label="Sort results">
           <option value="oldest" data-i18n="search.sortOldest">Oldest first</option>
           <option value="newest" data-i18n="search.sortNewest">Newest first</option>
           <option value="longest" data-i18n="search.sortLongest">Longest message</option>
@@ -4726,10 +4733,10 @@
         </select>
       </div>
       <div style="display: flex; gap: 8px;">
-        <select id="sp-filter-sender" class="sp-sort" style="flex: 1; width: 50%;" aria-label="Filter by sender">
+        <select id="sp-filter-sender" class="sp-sort" style="flex: 1; width: 50%;" data-i18n-aria="aria.filterSender" aria-label="Filter by sender">
           <option value="all" data-i18n="search.filterAllSenders">All Senders</option>
         </select>
-        <select id="sp-filter-type" class="sp-sort" style="flex: 1; width: 50%;" aria-label="Filter by media type">
+        <select id="sp-filter-type" class="sp-sort" style="flex: 1; width: 50%;" data-i18n-aria="aria.filterType" aria-label="Filter by media type">
           <option value="all" data-i18n="search.filterAllTypes">All Types</option>
           <option value="text" data-i18n="search.filterText">Text Only</option>
           <option value="photo" data-i18n="search.filterPhoto">Photos</option>
@@ -4754,7 +4761,7 @@
          band sits flush at the top of the landing; the upload card below
          overlaps the transition. SVG mark is custom (no emoji per spec). -->
     <div id="brand-hero">
-      <button class="hero-info-btn" id="hero-info-btn" type="button" title="About this viewer" aria-label="About">
+      <button class="hero-info-btn" id="hero-info-btn" type="button" data-i18n-title="btn.about" title="About this viewer">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
       </button>
       <div class="hero-inner">
@@ -4826,7 +4833,7 @@
         </div>
 
         <input type="file" id="in-folder" webkitdirectory directory multiple />
-        <input type="file" id="in-zip" accept=".zip" />
+        <input type="file" id="in-zip" accept=".zip" multiple />
 
         <div class="drop-formats" data-i18n-html="drop.privacy">
           Everything stays <mark class="hl-green">in your browser</mark>. <mark class="hl-yellow">Nothing is uploaded.</mark> Open source, always.
@@ -4884,8 +4891,8 @@
   </div>
   <div class="mp-content" id="mp-content"></div>
   <div class="mp-footer">
-    <button class="mp-action" id="mp-locate" title="Jump to this message in the chat">↗ Locate in chat</button>
-    <a class="mp-download" id="mp-download" download>Download</a>
+    <button class="mp-action" id="mp-locate" data-i18n="btn.lbLocate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat">↗ Locate in chat</button>
+    <a class="mp-download" id="mp-download" data-i18n="btn.download" download>Download</a>
   </div>
 </div>
 
@@ -4895,7 +4902,7 @@
 <button id="chat-back-pill" class="chat-back-pill" hidden type="button">
   <span class="cbp-arrow">←</span>
   <span class="cbp-label">Back</span>
-  <span class="cbp-dismiss" title="Dismiss" role="button" aria-label="Dismiss">✕</span>
+  <span class="cbp-dismiss" data-i18n-title="btn.dismiss" title="Dismiss" role="button">✕</span>
 </button>
 
 <!-- ============ Profile / contact info modal ============ -->
@@ -4971,12 +4978,21 @@
 </div>
 
 <!-- ============ "Switch active user" popover (group chats) ============ -->
-<div id="user-switcher" role="menu" aria-label="Switch active user">
+<div id="user-switcher" role="menu" data-i18n-aria="aria.userSwitcher" aria-label="Switch active user">
   <div class="us-header" data-i18n="userSwitcher.title">View chat as…</div>
   <!-- Rows injected by JS -->
 </div>
 
 <!-- ============ "How it works" info modal (landing page) ============ -->
+<div class="modal-backdrop" id="chat-chooser" role="dialog" aria-modal="true" aria-labelledby="cc-title">
+  <div class="modal cc-modal">
+    <h2 id="cc-title" data-i18n="chooser.title">Which chat?</h2>
+    <p data-i18n="chooser.sub">This contains more than one chat. Pick one to open — you can switch with the 🗂 button until you close this page.</p>
+    <div id="cc-list" class="cc-list"></div>
+    <div class="close-row"><button class="pm-btn" id="cc-close" data-i18n="chooser.close">Close</button></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="info-modal">
   <div class="info-modal-inner">
     <h2>
@@ -5007,7 +5023,7 @@
     <p data-i18n-html="info.backup">Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.</p>
 
     <h3 data-i18n="info.section.network">Does it ever touch the internet?</h3>
-    <p data-i18n-html="info.network">Your chats never leave this file — no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. For full honesty, the page does make exactly <strong>two</strong> optional outside requests, neither of which sends anything about you: it fetches <strong>display fonts</strong> from Google Fonts when you are online, and it fetches a <strong>ZIP reader</strong> the first time you open a <code>.zip</code> export. <strong>What to do: nothing.</strong> Offline, the fonts fall back to your system typeface and everything keeps working. If you are offline <em>and</em> have a <code>.zip</code>, just unzip it first and drag the whole folder in instead — same result. Want zero outside requests ever? Turn off your Wi-Fi before opening; the viewer is built to run fine that way.</p>
+    <p data-i18n-html="info.network">Your chats never leave this file — no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system’s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.</p>
 
     <h3 data-i18n="info.section.keys">Keyboard shortcuts</h3>
     <p data-i18n-html="info.keys"><strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser's built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.</p>
@@ -5040,7 +5056,7 @@
       <option value="type" data-i18n="gallery.sortType">Group by type</option>
     </select>
     <!-- Multi-select controls. Hidden until the user enters select mode. -->
-    <button class="gal-select-btn" id="gal-select-btn" data-i18n="gallery.select" title="Select multiple to download">☐ Select</button>
+    <button class="gal-select-btn" id="gal-select-btn" data-i18n="gallery.select" data-i18n-title="gallery.selectTitle" title="Select multiple to download">☐ Select</button>
     <button class="gal-select-btn" id="gal-select-all" data-i18n="gallery.selectAll" style="display:none">Select all</button>
     <button class="gal-select-btn" id="gal-select-clear" data-i18n="gallery.clear" style="display:none">Clear</button>
     <button class="gal-select-btn gal-download-btn" id="gal-download-zip" style="display:none">⬇ <span id="gal-dl-label" data-i18n="gallery.downloadShort">Download</span> <span id="gal-dl-count">0</span></button>
@@ -5057,32 +5073,6 @@
     <div class="ag-count" id="ag-count"></div>
   </div>
   <div class="ag-body" id="ag-body"></div>
-</div>
-
-<!-- ============ Activity Logs modal ============ -->
-<div class="modal-backdrop" id="logs-modal">
-  <div class="settings-modal-inner" style="max-height: 85vh; display: flex; flex-direction: column;">
-    <div class="pm-title" style="display:flex; justify-content:space-between; align-items:center;">
-      <span data-i18n="logs.title">Activity Logs</span>
-      <button class="icon-btn" id="logs-close" data-i18n-title="btn.close" title="Close (Esc)" style="width:28px; height:28px; font-size:22px; line-height:1;">&times;</button>
-    </div>
-    
-    <div class="setting-row" style="border-bottom: 1px solid var(--border-2); padding-bottom: 16px; margin-bottom: 16px;">
-      <label for="set-log-retention" data-i18n="logs.retention">Keep logs for:</label>
-      <select id="set-log-retention">
-        <option value="14" data-i18n="logs.retention14">14 days</option>
-        <option value="30" data-i18n="logs.retention30">30 days</option>
-        <option value="never" data-i18n="logs.retentionNever">Forever (No auto-delete)</option>
-      </select>
-    </div>
-
-    <div id="logs-list-container" style="flex:1; overflow-y:auto; padding-right:10px; display:flex; flex-direction:column; gap:10px;">
-    </div>
-    
-    <div style="margin-top: 16px; text-align: center;">
-      <button class="btn btn-primary" id="logs-clear-all" data-i18n="logs.clearAll" style="background:#ff5252; color:white; border:none; border-radius:8px; padding:8px 16px; cursor:pointer;">Clear All Logs</button>
-    </div>
-  </div>
 </div>
 
 <!-- ============ Settings modal ============ -->
@@ -5117,10 +5107,8 @@
     <div class="setting-row">
       <label for="set-font-family" data-i18n="settings.fontFamily">Font Family</label>
       <select id="set-font-family">
-        <option value="Outfit">Outfit</option>
-        <option value="Inter">Inter</option>
-        <option value="Roboto">Roboto</option>
-        <option value="system-ui" data-i18n="settings.fontSystem">System Default</option>
+        <option value="system" data-i18n="settings.fontSystem">System</option>
+        <option value="serif" data-i18n="settings.fontSerif">Serif (book-like)</option>
       </select>
     </div>
     <div class="setting-row">
@@ -5169,10 +5157,6 @@
       <label for="set-show-search-panel" data-i18n="settings.showSearchPanel">Show search results panel when typing</label>
       <input type="checkbox" id="set-show-search-panel" />
     </div>
-    <div class="setting-row">
-      <label data-i18n="settings.activityLogs">Activity logs</label>
-      <button class="pm-btn" id="set-open-logs" data-i18n="settings.viewLogs">View logs</button>
-    </div>
 
     <h3 data-i18n="settings.yourData">Your data</h3>
     <div class="data-row">
@@ -5202,8 +5186,8 @@
       <option value="chatAsc"   data-i18n="bookmarks.sortChatAsc">By chat date (oldest first)</option>
       <option value="chatDesc"  data-i18n="bookmarks.sortChatDesc">By chat date (newest first)</option>
     </select>
-    <button class="gal-select-btn" id="bm-export" data-i18n="bookmarks.export" title="Save bookmarks as JSON">⬇ Export</button>
-    <button class="gal-select-btn" id="bm-import" data-i18n="bookmarks.import" title="Restore bookmarks from JSON">⬆ Import</button>
+    <button class="gal-select-btn" id="bm-export" data-i18n="bookmarks.export" data-i18n-title="bookmarks.exportTitle" title="Save bookmarks as JSON">⬇ Export</button>
+    <button class="gal-select-btn" id="bm-import" data-i18n="bookmarks.import" data-i18n-title="bookmarks.importTitle" title="Restore bookmarks from JSON">⬆ Import</button>
     <input type="file" id="bm-import-input" accept=".json,application/json" style="display:none" />
   </div>
   <div class="ov-body" id="bm-body"></div>
@@ -5215,8 +5199,9 @@
     <button class="icon-btn" id="an-close" data-i18n-title="btn.close" title="Close (Esc)">✕</button>
     <div class="ov-title" data-i18n="analytics.title">Chat analytics</div>
     <div style="flex-grow:1"></div>
-    <button class="icon-btn" id="an-export-btn" data-i18n-title="analytics.exportImage" title="Export as Image" style="font-size: 16px;">📸</button>
+    <button class="icon-btn" id="an-export-btn" data-i18n-title="analytics.exportPdf" title="Save as PDF (keepsake)" style="font-size: 16px;">📄</button>
   </div>
+  <div class="an-print-header" id="an-print-header"></div>
   <div class="ov-body" id="an-body"></div>
 </div>
 
@@ -5324,7 +5309,7 @@ const STRINGS = {
     'info.section.backup': 'Your data, your machine',
     'info.backup': 'Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
-    'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. For full honesty, the page does make exactly <strong>two</strong> optional outside requests, neither of which sends anything about you: it fetches <strong>display fonts</strong> from Google Fonts when you are online, and it fetches a <strong>ZIP reader</strong> the first time you open a <code>.zip</code> export. <strong>What to do: nothing.</strong> Offline, the fonts fall back to your system typeface and everything keeps working. If you are offline <em>and</em> have a <code>.zip</code>, just unzip it first and drag the whole folder in instead \u2014 same result. Want zero outside requests ever? Turn off your Wi-Fi before opening; the viewer is built to run fine that way.',
+    'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.',
     'info.section.keys': 'Keyboard shortcuts',
     'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.',
     'info.signoff': '<strong>~ Lai</strong>',
@@ -5390,12 +5375,49 @@ const STRINGS = {
     'gallery.downloadShort': 'Download',
     'gallery.zipPreparing': 'Preparing {n} file(s)…',
     'gallery.zipPacking': 'Packing {done}/{total}…',
-    'gallery.zipCompressing': 'Compressing… {pct}%',
+    'gallery.zipCompressing': 'Packing… {pct}%',
+    'gallery.count': '{n} items',
+    'gallery.countOne': '{n} item',
+    'gallery.empty': 'No media of this type.',
+    'gallery.badgeSticker': 'sticker',
+    'gallery.badgeVideo': 'video',
+    'alert.downloadFailed': 'Sorry, the download failed: {msg}',
+    'lightbox.system': 'System',
+    'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
+    'alert.imageTooBig': 'Please choose an image under {mb} MB.',
+    'btn.refreshMenu': 'Refresh',
+    'btn.closePanel': 'Close panel',
+    'btn.about': 'About this viewer',
+    'btn.dismiss': 'Dismiss',
+    'gallery.selectTitle': 'Select multiple to download',
+    'bookmarks.exportTitle': 'Save bookmarks as JSON',
+    'bookmarks.importTitle': 'Restore bookmarks from JSON',
+    'aria.timeline': 'Scrub through chat timeline',
+    'aria.searchResults': 'Search results',
+    'aria.sortResults': 'Sort results',
+    'aria.filterSender': 'Filter by sender',
+    'aria.filterType': 'Filter by media type',
+    'aria.userSwitcher': 'Switch active user',
+    'aria.replyNetwork': 'Reply network',
+    'alert.exportFailed': 'Export failed: {msg}',
+    'confirm.removeBg': 'Remove the custom background for this chat?',
+    'recent.remove': 'Remove from recent chats',
+    'bookmarks.editNote': 'Click to edit this note',
+    'bookmarks.album': 'Album of {n} photos',
+    'bookmarks.media': '(media)',
+    'bookmarks.remove': 'Remove bookmark',
+    'album.openFull': 'Click to open full size',
+    'alert.imported': 'Imported {n} chat profile(s).',
+    'alert.importedSkipped': 'Imported {n} chat profile(s). {dropped} unsafe or invalid item(s) were skipped (for example a photo that was not an image).',
+    'alert.importFailed': 'Import failed: {msg}',
+    'bookmarks.openLightbox': 'Click to open in lightbox',
+    'bookmarks.mediaNotLoaded': 'Chat files not loaded — re-open the chat to see this media',
+    'lightbox.counter': '{i} of {n}',
     'analytics.responseTimes': 'Response times (median)',
     'analytics.responseTimesSub': 'Median time before replying to someone else (within 6 hours).',
     'analytics.dynamics': 'Social Dynamics',
-    'analytics.exportImage': 'Export as Image',
-    'analytics.exporting': 'Exporting...',
+    'analytics.exportPdf': 'Save as PDF (keepsake)',
+    'analytics.printSub': '{from} – {to} · {n} messages · saved {today}',
     'analytics.linksDashboard': 'Links Dashboard',
     'analytics.linksTopDomains': 'Top Domains Shared',
     'analytics.initiations': 'Conversation Starters (>24h silence)',
@@ -5414,7 +5436,8 @@ const STRINGS = {
     'settings.title': 'Settings',
     'settings.appearance': 'Appearance',
     'settings.fontFamily': 'Font Family',
-    'settings.fontSystem': 'System Default',
+    'settings.fontSystem': 'System',
+    'settings.fontSerif': 'Serif (book-like)',
     'settings.fontSize': 'Message text size',
     'settings.bubbleWidth': 'Bubble max width',
     'settings.chatWidth': 'Chat column width',
@@ -5521,24 +5544,32 @@ const STRINGS = {
     'parse.rendering': 'Rendering chat…',
     'parse.error': 'Parsed 0 messages from {file}',
     'parse.tryAgain': 'Try again',
+    'parse.diagRead': 'The file was read ({n} characters) but no lines matched the WhatsApp date/sender pattern. Below are the first 20 lines as actually read. <strong>Copy a few of these lines and share them</strong> — the parser can be adjusted to match your phone\u2019s format precisely.',
+    'parse.fileEmpty': '(file is empty)',
+    'parse.diagReasons': 'Common reasons this happens:',
+    'parse.diagReasonList': '<li>The date uses a separator other than <code>/</code> (e.g. <code>-</code>, <code>.</code> or ISO format)</li><li>Locale-specific timestamp order, or AM/PM in another language</li><li>The file is a different file (a privacy notice, etc.) — check the file name above</li>',
+    'load.indexing': 'Looking through your files…',
+    'load.reading': 'Reading {name}…',
+    'load.noChat': 'No chat .txt file found among {n} items. Drop the WhatsApp export (.zip) or the folder that contains the chat .txt.',
+    'load.failed': 'Could not open this export: {msg}',
+    'zip.notZip': 'This file is not a ZIP archive (or it is damaged). Drop the original WhatsApp export .zip, or unzip it and drop the folder.',
+    'zip.corrupt': 'This ZIP is damaged — part of it could not be read. Try exporting the chat from WhatsApp again, or unzip it and drop the folder.',
+    'zip.noInflate': 'This browser cannot unpack ZIP files by itself. Unzip the export first (double-click it) and drop the folder instead — or use a current Chrome, Edge, Firefox or Safari.',
+    'zip.unsupported': 'This ZIP uses encryption or a compression method the viewer cannot read. Unzip it with your system tools and drop the folder instead.',
+    'chooser.title': 'Which chat?',
+    'chooser.sub': 'This contains more than one chat. Pick one to open — you can switch with the 🗂 button until you close this page.',
+    'chooser.media': '{n} media files',
+    'chooser.untitled': 'Chat',
+    'chooser.close': 'Close',
+    'btn.switchChat': 'Switch to another chat from this drop',
+    'media.notFound': '(not found in the dropped files)',
+    'media.unreadable': '(could not be read from the ZIP)',
+    'media.failed': '(failed to display)',
+    'media.openDownload': 'Click to open / download',
     'parse.firstBytes': 'First 64 bytes (hex)',
     'confirm.restore': 'Restore {n} chat profile{s} and your settings?\n\nIf a chat already exists locally, the imported version will overwrite it.',
-    'btn.logs': 'Activity Logs',
-    'logs.title': 'Activity Logs',
-    'logs.retention': 'Keep logs for:',
-    'logs.retention14': '14 days',
-    'logs.retention30': '30 days',
-    'logs.retentionNever': 'Forever (No auto-delete)',
-    'logs.clearAll': 'Clear All Logs',
-    'logs.delete': 'Delete',
-    'logs.duration': 'Duration: {duration}',
-    'logs.chatLoaded': 'Chat: {chat}',
-    'logs.features': 'Activities: {searches} searches, {gallery} gallery opens',
-    'logs.empty': 'No activity logs found.',
     'settings.language': 'Language',
     'settings.showSearchPanel': 'Show search results panel when typing',
-    'settings.activityLogs': 'Activity logs',
-    'settings.viewLogs': 'View logs',
     'lang.label': '中文',
   },
   zh: {
@@ -5612,7 +5643,7 @@ const STRINGS = {
     'info.section.backup': '你的数据，你的电脑',
     'info.backup': '聊天文件本身<strong>从不保存</strong> — 仅保存你的自定义内容（姓名、头像、收藏、笔记、"我"的选择）。打开<strong>设置 → 你的数据</strong>可导出 JSON 备份，可在其他设备或清除浏览器数据后导入恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
-    'info.network': '\u4f60\u7684\u804a\u5929\u8bb0\u5f55\u6c38\u8fdc\u4e0d\u4f1a\u79bb\u5f00\u8fd9\u4e2a\u6587\u4ef6 \u2014 \u4efb\u4f55\u804a\u5929\u5185\u5bb9\u3001\u5a92\u4f53\u3001\u59d3\u540d\u6216\u5907\u6ce8\u90fd\u4e0d\u4f1a\u88ab\u4e0a\u4f20\uff0c\u4e5f\u6ca1\u6709\u4efb\u4f55\u7edf\u8ba1\u6216\u8ddf\u8e2a\u3002\u4e3a\u4e86\u5b8c\u5168\u5766\u8bda\uff1a\u9875\u9762\u786e\u5b9e\u4f1a\u53d1\u51fa<strong>\u4e24\u4e2a</strong>\u53ef\u9009\u7684\u5916\u90e8\u8bf7\u6c42\uff0c\u4f46\u5b83\u4eec\u90fd\u4e0d\u4f1a\u53d1\u9001\u4efb\u4f55\u5173\u4e8e\u4f60\u7684\u4fe1\u606f\uff1a\u8054\u7f51\u65f6\u4ece Google Fonts \u83b7\u53d6<strong>\u663e\u793a\u5b57\u4f53</strong>\uff0c\u4ee5\u53ca\u9996\u6b21\u6253\u5f00 <code>.zip</code> \u5bfc\u51fa\u6587\u4ef6\u65f6\u83b7\u53d6\u4e00\u4e2a<strong>ZIP \u89e3\u538b\u5e93</strong>\u3002<strong>\u4f60\u9700\u8981\u505a\u7684\uff1a\u4ec0\u4e48\u4e5f\u4e0d\u7528\u505a\u3002</strong>\u79bb\u7ebf\u65f6\u5b57\u4f53\u4f1a\u81ea\u52a8\u56de\u9000\u5230\u7cfb\u7edf\u5b57\u4f53\uff0c\u5176\u4f59\u529f\u80fd\u7167\u5e38\u4f7f\u7528\u3002\u5982\u679c\u4f60\u65e2\u79bb\u7ebf\u53c8\u53ea\u6709 <code>.zip</code>\uff0c\u5148\u89e3\u538b\u518d\u628a\u6574\u4e2a\u6587\u4ef6\u5939\u62d6\u8fdb\u6765\u5373\u53ef \u2014 \u6548\u679c\u5b8c\u5168\u76f8\u540c\u3002\u60f3\u8981\u96f6\u5916\u90e8\u8bf7\u6c42\uff1f\u6253\u5f00\u524d\u5148\u5173\u6389 Wi-Fi \u2014 \u672c\u67e5\u770b\u5668\u5c31\u662f\u4e3a\u6b64\u800c\u8bbe\u8ba1\u7684\u3002',
+    'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。',
     'info.section.keys': '键盘快捷键',
     'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。<strong><code>Esc</code></strong> 关闭最上层的浮层（图片预览、画廊、分析、说明等）。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开当前选中的项目。在图片预览中，<strong><code>← →</code></strong> 切换上一张/下一张。',
     'info.signoff': '<strong>~ Lai</strong>',
@@ -5678,12 +5709,49 @@ const STRINGS = {
     'gallery.downloadShort': '下载',
     'gallery.zipPreparing': '准备 {n} 个文件…',
     'gallery.zipPacking': '打包中 {done}/{total}…',
-    'gallery.zipCompressing': '压缩中… {pct}%',
+    'gallery.zipCompressing': '打包中… {pct}%',
+    'gallery.count': '{n} 项',
+    'gallery.countOne': '{n} 项',
+    'gallery.empty': '没有这种类型的媒体。',
+    'gallery.badgeSticker': '贴纸',
+    'gallery.badgeVideo': '视频',
+    'alert.downloadFailed': '抱歉,下载失败:{msg}',
+    'lightbox.system': '系统',
+    'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
+    'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
+    'btn.refreshMenu': '刷新',
+    'btn.closePanel': '关闭面板',
+    'btn.about': '关于本查看器',
+    'btn.dismiss': '关闭',
+    'gallery.selectTitle': '多选以下载',
+    'bookmarks.exportTitle': '将书签保存为 JSON',
+    'bookmarks.importTitle': '从 JSON 恢复书签',
+    'aria.timeline': '拖动浏览聊天时间线',
+    'aria.searchResults': '搜索结果',
+    'aria.sortResults': '结果排序',
+    'aria.filterSender': '按发送者筛选',
+    'aria.filterType': '按媒体类型筛选',
+    'aria.userSwitcher': '切换当前用户',
+    'aria.replyNetwork': '回复关系图',
+    'alert.exportFailed': '导出失败:{msg}',
+    'confirm.removeBg': '移除这个聊天的自定义背景?',
+    'recent.remove': '从最近聊天中移除',
+    'bookmarks.editNote': '点击编辑这条备注',
+    'bookmarks.album': '{n} 张照片的相册',
+    'bookmarks.media': '(媒体)',
+    'bookmarks.remove': '移除书签',
+    'album.openFull': '点击查看原图',
+    'alert.imported': '已导入 {n} 个聊天配置。',
+    'alert.importedSkipped': '已导入 {n} 个聊天配置。已跳过 {dropped} 个不安全或无效的项目(例如不是图片的头像)。',
+    'alert.importFailed': '导入失败:{msg}',
+    'bookmarks.openLightbox': '点击在大图中打开',
+    'bookmarks.mediaNotLoaded': '聊天文件未加载 — 重新打开聊天即可查看此媒体',
+    'lightbox.counter': '第 {i} / {n} 张',
     'analytics.responseTimes': '回复时间(中位数)',
     'analytics.responseTimesSub': '6 小时内回复他人消息的中位时间。',
     'analytics.dynamics': '社交动态',
-    'analytics.exportImage': '导出为图片',
-    'analytics.exporting': '导出中...',
+    'analytics.exportPdf': '保存为 PDF(纪念册)',
+    'analytics.printSub': '{from} – {to} · {n} 条消息 · 保存于 {today}',
     'analytics.linksDashboard': '链接仪表板',
     'analytics.linksTopDomains': '最常分享的域名',
     'analytics.initiations': '发起对话 (沉默>24小时)',
@@ -5713,7 +5781,8 @@ const STRINGS = {
     'settings.title': '设置',
     'settings.appearance': '外观',
     'settings.fontFamily': '字体',
-    'settings.fontSystem': '系统默认',
+    'settings.fontSystem': '系统字体',
+    'settings.fontSerif': '衬线(书本风格)',
     'settings.fontSize': '消息文字大小',
     'settings.bubbleWidth': '气泡最大宽度',
     'settings.chatWidth': '聊天列宽',
@@ -5747,7 +5816,6 @@ const STRINGS = {
     'profile.bgHint': '仅用于此聊天的自定义图片,按联系人保存在浏览器中。',
     'profile.bgUpload': '上传图片',
     'profile.bgClear': '移除',
-    'wp.default': '默认',
     'wp.removeCustom': '移除自定义背景',
     'settings.behaviour': '行为',
     'settings.autoLocate': '打开图片时自动定位到聊天',
@@ -5814,24 +5882,32 @@ const STRINGS = {
     'parse.rendering': '正在渲染聊天…',
     'parse.error': '未能从 {file} 解析出任何消息',
     'parse.tryAgain': '重试',
+    'parse.diagRead': '文件已读取({n} 个字符),但没有任何一行符合 WhatsApp 的日期/发送者格式。下面是实际读到的前 20 行。<strong>复制其中几行发给维护者</strong>,即可让解析器精确适配你手机的格式。',
+    'parse.fileEmpty': '(文件为空)',
+    'parse.diagReasons': '常见原因:',
+    'parse.diagReasonList': '<li>日期分隔符不是 <code>/</code>(例如 <code>-</code>、<code>.</code> 或 ISO 格式)</li><li>时间戳顺序因地区而异,或上午/下午使用了其他语言</li><li>这其实是另一个文件(例如隐私说明)— 请核对上方的文件名</li>',
+    'load.indexing': '正在查看你的文件…',
+    'load.reading': '正在读取 {name}…',
+    'load.noChat': '在 {n} 个项目中没有找到聊天 .txt 文件。请拖入 WhatsApp 导出的 .zip,或包含聊天 .txt 的文件夹。',
+    'load.failed': '无法打开这个导出文件:{msg}',
+    'zip.notZip': '这不是 ZIP 压缩包(或文件已损坏)。请拖入 WhatsApp 原始导出的 .zip,或先解压再拖入文件夹。',
+    'zip.corrupt': '这个 ZIP 已损坏,有一部分无法读取。请在 WhatsApp 中重新导出聊天,或先解压再拖入文件夹。',
+    'zip.noInflate': '这个浏览器无法自行解压 ZIP。请先解压导出文件(双击即可),再拖入文件夹;或使用新版 Chrome、Edge、Firefox 或 Safari。',
+    'zip.unsupported': '这个 ZIP 使用了加密或查看器无法读取的压缩方式。请用系统自带工具解压,再拖入文件夹。',
+    'chooser.title': '打开哪个聊天?',
+    'chooser.sub': '这里面有不止一个聊天。选择一个打开 — 在关闭此页面之前,随时可以用 🗂 按钮切换。',
+    'chooser.media': '{n} 个媒体文件',
+    'chooser.untitled': '聊天',
+    'chooser.close': '关闭',
+    'btn.switchChat': '切换到这次拖入的其他聊天',
+    'media.notFound': '(拖入的文件中没有找到)',
+    'media.unreadable': '(无法从 ZIP 中读取)',
+    'media.failed': '(无法显示)',
+    'media.openDownload': '点击打开 / 下载',
     'parse.firstBytes': '前 64 字节 (十六进制)',
     'confirm.restore': '恢复 {n} 个聊天配置及你的设置?\n\n如果本地已存在某个聊天,导入的版本将覆盖它。',
-    'btn.logs': '活动日志',
-    'logs.title': '活动日志',
-    'logs.retention': '日志保留时间:',
-    'logs.retention14': '14天',
-    'logs.retention30': '30天',
-    'logs.retentionNever': '永久 (不自动删除)',
-    'logs.clearAll': '清除所有日志',
-    'logs.delete': '删除',
-    'logs.duration': '时长: {duration}',
-    'logs.chatLoaded': '聊天: {chat}',
-    'logs.features': '活动: {searches} 次搜索, {gallery} 次打开媒体库',
-    'logs.empty': '没有找到活动日志。',
     'settings.language': '语言',
     'settings.showSearchPanel': '输入时显示搜索结果面板',
-    'settings.activityLogs': '活动日志',
-    'settings.viewLogs': '查看日志',
     'lang.label': 'English',
   }
 };
@@ -5880,6 +5956,10 @@ function applyTranslations(root) {
       // we won't touch it.
       if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
     }
+  });
+  scope.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    const key = el.dataset.i18nAria;
+    if (key) el.setAttribute('aria-label', t(key));
   });
   scope.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     const key = el.dataset.i18nPlaceholder;
@@ -6099,11 +6179,31 @@ function computeChatId(senders, firstDate) {
    AVATAR / CONTACT DISPLAY HELPERS
    ============================================================ */
 
+/* ---------- Untrusted image URLs (L-11) ----------
+   Avatars, group photos and backgrounds come from the user's uploads — or
+   from an imported backup JSON, which anyone could have crafted. Only a
+   base64 data:image URL (or one of our own blob: URLs) may reach an <img
+   src> or a CSS url(); anything else (a remote URL, a quote that breaks out
+   of the attribute, javascript:) counts as "no image". Both forms contain
+   only characters that are inert in HTML attributes and CSS strings.
+   O(length) per distinct value; callers cache per sender. */
+function safeImageSrc(v) {
+  if (typeof v !== 'string') return '';
+  if (/^data:image\/[a-z0-9.+-]{1,40};base64,[A-Za-z0-9+/]*={0,2}$/i.test(v)) return v;
+  if (/^blob:[A-Za-z0-9:/._%-]+$/.test(v)) return v;
+  return '';
+}
+function cssUrl(v) {
+  const src = safeImageSrc(v);
+  return src ? 'url("' + src + '")' : 'none';
+}
+
 function setAvatarDisplay(letter, dataUrl) {
   const av = $('avatar');
   if (!av) return;
+  dataUrl = safeImageSrc(dataUrl);
   if (dataUrl) {
-    av.innerHTML = `<img src="${dataUrl}" alt="">`;
+    av.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt="">`;
   } else {
     av.innerHTML = '';
     av.textContent = letter || '?';
@@ -6136,7 +6236,7 @@ function getResolvedAvatar(senderName) {
   if (_avatarCache.has(senderName)) return _avatarCache.get(senderName);
   let v = null;
   if (state.chatMeta && state.chatMeta.avatars && state.chatMeta.avatars[senderName]) {
-    v = state.chatMeta.avatars[senderName];
+    v = safeImageSrc(state.chatMeta.avatars[senderName]) || null;
   }
   _avatarCache.set(senderName, v);
   return v;
@@ -6343,11 +6443,11 @@ function updateContactDisplayInHeader() {
     $('contact-name').textContent = groupName;
     $('contact-sub').textContent = t('group.subtitle', { n: getGroupParticipantCount() });
     // Custom group photo overrides the collage if set
-    const groupPhoto = state.chatMeta && state.chatMeta.groupPhoto;
+    const groupPhoto = safeImageSrc(state.chatMeta && state.chatMeta.groupPhoto);
     const av = $('avatar');
     if (groupPhoto) {
       av.classList.remove('group-collage', 'cells-1', 'cells-2', 'cells-3', 'cells-4');
-      av.innerHTML = `<img src="${groupPhoto}" alt="">`;
+      av.innerHTML = `<img src="${safeImageSrc(groupPhoto)}" alt="">`;
     } else {
       setGroupCollageAvatar(pickCollageSenders());
     }
@@ -6449,7 +6549,7 @@ function openUserSwitcher(anchorEl) {
     av.className = 'us-avatar';
     const photo = getResolvedAvatar(s);
     if (photo) {
-      av.innerHTML = `<img src="${escapeHtml(photo)}" alt="">`;
+      av.innerHTML = `<img src="${safeImageSrc(photo)}" alt="">`;
     } else {
       const c = getSenderColors(s);
       av.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
@@ -6600,7 +6700,7 @@ function buildRecentChatCard(meta) {
     // 4 senders (excluding "me"). This is a static HTML version of the
     // header collage — no live updates needed inside the card.
     if (meta.groupPhoto) {
-      avatarHTML = `<img src="${escapeHtml(meta.groupPhoto)}" alt="">`;
+      avatarHTML = `<img src="${safeImageSrc(meta.groupPhoto)}" alt="">`;
     } else {
       const others = senders.filter(s => s !== myName).slice(0, 4);
       const counts = { '1':'cells-1','2':'cells-2','3':'cells-3','4':'cells-4' };
@@ -6611,7 +6711,7 @@ function buildRecentChatCard(meta) {
         const photo = meta.avatars && meta.avatars[s];
         const disp = (meta.displayNames && meta.displayNames[s]) || s;
         if (photo) {
-          cellsHTML += `<div class="gc-cell"><img src="${escapeHtml(photo)}" alt=""></div>`;
+          cellsHTML += `<div class="gc-cell"><img src="${safeImageSrc(photo)}" alt=""></div>`;
         } else {
           const hue = getSenderHue(s);
           const letter = escapeHtml((disp.trim().charAt(0).toUpperCase()) || '?');
@@ -6626,7 +6726,7 @@ function buildRecentChatCard(meta) {
     displayName = (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
     const avatar = (meta.avatars && meta.avatars[contactSender]) || null;
     if (avatar) {
-      avatarHTML = `<img src="${escapeHtml(avatar)}" alt="">`;
+      avatarHTML = `<img src="${safeImageSrc(avatar)}" alt="">`;
     } else {
       const hue = getSenderHue(contactSender);
       const letter = escapeHtml((displayName || '?').trim().charAt(0).toUpperCase() || '?');
@@ -6682,7 +6782,7 @@ function buildRecentChatCard(meta) {
   const rmBtn = document.createElement('button');
   rmBtn.className = 'rc-remove';
   rmBtn.innerHTML = '✕';
-  rmBtn.title = 'Remove from recent chats';
+  rmBtn.title = t('recent.remove');
   rmBtn.addEventListener('click', async e => {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
@@ -6797,7 +6897,7 @@ function populateOneToOneProfileSection() {
   const letter = (getResolvedDisplayName(contactName) || '?').trim().charAt(0).toUpperCase() || '?';
   const cpLabel = escapeHtml(t('profile.changePhoto'));
   if (av) {
-    $('pm-avatar').innerHTML = `<img src="${av}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
+    $('pm-avatar').innerHTML = `<img src="${safeImageSrc(av)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
   } else {
     $('pm-avatar').innerHTML = `<span id="pm-avatar-letter">${escapeHtml(letter)}</span><div class="pm-avatar-overlay">${cpLabel}</div>`;
   }
@@ -6809,7 +6909,7 @@ function populateOneToOneProfileSection() {
     const meAv = getResolvedAvatar(meName);
     const meLetter = (getResolvedDisplayName(meName) || '?').trim().charAt(0).toUpperCase() || '?';
     if (meAv) {
-      $('pm-me-avatar').innerHTML = `<img src="${meAv}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
+      $('pm-me-avatar').innerHTML = `<img src="${safeImageSrc(meAv)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
     } else {
       $('pm-me-avatar').innerHTML = `<span id="pm-me-avatar-letter">${escapeHtml(meLetter)}</span><div class="pm-avatar-overlay">${cpLabel}</div>`;
     }
@@ -6846,7 +6946,7 @@ function populateGroupProfileSection() {
   const photoEl = $('pm-group-photo');
   const photo = state.chatMeta && state.chatMeta.groupPhoto;
   if (photo) {
-    photoEl.innerHTML = `<img src="${escapeHtml(photo)}" alt=""><div class="pp-cam">📷</div>`;
+    photoEl.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">📷</div>`;
   } else {
     photoEl.innerHTML = `${GROUP_ICON_SVG}<div class="pp-cam">📷</div>`;
   }
@@ -6979,7 +7079,7 @@ function renderParticipantsList(senders, query) {
     avatar.className = 'pp-avatar';
     const photo = getPendingAvatar(sender);
     if (photo) {
-      avatar.innerHTML = `<img src="${escapeHtml(photo)}" alt=""><div class="pp-cam">📷</div>`;
+      avatar.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">📷</div>`;
     } else {
       const c = getSenderColors(sender);
       avatar.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
@@ -7076,7 +7176,7 @@ function closeProfileModal() {
 // each handler.
 function downscaleImageToDataUrl(file, callback) {
   if (!file) return;
-  if (file.size > 6 * 1024 * 1024) { alert('Please choose an image under 6 MB.'); return; }
+  if (file.size > 6 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 6 })); return; }
   const reader = new FileReader();
   reader.onload = ev => {
     const img = new Image();
@@ -7100,7 +7200,7 @@ function downscaleImageToDataUrl(file, callback) {
 // on the target DOM element's dataset (1-on-1 contact/"you" avatars).
 function handleAvatarUpload(file, targetEl) {
   downscaleImageToDataUrl(file, dataUrl => {
-    targetEl.innerHTML = `<img src="${dataUrl}" alt=""><div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
+    targetEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
     targetEl.dataset.pending = dataUrl;
   });
 }
@@ -7123,7 +7223,7 @@ $('pm-group-photo').addEventListener('click', () => $('pm-group-photo-input').cl
 $('pm-group-photo-input').addEventListener('change', e => {
   downscaleImageToDataUrl(e.target.files && e.target.files[0], dataUrl => {
     _pendingGroupPhoto = dataUrl;
-    $('pm-group-photo').innerHTML = `<img src="${escapeHtml(dataUrl)}" alt=""><div class="pp-cam">📷</div>`;
+    $('pm-group-photo').innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">📷</div>`;
   });
   e.target.value = '';
 });
@@ -7138,7 +7238,7 @@ $('pm-participant-photo-input').addEventListener('change', e => {
     const row = $('pm-participants').querySelector(`.pp-row[data-sender="${cssEscape(target)}"]`);
     if (row) {
       const avEl = row.querySelector('.pp-avatar');
-      if (avEl) avEl.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt=""><div class="pp-cam">📷</div>`;
+      if (avEl) avEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">📷</div>`;
     }
   });
   e.target.value = '';
@@ -7297,7 +7397,7 @@ function refreshMessageAvatars(senderName) {
     if (!msg || msg.sender !== senderName) continue;
     const av = el.querySelector('.msg-avatar');
     if (!av) continue;
-    if (src) av.innerHTML = `<img src="${src}" alt="">`;
+    if (src) av.innerHTML = `<img src="${safeImageSrc(src)}" alt="">`;
     else { av.innerHTML = ''; av.textContent = letter; }
   }
 }
@@ -7347,7 +7447,7 @@ $('gallery-btn') && $('gallery-btn').addEventListener('click', () => openGallery
 
    Wired into open / close pairs of:
      - settings modal     - info modal       - profile modal
-     - logs modal         - gallery panel
+     - chat chooser       - gallery panel
    Lightbox and media-player are skipped: they're transient and have
    no meaningful internal Tab order. Arrow keys handle their navigation.
    ============================================================ */
@@ -7492,8 +7592,8 @@ const OVERLAY_PRIORITY = [
   ['#lightbox',       () => closeLightbox()],
   ['#user-switcher',  () => closeUserSwitcher()],
   ['#settings-modal', () => closeSettings()],
+  ['#chat-chooser',   () => { if (state.messages.length) closeChatChooser(); }],
   ['#profile-modal',  () => closeProfileModal()],
-  ['#logs-modal',     () => closeLogsModal()],
   ['#info-modal',     () => closeInfoModal()],
   ['#bundle-gallery', () => closeBundleGallery()],
   ['#analytics',      () => closeAnalytics()],
@@ -7566,7 +7666,6 @@ function getMediaType(filename) {
 }
 
 function openGallery() {
-  logActivity('gallery');
   if (!state.messages.length) return;
   // Items are pre-cached in buildIndices()
   $('gallery').classList.add('open');
@@ -7594,19 +7693,24 @@ function _buildGalleryItemHTML(it) {
   if (it.html) return it.html;
   const i = it.msgIdx;
   const type = it.type;
+  // Zip-backed media has no URL until it is extracted; those tiles get
+  // data-lazy and are filled in as they scroll into view (_hydrateGallery).
+  const present = hasMedia(it.filename);
   const url = getMediaUrl(it.filename) || '';
+  const srcAttr = url ? `src="${escapeHtml(url)}"` : (present ? 'data-lazy="1"' : '');
+  const fn = escapeHtml(it.filename);
   let inner = '';
   if (type === 'photo' || type === 'sticker') {
-    inner = `<img src="${escapeHtml(url)}" loading="lazy" alt="" data-idx="${i}" class="gal-clickable" />`;
-    if (type === 'sticker') inner += `<div class="gal-badge">sticker</div>`;
+    inner = `<img ${srcAttr} loading="lazy" alt="" data-idx="${i}" data-fname="${fn}" class="gal-clickable" />`;
+    if (type === 'sticker') inner += `<div class="gal-badge">${escapeHtml(t('gallery.badgeSticker'))}</div>`;
   } else if (type === 'video') {
-    inner = `<video src="${escapeHtml(url)}" preload="metadata" muted data-idx="${i}" class="gal-clickable"></video><div class="gal-badge">▶ video</div>`;
+    inner = `<video ${srcAttr} preload="metadata" muted data-idx="${i}" data-fname="${fn}" class="gal-clickable"></video><div class="gal-badge">▶ ${escapeHtml(t('gallery.badgeVideo'))}</div>`;
   } else if (type === 'audio') {
     inner = `<div class="gal-icon gal-clickable" data-idx="${i}">🎵</div><div class="gal-fname">${escapeHtml(it.filename)}</div>`;
   } else {
     inner = `<div class="gal-icon gal-clickable" data-idx="${i}">📎</div><div class="gal-fname">${escapeHtml(it.filename)}</div>`;
   }
-  it.html = `<div class="gal-item ${type === 'audio' ? 'audio-item' : (!url ? 'doc-item' : '')}">${inner}</div>`;
+  it.html = `<div class="gal-item ${type === 'audio' ? 'audio-item' : (!present ? 'doc-item' : '')}">${inner}</div>`;
   return it.html;
 }
 
@@ -7618,10 +7722,10 @@ function renderGallery() {
   if (galleryState.sort === 'newest') items = [...items].sort((a, b) => b.ts - a.ts || b.msgIdx - a.msgIdx);
   else if (galleryState.sort === 'oldest') items = [...items].sort((a, b) => a.ts - b.ts || a.msgIdx - b.msgIdx);
   
-  $('gal-count').textContent = `${items.length.toLocaleString()} ${items.length === 1 ? 'item' : 'items'}`;
+  $('gal-count').textContent = t(items.length === 1 ? 'gallery.countOne' : 'gallery.count', { n: items.length.toLocaleString() });
 
   if (items.length === 0) {
-    body.innerHTML = `<div class="gal-empty">No media of this type.</div>`;
+    body.innerHTML = `<div class="gal-empty">${escapeHtml(t('gallery.empty'))}</div>`;
     return;
   }
 
@@ -7655,17 +7759,43 @@ function renderGallery() {
     if (gridOpen) html += `</div></div>`;
   }
   body.innerHTML = html;
+  _hydrateGallery(body);
 }
 
-function typeLabel(t) {
-  return { photo:'Photos', video:'Videos', sticker:'Stickers', audio:'Audio', document:'Documents' }[t] || t;
+/* Fill zip-backed gallery tiles as they near the viewport, so opening the
+   gallery extracts only what is looked at — not the whole export. */
+function _hydrateGallery(body) {
+  if (galleryState.io) galleryState.io.disconnect();
+  const lazy = body.querySelectorAll('[data-lazy="1"]');
+  if (!lazy.length) return;
+  const fill = el => {
+    el.removeAttribute('data-lazy');
+    getMediaUrlAsync(el.dataset.fname).then(url => {
+      if (url) el.src = url;
+      else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
+    });
+  };
+  if (!('IntersectionObserver' in window)) { lazy.forEach(fill); return; }
+  galleryState.io = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      galleryState.io.unobserve(e.target);
+      fill(e.target);
+    }
+  }, { root: body, rootMargin: '600px 0px' });
+  lazy.forEach(el => galleryState.io.observe(el));
+}
+
+function typeLabel(type) {
+  const key = { photo: 'gallery.photos', video: 'gallery.videos', sticker: 'gallery.stickers', audio: 'gallery.audio', document: 'gallery.docs' }[type];
+  return key ? t(key) : type;
 }
 
 /* ---------- Gallery: multi-select & bulk-download ----------
    The user enters select mode via the "Select" button; tiles become
    click-to-toggle. The download button packs the selected media into a
-   ZIP via JSZip (already loaded by the chat-import path) and saves it
-   with showSaveFilePicker or a fallback download. */
+   STORE zip with the built-in writer (buildStoreZip) and saves it with
+   showSaveFilePicker or a fallback download. */
 const gallerySelection = {
   active: false,
   set: new Set(),     // set of msgIdx
@@ -7732,19 +7862,23 @@ async function _galDownloadSelectedAsZip() {
     if (bar) bar.style.width = (total ? (done/total)*100 : 0) + '%';
   };
   try {
-    await loadJSZip();
-    const zip = new window.JSZip();
     const idxs = Array.from(gallerySelection.set);
     // Sort by msgIdx so files appear in chronological order inside the zip.
     idxs.sort((a, b) => a - b);
     let done = 0;
     const nameCounts = new Map();  // collision avoidance
+    const files = [];
     for (const idx of idxs) {
       const filename = gallerySelection.filenames.get(idx);
-      if (!filename) { done++; continue; }
-      const blob = state.fileMap.get(filename.toLowerCase());
-      if (!blob) { done++; continue; }
-      // Ensure unique names by prefixing a number on collision.
+      // Zip exports: extracted here if the tile was never opened.
+      const blob = filename ? await getMediaBlob(filename) : null;
+      done++;
+      if (done % 25 === 0) {
+        setProgress(done, idxs.length);
+        await new Promise(r => setTimeout(r, 0));
+      }
+      if (!blob) continue;
+      // Ensure unique names by suffixing a number on collision.
       let outName = filename;
       const c = (nameCounts.get(filename) || 0) + 1;
       nameCounts.set(filename, c);
@@ -7754,19 +7888,12 @@ async function _galDownloadSelectedAsZip() {
           ? `${filename.slice(0, dot)}_${c}${filename.slice(dot)}`
           : `${filename}_${c}`;
       }
-      zip.file(outName, blob);
-      done++;
-      if (done % 25 === 0) {
-        setProgress(done, idxs.length);
-        await new Promise(r => setTimeout(r, 0));
-      }
+      files.push({ name: outName, blob });
     }
-    setProgress(idxs.length, idxs.length, t('gallery.zipCompressing', { pct: 0 }));
-    await new Promise(r => setTimeout(r, 30));
-    const zipBlob = await zip.generateAsync(
-      { type: 'blob', compression: 'STORE' }, // STORE = fast; media is already compressed
-      (meta) => setProgress(Math.round(meta.percent), 100, t('gallery.zipCompressing', { pct: Math.round(meta.percent) }))
-    );
+    // STORE: photos and videos are already compressed; deflating them again
+    // would cost CPU for ~0 % gain. The progress shown is the CRC pass.
+    const zipBlob = await buildStoreZip(files, (n, total) =>
+      setProgress(n, total, t('gallery.zipCompressing', { pct: Math.round(n / total * 100) })));
     // Save via the same helper used by single-file downloads
     const chatName = (state.chatMeta && state.chatMeta.groupName)
       || (state.chatMeta && state.chatMeta.displayNames && state.theirName && state.chatMeta.displayNames[state.theirName])
@@ -7777,7 +7904,7 @@ async function _galDownloadSelectedAsZip() {
     await saveBlobAs(zipBlob, filename);
   } catch (err) {
     console.error('Bulk download failed:', err);
-    alert('Sorry, the download failed: ' + (err && err.message ? err.message : err));
+    alert(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
   } finally {
     overlay.remove();
     _galToggleSelectMode(false);
@@ -7807,12 +7934,12 @@ $('gal-body').addEventListener('click', e => {
     $('gallery').classList.remove('open');
     openLightboxFor(msg.attachment, { returnTo: 'gallery' });
   } else if (type === 'document') {
-    const url = getMediaUrl(msg.attachment);
-    if (url) {
+    getMediaUrlAsync(msg.attachment).then(url => {
+      if (!url) return;
       const a = document.createElement('a');
       a.href = url; a.download = msg.attachment;
       document.body.appendChild(a); a.click(); a.remove();
-    }
+    });
   } else if (type === 'video' || type === 'audio') {
     // Open the in-place media player WITHOUT closing the gallery. The
     // player sits on top of the gallery at a higher z-index, so when the
@@ -8092,12 +8219,16 @@ document.addEventListener('keydown', e => {
    ============================================================ */
 
 const SETTINGS_KEY = 'wa-viewer-settings-v1';
+const FONT_STACKS = {
+  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+  serif: 'ui-serif, "New York", Georgia, Cambria, "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+};
 const DEFAULT_SETTINGS = {
   fontSize: 14.5,
   bubbleWidth: 65,
   chatWidth: 980,
   density: 'normal',
-  fontFamily: 'Outfit',
+  fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
   theme: 'bright',          // 'dark' | 'light' | 'bright' (default — Chatistics-style)
   accent: 'default',
   globalBg: null,
@@ -8116,15 +8247,75 @@ function loadSettings() {
     // support; only per-chat custom uploads + theme-driven backgrounds remain.
     delete parsed.wallpaper;
     delete parsed.customBackground;
+    delete parsed.logRetention;   // activity logs removed (L-10)
     // Theme migration: Bright is now the default. Preserve 'bright', 'light',
     // and 'dark' as-is; coerce any unknown / legacy theme value to 'bright'.
     // (The previous migration coerced everything except 'light' to 'dark',
     // which clobbered Bright back to Dark on every reload.)
     if (!['bright', 'light', 'dark'].includes(parsed.theme)) parsed.theme = 'bright';
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    // Web fonts were removed (L-04): Outfit / Inter / Roboto / 'system-ui'
+    // all become the system stack (sanitizeSettings maps unknown fonts).
+    return sanitizeSettings(parsed);
   } catch (e) {
     return { ...DEFAULT_SETTINGS };
   }
+}
+
+/* Settings and chat profiles can arrive from an imported backup (or a
+   hand-edited localStorage), so every value is checked against what the
+   UI could have produced before it reaches CSS or the DOM (L-11). Invalid
+   values fall back to the default; report.dropped counts them. */
+const ACCENT_KEYS = ['default', 'cyan', 'blue', 'indigo', 'violet', 'pink', 'rose', 'orange', 'amber', 'teal'];
+function sanitizeSettings(raw, report) {
+  const out = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== 'object') return out;
+  const bad = () => { if (report) report.dropped = (report.dropped || 0) + 1; };
+  const num = (k, lo, hi) => {
+    if (raw[k] === undefined) return;
+    if (typeof raw[k] === 'number' && isFinite(raw[k]) && raw[k] >= lo && raw[k] <= hi) out[k] = raw[k]; else bad();
+  };
+  const oneOf = (k, list) => {
+    if (raw[k] === undefined) return;
+    if (list.includes(raw[k])) out[k] = raw[k]; else bad();
+  };
+  num('fontSize', 11, 22);
+  num('bubbleWidth', 45, 90);
+  num('chatWidth', 600, 1600);
+  oneOf('density', ['compact', 'normal', 'spacious']);
+  oneOf('theme', ['bright', 'light', 'dark']);
+  oneOf('accent', ACCENT_KEYS);
+  if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
+  if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
+  for (const k of ['lightboxLocate', 'showSearchPanel']) {
+    if (raw[k] === undefined) continue;
+    if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
+  }
+  return out;
+}
+function sanitizeChatMeta(raw, report) {
+  const bad = () => { if (report) report.dropped = (report.dropped || 0) + 1; };
+  if (!raw || typeof raw !== 'object' || typeof raw.chatId !== 'string' || !raw.chatId) { bad(); return null; }
+  const out = { ...raw };
+  const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+  const avatars = {};
+  if (plain(raw.avatars)) {
+    for (const [k, v] of Object.entries(raw.avatars)) { if (safeImageSrc(v)) avatars[k] = v; else bad(); }
+  } else if (raw.avatars !== undefined) bad();
+  out.avatars = avatars;
+  const names = {};
+  if (plain(raw.displayNames)) {
+    for (const [k, v] of Object.entries(raw.displayNames)) { if (typeof v === 'string' && v.length <= 200) names[k] = v; else bad(); }
+  } else if (raw.displayNames !== undefined) bad();
+  out.displayNames = names;
+  for (const f of ['customBg', 'groupPhoto']) {
+    if (out[f] != null && !safeImageSrc(out[f])) { delete out[f]; bad(); }
+  }
+  for (const f of ['myName', 'groupName']) {
+    if (out[f] != null && typeof out[f] !== 'string') { delete out[f]; bad(); }
+  }
+  if (out.removedSenders !== undefined && !(Array.isArray(out.removedSenders) && out.removedSenders.every(x => typeof x === 'string'))) { delete out.removedSenders; bad(); }
+  if (out.bookmarks !== undefined && !plain(out.bookmarks)) { delete out.bookmarks; bad(); }
+  return out;
 }
 
 function saveSettings(s) {
@@ -8134,7 +8325,7 @@ function saveSettings(s) {
 function applySettings(s) {
   document.documentElement.style.setProperty('--msg-font-size', s.fontSize + 'px');
   document.documentElement.style.setProperty('--chat-max-width', (s.chatWidth || 980) + 'px');
-  document.documentElement.style.setProperty('--app-font', s.fontFamily === 'system-ui' ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' : `'${s.fontFamily || 'Outfit'}', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`);
+  document.documentElement.style.setProperty('--app-font', FONT_STACKS[s.fontFamily] || FONT_STACKS.system);
   let styleEl = document.getElementById('dynamic-style');
   if (!styleEl) {
     styleEl = document.createElement('style');
@@ -8185,9 +8376,9 @@ function applySettings(s) {
 function applyChatBackground() {
   // Drop any existing wp-* classes
   document.body.className = document.body.className.replace(/\bwp-\S+\b/g, '').trim();
-  const bg = (state.chatMeta && state.chatMeta.customBg) || settings.globalBg;
+  const bg = safeImageSrc(state.chatMeta && state.chatMeta.customBg) || safeImageSrc(settings.globalBg);
   if (bg) {
-    document.documentElement.style.setProperty('--wp-custom-image', `url('${bg}')`);
+    document.documentElement.style.setProperty('--wp-custom-image', cssUrl(bg));
     document.body.classList.add('wp-custom');
   } else {
     document.documentElement.style.removeProperty('--wp-custom-image');
@@ -8198,152 +8389,21 @@ function applyChatBackground() {
 let settings = loadSettings();
 applySettings(settings);
 
-/* ============================================================
-   Activity Logging System
-   ============================================================ */
-const LOGS_KEY = 'wa-viewer-activity-logs';
-let currentSession = null;
-
-function initSession() {
-  currentSession = {
-    id: Date.now(),
-    start: Date.now(),
-    end: Date.now(),
-    chatLoaded: null,
-    features: { searches: 0, gallery: 0 }
-  };
-  saveSession();
-  purgeOldLogs();
-}
-
-function getLogs() {
-  try {
-    return JSON.parse(localStorage.getItem(LOGS_KEY)) || [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveLogs(logs) {
-  try {
-    localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
-  } catch (_) { /* quota exceeded — the log ring buffer will simply not persist; not worth disrupting the user */ }
-}
-
-function saveSession() {
-  if (!currentSession) return;
-  currentSession.end = Date.now();
-  let logs = getLogs();
-  const idx = logs.findIndex(l => l.id === currentSession.id);
-  if (idx > -1) {
-    logs[idx] = currentSession;
-  } else {
-    logs.push(currentSession);
-  }
-  saveLogs(logs);
-}
-
-function logActivity(type, data = null) {
-  if (!currentSession) return;
-  if (type === 'chatLoad') currentSession.chatLoaded = data;
-  if (type === 'search') currentSession.features.searches++;
-  if (type === 'gallery') currentSession.features.gallery++;
-  saveSession();
-}
-
-function purgeOldLogs() {
-  const retention = settings.logRetention || '14';
-  if (retention === 'never') return;
-  const days = parseInt(retention, 10);
-  const cutoff = Date.now() - (days * 24 * 60 * 60 * 1000);
-  let logs = getLogs();
-  const filtered = logs.filter(l => l.start >= cutoff);
-  if (filtered.length !== logs.length) {
-    saveLogs(filtered);
-  }
-}
-
-function formatDuration(ms) {
-  if (ms < 1000) return '< 1s';
-  const sec = Math.floor(ms / 1000);
-  if (sec < 60) return `${sec}s`;
-  const min = Math.floor(sec / 60);
-  return `${min}m ${sec % 60}s`;
-}
-
-function renderLogs() {
-  const container = $('logs-list-container');
-  container.innerHTML = '';
-  const logs = getLogs().reverse(); // newest first
-  if (logs.length === 0) {
-    container.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-dim);">${t('logs.empty')}</div>`;
-    return;
-  }
-  
-  logs.forEach(log => {
-    const d = new Date(log.start);
-    const dateStr = d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
-    const durationStr = formatDuration(log.end - log.start);
-    const chatStr = log.chatLoaded || 'None';
-    const searches = log.features.searches || 0;
-    const gallery = log.features.gallery || 0;
-    
-    const div = document.createElement('div');
-    div.className = 'log-entry';
-    div.innerHTML = `
-      <div class="log-entry-header">
-        <span class="log-date">${dateStr}</span>
-        <button class="log-delete" data-id="${log.id}">&times;</button>
-      </div>
-      <div class="log-details">
-        <div>${t('logs.duration').replace('{duration}', durationStr)}</div>
-        <div>${t('logs.chatLoaded').replace('{chat}', chatStr)}</div>
-        <div>${t('logs.features').replace('{searches}', searches).replace('{gallery}', gallery)}</div>
-      </div>
-    `;
-    container.appendChild(div);
-  });
-  
-  container.querySelectorAll('.log-delete').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = parseInt(e.target.dataset.id, 10);
-      let newLogs = getLogs().filter(l => l.id !== id);
-      saveLogs(newLogs);
-      renderLogs();
-    });
-  });
-}
-
-function openLogsModal() {
-  $('set-log-retention').value = settings.logRetention || '14';
-  renderLogs();
-  $('logs-modal').classList.add('open');
-  trapFocus($('logs-modal'));
-}
-
-function closeLogsModal() {
-  releaseFocusTrap();
-  $('logs-modal').classList.remove('open');
-}
-
-$('logs-btn').addEventListener('click', openLogsModal);
-$('logs-close').addEventListener('click', closeLogsModal);
-$('logs-clear-all').addEventListener('click', () => {
-  saveLogs(currentSession ? [currentSession] : []); // keep current session active
-  renderLogs();
-});
-$('logs-modal').addEventListener('click', e => {
-  if (e.target.id === 'logs-modal') closeLogsModal();
-});
-
-// Update session duration periodically and on unload
-setInterval(saveSession, 10000);
-window.addEventListener('beforeunload', saveSession);
-window.addEventListener('pagehide', saveSession);
-
-initSession();
+/* Activity logs were removed at Lai's request (L-10, Phase 1): a comfort
+   tool should not keep a record of which chat someone opened and for how
+   long. Older versions wrote that record to localStorage; it is the app's
+   own usage log (not the user's chats or memories), so it is deleted here.
+   Idempotent — a no-op once the key is gone. */
+try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* storage blocked — nothing stored either */ }
 
 function openSettings() {
+  syncSettingsUI();
+  $('settings-modal').classList.add('open');
+  trapFocus($('settings-modal'));
+}
+/* Show the current `settings` in every Settings control (also after a
+   backup import, L-12). */
+function syncSettingsUI() {
   $('set-fontsize').value = settings.fontSize;
   $('set-fontsize-val').textContent = settings.fontSize + 'px';
   $('set-bubble-width').value = settings.bubbleWidth;
@@ -8351,7 +8411,7 @@ function openSettings() {
   $('set-chat-width').value = settings.chatWidth;
   $('set-chat-width-val').textContent = settings.chatWidth + 'px';
   $('set-density').value = settings.density || 'normal';
-  $('set-font-family').value = settings.fontFamily || 'Outfit';
+  $('set-font-family').value = FONT_STACKS[settings.fontFamily] ? settings.fontFamily : 'system';
   $('set-lightbox-locate').checked = !!settings.lightboxLocate;
   // New controls: language + auto-show search panel. Language is loaded
   // from CURRENT_LANG (which the i18n module owns), not from `settings`,
@@ -8367,8 +8427,6 @@ function openSettings() {
     t.classList.toggle('active', t.dataset.accent === (settings.accent || 'default'));
   });
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
-  $('settings-modal').classList.add('open');
-  trapFocus($('settings-modal'));
 }
 function closeSettings() {
   releaseFocusTrap();
@@ -8470,7 +8528,7 @@ $('clear-global-wp').addEventListener('click', () => {
 async function handleChatBgUpload(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
-    alert('Please choose an image under 8 MB.');
+    alert(t('alert.imageTooBig', { mb: 8 }));
     return;
   }
   const reader = new FileReader();
@@ -8501,7 +8559,7 @@ async function handleChatBgUpload(file) {
 
 async function clearChatBg() {
   if (!state.chatMeta || !state.chatMeta.customBg) return;
-  if (!confirm('Remove the custom background for this chat?')) return;
+  if (!confirm(t('confirm.removeBg'))) return;
   delete state.chatMeta.customBg;
   await dbPut(state.chatMeta);
   applyChatBackground();
@@ -8512,10 +8570,10 @@ function refreshChatBgPreview() {
   const thumb = $('pm-bg-thumb');
   const clearBtn = $('pm-bg-clear');
   if (!thumb) return;
-  const bg = state.chatMeta && state.chatMeta.customBg;
+  const bg = safeImageSrc(state.chatMeta && state.chatMeta.customBg);
   if (bg) {
     thumb.classList.add('has-image');
-    thumb.style.backgroundImage = `url('${bg}')`;
+    thumb.style.backgroundImage = cssUrl(bg);
     if (clearBtn) clearBtn.style.display = '';
   } else {
     thumb.classList.remove('has-image');
@@ -8563,16 +8621,6 @@ if ($('set-show-search-panel')) {
   });
 }
 
-/* "View logs" button — opens the existing logs modal. The top-bar 📜
-   button is hidden; this is the new entry point. */
-if ($('set-open-logs')) {
-  $('set-open-logs').addEventListener('click', () => {
-    // Close Settings first so the two modals don't stack visually.
-    closeSettings();
-    openLogsModal();
-  });
-}
-
 /* ---------- Data export / import / clear ---------- */
 $('data-export').addEventListener('click', async () => {
   try {
@@ -8594,7 +8642,7 @@ $('data-export').addEventListener('click', async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (err) {
-    alert('Export failed: ' + err.message);
+    alert(t('alert.exportFailed', { msg: err.message }));
   }
 });
 
@@ -8605,33 +8653,30 @@ $('data-import-file').addEventListener('change', async e => {
   try {
     const text = await file.text();
     const data = JSON.parse(text);
-    if (data.type !== 'whatsapp-viewer-backup') {
-      alert('That doesn\'t look like a WhatsApp Viewer backup file.');
+    if (!data || data.type !== 'whatsapp-viewer-backup') {
+      alert(t('alert.notBackup'));
       return;
     }
-    const chatCount = data.chats ? data.chats.length : 0;
+    const chats = Array.isArray(data.chats) ? data.chats : [];
+    const chatCount = chats.length;
     if (!confirm(t('confirm.restore', { n: chatCount, s: chatCount === 1 ? '' : 's' }))) return;
+    // Everything in the file is checked before it is stored or shown (L-11).
+    const report = { dropped: 0 };
     if (data.settings) {
-      saveSettings(data.settings);
-      settings = data.settings;
+      settings = sanitizeSettings(data.settings, report);
+      saveSettings(settings);
       applySettings(settings);
-      // Refresh settings UI if open
-      $('set-fontsize').value = settings.fontSize;
-      $('set-fontsize-val').textContent = settings.fontSize + 'px';
-      $('set-bubble-width').value = settings.bubbleWidth;
-      $('set-bubble-width-val').textContent = settings.bubbleWidth + '%';
-      $('set-lightbox-locate').checked = !!settings.lightboxLocate;
-      $('wp-grid').querySelectorAll('.wp-tile').forEach(t =>
-        t.classList.toggle('active', t.dataset.wp === settings.wallpaper)
-      );
+      syncSettingsUI();   // L-12: the open Settings dialog shows the import
     }
-    if (data.chats && data.chats.length) {
-      for (const chat of data.chats) await dbPut(chat);
+    let imported = 0;
+    for (const raw of chats) {
+      const meta = sanitizeChatMeta(raw, report);
+      if (meta) { await dbPut(meta); imported++; }
     }
     await refreshRecentChats();
-    alert(`Imported ${chatCount} chat profile${chatCount === 1 ? '' : 's'}.`);
+    alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
   } catch (err) {
-    alert('Import failed: ' + err.message);
+    alert(t('alert.importFailed', { msg: err.message }));
   }
   e.target.value = '';
 });
@@ -8717,32 +8762,39 @@ function openBookmarks() {
     const attachmentName = getBookmarkAttachment(b);
     let thumbEl = null;
     if (attachmentName) {
-      const url = getMediaUrl(attachmentName);
+      // Zip exports: thumbnails are extracted when the panel shows them.
+      const present = hasMedia(attachmentName);
+      const setSrc = el => {
+        const u = getMediaUrl(attachmentName);
+        if (u) el.src = u;
+        else getMediaUrlAsync(attachmentName).then(v => { if (v) el.src = v; });
+      };
       const ext = (attachmentName.split('.').pop() || '').toLowerCase();
       const isImg = ['jpg','jpeg','png','gif','webp','heic','bmp'].includes(ext);
       const isVid = ['mp4','mov','3gp','webm','m4v','mkv'].includes(ext);
-      if (url && isImg) {
+      if (present && isImg) {
         thumbEl = document.createElement('img');
         thumbEl.className = 'bm-thumb';
-        thumbEl.src = url;
+        setSrc(thumbEl);
         thumbEl.loading = 'lazy';
         thumbEl.alt = '';
-        thumbEl.title = 'Click to open in lightbox';
+        thumbEl.title = t('bookmarks.openLightbox');
         thumbEl.addEventListener('click', e => {
           e.stopPropagation();
           // Hide bookmarks; closeLightbox will reopen via returnTo='bookmarks'.
           $('bookmarks').classList.remove('open');
           openLightboxFor(attachmentName, { returnTo: 'bookmarks' });
         });
-      } else if (url && isVid) {
+      } else if (present && isVid) {
         thumbEl = document.createElement('div');
         thumbEl.className = 'bm-thumb bm-thumb-video';
-        thumbEl.innerHTML = `<video src="${url}" preload="metadata" muted></video><div class="bm-thumb-play">▶</div>`;
-      } else if (!url) {
+        thumbEl.innerHTML = `<video preload="metadata" muted></video><div class="bm-thumb-play">▶</div>`;
+        setSrc(thumbEl.querySelector('video'));
+      } else if (!present) {
         thumbEl = document.createElement('div');
         thumbEl.className = 'bm-thumb bm-thumb-missing';
         thumbEl.textContent = '📎';
-        thumbEl.title = 'Chat files not loaded — re-open the chat to see this media';
+        thumbEl.title = t('bookmarks.mediaNotLoaded');
       }
     }
 
@@ -8751,13 +8803,13 @@ function openBookmarks() {
 
     const metaLine = document.createElement('div');
     metaLine.className = 'bm-meta';
-    metaLine.textContent = `${getResolvedDisplayName(b.sender) || 'System'} · ${formatDate(b.date)} ${formatTime(b.time)}`;
+    metaLine.textContent = `${getResolvedDisplayName(b.sender) || t('lightbox.system')} · ${formatDate(b.date)} ${formatTime(b.time)}`;
     content.appendChild(metaLine);
 
     const textLine = document.createElement('div');
     textLine.className = 'bm-text';
     if (b.bundleCount && b.bundleCount > 1) {
-      textLine.textContent = `📷 Album of ${b.bundleCount} photos`;
+      textLine.textContent = '📷 ' + t('bookmarks.album', { n: b.bundleCount });
     } else if (b.text) {
       textLine.textContent = b.text.length > 280 ? b.text.slice(0, 280) + '…' : b.text;
     } else if (attachmentName) {
@@ -8765,7 +8817,7 @@ function openBookmarks() {
       textLine.style.color = 'var(--text-dim)';
       textLine.style.fontSize = '12px';
     } else {
-      textLine.textContent = b.preview || '(media)';
+      textLine.textContent = b.preview || t('bookmarks.media');
     }
     content.appendChild(textLine);
 
@@ -8774,7 +8826,7 @@ function openBookmarks() {
       const noteEl = document.createElement('div');
       noteEl.className = 'bm-note';
       noteEl.textContent = b.note;
-      noteEl.title = 'Click to edit this note';
+      noteEl.title = t('bookmarks.editNote');
       noteEl.style.cursor = 'pointer';
       noteEl.addEventListener('click', e => {
         e.stopPropagation();
@@ -8795,7 +8847,7 @@ function openBookmarks() {
 
     const removeBtn = document.createElement('button');
     removeBtn.className = 'bm-remove';
-    removeBtn.title = 'Remove bookmark';
+    removeBtn.title = t('bookmarks.remove');
     removeBtn.textContent = '×';
     removeBtn.addEventListener('click', async e => {
       e.stopPropagation();
@@ -9032,13 +9084,15 @@ function openBundleGallery(bundle) {
     if (!m || !m.attachment) continue;
     const tile = document.createElement('div');
     tile.className = 'bg-tile';
-    tile.title = 'Click to open full size';
+    tile.title = t('album.openFull');
     const img = document.createElement('img');
     img.loading = 'lazy';
     img.alt = '';
-    const url = getMediaUrl(m.attachment);
-    if (url) img.src = url;
-    else { tile.classList.add('bg-tile-missing'); img.alt = 'missing'; }
+    if (hasMedia(m.attachment)) {
+      const url = getMediaUrl(m.attachment);
+      if (url) img.src = url;
+      else getMediaUrlAsync(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
+    } else { tile.classList.add('bg-tile-missing'); img.alt = '?'; }
     tile.appendChild(img);
     // Number badge in the corner
     const num = document.createElement('div');
@@ -9355,7 +9409,7 @@ function renderAnalytics() {
       const name = getResolvedDisplayName(r.sender) || r.sender;
       html += `<div class="an-row"><div class="an-row-label">${escapeHtml(name)}</div>` +
               `<div class="an-row-bar"><div class="an-row-bar-fill" style="width:${pct}%"></div></div>` +
-              `<div class="an-row-value">${formatDuration(r.medianMs)}</div></div>`;
+              `<div class="an-row-value">${humaniseDuration(r.medianMs)}</div></div>`;
     }
     html += '</div>';
   }
@@ -9870,7 +9924,7 @@ function renderReplyNetworkSVG(data) {
            `<text x="${(n.x + labelDx).toFixed(1)}" y="${(n.y + labelDy + 38).toFixed(1)}" text-anchor="middle" fill="var(--text-dim)" font-size="11" font-weight="600">${escapeHtml(name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>` +
            `</g>`;
   }).join('');
-  return `<svg class="reply-network" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:6px auto 0" aria-label="Reply network">${edges.join('')}${nodeMarkup}</svg>`;
+  return `<svg class="reply-network" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:6px auto 0" aria-label="${escapeHtml(t('aria.replyNetwork'))}">${edges.join('')}${nodeMarkup}</svg>`;
 }
 
 /* Pick `n` distinct, non-system, non-deleted, non-empty messages at random. */
@@ -9932,7 +9986,7 @@ function buildRewindBodyHTML() {
     const avatarSrc = getResolvedAvatar(msg.sender);
     const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
     const avatarHTML = avatarSrc
-      ? `<img src="${escapeHtml(avatarSrc)}" alt="" />`
+      ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
       : escapeHtml(initial);
     const rawText = msg.text || '';
     // Cap text length per card so one giant message doesn't dominate the grid.
@@ -10047,31 +10101,28 @@ function parseHour(timeStr) {
 }
 
 $('an-close').addEventListener('click', closeAnalytics);
-$('an-export-btn').addEventListener('click', async () => {
-  const btn = $('an-export-btn');
-  if (btn.disabled) return;
-  btn.disabled = true;
-  const originalTitle = btn.title;
-  btn.title = t('analytics.exporting') || 'Exporting...';
-  
-  try {
-    if (typeof html2canvas === 'undefined') {
-      alert("Screenshot library not loaded. Please ensure html2canvas.min.js is in the same folder.");
-      return;
-    }
-    const canvas = await html2canvas($('an-body'), {
-      backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg').trim(),
-      scale: 2,
-      useCORS: true
-    });
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-    await saveBlobAs(blob, `WhatsApp_Chat_Analytics_${new Date().toISOString().slice(0,10)}.png`);
-  } catch (e) {
-    console.error('Export failed', e);
-  } finally {
-    btn.disabled = false;
-    btn.title = originalTitle;
-  }
+/* Analytics keepsake: the browser's own print → "Save as PDF" (L-04; it
+   replaced a screenshot library that never shipped with the file). Vector
+   text, correct Chinese and emoji, real page breaks, and it works offline
+   in every browser (iOS: Share → Print → pinch → Save to Files). The print
+   stylesheet (@media print) shows only the analytics plus a title line. */
+$('an-export-btn').addEventListener('click', () => {
+  const first = state.messages[0], last = state.messages[state.messages.length - 1];
+  const header = $('an-print-header');
+  header.replaceChildren();
+  const h = document.createElement('div');
+  h.className = 'an-print-title';
+  h.textContent = $('contact-name').textContent;
+  const sub = document.createElement('div');
+  sub.className = 'an-print-sub';
+  sub.textContent = t('analytics.printSub', {
+    from: first ? formatDate(first.date) : '', to: last ? formatDate(last.date) : '',
+    n: state.messages.length.toLocaleString(), today: new Date().toLocaleDateString(),
+  });
+  header.append(h, sub);
+  document.body.classList.add('print-analytics');
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-analytics'), { once: true });
+  window.print();
 });
 $('analytics-btn').addEventListener('click', openAnalytics);
 document.addEventListener('keydown', e => {
@@ -10106,10 +10157,10 @@ $('in-folder').addEventListener('change', e => {
 /* ZIP picker */
 $('btn-zip').addEventListener('click', () => $('in-zip').click());
 $('in-zip').addEventListener('change', e => {
-  if (e.target.files[0]) {
-    if (state.messages.length) resetState();
-    handleZip(e.target.files[0]);
-  }
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  if (state.messages.length) resetState();
+  openExportNodes(files.map(f => ({ path: f.name, ref: f })));
 });
 
 /* Reset all state for loading a different chat. */
@@ -10145,6 +10196,9 @@ function resetState() {
   state._inlineHighlightedIdx = null;
   state.chatId = null;
   state.chatMeta = null;
+  // Names/avatars are memoised per sender name; a different chat (or the
+  // same one after a backup import) must not see the previous chat's.
+  invalidateNameAvatarCache();
   // Date format/parse caches are per-chat: clear so a fresh chat with
   // possibly different date formats doesn't see stale entries.
   _formatDateCache.clear();
@@ -10184,6 +10238,7 @@ function resetState() {
   $('refresh-menu-wrapper').style.display = 'none';
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
+  $('switch-chat-btn').style.display = 'none';
   $('analytics-btn').style.display = 'none';
   $('bookmarks-btn').style.display = 'none';
   $('search-input').value = '';
@@ -10220,10 +10275,16 @@ function resetState() {
   if ($('analytics').classList.contains('open')) $('analytics').classList.remove('open');
 }
 
-/* ---------- DataTransfer (handles folder drops via entries API) ---------- */
+/* ---------- Opening exports: drops, pickers, zips, several chats ----------
+   Whatever the user hands us — a dropped folder, loose files, one or more
+   .zip exports, a zip of zips — is flattened into nodes { path, ref }
+   (ref = File/Blob or a zip entry) and grouped into chat sources: one chat
+   .txt plus the media in its folder. One source opens directly; several
+   open the "Which chat?" chooser, which stays reachable from the top bar
+   (#switch-chat-btn) until the page is reloaded. No network involved. */
 async function handleDataTransfer(dt) {
   if (!dt) return;
-  const files = [];
+  const nodes = [];
 
   // Prefer entries API to handle folder drops
   if (dt.items && dt.items.length && typeof dt.items[0].webkitGetAsEntry === 'function') {
@@ -10232,22 +10293,20 @@ async function handleDataTransfer(dt) {
       const entry = item.webkitGetAsEntry();
       if (entry) entries.push(entry);
     }
-    for (const entry of entries) await collectEntry(entry, files);
-  } else if (dt.files) {
-    for (const f of dt.files) files.push(f);
+    for (const entry of entries) await collectEntry(entry, nodes);
   }
-
-  if (files.length === 1 && /\.zip$/i.test(files[0].name)) {
-    await handleZip(files[0]);
-  } else {
-    await handleFileList(files);
+  // Items without file-system entries (some browsers, scripted drops): use
+  // the flat file list instead of silently opening nothing.
+  if (!nodes.length && dt.files) {
+    for (const f of dt.files) nodes.push({ path: f.name, ref: f });
   }
+  await openExportNodes(nodes);
 }
 
 async function collectEntry(entry, out) {
   if (entry.isFile) {
     const file = await new Promise((res, rej) => entry.file(res, rej));
-    out.push(file);
+    out.push({ path: (entry.fullPath || file.name).replace(/^\/+/, ''), ref: file });
   } else if (entry.isDirectory) {
     const reader = entry.createReader();
     // readEntries returns batches; keep reading until empty
@@ -10259,43 +10318,186 @@ async function collectEntry(entry, out) {
   }
 }
 
-/* ---------- File list handling ---------- */
+/* ---------- File list handling (folder picker) ---------- */
 async function handleFileList(files) {
   if (!files || !files.length) return;
-  showLoading('Indexing files…');
+  await openExportNodes(Array.from(files, f => ({ path: f.webkitRelativePath || f.name, ref: f })));
+}
 
-  let chatFile = null;
-  let chatFileSize = 0;
-  state.fileMap = new Map();
+/* The chats found in the latest drop. Kept in memory (never stored) so the
+   chooser can switch between them until the page is reloaded. */
+const chatSources = { list: [], current: null };
 
-  for (const file of files) {
-    const name = file.name;
-    const lower = name.toLowerCase();
-
-    // Identify the chat .txt
-    if (lower === '_chat.txt' || lower === '_chat' || lower === 'chat.txt' ||
-        (lower.endsWith('.txt') && /chat/i.test(name))) {
-      if (file.size > chatFileSize) { chatFile = file; chatFileSize = file.size; }
-      continue;
-    }
-    // Fallback: any .txt — pick largest
-    if (lower.endsWith('.txt') && file.size > chatFileSize) {
-      chatFile = file; chatFileSize = file.size;
-      continue;
-    }
-
-    state.fileMap.set(lower, file);
-  }
-
-  if (!chatFile) {
-    showError(`No chat .txt file found among ${files.length} dropped items.`);
+async function openExportNodes(nodes) {
+  if (!nodes.length) return;
+  showLoading(t('load.indexing'));
+  let sources;
+  try {
+    sources = await discoverChatSources(nodes);
+  } catch (e) {
+    // A damaged or unsupported zip is the user's file, not a bug: warn.
+    (e instanceof ZipError ? console.warn : console.error)(e);
+    showError(zipErrorMessage(e));
     return;
   }
-
-  showLoading(`Reading ${chatFile.name}…`);
-  const text = await readTextWithEncoding(chatFile);
-  await parseAndRender(text, chatFile.name);
+  if (!sources.length) {
+    showError(t('load.noChat', { n: nodes.length.toLocaleString() }));
+    return;
+  }
+  chatSources.list = sources;
+  chatSources.current = null;
+  if (sources.length === 1) await openChatSource(sources[0]);
+  else openChatChooser();
 }
+
+function _baseName(p) { const i = p.lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
+function _dirName(p) { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
+function _nodeSize(n) { return n.ref instanceof Blob ? n.ref.size : (n.ref.usize || 0); }
+
+/* Expand every .zip node into its entries (nested zips too, up to
+   ZIP_NEST_LIMIT levels — a guard against zip bombs and zip quines).
+   Only directories are read here; no entry is decompressed except an
+   inner .zip, which must be (STORE inner zips are a free slice). */
+const ZIP_NEST_LIMIT = 3;
+async function _expandZipNodes(nodes, depth) {
+  const out = [];
+  for (const n of nodes) {
+    if (!/\.zip$/i.test(n.path)) { out.push(n); continue; }
+    if (depth >= ZIP_NEST_LIMIT) { console.warn('[zip] nesting too deep, skipped', n.path); continue; }
+    let entries;
+    try {
+      const blob = n.ref instanceof Blob ? n.ref : await zipEntryBlob(n.ref);
+      entries = await readZipDirectory(blob);
+    } catch (e) {
+      // A zip the user dropped directly must explain itself; one buried
+      // inside another export is skipped so the rest still opens.
+      if (depth === 0 && nodes.length === 1) throw e;
+      console.warn('[zip] could not read', n.path, e);
+      continue;
+    }
+    const base = n.path.replace(/\.zip$/i, '');
+    // Some Windows tools write "folder\file" — normalise to "/".
+    const inner = entries.map(e => ({ path: base + '/' + e.name.replace(/\\/g, '/').replace(/^\/+/, ''), ref: e }));
+    for (const x of await _expandZipNodes(inner, depth + 1)) out.push(x);
+  }
+  return out;
+}
+
+/* Group nodes into chat sources. A folder's chat texts are its .txt files
+   whose names look like a WhatsApp chat (_chat.txt, "WhatsApp Chat with …",
+   "…聊天…"); if none do, its largest .txt. Each media file belongs to the
+   nearest enclosing folder that has a chat. O(nodes × folder depth). */
+const _CHAT_TXT_RE = /^_chat(\.txt)?$|^chat\.txt$|whatsapp|chat|聊天/i;
+async function discoverChatSources(nodes) {
+  const flat = (await _expandZipNodes(nodes, 0))
+    .filter(n => !/(^|\/)__MACOSX\//.test(n.path) && !_baseName(n.path).startsWith('._'));
+  const dirs = new Map();   // dir → { texts: [], media: [] }
+  for (const n of flat) {
+    const d = _dirName(n.path);
+    if (!dirs.has(d)) dirs.set(d, { texts: [], media: [] });
+    const lower = _baseName(n.path).toLowerCase();
+    (lower.endsWith('.txt') || lower === '_chat' ? dirs.get(d).texts : dirs.get(d).media).push(n);
+  }
+  const sources = [];
+  const mediaByDir = new Map();
+  for (const [dir, g] of dirs) {
+    if (!g.texts.length) continue;
+    let texts = g.texts.filter(n => _CHAT_TXT_RE.test(_baseName(n.path)));
+    if (!texts.length) texts = [g.texts.reduce((a, b) => (_nodeSize(b) > _nodeSize(a) ? b : a))];
+    // Any other .txt in the folder is an attachment (a shared document).
+    for (const n of g.texts) if (!texts.includes(n)) g.media.push(n);
+    const media = new Map();
+    mediaByDir.set(dir, media);
+    for (const n of texts) {
+      sources.push({ label: _chatSourceLabel(n.path), where: dir, text: n.ref, textName: _baseName(n.path), media });
+    }
+  }
+  for (const [dir, g] of dirs) {
+    for (const n of g.media) {
+      let d = dir;
+      while (!mediaByDir.has(d) && d !== '') d = _dirName(d);
+      const media = mediaByDir.get(d);
+      if (!media) continue;
+      const key = _baseName(n.path).toLowerCase();
+      if (!media.has(key)) media.set(key, n.ref);
+    }
+  }
+  return sources;
+}
+
+function _chatSourceLabel(textPath) {
+  const strip = s => s.replace(/\.(txt|zip)$/i, '')
+    .replace(/^WhatsApp\s*(Chat|聊天)\s*(with|-|–|—|:)?\s*/i, '')
+    .replace(/^与\s*(.+?)\s*的\s*WhatsApp\s*聊天$/, '$1')
+    .trim();
+  const fromText = strip(_baseName(textPath));
+  if (fromText && !/^_?chat$/i.test(fromText)) return fromText;
+  const dir = _dirName(textPath);
+  const fromDir = dir ? strip(_baseName(dir)) : '';
+  return fromDir || fromText || t('chooser.untitled');
+}
+
+async function openChatSource(src) {
+  closeChatChooser();
+  if (state.messages.length) resetState();
+  chatSources.current = src;
+  state.fileMap = src.media;
+  showLoading(t('load.reading', { name: src.textName }));
+  try {
+    let blob = src.text;
+    if (!(blob instanceof Blob)) {
+      blob = await zipEntryBlob(src.text);
+      if ((await crc32OfBlob(blob)) !== src.text.crc) throw new ZipError('corrupt', 'chat text CRC');
+    }
+    const text = await readTextWithEncoding(blob);
+    await parseAndRender(text, src.textName);
+  } catch (e) {
+    // A damaged or unsupported zip is the user's file, not a bug: warn.
+    (e instanceof ZipError ? console.warn : console.error)(e);
+    showError(zipErrorMessage(e));
+  }
+}
+
+function zipErrorMessage(e) {
+  const code = e && e.code;
+  if (code === 'notZip') return t('zip.notZip');
+  if (code === 'corrupt') return t('zip.corrupt');
+  if (code === 'noInflate') return t('zip.noInflate');
+  if (code === 'unsupported') return t('zip.unsupported');
+  return t('load.failed', { msg: (e && e.message) || String(e) });
+}
+
+/* "Which chat?" chooser. Closable only once a chat is open — before that
+   there is nothing behind it to go back to. */
+function openChatChooser() {
+  const list = $('cc-list');
+  list.replaceChildren();
+  for (const src of chatSources.list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cc-item' + (src === chatSources.current ? ' current' : '');
+    const name = document.createElement('span');
+    name.className = 'cc-name';
+    name.textContent = src.label;
+    const sub = document.createElement('span');
+    sub.className = 'cc-sub';
+    sub.textContent = t('chooser.media', { n: src.media.size.toLocaleString() }) + (src.where ? ' · ' + src.where : '');
+    b.append(name, sub);
+    b.addEventListener('click', () => openChatSource(src));
+    list.appendChild(b);
+  }
+  $('cc-close').style.display = state.messages.length ? '' : 'none';
+  $('chat-chooser').classList.add('open');
+  trapFocus($('chat-chooser'));
+}
+function closeChatChooser() {
+  const el = $('chat-chooser');
+  if (!el.classList.contains('open')) return;
+  releaseFocusTrap();
+  el.classList.remove('open');
+}
+$('cc-close').addEventListener('click', closeChatChooser);
+$('switch-chat-btn').addEventListener('click', openChatChooser);
 
 /* Detect BOM and decode the chat .txt with the right encoding.
    iOS sometimes exports UTF-8 with BOM; some sources use UTF-16. */
@@ -10321,85 +10523,252 @@ async function readTextWithEncoding(file) {
   return new TextDecoder('utf-8').decode(buf);
 }
 
-/* ---------- ZIP handling ---------- */
-async function handleZip(zipFile) {
-  showLoading('Loading ZIP library…');
-  try {
-    await loadJSZip();
-  } catch (e) {
-    showError('Could not load ZIP support. Try unzipping the file and dragging the folder instead.');
-    return;
-  }
+/* ---------- ZIP (built in — no library, no network) ----------
+   Replaces the old CDN library (L-04). Reading:
+     1. EOCD: read only the last ≤ 65,557 bytes and scan backwards for the
+        end-of-central-directory record (ZIP64: follow its locator).
+     2. Central directory: one slice, parsed into entries — name, method,
+        sizes, CRC, local-header offset (ZIP64 extra field 0x0001 when a
+        32-bit field is saturated).
+     3. Nothing is decompressed at load. An entry is materialised the first
+        time something shows it: STORE → Blob.slice (no copy), DEFLATE →
+        DecompressionStream('deflate-raw'). The result is cached on the entry.
+   Cost: load is O(entries + chat text) instead of O(total uncompressed
+   bytes); memory at load is the directory + chat text instead of every
+   photo and video in RAM. Each media item costs O(its size) once.
+   Names: bit 11 → UTF-8; else Info-ZIP Unicode-path extra (0x7075); else
+   strict UTF-8 (macOS Archive Utility omits the flag); else CP437. */
+const zipStats = { archives: 0, entries: 0, extracted: 0 };
 
-  showLoading(`Opening ${zipFile.name}…`);
-  try {
-    const zip = await JSZip.loadAsync(zipFile);
-    const entries = Object.values(zip.files).filter(e => !e.dir);
-    state.fileMap = new Map();
-    let chatText = null;
-    let chatName = null;
-    let processed = 0;
-    const total = entries.length;
-
-    // Find the chat text first
-    for (const entry of entries) {
-      const base = entry.name.split('/').pop();
-      const lower = base.toLowerCase();
-      if (lower === '_chat.txt' || lower === '_chat' || lower === 'chat.txt') {
-        chatText = await entry.async('text');
-        chatName = base;
-        break;
-      }
-    }
-    if (chatText === null) {
-      // fallback: any .txt
-      for (const entry of entries) {
-        const base = entry.name.split('/').pop();
-        if (base.toLowerCase().endsWith('.txt')) {
-          chatText = await entry.async('text');
-          chatName = base;
-          break;
-        }
-      }
-    }
-
-    if (chatText === null) {
-      showError('No chat .txt file found inside the ZIP.');
-      return;
-    }
-
-    // Load media as blobs
-    for (const entry of entries) {
-      const base = entry.name.split('/').pop();
-      if (base === chatName) { processed++; continue; }
-      const lower = base.toLowerCase();
-      try {
-        const blob = await entry.async('blob');
-        state.fileMap.set(lower, blob);
-      } catch (e) { /* skip */ }
-      processed++;
-      if (processed % 25 === 0) {
-        showLoadingProgress('Extracting media…', processed, total);
-        await new Promise(r => setTimeout(r, 0));
-      }
-    }
-
-    await parseAndRender(chatText, chatName);
-  } catch (e) {
-    console.error(e);
-    showError('Failed to open ZIP: ' + (e.message || e));
-  }
+class ZipError extends Error {
+  constructor(code, detail) { super(detail ? `${code}: ${detail}` : code); this.code = code; }
 }
 
-async function loadJSZip() {
-  if (window.JSZip) return;
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('CDN load failed'));
-    document.head.appendChild(s);
-  });
+const _CP437_HIGH = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ';
+const _utf8Strict = new TextDecoder('utf-8', { fatal: true });
+const _utf8 = new TextDecoder('utf-8');
+
+function _decodeZipName(bytes, utf8Flag, unicodePath) {
+  if (utf8Flag) return _utf8.decode(bytes);
+  if (unicodePath) return unicodePath;
+  let ascii = true;
+  for (let i = 0; i < bytes.length; i++) if (bytes[i] > 0x7F) { ascii = false; break; }
+  if (ascii) return String.fromCharCode.apply(null, bytes);
+  try { return _utf8Strict.decode(bytes); } catch (_) { /* not UTF-8 → CP437 */ }
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += bytes[i] < 0x80 ? String.fromCharCode(bytes[i]) : _CP437_HIGH[bytes[i] - 0x80];
+  return s;
+}
+
+function _u64(dv, off) {
+  const v = dv.getBigUint64(off, true);
+  if (v > BigInt(Number.MAX_SAFE_INTEGER)) throw new ZipError('corrupt', 'size beyond 2^53');
+  return Number(v);
+}
+
+/* Parse the central directory of `blob` (a File or Blob). Returns entries
+   [{ name, method, flags, crc, csize, usize, offset, zip }] (directories
+   omitted). O(entries). Throws ZipError('notZip' | 'corrupt'). */
+async function readZipDirectory(blob) {
+  const size = blob.size;
+  if (size < 22) throw new ZipError('notZip');
+  const tailLen = Math.min(size, 22 + 0xFFFF);
+  const tailStart = size - tailLen;
+  const tail = new DataView(await blob.slice(tailStart).arrayBuffer());
+  let eocd = -1;
+  for (let p = tailLen - 22; p >= 0; p--) {
+    if (tail.getUint32(p, true) === 0x06054b50) { eocd = p; break; }
+  }
+  if (eocd < 0) throw new ZipError('notZip');
+  let count = tail.getUint16(eocd + 10, true);
+  let cdSize = tail.getUint32(eocd + 12, true);
+  let cdOffset = tail.getUint32(eocd + 16, true);
+  const eocdAbs = tailStart + eocd;
+  // Where the central directory must end: right before the classic EOCD,
+  // or before the ZIP64 end record when there is one.
+  let cdEnd = eocdAbs;
+  // ZIP64 locator sits immediately before the classic EOCD.
+  if (eocd >= 20 && tail.getUint32(eocd - 20, true) === 0x07064b50) {
+    const readRec = async at => {
+      if (at < 0 || at + 56 > size) return null;
+      const r = new DataView(await blob.slice(at, at + 56).arrayBuffer());
+      return r.getUint32(0, true) === 0x06064b50 ? r : null;
+    };
+    let recAt = _u64(tail, eocd - 20 + 8);
+    let r = await readRec(recAt);
+    if (!r) { recAt = eocdAbs - 20 - 56; r = await readRec(recAt); }   // prepended data, fixed-size record
+    if (!r) throw new ZipError('corrupt', 'ZIP64 end record');
+    count = _u64(r, 32); cdSize = _u64(r, 40); cdOffset = _u64(r, 48);
+    cdEnd = recAt;
+  }
+  // Data prepended to the archive (self-extractors) shifts every offset.
+  const shift = (cdOffset + cdSize <= cdEnd) ? cdEnd - (cdOffset + cdSize) : 0;
+  const cdStart = cdOffset + shift;
+  if (cdStart < 0 || cdStart + cdSize > size) throw new ZipError('corrupt', 'central directory out of range');
+  const cd = new DataView(await blob.slice(cdStart, cdStart + cdSize).arrayBuffer());
+  const bytes = new Uint8Array(cd.buffer);
+  const entries = [];
+  let p = 0;
+  while (p + 46 <= cd.byteLength && cd.getUint32(p, true) === 0x02014b50) {
+    const flags = cd.getUint16(p + 8, true);
+    const method = cd.getUint16(p + 10, true);
+    const crc = cd.getUint32(p + 16, true);
+    let csize = cd.getUint32(p + 20, true);
+    let usize = cd.getUint32(p + 24, true);
+    const nlen = cd.getUint16(p + 28, true), xlen = cd.getUint16(p + 30, true), clen = cd.getUint16(p + 32, true);
+    let offset = cd.getUint32(p + 42, true);
+    const nameBytes = bytes.subarray(p + 46, p + 46 + nlen);
+    let unicodePath = null;
+    for (let x = p + 46 + nlen, xEnd = x + xlen; x + 4 <= xEnd;) {
+      const id = cd.getUint16(x, true), len = cd.getUint16(x + 2, true);
+      let q = x + 4;
+      if (id === 0x0001) {
+        if (usize === 0xFFFFFFFF) { usize = _u64(cd, q); q += 8; }
+        if (csize === 0xFFFFFFFF) { csize = _u64(cd, q); q += 8; }
+        if (offset === 0xFFFFFFFF) { offset = _u64(cd, q); q += 8; }
+      } else if (id === 0x7075 && len > 5) {
+        unicodePath = _utf8.decode(bytes.subarray(x + 9, x + 4 + len));
+      }
+      x += 4 + len;
+    }
+    const name = _decodeZipName(nameBytes, (flags & 0x0800) !== 0, unicodePath);
+    if (!name.endsWith('/')) entries.push({ name, method, flags, crc, csize, usize, offset: offset + shift, zip: blob });
+    p += 46 + nlen + xlen + clen;
+  }
+  if (entries.length === 0 && count > 0) throw new ZipError('corrupt', 'empty central directory');
+  zipStats.archives++;
+  zipStats.entries += entries.length;
+  return entries;
+}
+
+function deflateRawSupported() {
+  try { new DecompressionStream('deflate-raw'); return true; } catch (_) { return false; }
+}
+
+/* Materialise one entry as a Blob (typed by file extension). Cached, and
+   concurrent callers share one in-flight read. O(entry size), once. */
+function zipEntryBlob(e) {
+  if (e._blob) return Promise.resolve(e._blob);
+  if (e._pending) return e._pending;
+  e._pending = (async () => {
+    if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
+    if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
+    const h = new DataView(await e.zip.slice(e.offset, e.offset + 30).arrayBuffer());
+    if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw new ZipError('corrupt', 'local header');
+    const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    const raw = e.zip.slice(start, start + e.csize);
+    let data = raw;
+    if (e.method === 8) {
+      if (!deflateRawSupported()) throw new ZipError('noInflate');
+      data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    }
+    const base = e.name.split('/').pop();
+    e._blob = new Blob([data], { type: _mimeForFilename(base) });   // wraps, no copy
+    zipStats.extracted++;
+    return e._blob;
+  })();
+  e._pending.then(() => { e._pending = null; }, () => { e._pending = null; });
+  return e._pending;
+}
+
+/* CRC-32 (IEEE), table-driven: O(bytes). Used to verify the chat text read
+   from a zip and to write the gallery's STORE zips. */
+const _CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32Update(crc, bytes) {
+  let c = crc ^ 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = _CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+async function crc32OfBlob(blob) {
+  let crc = 0;
+  const reader = blob.stream().getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    crc = crc32Update(crc, value);
+  }
+  return crc;
+}
+
+/* Write a STORE zip from [{ name, blob }] → Blob. Media is already
+   compressed, so STORE costs no CPU beyond the CRC and gives up ~0 % size.
+   File bytes are never copied: the output Blob references the inputs.
+   ZIP64 records are added only when a size, offset or count needs them.
+   O(total bytes) for the CRCs; onProgress(done, total) after each file. */
+async function buildStoreZip(files, onProgress) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const MAX32 = 0xFFFFFFFF;   // "see ZIP64 extra" sentinel
+  const LIMIT = MAX32;        // values >= LIMIT go into ZIP64 fields
+  for (let i = 0; i < files.length; i++) {
+    const { name, blob } = files[i];
+    const nameBytes = enc.encode(name);
+    const crc = await crc32OfBlob(blob);
+    const size = blob.size;
+    const big = size >= LIMIT;
+    const local = new DataView(new ArrayBuffer(30 + nameBytes.length + (big ? 20 : 0)));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, big ? 45 : 20, true);
+    local.setUint16(6, 0x0800, true); local.setUint16(8, 0, true);
+    local.setUint16(10, dosTime, true); local.setUint16(12, dosDate, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, big ? MAX32 : size, true); local.setUint32(22, big ? MAX32 : size, true);
+    local.setUint16(26, nameBytes.length, true); local.setUint16(28, big ? 20 : 0, true);
+    new Uint8Array(local.buffer, 30).set(nameBytes);
+    if (big) {
+      const x = 30 + nameBytes.length;
+      local.setUint16(x, 0x0001, true); local.setUint16(x + 2, 16, true);
+      local.setBigUint64(x + 4, BigInt(size), true); local.setBigUint64(x + 12, BigInt(size), true);
+    }
+    // Central record: ZIP64 extra carries whichever fields don't fit.
+    const z64 = [];
+    if (big) z64.push(size, size);
+    if (offset >= LIMIT) z64.push(offset);
+    const c = new DataView(new ArrayBuffer(46 + nameBytes.length + (z64.length ? 4 + 8 * z64.length : 0)));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 0x031E, true); c.setUint16(6, z64.length ? 45 : 20, true);
+    c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true);
+    c.setUint32(16, crc, true);
+    c.setUint32(20, big ? MAX32 : size, true); c.setUint32(24, big ? MAX32 : size, true);
+    c.setUint16(28, nameBytes.length, true); c.setUint16(30, z64.length ? 4 + 8 * z64.length : 0, true);
+    c.setUint32(38, 0o100644 << 16, true);
+    c.setUint32(42, offset >= LIMIT ? MAX32 : offset, true);
+    new Uint8Array(c.buffer, 46).set(nameBytes);
+    if (z64.length) {
+      let x = 46 + nameBytes.length;
+      c.setUint16(x, 0x0001, true); c.setUint16(x + 2, 8 * z64.length, true); x += 4;
+      for (const v of z64) { c.setBigUint64(x, BigInt(v), true); x += 8; }
+    }
+    parts.push(local.buffer, blob);
+    central.push(c.buffer);
+    offset += local.byteLength + size;
+    if (onProgress) onProgress(i + 1, files.length);
+  }
+  const cdSize = central.reduce((n, b) => n + b.byteLength, 0);
+  const needs64 = files.length >= 0xFFFF || offset >= LIMIT || cdSize >= LIMIT;
+  const tail = [];
+  if (needs64) {
+    const r = new DataView(new ArrayBuffer(56 + 20));
+    r.setUint32(0, 0x06064b50, true); r.setBigUint64(4, 44n, true);
+    r.setUint16(12, 45, true); r.setUint16(14, 45, true);
+    r.setBigUint64(24, BigInt(files.length), true); r.setBigUint64(32, BigInt(files.length), true);
+    r.setBigUint64(40, BigInt(cdSize), true); r.setBigUint64(48, BigInt(offset), true);
+    r.setUint32(56, 0x07064b50, true); r.setBigUint64(64, BigInt(offset + cdSize), true); r.setUint32(72, 1, true);
+    tail.push(r.buffer);
+  }
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true);
+  e.setUint16(8, needs64 ? 0xFFFF : files.length, true); e.setUint16(10, needs64 ? 0xFFFF : files.length, true);
+  e.setUint32(12, needs64 ? MAX32 : cdSize, true); e.setUint32(16, needs64 ? MAX32 : offset, true);
+  tail.push(e.buffer);
+  return new Blob([...parts, ...central, ...tail], { type: 'application/zip' });
 }
 
 /* ---------- Loading UI ----------
@@ -10498,7 +10867,7 @@ function showLoadingProgress(label, done, total) {
 function showError(msg) {
   mainStage.innerHTML = `
     <div id="loading">
-      <div style="color:#f9a8a8">${escapeHtml(msg)}</div>
+      <div class="load-error" role="alert" style="color:#f9a8a8">${escapeHtml(msg)}</div>
       <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
     </div>`;
 }
@@ -11024,7 +11393,6 @@ async function parseAndRender(text, filename) {
 
   state.messages = messages;
   state.mediaCount = mediaCount;
-  logActivity('chatLoad', state.chatMeta && state.chatMeta.name || state.theirName || 'Unknown Chat');
   // Reset per-load caches and detect group name from system messages.
   // _senderCounts is computed lazily by pickCollageSenders() and other
   // helpers; detectedGroupName is best-effort scrape of "X created group
@@ -11057,21 +11425,12 @@ async function parseAndRender(text, filename) {
     mainStage.innerHTML = `
       <div style="padding:30px;color:#e9edef;font-size:14px;line-height:1.6;overflow:auto">
         <h2 style="color:#f9a8a8;font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.error', { file: filename }))}</h2>
-        <p style="color:#8696a0;margin-bottom:18px">
-          The file was read (${text.length.toLocaleString()} characters) but no lines matched the WhatsApp date/sender pattern.
-          Below is the first 20 lines as actually read. <strong>Copy a few of these lines and share them</strong> — the regex can be adjusted to match your locale's format precisely.
-        </p>
-        <div style="background:#0b141a;border:1px solid #2f3b43;border-radius:8px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;margin-bottom:18px">${lineDisplay || '<em style="color:#667781">(file is empty)</em>'}</div>
+        <p style="color:#8696a0;margin-bottom:18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
+        <div style="background:#0b141a;border:1px solid #2f3b43;border-radius:8px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;margin-bottom:18px">${lineDisplay || `<em style="color:#667781">${escapeHtml(t('parse.fileEmpty'))}</em>`}</div>
         <h3 style="color:#00a884;font-size:12px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">${escapeHtml(t('parse.firstBytes'))}</h3>
         <pre style="background:#0b141a;border:1px solid #2f3b43;border-radius:8px;padding:12px 14px;font-size:11.5px;color:#8696a0;overflow:auto">${hex.trim()}</pre>
-        <p style="color:#8696a0;margin-top:18px;font-size:13px">
-          Common reasons this happens:
-        </p>
-        <ul style="color:#8696a0;padding-left:22px;margin-top:6px;font-size:13px">
-          <li>Date uses a separator other than <code>/</code> (e.g. <code>-</code> or <code>.</code> or ISO format)</li>
-          <li>Locale-specific timestamp ordering or AM/PM in a different language</li>
-          <li>The file was actually a different file (privacy notice, etc.) — verify the file name above</li>
-        </ul>
+        <p style="color:#8696a0;margin-top:18px;font-size:13px">${escapeHtml(t('parse.diagReasons'))}</p>
+        <ul style="color:#8696a0;padding-left:22px;margin-top:6px;font-size:13px">${t('parse.diagReasonList')}</ul>
       </div>`;
     return;
   }
@@ -11079,7 +11438,9 @@ async function parseAndRender(text, filename) {
 
   // Compute chat ID and load any saved metadata (display name, avatars, "me" choice).
   state.chatId = computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
-  state.chatMeta = (await dbGet(state.chatId)) || null;
+  // Re-checked on every load: older versions stored imports unvalidated (L-11).
+  state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  invalidateNameAvatarCache();
 
   // Apply per-chat custom background (from chatMeta.customBg) now that
   // chatMeta has been resolved.
@@ -11127,6 +11488,7 @@ async function parseAndRender(text, filename) {
   $('swap-btn').style.display = 'flex';
   $('refresh-menu-wrapper').style.display = 'inline-block';
   $('gallery-btn').style.display = 'flex';
+  $('switch-chat-btn').style.display = chatSources.list.length > 1 ? 'flex' : 'none';
   $('analytics-btn').style.display = 'flex';
   $('bookmarks-btn').style.display = 'flex';
 
@@ -11140,57 +11502,12 @@ async function parseAndRender(text, filename) {
   // progress bar can repaint.
   await buildIndices();
 
-  // Wire up swap and reset.
-  // The swap button does two different things depending on chat type:
-  //   1-on-1 chat → instantly flips which side is "me" (original behaviour)
-  //   group chat → opens the user-switcher popover so the user can pick
-  //                any participant to view the chat as
-  $('swap-btn').onclick = (e) => {
-    if (state.senders.length < 2) return;
-    if (isGroupChat()) {
-      // Toggle popover near the swap button
-      const popover = $('user-switcher');
-      if (popover.classList.contains('open')) {
-        closeUserSwitcher();
-      } else {
-        openUserSwitcher(e.currentTarget);
-      }
-      return;
-    }
-    // 1-on-1: instant swap
-    switchActiveUser(state.theirName);
-  };
-  $('reset-btn').addEventListener('click', (e) => {
-    e.preventDefault(); e.stopPropagation();
-    location.reload();
-  });
-  /* Soft refresh — rebuild the chat DOM around the currently-visible
-     message WITHOUT reloading the page. Use this as an escape hatch
-     when the windowed renderer's state gets out of sync (rare, but it
-     happens after long sessions of heavy scrolling + scrubbing).
-     Keeps state.messages, indices, bookmarks, etc. intact. */
-  const _srb = $('soft-refresh-btn');
-  if (_srb) {
-    _srb.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      $('refresh-dropdown').classList.remove('open');
-      softRefreshChat();
-    });
-  }
-  
-  $('refresh-menu-btn').onclick = (e) => {
-    e.stopPropagation();
-    $('refresh-dropdown').classList.toggle('open');
-  };
-  document.addEventListener('click', (e) => {
-    const d = $('refresh-dropdown');
-    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
-      d.classList.remove('open');
-    }
-  });
-
-  // Wire toolbar interactions (search, date picker, timeline)
-  wireToolbar();
+  // Chat chrome (swap, reset, refresh menu, toolbar, slider) is wired once
+  // per page; only the per-chat date-picker range changes. (L-06: wiring
+  // on every load stacked a second copy of every listener per dropped chat
+  // — search ran twice per keystroke, the slider rendered twice.)
+  if (!wireChatChromeOnce.done) wireChatChromeOnce();
+  setDatePickerBounds();
 
   await renderAllMessages();
 
@@ -11590,7 +11907,7 @@ function buildResultCard(matchIdx, query) {
   const avatarSrc = getResolvedAvatar(msg.sender);
   const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
   const avatarHTML = avatarSrc
-    ? `<img src="${escapeHtml(avatarSrc)}" alt="" />`
+    ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
     : escapeHtml(initial);
 
   // Optional context: the previous non-system message from any sender,
@@ -11840,6 +12157,70 @@ function parseDateMs(d) {
 }
 
 /* ---------- Toolbar / search / date picker / timeline ---------- */
+/* Date-picker min/max follow the open chat's date range. */
+function setDatePickerBounds() {
+  if (!state.dateOrder.length) return;
+  const first = state.dateOrder[0];
+  const last = state.dateOrder[state.dateOrder.length - 1];
+  $('date-picker').min = msToISODate(first.ts);
+  $('date-picker').max = msToISODate(last.ts);
+}
+
+function wireChatChromeOnce() {
+  wireChatChromeOnce.done = true;
+  // Wire up swap and reset.
+  // The swap button does two different things depending on chat type:
+  //   1-on-1 chat → instantly flips which side is "me" (original behaviour)
+  //   group chat → opens the user-switcher popover so the user can pick
+  //                any participant to view the chat as
+  $('swap-btn').onclick = (e) => {
+    if (state.senders.length < 2) return;
+    if (isGroupChat()) {
+      // Toggle popover near the swap button
+      const popover = $('user-switcher');
+      if (popover.classList.contains('open')) {
+        closeUserSwitcher();
+      } else {
+        openUserSwitcher(e.currentTarget);
+      }
+      return;
+    }
+    // 1-on-1: instant swap
+    switchActiveUser(state.theirName);
+  };
+  $('reset-btn').addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    location.reload();
+  });
+  /* Soft refresh — rebuild the chat DOM around the currently-visible
+     message WITHOUT reloading the page. Use this as an escape hatch
+     when the windowed renderer's state gets out of sync (rare, but it
+     happens after long sessions of heavy scrolling + scrubbing).
+     Keeps state.messages, indices, bookmarks, etc. intact. */
+  const _srb = $('soft-refresh-btn');
+  if (_srb) {
+    _srb.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      $('refresh-dropdown').classList.remove('open');
+      softRefreshChat();
+    });
+  }
+  
+  $('refresh-menu-btn').onclick = (e) => {
+    e.stopPropagation();
+    $('refresh-dropdown').classList.toggle('open');
+  };
+  document.addEventListener('click', (e) => {
+    const d = $('refresh-dropdown');
+    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
+      d.classList.remove('open');
+    }
+  });
+
+  // Wire toolbar interactions (search, date picker, timeline)
+  wireToolbar();
+}
+
 function wireToolbar() {
   // ---- Search (find-style with prev/next) ----
   let searchTimer = null;
@@ -11937,14 +12318,7 @@ function wireToolbar() {
     else goToMessageByIdx(matchIdx); // fallback for bundle ghosts etc.
   });
 
-  // ---- Date picker ----
-  // Set min/max attributes based on chat date range
-  if (state.dateOrder.length) {
-    const first = state.dateOrder[0];
-    const last = state.dateOrder[state.dateOrder.length - 1];
-    $('date-picker').min = msToISODate(first.ts);
-    $('date-picker').max = msToISODate(last.ts);
-  }
+  // ---- Date picker ---- (range: setDatePickerBounds, per chat)
   $('date-picker').addEventListener('change', e => {
     if (!e.target.value) return;
     jumpToISODate(e.target.value);
@@ -12210,7 +12584,6 @@ function searchCandidates(ql) {
 }
 
 function doSearch(query) {
-  logActivity('search');
   // Clear previous row-level highlights
   for (const idx of state.highlightedMsgs) {
     const el = state.messageEls[idx];
@@ -13460,7 +13833,7 @@ function buildMessageEl(msg, idx) {
     avatarEl.className = 'msg-avatar';
     const avSrc = getResolvedAvatar(msg.sender);
     if (avSrc) {
-      avatarEl.innerHTML = `<img src="${avSrc}" alt="">`;
+      avatarEl.innerHTML = `<img src="${safeImageSrc(avSrc)}" alt="">`;
     } else {
       // Use the resolved display name's initial so renamed participants
       // show their custom letter, not the raw export name.
@@ -13659,7 +14032,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   avatarEl.className = 'msg-avatar';
   const avSrc = getResolvedAvatar(firstMsg.sender);
   if (avSrc) {
-    avatarEl.innerHTML = `<img src="${avSrc}" alt="">`;
+    avatarEl.innerHTML = `<img src="${safeImageSrc(avSrc)}" alt="">`;
   } else {
     const dispForLetter = getResolvedDisplayName(firstMsg.sender) || firstMsg.sender || '?';
     avatarEl.textContent = (dispForLetter.trim().charAt(0).toUpperCase()) || '?';
@@ -13802,12 +14175,12 @@ function setupMediaObserver(root) {
   root.querySelectorAll('.album-tile').forEach(el => state.observer.observe(el));
 }
 
-function mountAlbumTile(tile) {
+async function mountAlbumTile(tile) {
   if (tile.dataset.mounted === '1') return;
   tile.dataset.mounted = '1';
   const filename = tile.dataset.fname;
   if (!filename) return;
-  const url = getMediaUrl(filename);
+  const url = getMediaUrl(filename) || await getMediaUrlAsync(filename);
   const img = tile.querySelector('img');
   if (!img) return;
   if (url) {
@@ -13818,17 +14191,18 @@ function mountAlbumTile(tile) {
   }
 }
 
-function mountMedia(wrap) {
+async function mountMedia(wrap) {
   if (wrap.dataset.mounted === '1') return;
   wrap.dataset.mounted = '1';
   const filename = wrap.dataset.fname;
   if (!filename) return;
-  const url = getMediaUrl(filename);
+  // Zip exports: the file is extracted now, on first view (not at load).
+  const url = getMediaUrl(filename) || (hasMedia(filename) ? await getMediaUrlAsync(filename) : null);
   if (!url) {
     wrap.innerHTML = '';
     const m = document.createElement('div');
     m.className = 'media-missing';
-    m.textContent = `📎 ${filename} (not found in dropped files)`;
+    m.textContent = `📎 ${filename} ${hasMedia(filename) ? t('media.unreadable') : t('media.notFound')}`;
     wrap.appendChild(m);
     return;
   }
@@ -13843,7 +14217,7 @@ function mountMedia(wrap) {
     el.className = /STICKER/i.test(filename) ? 'sticker' : 'media-img';
     el.addEventListener('click', () => openLightboxFor(filename));
     el.addEventListener('error', () => {
-      wrap.innerHTML = `<div class="media-missing">📎 ${escapeHtml(filename)} (failed to display)</div>`;
+      wrap.innerHTML = `<div class="media-missing">📎 ${escapeHtml(filename)} ${escapeHtml(t('media.failed'))}</div>`;
     });
   } else if (isVideoExt(filename)) {
     el = document.createElement('video');
@@ -13868,7 +14242,7 @@ function mountMedia(wrap) {
       <div class="file-icon">📄</div>
       <div class="file-meta">
         <div class="file-name">${escapeHtml(filename)}</div>
-        <div class="file-size">Click to open / download</div>
+        <div class="file-size">${escapeHtml(t('media.openDownload'))}</div>
       </div>`;
   }
   wrap.innerHTML = '';
@@ -13876,14 +14250,48 @@ function mountMedia(wrap) {
 }
 
 
+/* Media lookup. state.fileMap values are a File/Blob (folder drops) or a
+   zip entry that is only decompressed the first time it is shown.
+     hasMedia(name)          — is the file in the export at all? (sync)
+     getMediaUrl(name)       — object URL if available without waiting:
+                               cached, or a File/Blob (sync; null for a
+                               zip entry not yet extracted)
+     getMediaUrlAsync(name)  — always resolves (extracting if needed);
+                               null if missing or unreadable
+     getMediaBlob(name)      — the Blob itself (downloads, gallery zip) */
+function hasMedia(filename) {
+  return !!filename && state.fileMap.has(filename.toLowerCase());
+}
 function getMediaUrl(filename) {
   const key = filename.toLowerCase();
   if (state.urlCache.has(key)) return state.urlCache.get(key);
-  const blob = state.fileMap.get(key);
+  const v = state.fileMap.get(key);
+  const blob = v instanceof Blob ? v : (v && v._blob);   // zip entry already extracted
   if (!blob) return null;
   const url = URL.createObjectURL(blob);
   state.urlCache.set(key, url);
   return url;
+}
+async function getMediaBlob(filename) {
+  const v = filename ? state.fileMap.get(filename.toLowerCase()) : null;
+  if (!v) return null;
+  if (v instanceof Blob) return v;
+  try { return await zipEntryBlob(v); }
+  catch (e) { console.warn('[media] could not extract', filename, e); return null; }
+}
+async function getMediaUrlAsync(filename) {
+  const sync = getMediaUrl(filename);
+  if (sync) return sync;
+  const gen = state.loadGen;
+  const blob = await getMediaBlob(filename);
+  // A different chat was opened while we were extracting: don't leak a URL
+  // into the new chat's cache.
+  if (!blob || gen !== state.loadGen) return null;
+  return getMediaUrl(filename) || (() => {
+    const url = URL.createObjectURL(blob);
+    state.urlCache.set(filename.toLowerCase(), url);
+    return url;
+  })();
 }
 
 /* ---------- Lightbox ---------- */
@@ -13981,7 +14389,7 @@ if (lbDownload && !lbDownload._wired) {
     e.preventDefault();
     if (lbIdx < 0 || !state.imageList[lbIdx]) return;
     const item = state.imageList[lbIdx];
-    const blob = state.fileMap.get(item.filename.toLowerCase());
+    const blob = await getMediaBlob(item.filename);
     if (!blob) {
       console.warn('Download: blob not found for', item.filename);
       return;
@@ -13990,7 +14398,7 @@ if (lbDownload && !lbDownload._wired) {
       await saveBlobAs(blob, item.filename);
     } catch (err) {
       console.error('Download failed:', err);
-      alert('Sorry, the download failed: ' + (err && err.message ? err.message : err));
+      alert(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
     }
   });
 }
@@ -14015,12 +14423,12 @@ function openLightboxFor(filename, opts) {
   showLightboxAt(idx);
 }
 
-function showLightboxAt(idx) {
+async function showLightboxAt(idx) {
   if (idx < 0 || idx >= state.imageList.length) return;
   lbIdx = idx;
   const item = state.imageList[idx];
-  const url = getMediaUrl(item.filename);
-  if (!url) return;
+  const url = getMediaUrl(item.filename) || await getMediaUrlAsync(item.filename);
+  if (!url || lbIdx !== idx) return;   // missing, or the user already stepped on
   // Clear previous media (keep nav buttons)
   Array.from(lbContent.querySelectorAll('img, video')).forEach(n => n.remove());
 
@@ -14030,8 +14438,8 @@ function showLightboxAt(idx) {
   lbContent.appendChild(img);
 
   const msg = state.messages[item.msgIdx];
-  lbTitle.textContent = msg ? `${msg.sender || 'System'} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : item.filename;
-  lbCounter.textContent = `${idx + 1} of ${state.imageList.length}`;
+  lbTitle.textContent = msg ? `${msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : item.filename;
+  lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
   lbInfo.textContent = item.filename;
   lbDownload.href = url;
   lbDownload.download = item.filename;
@@ -14109,11 +14517,13 @@ document.addEventListener('keydown', e => {
    ever need video/audio playback they can call openMediaPlayer(msgIdx). */
 let _mpCurrentIdx = -1;
 
-function openMediaPlayer(msgIdx) {
+let _mpOpenToken = 0;
+async function openMediaPlayer(msgIdx) {
   const msg = state.messages[msgIdx];
   if (!msg || !msg.attachment) return;
-  const url = getMediaUrl(msg.attachment);
-  if (!url) return;
+  const token = ++_mpOpenToken;
+  const url = getMediaUrl(msg.attachment) || await getMediaUrlAsync(msg.attachment);
+  if (!url || token !== _mpOpenToken) return;
   const type = getMediaType(msg.attachment);
   if (type !== 'video' && type !== 'audio') {
     // Defensive: someone called us with the wrong media type — bail rather

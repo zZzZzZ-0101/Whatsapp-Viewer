@@ -62,9 +62,50 @@ export async function openViewer({ viewport = { width: 1280, height: 860 } } = {
 export async function loadFixture(page, dir, { timeout = 180000 } = {}) {
   const t0 = Date.now();
   await page.setInputFiles('#in-folder', path.resolve(dir));   // webkitdirectory input takes the folder itself
+  await waitForChat(page, { timeout });
+  return Date.now() - t0;
+}
+
+/* Wait until a chat is on screen and the loader is gone. */
+export async function waitForChat(page, { timeout = 180000 } = {}) {
+  await page.waitForFunction(() => state.messages.length > 0, null, { timeout });
   await page.waitForSelector('#chat-area .msg-row', { timeout });
   await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout });
   await settle(page);
+}
+
+/* Open one or more .zip files through the real ZIP picker (#in-zip). */
+export async function loadZip(page, files, { timeout = 180000, waitChat = true } = {}) {
+  const t0 = Date.now();
+  await page.setInputFiles('#in-zip', [].concat(files).map(f => path.resolve(f)));
+  if (waitChat) await waitForChat(page, { timeout });
+  return Date.now() - t0;
+}
+
+/* Simulate a drag-and-drop of files onto the page. Playwright can't fake an
+   OS-level drop, so this builds a real DataTransfer with File objects in the
+   page and dispatches the same `drop` event the browser would.
+   files: [{ name, path }] or [{ name, data: Buffer }] */
+export async function dropFiles(page, files) {
+  const payload = files.map(f => ({ name: f.name, b64: (f.data || fs.readFileSync(f.path)).toString('base64') }));
+  await page.evaluate((payload) => {
+    const dt = new DataTransfer();
+    for (const f of payload) {
+      const bin = atob(f.b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      dt.items.add(new File([bytes], f.name));
+    }
+    document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, payload);
+}
+
+/* Drop a whole export folder (flat) onto the page — the way a user opens a
+   second chat once the landing page and its pickers are gone. */
+export async function dropFolder(page, dir, { timeout = 60000 } = {}) {
+  const files = fs.readdirSync(dir).filter(n => fs.statSync(path.join(dir, n)).isFile()).map(n => ({ name: n, path: path.join(dir, n) }));
+  const t0 = Date.now();
+  await dropFiles(page, files);
+  await waitForChat(page, { timeout });
   return Date.now() - t0;
 }
 

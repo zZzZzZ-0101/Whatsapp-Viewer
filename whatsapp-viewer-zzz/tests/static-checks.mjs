@@ -4,13 +4,17 @@
 
    Hard failures (exit 1):
      • JS syntax error in the inline <script>
-     • a NEW network dependency (anything not in KNOWN_EXTERNAL below)
+     • ANY network dependency (KNOWN_EXTERNAL is empty since Phase 1)
      • an i18n key that the code uses but EN or ZH is missing
+     • a hard-coded user-facing string (alert/confirm/showLoading/showError/
+       .title/.textContent literals) that bypasses t()          (L-09)
+     • an image src / CSS url() interpolated without a safety check (L-11)
+     • removed features coming back: JSZip, html2canvas, web fonts,
+       wallpaper presets (.wp-tile), activity logs              (L-04/10/12)
      • personal data patterns (real phone numbers / e-mails) in the file
 
    Warnings (reported, never fail):
-     • known external dependencies still present (Phase 1 removes them)
-     • EN/ZH dictionary drift, likely-untranslated literals
+     • EN/ZH dictionary drift
      • duplicate top-level function names, `transition: all` count
 
    Usage: node tests/static-checks.mjs [path/to/viewer.html] [--json]
@@ -26,11 +30,7 @@ const errors = [], warnings = [], info = {};
 // Every outside request the file is ALLOWED to make today. The North Star is
 // an empty list (fully offline). Remove entries as phases eliminate them;
 // never add one without Lai's explicit approval.
-const KNOWN_EXTERNAL = [
-  'https://fonts.googleapis.com/',                     // display fonts (Phase 1: remove)
-  'https://cdnjs.cloudflare.com/ajax/libs/jszip/',     // ZIP reader (Phase 1: native DecompressionStream)
-  'html2canvas.min.js',                                // analytics PNG export (Phase 1: remove or native)
-];
+const KNOWN_EXTERNAL = [];   // emptied in Phase 1 (L-04) — keep it that way
 
 // ---- 1. JS syntax ------------------------------------------------------
 const scripts = [...src.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -74,7 +74,7 @@ if (dict) {
   const en = new Set(Object.keys(dict.en || {})), zh = new Set(Object.keys(dict.zh || {}));
   info.i18n = { en: en.size, zh: zh.size };
   const used = new Set();
-  for (const m of src.matchAll(/data-i18n(?:-html|-title|-placeholder)?=["']([^"']+)["']/g)) used.add(m[1]);
+  for (const m of src.matchAll(/data-i18n(?:-html|-title|-placeholder|-aria)?=["']([^"']+)["']/g)) used.add(m[1]);
   for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.]+)['"]/g)) used.add(m[1]);
   for (const k of used) {
     if (!en.has(k)) errors.push(`i18n key used but missing in EN: ${k}`);
@@ -85,13 +85,43 @@ if (dict) {
   if (onlyZh.length) warnings.push(`ZH-only keys (${onlyZh.length}): ${onlyZh.join(', ')}`);
   info.i18n.used = used.size;
 }
-// Likely-untranslated user-facing literals (heuristic, warning only)
+// Hard-coded user-facing literals (L-09: a failure since Phase 1)
 const literals = [];
 const code = scripts.join('\n');
-for (const m of code.matchAll(/\b(alert|confirm)\(\s*['"`]([^'"`]{4,})['"`]/g)) literals.push(`${m[1]}("${m[2].slice(0, 50)}")`);
+for (const m of code.matchAll(/\b(alert|confirm|showLoading|showError|showLoadingProgress)\(\s*['"`]([^'"`]{4,})['"`]/g)) literals.push(`${m[1]}("${m[2].slice(0, 50)}")`);
 for (const m of code.matchAll(/\.(textContent|title)\s*=\s*['"`]([A-Z][a-z][^'"`${}]{3,})['"`]/g)) literals.push(`.${m[1]} = "${m[2].slice(0, 50)}"`);
+// Markup: a title= / aria-label= in English needs a data-i18n-title /
+// data-i18n-aria on the same tag (the English text stays as the fallback).
+for (const m of src.matchAll(/<[a-z][^>]*\b(title|aria-label)="([A-Z][^"]{2,})"[^>]*>/g)) {
+  const tag = m[0];
+  const ok = m[1] === 'title' ? /data-i18n-title=/.test(tag) : /data-i18n-(aria|title)=/.test(tag);
+  if (!ok) literals.push(`${m[1]}="${m[2].slice(0, 40)}"`);
+}
 info.untranslatedLiterals = literals.length;
-if (literals.length) warnings.push(`${literals.length} hard-coded user-facing strings bypass i18n, e.g. ${literals.slice(0, 6).join(' · ')}`);
+if (literals.length) errors.push(`${literals.length} hard-coded user-facing strings bypass i18n: ${literals.slice(0, 8).join(' · ')}`);
+
+// ---- 3b. Injection guard (L-11) ------------------------------------------
+// Image sources and CSS url()s built from data must go through escapeHtml
+// (attribute context) or safeImageSrc / cssUrl (validated data:/blob: URLs).
+const unsafeSinks = [];
+for (const m of code.matchAll(/src="\$\{(?!escapeHtml\(|safeImageSrc\()([^}]+)\}"/g)) unsafeSinks.push(`src="\${${m[1]}}"`);
+for (const m of code.matchAll(/url\(['"]?\$\{(?!cssUrl\()([^}]+)\}/g)) unsafeSinks.push(`url(\${${m[1]}})`);
+if (unsafeSinks.length) errors.push(`unescaped image/CSS url sinks (L-11): ${unsafeSinks.slice(0, 6).join(' · ')}`);
+
+// ---- 3c. Removed features stay removed ---------------------------------------
+const banned = [
+  [/\bJSZip\b|jszip/, 'JSZip (native ZIP reader replaced it, L-04)'],
+  [/html2canvas/, 'html2canvas (print keepsake replaced it, L-04)'],
+  [/fonts\.(googleapis|gstatic)\.com/, 'web fonts (system stack replaced them, L-04)'],
+  [/\.wp-tile\b|dataset\.wp\b/, 'wallpaper presets (removed May 2026, L-12)'],
+  [/\blogActivity\(|\binitSession\(|logs-modal/, 'activity logs (removed at Lai\'s request, L-10)'],
+];
+for (const [re, what] of banned) if (re.test(src)) errors.push(`removed feature is back: ${what}`);
+// The info modal must tell the truth about the network: zero requests.
+for (const lang of ['en', 'zh']) {
+  const net = (dict && dict[lang] && dict[lang]['info.network']) || '';
+  if (!/<strong>(zero|零)<\/strong>/.test(net) || /Google|CDN|cdnjs/i.test(net)) errors.push(`info modal (${lang}) must say it makes zero outside requests (info.network)`);
+}
 
 // ---- 4. Personal data guard --------------------------------------------
 const phone = src.match(/\+\d{2,3}[\s-]?\d{4}[\s-]?\d{4}\b/g) || [];
