@@ -21,6 +21,8 @@
    ============================================================ */
 import fs from 'node:fs';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
+import path from 'node:path';
 
 const file = process.argv.find(a => a.endsWith('.html')) || 'whatsapp_viewer.html';
 const asJson = process.argv.includes('--json');
@@ -90,6 +92,11 @@ const literals = [];
 const code = scripts.join('\n');
 for (const m of code.matchAll(/\b(alert|confirm|showLoading|showError|showLoadingProgress)\(\s*['"`]([^'"`]{4,})['"`]/g)) literals.push(`${m[1]}("${m[2].slice(0, 50)}")`);
 for (const m of code.matchAll(/\.(textContent|title)\s*=\s*['"`]([A-Z][a-z][^'"`${}]{3,})['"`]/g)) literals.push(`.${m[1]} = "${m[2].slice(0, 50)}"`);
+// Template literals that splice English words around values, e.g.
+// `${n} messages`, assigned to visible text.
+for (const m of code.matchAll(/\.(textContent|title)\s*=\s*`([^`]*\$\{[^`]*)`/g)) {
+  if (/(^|\}\s*|\s)[A-Za-z]{3,}(\s|$)/.test(m[2].replace(/\$\{[^}]*\}/g, ' '))) literals.push(`.${m[1]} = \`${m[2].slice(0, 50)}\``);
+}
 // Markup: a title= / aria-label= in English needs a data-i18n-title /
 // data-i18n-aria on the same tag (the English text stays as the fallback).
 for (const m of src.matchAll(/<[a-z][^>]*\b(title|aria-label)="([A-Z][^"]{2,})"[^>]*>/g)) {
@@ -121,6 +128,21 @@ for (const [re, what] of banned) if (re.test(src)) errors.push(`removed feature 
 for (const lang of ['en', 'zh']) {
   const net = (dict && dict[lang] && dict[lang]['info.network']) || '';
   if (!/<strong>(zero|零)<\/strong>/.test(net) || /Google|CDN|cdnjs/i.test(net)) errors.push(`info modal (${lang}) must say it makes zero outside requests (info.network)`);
+}
+
+// ---- 3d. Embedded lexicon == tools/lexicon/wa-lexicon.json -----------------
+{
+  const lm = src.match(/\/\* @lexicon:begin \*\/'([A-Za-z0-9+/=]*)'\/\* @lexicon:end \*\//);
+  const jsonPath = path.join(path.dirname(file), 'tools', 'lexicon', 'wa-lexicon.json');
+  if (!lm || !lm[1]) errors.push('WhatsApp lexicon not embedded (run: node tools/lexicon/embed.mjs)');
+  else if (fs.existsSync(jsonPath)) {
+    let embedded = null;
+    try { embedded = JSON.parse(zlib.inflateRawSync(Buffer.from(lm[1], 'base64')).toString('utf8')); }
+    catch (e) { errors.push('embedded lexicon does not inflate: ' + e.message); }
+    if (embedded && JSON.stringify(embedded) !== JSON.stringify(JSON.parse(fs.readFileSync(jsonPath, 'utf8'))))
+      errors.push('embedded lexicon is stale (run: node tools/lexicon/embed.mjs)');
+    if (embedded) info.lexicon = Object.fromEntries(Object.entries({ ...embedded.full, ...embedded.anchor }).map(([k, v]) => [k, v.length]));
+  }
 }
 
 // ---- 4. Personal data guard --------------------------------------------

@@ -55,12 +55,18 @@ and reverted). On 2026-10-10 all six real-browser scenarios in
 **Lai:** please run the exact old repro on the real 123k chat once (Analytics →
 Rewind → click a memory → drag both ways; search far back → scrub to newest).
 
-## L-03 Every message row is built up front — **OPEN (Phase 2)**
+## L-03 Every message row is built up front — **FIXED 2026-10-11**
 
-`buildIndices` calls `buildMessageEl` for all N messages. Bench at 123k messages:
-127,453 rows held in memory while 800 are on screen; 4.7 s to first paint;
-61.7 MB heap. The render functions already self-heal missing rows, so rows can be
-built lazily. Also restores the documented window invariant.
+`buildIndices` called `buildMessageEl` for all N messages (127,453 rows in
+memory for 800 on screen). Now `state.messageEls` starts empty and rows are
+built only when they enter the window; full-N loops over rows (me/them toggle,
+avatar refresh, sender labels) became `forEachRenderedRow`, O(window). The
+search index moved out of load into idle time (DECISIONS). **Evidence:** bench
+on the same VM, "phase-2-before" → "phase-2": rowsInMemory 127,453 → 800, app
+load 8.7 s → 1.5 s (wall 10.9 s → 3.1 s), zip 5.7 s → 1.4 s. The render-window
+invariant (`messageEls[i]` non-null ⟺ inside the window, attached, no stale
+refs) is asserted at start and after every scrubber scenario incl. 200 random
+operations (scrubber 38/38).
 
 ## L-04 Three outside dependencies, one of them broken — **FIXED 2026-10-11**
 
@@ -82,15 +88,19 @@ browser suite.
 gallery output checked by Python `zipfile`); smoke R-L04a/R-L04b; static checks
 (external: 0, banned-feature rules).
 
-## L-05 Event lines rendered as if someone said them — **OPEN (Phase 2)**
+## L-05 Event lines rendered as if someone said them — **FIXED 2026-10-11**
 
-Calls ("Voice call, 12 min", "Video call, No answer") appear as speech bubbles;
-missed calls become centred grey text that loses who called. Business notices
-("This business uses a secure service from Meta…") are bubbles, and a business
-counted alongside two people flips a chat into group mode. Polls, locations,
-"null", "Waiting for this message", security-code changes and pins are plain
-bubbles. Corpus today: **8/23** lines render as WhatsApp would.
-See `docs/EDGE_CASES.md`; the corpus strings are UNVERIFIED and need real lines.
+Every message now has `kind` + `meta` (EDGE_CASES.md §1, §4): call chips on the
+caller's side, notice pills (business / security / encryption / disappearing /
+pinned) with a business badge in the header, poll / location / contact cards,
+view-once and pending placeholders, `null` → omitted. Event kinds are excluded
+from every statistic, search, word cloud and Rewind, and never flip a chat into
+group mode. Wording: WhatsApp's own strings in 104 languages + an EN/ZH table
+whose unverified rules need WhatsApp's U+200E marker. **Evidence:** corpus
+`--strict` 92/92 (was 8/23), parser suite 31/31 (A1: all 2,798 templates;
+A3: 41 ordinary sentences stay text; B1: analytics identical with and without
+event lines; B2: group detection matrix). Corpus lines are still research
+lines, not real exports — see "Not verified" in HANDOVER.
 
 ## L-06 Second chat via drag-and-drop duplicates event handlers — **FIXED 2026-10-11**
 
@@ -159,11 +169,16 @@ There is no tested way to open the viewer on a phone. iOS opens local HTML in a
 preview that does not run JavaScript; Android behaviour varies by browser. See
 ROADMAP Phase 3 for the options (offline PWA vs file-only).
 
-## L-14 Fast-flick lazy loading lags — **OPEN (Phase 2, minor)**
+## L-14 Fast-flick lazy loading lags — **FIXED 2026-10-11**
 
-Lazy loads are suppressed for 180 ms after every DOM op; flicking faster than
-that only loads when the user pauses. Prefetch earlier (larger edge threshold
-proportional to scroll velocity) instead of shortening the settle window.
+The scroll handler now keeps a velocity estimate (EMA) and loads the next chunk
+when the edge is within `LOOKAHEAD_MS` (700 ms) of travel (capped at 9,000 px);
+an urgent load skips the 180 ms settle. Still one queue: `_prefetchGen` is the
+generation of the queued op, so a superseded op can never leave the flag stuck.
+**Evidence:** scrubber S8 (wheel −3000 px every 16 ms for 4 s): blank frames 0,
+frames stuck at the top edge 0/181, read back 3,030 messages; the pre-L-14 file
+on the same flick had 2 starved frames and read back less (2,400 vs 3,600 px
+travelled). Chunk-size scaling was tried and **retracted** (DECISIONS).
 
 ## L-15 Name/avatar memo never cleared on chat load — **FIXED 2026-10-11**
 
@@ -191,12 +206,38 @@ six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
 `.modal-backdrop` is defined three times in the CSS (≈ lines 2846, 3522,
 4569); 22 EN/ZH keys are unused. Cosmetic, no user impact.
 
+## L-19 Analytics "Total messages" counted system lines — **FIXED 2026-10-11**
+
+Found by parser B1: the analytics total used `state.messages.length`, which
+includes "X added Y", security notices etc. (and the header used it too). Now
+`state.saidCount` (non-system, non-event messages) everywhere.
+
+## L-20 Position strip showed ": text" for lines without a sender — **FIXED 2026-10-11**
+
+Found on screenshots while checking notices. `kindPreview` omits the sender
+and colon when there is none.
+
+## L-21 Chinese test fixture covered only one omitted-media wording — **FIXED 2026-10-11**
+
+`tests/gen-fixture.mjs` wrote `<媒体已省略>`, which is not in WhatsApp's zh
+string tables (WhatsApp's own string is `<省略多媒体文件>`), and two of the
+deleted-message wordings. It now mixes both omitted forms and four deleted
+forms, so the ZH smoke run exercises the wording real exports use.
+
+## L-22 Search right after opening scans until the index is ready — **NOTED (by design)**
+
+The trigram index builds in idle time after first paint (~0.8 s at 123k on
+the cloud VM). A search typed before that scans everything: 43 ms at 123k,
+then 1.6 ms. Bench records `searchColdMs`, `indexReadyMs`, `searchMs`.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
   felt benefit at the time; revisit only if bench shows >1 s) · underscore-prefix
   cleanup (convention is consistent) — all May 30.
 - Voice transcription (Whisper) — removed at Lai's request, May 25.
+- L-14 chunk size growing with scroll velocity — longer worst frame gaps,
+  no further read-back (Oct 11).
 - Fenwick/pixel-height scrubber model and `content-visibility` on rows — caused
   the "non-draggable" and "blank placeholders" regressions (May 30 / June 2).
 

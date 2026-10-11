@@ -58,8 +58,14 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   lazy loads, soft refresh) goes through `enqueueDomOp` with generation tokens.
   Two independent queues racing caused weeks of blank-screen bugs.
 - **Render-window invariant.** `state.messageEls[i]` is non-null ⟺
-  `renderStartIdx <= i < renderEndIdx` (target state; at the time of writing
-  `buildIndices` still pre-builds every row — see LEGACY_ISSUES L-03).
+  `renderStartIdx <= i < renderEndIdx` (true since Phase 2: rows are built
+  lazily, L-03; `tests/e2e/scrubber.mjs` asserts it after every scenario).
+  Loops over rows use `forEachRenderedRow` (O(window)), never 0..N.
+- **Event lines are not speech.** Every message has `kind`; anything in
+  `EVENT_KINDS` (calls, notices, pins…) is excluded from statistics, search,
+  word cloud, Rewind and participant/group detection (`isEventKind`).
+  New export wording goes into the corpus + lexicon (EDGE_CASES.md §3–4),
+  not into ad-hoc regexes.
 - **Atomic swaps.** Build into a detached `DocumentFragment`, commit with one
   `replaceChildren`. Never wipe-then-rebuild across frames.
 - `overflow-anchor: none` on windowed scroll containers; scroll with the
@@ -91,9 +97,14 @@ npm run check        # static: syntax, offline rule, i18n, personal-data guard  
 npm run test:smoke   # real Chromium: open, albums, search, offline, group/ZH,
                      #   + one regression scenario per Phase 1 fix            (~3 min)
 npm run test:zip     # real Chromium: built-in ZIP reader/writer, chooser      (~2 min)
-npm run test:scrub   # real Chromium: every reported scrubber/jump scenario     (~2 min)
-npm run test:corpus  # edge-case corpus (report-only until Phase 2; then --strict)
+npm run test:scrub   # real Chromium: every reported scrubber/jump scenario +
+                     #   render-window invariant + fast flick (L-14)          (~3 min)
+npm run test:parser  # real Chromium: kinds in 104 languages, negatives, polls,
+                     #   locations, emoji, dates, vCards, exclusions, cards   (~1 min)
+npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
+                     #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000
+npm run lexicon:embed  # after editing tools/lexicon/wa-lexicon.json (check verifies)
 ```
 
 Never claim a UI/scroll fix works from reading code alone — the scrubber saga

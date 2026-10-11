@@ -1,0 +1,69 @@
+{
+ "source": "RESEARCH, not a real export: wording from WhatsApp UI strings (iOS v22.24.81 / Android strings.xml, via github.com/starkdmi/whats_json) and from 476 public real exports; names are synthetic",
+ "participants": [
+  "Ana",
+  "Ben"
+ ],
+ "messages": [
+  {
+   "kind": "call",
+   "line": "es: Llamada perdida"
+  },
+  {
+   "kind": "call",
+   "line": "de: Verpasster Sprachanruf"
+  },
+  {
+   "kind": "call",
+   "line": "ru: Пропущенный видеозвонок"
+  },
+  {
+   "kind": "call",
+   "line": "fr: Appel vocal manqué"
+  },
+  {
+   "kind": "call",
+   "line": "ja: 音声通話不在着信"
+  },
+  {
+   "kind": "call",
+   "line": "ko: 부재중 영상통화"
+  },
+  {
+   "kind": "deleted",
+   "line": "de: Diese Nachricht wurde gelöscht."
+  },
+  {
+   "kind": "omitted",
+   "line": "de: <Medien weggelassen>"
+  },
+  {
+   "kind": "omitted",
+   "line": "de: Bild weggelassen"
+  },
+  {
+   "kind": "pending",
+   "line": "de: Warte auf diese Nachricht…"
+  },
+  {
+   "kind": "location",
+   "line": "es: Ubicación: <maps link>"
+  },
+  {
+   "kind": "location",
+   "line": "de: Standort: <maps link>"
+  },
+  {
+   "kind": "poll",
+   "line": "es: ENCUESTA: / OPCIÓN: (n votos)"
+  },
+  {
+   "kind": "deleted",
+   "line": "it: Questo messaggio è stato eliminato."
+  },
+  {
+   "kind": "text",
+   "line": "es: plain text"
+  }
+ ]
+}

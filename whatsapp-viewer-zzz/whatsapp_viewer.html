@@ -2890,6 +2890,86 @@
   }
   .modal .red { color: #f9a8a8; }
 
+  /* ---------- Message kinds (EDGE_CASES.md §1) ---------- */
+  .notice-row .bubble { max-width: min(560px, 90%); }
+  .notice-business-notice .bubble { background: #fff3c4 !important; color: #5c4a00 !important; }
+  body.theme-dark .notice-business-notice .bubble { background: #3d3410 !important; color: #f3dd8a !important; }
+  .notice-icon { font-style: normal; }
+  .biz-badge {
+    display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: .2px;
+    background: rgba(255,255,255,.22); color: inherit; border: 1px solid rgba(255,255,255,.35);
+  }
+  .kind-bubble { min-width: 200px; }
+  .call-chip { display: flex; align-items: center; gap: 12px; padding: 2px 4px 2px 0; }
+  .call-icon {
+    width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+    font-size: 18px; background: rgba(0,0,0,.06);
+  }
+  body.theme-dark .call-icon { background: rgba(255,255,255,.08); }
+  .call-title { font-weight: 600; font-size: 14.5px; }
+  .call-sub { font-size: 12.5px; color: var(--text-dim); }
+  .call-chip.missed .call-title { color: #e5484d; }
+  .call-chip.missed .call-icon { background: rgba(229,72,77,.12); }
+  .kind-note { font-style: italic; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+  .view-once-icon {
+    width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed currentColor;
+    display: inline-grid; place-items: center; font-size: 11px; font-style: normal; font-weight: 700;
+  }
+  .poll-card { min-width: min(280px, 70vw); }
+  .poll-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .poll-question { font-weight: 600; margin-bottom: 8px; white-space: pre-wrap; }
+  .poll-option { margin: 6px 0; }
+  .poll-option-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .poll-option-votes { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .poll-bar { height: 6px; border-radius: 3px; background: rgba(0,0,0,.08); margin-top: 4px; overflow: hidden; }
+  body.theme-dark .poll-bar { background: rgba(255,255,255,.1); }
+  .poll-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+  .poll-total { font-size: 12px; color: var(--text-dim); margin-top: 8px; }
+  .location-card { display: flex; gap: 12px; align-items: center; min-width: min(260px, 70vw); }
+  .location-art {
+    width: 64px; height: 64px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center;
+    color: #e5484d;
+    background:
+      linear-gradient(rgba(0,0,0,.05) 1px, transparent 1px) 0 0 / 12px 12px,
+      linear-gradient(90deg, rgba(0,0,0,.05) 1px, transparent 1px) 0 0 / 12px 12px,
+      #e9efe6;
+  }
+  body.theme-dark .location-art { background-color: #23302a; }
+  .location-card.live .location-art { color: var(--accent); }
+  .location-title { font-weight: 600; }
+  .location-coords { font-size: 12.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .location-link { font-size: 13px; color: var(--accent-2); text-decoration: none; }
+  .location-link:hover { text-decoration: underline; }
+  body.theme-dark .location-link { color: #53bdeb; }
+  .location-hint { font-size: 11px; color: var(--text-dim); }
+  .contact-card { min-width: min(240px, 70vw); }
+  .contact-row { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
+  .contact-avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+    background: #8696a0; color: #fff; font-weight: 600;
+  }
+  .contact-name { font-weight: 600; }
+  .contact-sub, .contact-more { font-size: 12.5px; color: var(--text-dim); }
+  .contact-label { font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+  /* Emoji-only messages: large, no bubble (as WhatsApp shows 1–3 emoji). */
+  .msg-row.jumbo-emoji .bubble { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 2px 4px; }
+  .msg-row.jumbo-emoji .bubble::before, .msg-row.jumbo-emoji .bubble::after { display: none !important; }
+  .msg-row.jumbo-emoji .msg-text { line-height: 1.15; }
+  .msg-row.jumbo-1 .msg-text { font-size: 3.2em; }
+  .msg-row.jumbo-2 .msg-text { font-size: 2.6em; }
+  .msg-row.jumbo-3 .msg-text { font-size: 2.1em; }
+
+  /* One-time note about media the export doesn't contain */
+  .media-note {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin: 8px auto 0; max-width: min(var(--chat-max-width, 980px), calc(100% - 24px));
+    padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+    background: var(--panel-2); border: 1px solid var(--border-2); color: var(--text);
+    flex-shrink: 0;
+  }
+  .media-note span { flex: 1; min-width: 200px; }
+
   /* "Which chat?" chooser (several chats in one drop) */
   .cc-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
   .cc-item {
@@ -4652,6 +4732,7 @@
   <div id="avatar">?</div>
   <div id="contact-info">
     <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
+    <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
     <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
   </div>
   <div id="stats-bar" style="display:none">
@@ -5242,6 +5323,32 @@ const STRINGS = {
     'app.title': 'WhatsApp Viewer-Zzz',
     'app.subtitle': 'Load an exported chat to begin',
     'stat.messages': 'Messages',
+    'header.chatStats': '{n} messages · {days} days · {media} media files loaded',
+    'header.chatStatsOneDay': '{n} messages · 1 day · {media} media files loaded',
+    'header.business': 'Business account',
+    'call.missed.voice': 'Missed voice call',
+    'call.missed.video': 'Missed video call',
+    'call.missedGroup.voice': 'Missed group voice call',
+    'call.missedGroup.video': 'Missed group video call',
+    'call.started': 'Started a group call',
+    'call.voice': 'Voice call',
+    'call.video': 'Video call',
+    'call.outcome.no-answer': 'No answer',
+    'call.outcome.declined': 'Declined',
+    'call.outcome.busy': 'Busy',
+    'call.outcome.unavailable': 'Unavailable',
+    'call.outcome.cancelled': 'Cancelled',
+    'kind.pending': 'Waiting for this message. This may take a while.',
+    'kind.viewOnce': 'View once media — not included in exports',
+    'kind.poll': 'Poll',
+    'kind.pollVotes': '{n} votes in total',
+    'kind.location': 'Location',
+    'kind.liveLocation': 'Live location shared',
+    'kind.openInMaps': 'Open in Maps',
+    'kind.opensOutside': 'Opens outside the viewer, in your browser or maps app',
+    'kind.contact': 'Contact',
+    'kind.contacts': 'Contacts',
+    'kind.moreContacts': '+{n} more',
     'stat.days': 'Days',
     'stat.media': 'Media',
     'btn.gallery': 'Open media gallery',
@@ -5433,6 +5540,7 @@ const STRINGS = {
     'analytics.calendar': 'Activity calendar',
     'analytics.topWords': 'Most used words',
     'album.title': 'Album',
+    'album.photos': '{n} photos',
     'settings.title': 'Settings',
     'settings.appearance': 'Appearance',
     'settings.fontFamily': 'Font Family',
@@ -5532,6 +5640,9 @@ const STRINGS = {
     'analytics.charsCount': '{n} chars',
     'analytics.jumpTo': 'Jump to this message',
     'msg.mediaMissing': '📎 Media not included in this export',
+    'mediaNote.cap': 'Older photos and videos are not in this export: WhatsApp only includes files for about the most recent 10,000 messages, so earlier ones show as \u201cMedia not included\u201d. Every message itself is here.',
+    'mediaNote.none': 'This chat was exported without media, so photos, videos and voice notes show as \u201cMedia not included\u201d. To see them, export the chat again and choose \u201cInclude media\u201d.',
+    'mediaNote.ok': 'Got it',
     'msg.edited': 'edited',
     'msg.deletedYou': 'You deleted this message',
     'msg.deletedSomeone': 'Someone deleted this message',
@@ -5576,6 +5687,32 @@ const STRINGS = {
     'app.title': 'WhatsApp Viewer-Zzz',
     'app.subtitle': '加载导出的聊天以开始',
     'stat.messages': '消息',
+    'header.chatStats': '{n} 条消息 · {days} 天 · 已加载 {media} 个媒体文件',
+    'header.chatStatsOneDay': '{n} 条消息 · 1 天 · 已加载 {media} 个媒体文件',
+    'header.business': '商业账号',
+    'call.missed.voice': '未接语音通话',
+    'call.missed.video': '未接视频通话',
+    'call.missedGroup.voice': '未接群组语音通话',
+    'call.missedGroup.video': '未接群组视频通话',
+    'call.started': '发起了群组通话',
+    'call.voice': '语音通话',
+    'call.video': '视频通话',
+    'call.outcome.no-answer': '无人接听',
+    'call.outcome.declined': '已拒绝',
+    'call.outcome.busy': '忙线',
+    'call.outcome.unavailable': '无法接通',
+    'call.outcome.cancelled': '已取消',
+    'kind.pending': '正在等待这条消息，可能需要一段时间。',
+    'kind.viewOnce': '一次性查看的媒体 — 导出中不包含',
+    'kind.poll': '投票',
+    'kind.pollVotes': '共 {n} 票',
+    'kind.location': '位置',
+    'kind.liveLocation': '共享了实时位置',
+    'kind.openInMaps': '在地图中打开',
+    'kind.opensOutside': '会在查看器之外打开(浏览器或地图应用)',
+    'kind.contact': '联系人',
+    'kind.contacts': '联系人',
+    'kind.moreContacts': '还有 {n} 个',
     'stat.days': '天数',
     'stat.media': '媒体',
     'btn.gallery': '打开媒体画廊',
@@ -5778,6 +5915,7 @@ const STRINGS = {
     'analytics.calendar': '活动日历',
     'analytics.topWords': '最常用的词',
     'album.title': '相册',
+    'album.photos': '{n} 张照片',
     'settings.title': '设置',
     'settings.appearance': '外观',
     'settings.fontFamily': '字体',
@@ -5870,6 +6008,9 @@ const STRINGS = {
     'analytics.charsCount': '{n} 字符',
     'analytics.jumpTo': '跳转到此消息',
     'msg.mediaMissing': '📎 此次导出未包含该媒体',
+    'mediaNote.cap': '这份导出不包含较早的照片和视频:WhatsApp 只为最近大约 10,000 条消息附带文件，更早的会显示为\u201c此次导出未包含该媒体\u201d。所有消息本身都在这里。',
+    'mediaNote.none': '这个聊天导出时没有附带媒体，所以照片、视频和语音会显示为\u201c此次导出未包含该媒体\u201d。如需查看，请重新导出并选择\u201c附带媒体\u201d。',
+    'mediaNote.ok': '知道了',
     'msg.edited': '已编辑',
     'msg.deletedYou': '你删除了这条消息',
     'msg.deletedSomeone': '有人删除了这条消息',
@@ -6055,7 +6196,10 @@ const state = {
   // set from 100,000 to a few hundred — a 100-1000× speedup. Queries of
   // length 1-2 chars (no trigram available) fall back to a linear scan.
   messageEls: [],        // DOM element per message index (sparse if lazy)
-  trigramIndex: null,    // Map<string, number[]> — 3-char → sorted msg indices
+  dateFieldOrder: 'dmy',  // 'dmy' | 'mdy' | 'ymd' — inferDateOrder() per chat
+  saidCount: 0,           // messages people said (excludes events/system)
+  business: null,         // { name } when the chat is with a business account
+  trigramIndex: null,    // { ids, off, post } — CSR trigram index (buildSearchIndex), null until built
   dateIndex: new Map(),  // dateStr -> first message index with that date
   dateOrder: [],         // sorted [{date, idx, ts}] for nearest-date lookup
   matches: [],           // indices of messages matching current query
@@ -6198,6 +6342,16 @@ function cssUrl(v) {
   return src ? 'url("' + src + '")' : 'none';
 }
 
+/* Visit the rows that exist — exactly the render window (L-03 invariant) —
+   instead of all N messages. O(window) ≤ MAX_RENDERED. */
+function forEachRenderedRow(fn) {
+  const end = Math.min(state.renderEndIdx, state.messageEls.length);
+  for (let i = state.renderStartIdx; i < end; i++) {
+    const el = state.messageEls[i];
+    if (el) fn(el, state.messages[i], i);
+  }
+}
+
 function setAvatarDisplay(letter, dataUrl) {
   const av = $('avatar');
   if (!av) return;
@@ -6254,8 +6408,10 @@ function getResolvedAvatar(senderName) {
    ============================================================ */
 
 function isGroupChat() {
-  // 3+ distinct human senders → treat as a group chat.
-  return state.senders && state.senders.length >= 3;
+  // A group-only system line (group name, "created group", invite link…)
+  // or 3+ people who actually said something. Businesses and notice-only
+  // senders are never counted (they are not in state.senders).
+  return !!state.detectedGroupName || (state.senders && state.senders.length >= 3);
 }
 
 /* ---------- Sender colour palette ----------
@@ -6437,6 +6593,8 @@ function setGroupCollageAvatar(senders) {
 }
 
 function updateContactDisplayInHeader() {
+  // Business chats carry a badge (from the business notice WhatsApp writes).
+  $('biz-badge').style.display = state.business ? '' : 'none';
   // ----- Group chats: show group name + participant count, collage avatar
   if (isGroupChat()) {
     const groupName = getResolvedGroupName();
@@ -6461,7 +6619,9 @@ function updateContactDisplayInHeader() {
   // a previous group-chat session)
   if (state.messages && state.messages.length) {
     const days = new Set(state.messages.map(m => m.date)).size;
-    $('contact-sub').textContent = `${state.messages.length.toLocaleString()} messages · ${days.toLocaleString()} days · ${state.fileMap.size.toLocaleString()} media files loaded`;
+    $('contact-sub').textContent = t(days === 1 ? 'header.chatStatsOneDay' : 'header.chatStats', {
+      n: (state.saidCount || 0).toLocaleString(), days: days.toLocaleString(), media: state.fileMap.size.toLocaleString(),
+    });
   }
   const av = $('avatar');
   av.classList.remove('group-collage', 'cells-1', 'cells-2', 'cells-3', 'cells-4');
@@ -6493,14 +6653,12 @@ function switchActiveUser(newMeName) {
   state.theirName = state.senders.find(s => s !== newMeName) || state.senders[0];
   // Re-tag every rendered message row. Cheap — only touches DOM elements
   // currently in the window, which is bounded by MAX_RENDERED.
-  for (let i = 0; i < state.messages.length; i++) {
-    const m = state.messages[i];
-    const el = state.messageEls[i];
-    if (!el || m.isSystem) continue;
+  forEachRenderedRow((el, m) => {
+    if (m.isSystem) return;
     const isMe = m.sender === state.myName;
     el.classList.toggle('me', isMe);
     el.classList.toggle('them', !isMe);
-  }
+  });
   // Header: in groups the collage may need to drop the new "me" from
   // its featured set (we exclude "me" from the collage).
   updateContactDisplayInHeader();
@@ -6998,6 +7156,7 @@ async function removeSenderAsParticipant(sender) {
     const m = state.messages[i];
     if (m && m.sender === sender) {
       m.isSystem = true;
+      m.kind = 'system';
       m._wasSender = sender; // keep a trace for diagnostics
       m.sender = null;
       affectedIdx.push(i);
@@ -7338,14 +7497,12 @@ $('pm-save').addEventListener('click', async () => {
         state.theirName = state.senders.find(s => s !== chosenMe) || state.senders[0];
         state.chatMeta.myName = chosenMe;
         // Flip alignment on rendered DOM
-        for (let i = 0; i < state.messages.length; i++) {
-          const m = state.messages[i];
-          const el = state.messageEls[i];
-          if (!el || m.isSystem) continue;
+        forEachRenderedRow((el, m) => {
+          if (m.isSystem) return;
           const isMe = m.sender === state.myName;
           el.classList.toggle('me', isMe);
           el.classList.toggle('them', !isMe);
-        }
+        });
       }
     }
   }
@@ -7390,16 +7547,13 @@ function refreshMessageAvatars(senderName) {
   // their custom letter when no photo is set.
   const disp = getResolvedDisplayName(senderName) || senderName || '?';
   const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
-  for (let i = 0; i < state.messageEls.length; i++) {
-    const el = state.messageEls[i];
-    if (!el) continue;
-    const msg = state.messages[i];
-    if (!msg || msg.sender !== senderName) continue;
+  forEachRenderedRow((el, msg) => {
+    if (!msg || msg.sender !== senderName) return;
     const av = el.querySelector('.msg-avatar');
-    if (!av) continue;
+    if (!av) return;
     if (src) av.innerHTML = `<img src="${safeImageSrc(src)}" alt="">`;
     else { av.innerHTML = ''; av.textContent = letter; }
-  }
+  });
 }
 
 /* Refresh all visible .sender-name labels on rendered group rows. Called
@@ -7407,15 +7561,12 @@ function refreshMessageAvatars(senderName) {
    display name might have changed. */
 function refreshSenderLabels() {
   if (!state.chatArea) return;
-  for (let i = 0; i < state.messageEls.length; i++) {
-    const el = state.messageEls[i];
-    if (!el) continue;
-    const msg = state.messages[i];
-    if (!msg || msg.isSystem || !msg.sender) continue;
+  forEachRenderedRow((el, msg) => {
+    if (!msg || msg.isSystem || !msg.sender) return;
     const label = el.querySelector('.sender-name');
-    if (!label) continue; // not a first-of-run "them" row
+    if (!label) return; // not a first-of-run "them" row
     label.textContent = getResolvedDisplayName(msg.sender) || msg.sender;
-  }
+  });
 }
 
 $('pm-gallery-btn').addEventListener('click', () => {
@@ -8081,6 +8232,8 @@ function updateScrollDateIndicator() {
       if (m.isDeleted) {
         preview = (m.deletedBy === state.myName) ? t('msg.deletedYou') :
                   (m.deletedBy ? t('msg.deletedBy', { name: getResolvedDisplayName(m.deletedBy) || m.deletedBy }) : t('msg.deletedSomeone'));
+      } else if (kindPreview(m)) {
+        preview = kindPreview(m);
       } else if (m.attachment) {
         preview = '📎 ' + (m.text || m.attachment.split(/[\\\/]/).pop());
       } else if (m.text) {
@@ -8091,7 +8244,7 @@ function updateScrollDateIndicator() {
       // Truncate
       if (preview.length > 120) preview = preview.slice(0, 117) + '…';
       msgEl.innerHTML = preview
-        ? `<span class="ps-msg-sender">${escapeHtml(senderName)}:</span>${escapeHtml(preview)}`
+        ? (senderName ? `<span class="ps-msg-sender">${escapeHtml(senderName)}:</span>` : '') + escapeHtml(preview)
         : `<span class="ps-msg-empty">—</span>`;
     } else {
       msgEl.innerHTML = '<span class="ps-msg-empty">—</span>';
@@ -9075,8 +9228,8 @@ function openBundleGallery(bundle) {
   const body = $('bg-body');
   body.innerHTML = '';
   const first = state.messages[bundle.firstIdx];
-  $('bg-title').textContent = `Album · ${getResolvedDisplayName(first.sender) || first.sender || ''}`;
-  $('bg-meta').textContent = `${bundle.count} photos · ${formatDate(first.date)}`;
+  $('bg-title').textContent = t('album.title') + ' · ' + (getResolvedDisplayName(first.sender) || first.sender || '');
+  $('bg-meta').textContent = t('album.photos', { n: bundle.count }) + ' · ' + formatDate(first.date);
   const grid = document.createElement('div');
   grid.className = 'bg-grid';
   for (let i = bundle.firstIdx; i <= bundle.lastIdx; i++) {
@@ -9114,7 +9267,9 @@ function closeBundleGallery() { $('bundle-gallery').classList.remove('open'); }
 $('bg-close').addEventListener('click', closeBundleGallery);
 
 function renderAnalytics() {
-  const total = state.messages.length;
+  // Messages people said — system lines, calls, notices and pins excluded
+  // (they used to inflate the total and skew the averages/percentages).
+  const total = state.saidCount || 0;
   const senders = {};
   const dayCounts = {};
   const hourCounts = new Array(24).fill(0);
@@ -9167,7 +9322,7 @@ function renderAnalytics() {
 
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem) continue;
+    if (m.isSystem || isEventKind(m)) continue;   // calls, pins, notices: not "said"
     const sender = m.sender || '?';
     senders[sender] = (senders[sender] || 0) + 1;
     dayCounts[m.date] = (dayCounts[m.date] || 0) + 1;
@@ -9752,7 +9907,7 @@ function computeTopWords(n) {
   const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]{2,}/g;
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted || !m.text) continue;
+    if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text) continue;
     const t = m.text;
     const low = t.toLowerCase();
     LATIN_RE.lastIndex = 0;
@@ -9852,7 +10007,7 @@ function computeReplyNetwork() {
   let lastIdx = -1;
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (!m || m.isSystem || !m.sender) continue;
+    if (!m || m.isSystem || isEventKind(m) || !m.sender) continue;
     const myI = idxOf.get(m.sender);
     if (myI === undefined) { lastIdx = i; continue; }
     if (lastIdx >= 0) {
@@ -9945,7 +10100,7 @@ function pickRewindMessages(n) {
   const pool = [];
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted) continue;
+    if (m.isSystem || m.isDeleted || isEventKind(m)) continue;
     if (!m.text && !m.attachment) continue;
     pool.push(i);
   }
@@ -9971,7 +10126,7 @@ function buildRewindBodyHTML() {
   // Helper: short preview text for a context message (before / after the pick)
   const contextSnippet = (m) => {
     if (!m) return null;
-    if (m.isSystem || m.isDeleted) return null;
+    if (m.isSystem || m.isDeleted || isEventKind(m)) return null;
     let txt = (m.text || '').trim();
     if (!txt && m.attachment) txt = `📎 ${t('analytics.rewindMediaOnly')}`;
     if (!txt) return null;
@@ -10185,6 +10340,8 @@ function resetState() {
   state.observer = null;
   state.messageEls = [];
   state.trigramIndex = null;
+  state.business = null;
+  state.dateFieldOrder = 'dmy';
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -10239,6 +10396,7 @@ function resetState() {
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
+  $('biz-badge').style.display = 'none';
   $('analytics-btn').style.display = 'none';
   $('bookmarks-btn').style.display = 'none';
   $('search-input').value = '';
@@ -10324,12 +10482,32 @@ async function handleFileList(files) {
   await openExportNodes(Array.from(files, f => ({ path: f.webkitRelativePath || f.name, ref: f })));
 }
 
+/* Load timing, local only: two User Timing marks a person can read in the
+   browser's own devtools (Performance panel) and the bench reads to measure
+   the app's time from "files handed over" to "chat painted". Nothing is
+   sent anywhere. */
+function markLoadStart() {
+  try { performance.clearMarks('wa:load-start'); performance.mark('wa:load-start'); } catch (_) { /* User Timing unavailable */ }
+}
+function markChatShown() {
+  // After the next frame has painted, not merely after the DOM swap.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    try {
+      performance.clearMarks('wa:chat-shown');
+      performance.mark('wa:chat-shown');
+      performance.clearMeasures('wa:load');
+      performance.measure('wa:load', 'wa:load-start', 'wa:chat-shown');
+    } catch (_) { /* no start mark (e.g. a test called parseAndRender directly) */ }
+  }));
+}
+
 /* The chats found in the latest drop. Kept in memory (never stored) so the
    chooser can switch between them until the page is reloaded. */
 const chatSources = { list: [], current: null };
 
 async function openExportNodes(nodes) {
   if (!nodes.length) return;
+  markLoadStart();
   showLoading(t('load.indexing'));
   let sources;
   try {
@@ -10483,7 +10661,7 @@ function openChatChooser() {
     sub.className = 'cc-sub';
     sub.textContent = t('chooser.media', { n: src.media.size.toLocaleString() }) + (src.where ? ' · ' + src.where : '');
     b.append(name, sub);
-    b.addEventListener('click', () => openChatSource(src));
+    b.addEventListener('click', () => { markLoadStart(); openChatSource(src); });
     list.appendChild(b);
   }
   $('cc-close').style.display = state.messages.length ? '' : 'none';
@@ -10904,6 +11082,466 @@ const RE_AND      = new RegExp('^('     + _DATE + ')[,\\s]+(' + _TIME + ')\\s*-\
 const RE_IOS_SYS  = new RegExp('^\\[(' + _DATE + ')[,\\s]+(' + _TIME + ')\\]\\s*(.+)$');
 const RE_AND_SYS  = new RegExp('^('     + _DATE + ')[,\\s]+(' + _TIME + ')\\s*-\\s*(.+)$');
 
+/* Message kinds (docs/EDGE_CASES.md §1). m.kind is set by classifyMessages;
+   events are things that happened in the chat, not things someone said —
+   they never count toward stats, response times, sentiment, the word cloud,
+   Rewind or search. */
+const EVENT_KINDS = new Set(['system', 'call', 'business-notice', 'security-notice', 'encryption-notice', 'disappearing', 'pinned', 'event']);
+function isEventKind(m) { return !!m && EVENT_KINDS.has(m.kind); }
+
+/* ============================================================
+   LINE KINDS — what each export line IS (docs/EDGE_CASES.md §1)
+
+   Three sources, one decision (classifyLine):
+   1. WA_LEXICON — WhatsApp's own wording for event lines in every phone
+      language its apps ship (tools/lexicon/: iOS + Android string files,
+      104 locale files per kind). Embedded deflate-raw + base64, inflated
+      once. Long notices are stored as a distinctive anchor fragment.
+   2. LINE_RULES — the hand-written table: English and Chinese forms seen in
+      real exports or reported for newer app versions (polls, pins, view
+      once, answered calls…), each with its source and whether it is
+      verified. Works even when the lexicon can't be inflated.
+   3. Structure — polls ("LABEL:" / question / "LABEL: option (N word)")
+      and locations ("label: <maps link>") are recognised by shape, so they
+      work in languages nobody wrote a rule for.
+   Matching: every lexicon anchor and every template's longest literal
+   fragment goes into ONE Aho–Corasick automaton; a line is scanned once in
+   O(length + hits) and each hit is verified against its template. That
+   keeps ~3,500 multilingual templates at O(1) cost per line instead of
+   O(templates).
+   ============================================================ */
+const WA_LEXICON_DATA = /* @lexicon:begin */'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'/* @lexicon:end */;
+
+/* Bidi marks, BOM, odd spaces → plain; lower-case; collapse whitespace. */
+function normLine(s) {
+  return String(s || '')
+    .replace(/[‎‏‪-‮⁦-⁩﻿]/g, '')
+    .replace(/[   ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+const _TRAIL_PUNCT = /[\s.。．!！]+$/;
+
+/* Aho–Corasick over UTF-16 code units. Edges live in ONE Map keyed
+   node·65536 + char (no per-node Map objects); outputs follow dictionary
+   suffix links. Build O(Σ|word|), scan O(|text| + hits). */
+class AhoCorasick {
+  constructor(words) {
+    const edge = new Map(), fail = [0], outs = [null];
+    words.forEach((w, id) => {
+      let n = 0;
+      for (let i = 0; i < w.length; i++) {
+        const key = n * 65536 + w.charCodeAt(i);
+        let k = edge.get(key);
+        if (k === undefined) { k = fail.length; fail.push(0); outs.push(null); edge.set(key, k); }
+        n = k;
+      }
+      (outs[n] || (outs[n] = [])).push(id);
+    });
+    // Children lists for the BFS (built once from the edge map).
+    const kids = new Map();
+    for (const [key, child] of edge) {
+      const parent = Math.floor(key / 65536);
+      (kids.get(parent) || kids.set(parent, []).get(parent)).push([key % 65536, child]);
+    }
+    const dict = new Int32Array(fail.length);   // nearest suffix state with output (0 = none)
+    const queue = [];
+    for (const [, child] of kids.get(0) || []) { fail[child] = 0; queue.push(child); }
+    for (let qi = 0; qi < queue.length; qi++) {
+      const u = queue[qi];
+      for (const [c, v] of kids.get(u) || []) {
+        let f = fail[u];
+        while (f && !edge.has(f * 65536 + c)) f = fail[f];
+        const g = edge.get(f * 65536 + c);
+        fail[v] = g !== undefined && g !== v ? g : 0;
+        dict[v] = outs[fail[v]] ? fail[v] : dict[fail[v]];
+        queue.push(v);
+      }
+    }
+    this.edge = edge; this.fail = fail; this.outs = outs; this.dict = dict;
+  }
+  /* cb(wordId, endIndex) for every occurrence. */
+  scan(text, cb) {
+    const { edge, fail, outs, dict } = this;
+    let n = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      let k = edge.get(n * 65536 + c);
+      while (k === undefined && n) { n = fail[n]; k = edge.get(n * 65536 + c); }
+      n = k === undefined ? 0 : k;
+      for (let m = outs[n] ? n : dict[n]; m; m = dict[m]) for (const id of outs[m]) cb(id, i);
+    }
+  }
+}
+
+/* Compiled lexicon: { ac, rules } where each rule is
+     { kind, frags, exact } (full template; frags split at "{}") or
+     { kind, anchor, start } (long notice). */
+let _lexicon = null;
+const lexiconReady = (async () => {
+  if (!WA_LEXICON_DATA || typeof DecompressionStream !== 'function') return null;
+  try {
+    const bin = Uint8Array.from(atob(WA_LEXICON_DATA), c => c.charCodeAt(0));
+    const json = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    _lexicon = compileLexicon(JSON.parse(json));
+    return _lexicon;
+  } catch (e) {
+    console.warn('[lexicon] unavailable — using the built-in English/Chinese rules only', e);
+    return null;
+  }
+})();
+
+function compileLexicon(lex) {
+  const rules = [], anchorOf = [];
+  for (const [kind, temps] of Object.entries(lex.full || {})) {
+    for (const t of temps) {
+      const tl = normLine(t).replace(_TRAIL_PUNCT, '');
+      const frags = tl.split('{}');
+      const anchor = frags.reduce((a, f) => (f.trim().length > a.length ? f.trim() : a), '');
+      if (!anchor) continue;
+      rules.push({ kind, frags, exact: frags.length === 1 ? tl : null, re: null });
+      anchorOf.push(anchor);
+    }
+  }
+  for (const [kind, list] of Object.entries(lex.anchor || {})) {
+    for (const [a, start] of list) {
+      const anchor = normLine(a);
+      if (anchor.length < 4) continue;
+      rules.push({ kind, anchor, start: !!start });
+      anchorOf.push(anchor);
+    }
+  }
+  // One automaton over distinct anchors; each anchor maps to its rules.
+  const ids = new Map(), words = [], rulesOfWord = [];
+  anchorOf.forEach((a, ri) => {
+    let id = ids.get(a);
+    if (id === undefined) { id = words.length; ids.set(a, id); words.push(a); rulesOfWord.push([]); }
+    rulesOfWord[id].push(ri);
+  });
+  return { ac: new AhoCorasick(words), words, rules, rulesOfWord };
+}
+
+function _escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/* Best lexicon match for a normalised line, or null. A full template beats
+   an anchor; a longer anchor beats a shorter one. */
+function lexiconMatch(line) {
+  const L = _lexicon;
+  if (!L || !line) return null;
+  const bare = line.replace(_TRAIL_PUNCT, '');
+  let best = null, bestScore = 0;
+  L.ac.scan(line, (wid, end) => {
+    const word = L.words[wid];
+    for (const ri of L.rulesOfWord[wid]) {
+      const r = L.rules[ri];
+      let ok = false, score = 0;
+      if (r.frags) {
+        if (r.exact !== null) ok = bare === r.exact;
+        else {
+          if (!r.re) r.re = new RegExp('^' + r.frags.map(_escapeRe).join('(.{1,160}?)') + '$', 's');
+          ok = r.re.test(bare);
+        }
+        score = 1000 + word.length;
+      } else {
+        const startPos = end - word.length + 1;
+        ok = r.start ? startPos === 0 : startPos <= 80;
+        score = word.length;
+      }
+      if (ok && score > bestScore) { best = r; bestScore = score; }
+    }
+  });
+  return best ? best.kind : null;
+}
+
+/* ---- The hand-written table (EN + ZH; source + verified for each). ----
+   test(line) gets the normalised first line; returns meta (object) or null. */
+const _CALL_DUR = '(\\d+\\s*(?:sec|secs|seconds?|s|min|mins|minutes?|m|hr|hrs|hours?|h)(?:\\s+\\d+\\s*(?:sec|secs|seconds?|s|min|mins|minutes?|m))?|\\d{1,2}:\\d{2}(?::\\d{2})?)';
+const LINE_RULES = [
+  { kind: 'call', verified: true, source: 'WhatsR iOS table; whats_json real exports (330 files: "Missed voice call")',
+    re: /^missed (group )?(voice|video) call(?:[,.]?\s*tap to call back)?(?: at .{1,40})?$/,
+    meta: m => ({ callType: m[2], group: !!m[1], outcome: 'missed' }) },
+  { kind: 'call', verified: true, source: 'whats_json patterns + WhatsApp zh strings: 未接语音通话 / 未接视频通话 (繁: 未接語音通話 / 未接視像通話)',
+    re: /^(?:有)?未接(群组|群組)?(语音|語音|视频|視頻|视像|視像|視訊)通(?:话|話)/,
+    meta: m => ({ callType: /语音|語音/.test(m[2]) ? 'voice' : 'video', group: !!m[1], outcome: 'missed' }) },
+  { kind: 'call', verified: true, source: 'WhatsApp iOS strings nQf4w/raw-r; real exports ("X started a call")',
+    re: /^(.{1,60}?|you) started a call$/,
+    meta: () => ({ callType: 'group', outcome: 'started' }) },
+  { kind: 'call', verified: true, source: 'WhatsApp zh strings: {} 发起了语音通话 / 您发起了语音通话 / {} 發起了通話 / {}已開始通話',
+    re: /^(?:.{1,60}?\s?|您)(?:发起了语音通话|發起了通話|已開始通話|发起了通话)$/,
+    meta: () => ({ callType: 'group', outcome: 'started' }) },
+  { kind: 'call', verified: false, strict: m => !!(m[2] || m[3]), source: 'reported for newer app versions; NOT in the 2022 string snapshot nor in 476 real exports',
+    re: new RegExp('^(voice|video) call(?:[,.]?\\s*(?:(no answer|declined|busy|unavailable|cancelled|canceled|missed)|' + _CALL_DUR + '))?$'),
+    meta: m => ({ callType: m[1], outcome: m[2] ? (m[2] === 'canceled' ? 'cancelled' : m[2].replace(' ', '-')) : 'answered', duration: m[3] || null }) },
+  { kind: 'call', verified: false, strict: m => !!m[2], source: 'zh guesses for answered calls (no public sample)',
+    re: /^(语音|語音|视频|視頻|视像|視像)通(?:话|話)(?:[，,]\s*(无人接听|無人接聽|已拒绝|已拒絕|(\d+\s*(?:秒|分钟|分鐘|小时|小時)(?:\s*\d+\s*秒)?)))?$/,
+    meta: m => ({ callType: /语音|語音/.test(m[1]) ? 'voice' : 'video', outcome: m[2] && !m[3] ? 'no-answer' : 'answered', duration: m[3] || null }) },
+  { kind: 'pending', verified: true, source: 'WhatsApp strings _8RwV / decryption_placeholder; real exports (108 lines)',
+    re: /^waiting for this message(?:\.\s*this may take a while)?$/, meta: () => ({}) },
+  { kind: 'pending', verified: true, source: 'WhatsApp zh strings',
+    re: /^正在等待(?:此|这条|這條)?(?:信息|消息|訊息)/, meta: () => ({}) },
+  { kind: 'view-once', verified: false, strict: m => /omitted$/.test(m[0]), source: 'iOS strings mention "view once" photos/videos; export wording unconfirmed',
+    re: /^(?:view once|viewed once only)\s*(photo|video|image|voice message|message|media)?(?:\s*omitted)?$/,
+    meta: m => ({ mediaType: m[1] || null }) },
+  { kind: 'view-once', verified: false, strict: m => /(已忽略|已省略|已略去)$/.test(m[0]), source: 'zh guesses (一次性查看)',
+    re: /^(?:一次性查看|查看一次)的?(照片|图片|圖片|视频|視頻|影片|语音消息|語音訊息|消息|訊息)?(?:已忽略|已省略|已略去)?$/,
+    meta: m => ({ mediaType: m[1] || null }) },
+  { kind: 'pinned', verified: false, source: 'pinning shipped Dec 2023; wording from the app UI, export form unconfirmed',
+    re: /^(.{1,60}?|you) pinned a message$/, meta: () => ({}) },
+  { kind: 'pinned', verified: false, source: 'zh guesses (置顶了一条消息)',
+    re: /^(.{0,60}?)(?:置顶|置頂|固定)了(?:一条|一則)?(?:消息|信息|訊息)$/, meta: () => ({}) },
+  { kind: 'omitted', verified: true, source: 'Android exports write "null" (whats_json: likely an expired view-once photo); 137 real lines',
+    re: /^null$/, meta: () => ({ mediaType: null }) },
+  { kind: 'deleted', verified: true, source: 'WhatsApp en strings; real exports',
+    re: /^(this message was deleted(?: for everyone)?|you deleted this message|message deleted)$/,
+    meta: m => ({ byMe: /^you /.test(m[1]) }) },
+  { kind: 'deleted', verified: true, source: 'WhatsApp zh strings + earlier parser variants',
+    re: /^(?:此|这条|這條|该|該)(?:条)?(?:消息|信息|訊息)已(?:被)?(?:删除|刪除)|^(?:你|您)(?:已)?(?:删除|刪除)了?(?:这条|這條|一条|此)?(?:消息|信息|訊息)|^(?:你|您)撤回了一条(?:消息|信息)|^信息已删除/,
+    meta: m => ({ byMe: /^(你|您)/.test(m[0]) }) },
+  { kind: 'business-notice', verified: true, source: 'WhatsApp strings 8GYjd/K`oJ:; real exports',
+    re: /^(this chat is with (?:a|an|the official) .{0,40}business account|this business (?:uses|used) a secure service from meta|.{1,60} (?:is now using|uses) a secure service from meta|this business account has (?:now )?registered as a standard account)/,
+    meta: () => ({}) },
+  { kind: 'business-notice', verified: false, source: 'zh: 这是与商业账号的聊天 / 此商家使用 Meta 的安全服务 (lexicon has the exact strings)',
+    re: /(商业账号|商業帳號|商家账号|企业账号|商家).{0,20}(聊天|meta)|meta.{0,6}(安全服务|安全服務)/, meta: () => ({}) },
+  { kind: 'security-notice', verified: true, source: 'WhatsApp strings; real exports (1,109 lines)',
+    re: /^(your security code with .{1,80} changed|.{1,80}'s security code changed)/, meta: () => ({}) },
+  { kind: 'security-notice', verified: true, source: 'WhatsApp zh strings',
+    re: /^(?:您|你)(?:和|與|与)\s*.{1,60}?\s*(?:的|之間的)?安全(?:代码|代碼|码|碼)已(?:更改|變更|更新)/, meta: () => ({}) },
+  { kind: 'encryption-notice', verified: true, source: 'WhatsApp strings; real exports',
+    re: /^messages (?:and calls are end-to-end encrypted|(?:you send )?to this (?:chat|group|broadcast list)(?: and calls)? are (?:now )?secured)/, meta: () => ({}) },
+  { kind: 'encryption-notice', verified: true, source: 'WhatsApp zh strings',
+    re: /^(?:消息和通话|訊息和通話|您发送的信息和通话|您傳送的訊息和通話).{0,10}(?:端到端|端對端|端对端)/, meta: () => ({}) },
+  { kind: 'disappearing', verified: true, source: 'WhatsApp strings; real exports',
+    re: /^(?:.{1,60}|you) (?:turned (?:on|off) disappearing messages|updated the message timer)|^the message timer was updated/, meta: () => ({}) },
+  { kind: 'location', verified: true, source: 'real exports: "live location shared" (Android), 共享实时位置 / 實時位置已分享',
+    re: /^(live location shared|共享实时位置|實時位置已分享|实时位置已共享)$/, meta: () => ({ live: true }) },
+];
+// Lexicon kind → (kind, meta) for the app.
+function _kindFromLexicon(k) {
+  const [kind, a, b] = k.split(':');
+  if (kind === 'call') return { kind: 'call', meta: a === 'missed'
+    ? { outcome: 'missed', callType: b.replace('group-', ''), group: b.startsWith('group-') }
+    : { outcome: 'started', callType: 'group' } };
+  if (kind === 'omitted') return { kind: 'omitted', meta: { mediaType: a === 'media' ? null : a } };
+  if (kind === 'deleted') return { kind: 'deleted', meta: { byMe: a === 'mine' } };
+  if (kind === 'location') return { kind: 'location', meta: { live: true } };
+  return { kind, meta: {} };
+}
+const NOTICE_KINDS = new Set(['business-notice', 'security-notice', 'encryption-notice', 'disappearing', 'pinned']);
+
+/* Classify the first line of a message body. Returns {kind, meta,
+   verified} or null (= ordinary text / not decided here).
+   Unverified rules marked `strict` only fire on lines WhatsApp itself
+   marked as events (a leading U+200E, as iOS writes them) or when the
+   match carries detail a person wouldn't type (a duration, "omitted") —
+   so someone writing "Video call" still sends a text. */
+function classifyLine(body) {
+  const raw = String(body || '').split('\n')[0];
+  const firstLine = normLine(raw);
+  if (!firstLine || firstLine.length > 600) return null;
+  const marked = /^[\u200e\u200f]/.test(raw);
+  for (const r of LINE_RULES) {
+    const m = firstLine.match(r.re);
+    if (!m) continue;
+    if (r.strict && !marked && !r.strict(m)) continue;
+    return { kind: r.kind, meta: r.meta(m), verified: r.verified };
+  }
+  const lk = lexiconMatch(firstLine);
+  if (lk) { const x = _kindFromLexicon(lk); x.verified = true; return x; }
+  return null;
+}
+
+/* Settle m.kind once the full (multi-line) text is known. Order matters:
+   a kind decided from the first line wins; then attachments; then the
+   shapes that need every line (poll, location); then plain text. */
+function finalizeKind(m) {
+  if (!m.meta) m.meta = {};
+  if (m.kind === 'deleted') { m.isDeleted = true; m.deletedBy = m.sender; return; }
+  if (m.kind) return;
+  if (m.isSystem) { m.kind = 'system'; return; }
+  if (m.attachment) {
+    m.kind = /\.vcf$/i.test(m.attachment) ? 'contact'
+      : (/STICKER|\.webp$/i.test(m.attachment) ? 'sticker' : 'media');
+    return;
+  }
+  const poll = parsePoll(m.text);
+  if (poll) { m.kind = 'poll'; m.meta = poll; return; }
+  const loc = parseLocation(m.text);
+  if (loc) { m.kind = 'location'; m.meta = loc; return; }
+  m.kind = 'text';
+  const n = emojiOnlyCount(m.text);
+  if (n) m.meta.jumbo = n;
+}
+
+/* Is this a business chat, and who is the business? iOS attributes the
+   business notice to the business's name (m.actor); Android writes it as an
+   unattributed system line, so the name stays null and the header shows
+   the badge on the chat itself. */
+function detectBusiness(messages, people) {
+  for (const m of messages) {
+    if (m.kind !== 'business-notice') continue;
+    if (m.actor && people.has(m.actor)) return { name: m.actor };
+    if (m.actor) return { name: m.actor, noticeOnly: true };
+    return { name: null };
+  }
+  return null;
+}
+
+/* One-time note about media the export doesn't contain (dismissal stored
+   per chat in chatMeta.mediaNoteSeen):
+   - no files at all but media lines   → exported "without media";
+   - omitted media BEFORE the first included file → WhatsApp's cap: only
+     about the most recent 10,000 messages carry files (third-party guides;
+     WhatsApp publishes no number), older ones read "media omitted". */
+function mediaNoteKind(messages) {
+  let firstAttached = -1, omittedBefore = 0, omitted = 0;
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    if (m.attachment && firstAttached < 0) firstAttached = i;
+    if (m.kind === 'omitted') { omitted++; if (firstAttached < 0) omittedBefore++; }
+  }
+  if (omitted && firstAttached < 0) return 'none';
+  if (omittedBefore >= 5) return 'cap';
+  return null;
+}
+function showMediaNote() {
+  const old = document.getElementById('media-note');
+  if (old) old.remove();
+  const kind = mediaNoteKind(state.messages);
+  if (!kind || (state.chatMeta && state.chatMeta.mediaNoteSeen)) return;
+  const note = document.createElement('div');
+  note.id = 'media-note';
+  note.className = 'media-note';
+  note.setAttribute('role', 'note');
+  const txt = document.createElement('span');
+  txt.textContent = t(kind === 'cap' ? 'mediaNote.cap' : 'mediaNote.none');
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'pm-btn';
+  ok.textContent = t('mediaNote.ok');
+  ok.addEventListener('click', async () => {
+    note.remove();
+    if (state.chatMeta) { state.chatMeta.mediaNoteSeen = true; await dbPut(state.chatMeta); }
+  });
+  note.append('ℹ️ ', txt, ok);
+  mainStage.prepend(note);
+}
+
+/* ---- Structure: polls and locations, any language. ---- */
+/* Poll: "LABEL:" line, a question line, then ≥1 lines "LABEL2: option (N
+   word)" with the same LABEL2 on every option line. */
+function parsePoll(text) {
+  const lines = String(text || '').replace(/[‎‏]/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (lines.length < 3) return null;
+  const head = lines[0].match(/^([^\s:：]{2,16})\s*[:：]$/);
+  if (!head) return null;
+  const opts = [];
+  let label = null;
+  for (let i = 2; i < lines.length; i++) {
+    const m = lines[i].match(/^([^\s:：]{2,16})\s*[:：]\s*(.*?)\s*[(（]\s*(\d+)\s*[^)）]{0,20}[)）]$/);
+    if (!m) return null;
+    if (label === null) label = m[1]; else if (m[1] !== label) return null;
+    opts.push({ text: m[2], votes: parseInt(m[3], 10) });
+  }
+  if (!opts.length) return null;
+  return { question: lines[1], options: opts, totalVotes: opts.reduce((a, o) => a + o.votes, 0) };
+}
+/* Location: "[label][:] <maps link>" or "Place (City, Country): <link>",
+   optionally with the place name on its own line (Android Foursquare). */
+const _MAPS_URL = /(https?:\/\/(?:maps\.google\.[a-z.]+|www\.google\.[a-z.]+\/maps|goo\.gl\/maps|maps\.app\.goo\.gl|foursquare\.com|maps\.apple\.com)\/?\S*)/i;
+function parseLocation(text) {
+  const t = String(text || '').replace(/[‎‏]/g, '').trim();
+  if (t.length > 400) return null;
+  const um = t.match(_MAPS_URL);
+  if (!um || um.index === 0) return null;   // a bare pasted link is a link, not a shared location
+  const before = t.slice(0, um.index).trim(), after = t.slice(um.index + um[0].length).trim();
+  // Only a label (≤ 40 chars, ends with ":" when present) may precede the link;
+  // a place name may follow on the next line. Anything else is a message
+  // that merely contains a link.
+  let place = null;
+  if (before) {
+    const lm = before.match(/^(.{1,80}?)\s*[:：]$/);
+    if (!lm) return null;
+    const label = lm[1];
+    const named = label.match(/^(.+?)\s*[(（](.+)[)）]$/);
+    if (named) place = named[1] + ' (' + named[2] + ')';
+    else if (label.length > 30 || /\s{2,}/.test(label)) return null;
+  }
+  if (after && (after.includes('\n') || after.length > 120)) return null;
+  if (after) place = place || after;
+  const url = um[0];
+  let lat = null, lng = null;
+  const c = url.match(/[?&]q=(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/) || url.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/) || url.match(/[?&]ll=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/);
+  if (c) { lat = parseFloat(c[1]); lng = parseFloat(c[2]); }
+
+  return { url, lat, lng, place, live: false };
+}
+
+/* Emoji-only: 1–3 grapheme clusters, each an emoji (incl. ZWJ sequences,
+   skin tones, flags, keycaps). Digits/#/* alone are NOT emoji here. */
+const _segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const _EMOJI_G = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]️?⃣)(?:[️\u{1F3FB}-\u{1F3FF}‍\p{Extended_Pictographic}⃣\u{E0020}-\u{E007F}])*$/u;
+function emojiOnlyCount(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 40 || /[\p{L}\p{N}]/u.test(t.replace(/[0-9#*]️?⃣/g, ''))) return 0;
+  const parts = _segmenter ? Array.from(_segmenter.segment(t.replace(/\s+/g, '')), s => s.segment) : Array.from(t.replace(/\s+/g, ''));
+  if (!parts.length || parts.length > 3) return 0;
+  return parts.every(g => _EMOJI_G.test(g)) ? parts.length : 0;
+}
+
+/* ---- Day/month order for the whole file ----
+   Three evidence rules, in order (each looks at every distinct date):
+   1. a first field > 12 ⇒ day-first; a second field > 12 ⇒ month-first;
+   2. within one year, dates only move forward, so a field that DEcreases
+      between consecutive messages can't be the month;
+   3. otherwise, the field that changes more often (sum of |Δ|) is the day.
+   Year-first dates (YYYY/M/D) are detected separately. O(N). */
+function inferDateOrder(messages) {
+  let max1 = 0, max2 = 0, yearFirst = false;
+  const rows = [];
+  let prev = null;
+  for (const m of messages) {
+    const d = m.date;
+    if (!d || d === prev) continue;
+    prev = d;
+    const p = d.split(/[\/\.\-]/);
+    if (p.length < 3) continue;
+    if (p[0].length === 4) { yearFirst = true; break; }
+    const a = +p[0], b = +p[1];
+    if (a > max1) max1 = a;
+    if (b > max2) max2 = b;
+    rows.push([a, b, p[2]]);
+  }
+  if (yearFirst) return 'ymd';
+  if (max1 > 12 && max2 <= 12) return 'dmy';
+  if (max2 > 12 && max1 <= 12) return 'mdy';
+  let dec1 = false, dec2 = false, sum1 = 0, sum2 = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const [a0, b0, y0] = rows[i - 1], [a1, b1, y1] = rows[i];
+    if (y0 === y1) {                           // the month never falls within a year,
+      if (a1 < a0) dec1 = true;                // so a falling field is the day
+      if (b1 < b0) dec2 = true;
+    }
+    sum1 += Math.abs(a1 - a0); sum2 += Math.abs(b1 - b0);
+  }
+  if (dec1 && !dec2) return 'dmy';
+  if (dec2 && !dec1) return 'mdy';
+  if (sum1 !== sum2) return sum1 > sum2 ? 'dmy' : 'mdy';
+  return 'dmy';                                // WhatsApp's most common order
+}
+/* [year, monthIndex0, day] for a date string, honouring the inferred order. */
+function dateParts(d) {
+  const p = String(d).split(/[\/\.\-]/);
+  if (p.length < 3) return null;
+  let y, mo, da;
+  if (p[0].length === 4) [y, mo, da] = p;
+  else if (state.dateFieldOrder === 'mdy') [mo, da, y] = p;
+  else [da, mo, y] = p;
+  const yy = y.length === 2 ? 2000 + parseInt(y, 10) : parseInt(y, 10);
+  return [yy, parseInt(mo, 10) - 1, parseInt(da, 10)];
+}
+
+
 // Content-based system message detection. Even when WhatsApp attributes the
 // E2E notice or phone-number-change notification to a sender, treat it as system.
 const SYSTEM_PATTERNS = [
@@ -10919,8 +11557,6 @@ const SYSTEM_PATTERNS = [
   /(added|removed) .{0,40} (to|from) (this )?group/i,
   /(left|created)( this group)?$/i,
   /\u8fd9\u4f4d\u7528\u6237.{0,10}\u91cd\u65b0\u52a0\u5165/, // user rejoined-style
-  /^Missed (voice|video) call/i,
-  /\u672a\u63a5\u542c\u7684(\u8bed\u97f3|\u89c6\u9891)\u901a\u8bdd/, // missed call
   /You blocked this contact/i,
   // ----- Extended group-action coverage (added during parser hardening) -----
   /(?:created|created this) group ["“「]/i,                          // "X created group "Family""
@@ -11042,8 +11678,10 @@ function detectAttachment(body) {
 
 async function parseAndRender(text, filename) {
   showLoading(t('parse.parsing'));
-  // Yield so loading UI shows
+  // Yield so loading UI shows; the multilingual lexicon finishes inflating
+  // meanwhile (a few ms, once per page).
   await new Promise(r => setTimeout(r, 30));
+  await lexiconReady;
 
   const lines = text.split(/\r?\n/);
   const totalLines = lines.length;
@@ -11075,16 +11713,27 @@ async function parseAndRender(text, filename) {
         // text. Attachments are detected upfront so they short-circuit the
         // system check.
         const att = detectAttachment(body);
-        const isMediaOmitted = !att && MEDIA_OMITTED.test(body);
+        // What kind of line is this (call, notice, omitted media, …)?
+        const lk = att ? null : classifyLine(body);
+        const isMediaOmitted = !att && (MEDIA_OMITTED.test(body) || (lk && lk.kind === 'omitted'));
 
         // Demote only when the body content itself looks system-ish.
         // (LRM is no longer used as a signal here — the pass-2 sweep below
         // catches the "group name leaked as sender" case structurally,
         // and the no-colon RE_IOS_SYS branch already catches LRM-only lines
         // that don't have a "Name:" colon.)
-        const looksSystem = !att && !isMediaOmitted &&
+        const looksSystem = !att && !isMediaOmitted && !lk &&
                             (looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body));
-        if (looksSystem) {
+        if (lk && NOTICE_KINDS.has(lk.kind)) {
+          // A notice WhatsApp attributed to a name (iOS does this for the
+          // business / security / encryption lines). It's not something that
+          // person said: centred pill, and the name is not a participant.
+          current = {
+            date: m[1], time: m[2], sender: null, actor: sender,
+            text: body.trim(), attachment: null, isSystem: true,
+            kind: lk.kind, meta: lk.meta,
+          };
+        } else if (looksSystem) {
           // Re-attach the original sender prefix so the text reads as
           // "Alice created group …" rather than just "created group …".
           const reattachSender = sender && !senderSet.has(sender);
@@ -11097,15 +11746,21 @@ async function parseAndRender(text, filename) {
         } else {
           senderSet.add(sender);
           current = { date: m[1], time: m[2], sender, text: body, attachment: null, isSystem: false };
+          if (lk) { current.kind = lk.kind; current.meta = lk.meta; if (!lk.verified) current.meta.unverified = true; }
           if (att) { current.attachment = att.filename; current.text = att.caption; mediaCount++; }
-          else if (isMediaOmitted) { current.attachmentMissing = true; current.text = ''; mediaCount++; }
+          else if (isMediaOmitted) {
+            current.attachmentMissing = true; current.text = ''; mediaCount++;
+            current.kind = 'omitted'; current.meta = (lk && lk.meta) || { mediaType: null };
+          }
         }
       } else {
         // Try system message (no `Name:` after the timestamp).
         m = line.match(RE_IOS_SYS) || line.match(RE_AND_SYS);
         if (m) {
           if (current) messages.push(current);
-          current = { date: m[1], time: m[2], sender: null, text: m[3].trim(), attachment: null, isSystem: true };
+          const sk = classifyLine(m[3]);
+          current = { date: m[1], time: m[2], sender: null, text: m[3].trim(), attachment: null, isSystem: true,
+                      kind: sk ? sk.kind : 'system', meta: (sk && sk.meta) || {} };
         } else if (current) {
           // Continuation line
           current.text += (current.text ? '\n' : '') + line;
@@ -11119,6 +11774,11 @@ async function parseAndRender(text, filename) {
     }
   }
   if (current) messages.push(current);
+  // Day-first or month-first? Decided once for the whole file (O(N)); the
+  // date caches depend on it.
+  state.dateFieldOrder = inferDateOrder(messages);
+  _parseDateMsCache.clear();
+  _formatDateCache.clear();
   // Final progress tick to 100% before moving on to post-processing.
   showLoadingProgress(t('parse.parsing'), totalLines, totalLines);
   await new Promise(r => setTimeout(r, 0));
@@ -11132,10 +11792,12 @@ async function parseAndRender(text, filename) {
   for (let mi = 0; mi < messages.length; mi++) {
     const msg = messages[mi];
     msg.text = (msg.text || '').replace(/^\n+|\n+$/g, '');
-    if (!msg.isSystem && msg.text) {
+    finalizeKind(msg);
+    if (!msg.isSystem && msg.text && msg.kind === 'text') {
       if (looksLikeDeletedMessage(msg.text)) {
         msg.isDeleted = true;
         msg.deletedBy = msg.sender;
+        msg.kind = 'deleted';
       } else {
         const m = msg.text.match(EDITED_TRAILER_RE);
         if (m) {
@@ -11195,6 +11857,7 @@ async function parseAndRender(text, filename) {
       m.text = body ? `${sender} ${body}` : sender;
       m.sender = null;
       m.isSystem = true;
+      m.kind = 'system';
       m.attachment = null;
     }
     senderSet.delete(sender);
@@ -11294,6 +11957,7 @@ async function parseAndRender(text, filename) {
     if (_attachReactionTo(i, r)) {
       msg._isReactionRecord = true;
       msg.isSystem = true;       // hide from chat view
+      msg.kind = 'system';
       msg.attachment = null;
       _reactionsFound++;
     }
@@ -11374,6 +12038,16 @@ async function parseAndRender(text, filename) {
   // Determine who is "me" (heuristic: shorter message count = often "me" since the OTHER person exported)
   // But actually: the original poster (whoever you actually are) usually has FEWER messages in their friend's export.
   // We'll just pick the first sender as "them" and second as "me", then offer a swap button.
+  // Participants = people who said something. Notice lines (business,
+  // security, encryption, disappearing) were never attributed, so a
+  // business that only "sent" its notice is not a participant.
+  senderSet.clear();
+  for (const m of messages) if (!m.isSystem && m.sender && !m._isReactionRecord) senderSet.add(m.sender);
+  state.business = detectBusiness(messages, senderSet);
+  // "Messages" in every stat = things people said (not calls, notices,
+  // pins or system lines).
+  state.saidCount = 0;
+  for (const m of messages) if (!m.isSystem && !isEventKind(m) && !m._isReactionRecord) state.saidCount++;
   state.senders = Array.from(senderSet);
   if (state.senders.length === 0) {
     state.theirName = 'Unknown'; state.myName = 'Me';
@@ -11462,6 +12136,7 @@ async function parseAndRender(text, filename) {
         m._wasSender = m.sender;
         m.sender = null;
         m.isSystem = true;
+        m.kind = 'system';
       }
     }
     state.senders = state.senders.filter(s => !removedSet.has(s));
@@ -11478,7 +12153,7 @@ async function parseAndRender(text, filename) {
   // 1-on-1 chats AND group chats — sets the name, sub-line, and avatar
   // (collage or photo) appropriately based on isGroupChat().
   updateContactDisplayInHeader();
-  $('s-msgs').textContent = messages.length.toLocaleString();
+  $('s-msgs').textContent = state.saidCount.toLocaleString();
   $('s-days').textContent = days.toLocaleString();
   $('s-media').textContent = mediaCount.toLocaleString();
   $('stats-bar').style.display = 'flex';
@@ -11510,6 +12185,8 @@ async function parseAndRender(text, filename) {
   setDatePickerBounds();
 
   await renderAllMessages();
+  markChatShown();
+  showMediaNote();
 
   // Save / update the chat meta in IndexedDB (incl. counts and last-opened time)
   const metaToSave = state.chatMeta || {
@@ -11539,120 +12216,151 @@ async function parseAndRender(text, filename) {
 }
 
 /* ---------- Index building ---------- */
-/* Builds three indices in a single O(N) sweep through state.messages:
-     1. trigramIndex — Map<3-char-string, number[]> for fast substring search
-        (see notes in state declaration and searchByTrigram)
-     2. dateIndex / dateOrder — for date picker and timeline
-     3. galleryState.items — pre-rendered HTML for each media attachment
-   AND constructs the DOM element for each message (state.messageEls[i]).
-   The trigram extraction uses a Set per message so a trigram like "the"
-   appearing twice in one message only contributes one entry to its
-   posting list — keeps the index lean while preserving correctness. */
+/* One O(N) sweep for what the first paint needs:
+     1. dateIndex / dateOrder — date picker and timeline
+     2. galleryState.items     — facts only; HTML/URLs are built lazily
+   Message rows are NOT built here (L-03): the render window builds the
+   ≤ MAX_RENDERED rows it shows, so state.messageEls[i] is non-null ⟺
+   renderStartIdx <= i < renderEndIdx. The search index is built after the
+   chat is on screen (scheduleSearchIndex). */
 async function buildIndices() {
   const total = state.messages.length;
-  // Reset all indices to a known state. Use a plain object for the
-  // trigram map because raw V8 objects with string keys are typically
-  // faster than Map for hot lookups; we wrap reads with `_tgGet` so the
-  // distinction never leaks into call sites.
-  const trigramIndex = Object.create(null);
-  state.trigramIndex = trigramIndex;
+  state.trigramIndex = null;
   state.dateIndex = new Map();
   state.dateOrder = [];
-  state.messageEls = new Array(total);
-  galleryState.items = []; // Pre-compute gallery items
-  // Re-used per iteration so we don't churn the garbage collector. Tiny
-  // (~30 entries) but allocating it inside the loop adds up at 100k+ msgs.
-  const seenTrigrams = new Set();
-  const CHUNK = 1500;
-  let _errCount = 0;
-  const _t0 = performance.now();
+  state.messageEls = new Array(total).fill(null);
+  galleryState.items = [];
+  const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
     const m = state.messages[i];
-    try {
-      // ===== Trigram extraction =====
-      // Build the lowercase haystack from text + sender. At query time we
-      // re-derive it for the small handful of trigram-filtered candidates.
-      const haystack = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
-      seenTrigrams.clear();
-      const hlen = haystack.length;
-      for (let p = 0; p + 3 <= hlen; p++) {
-        // substr is faster than slice for tiny fixed-length windows in V8.
-        const tg = haystack.substr(p, 3);
-        if (seenTrigrams.has(tg)) continue;
-        seenTrigrams.add(tg);
-        // We append i in increasing order (i loop is monotonic), so each
-        // posting list is automatically sorted ascending — important for
-        // any future intersection logic.
-        const list = trigramIndex[tg];
-        if (list) list.push(i);
-        else trigramIndex[tg] = [i];
-      }
-
-      // ===== Gallery caching (DEFERRED) =====
-      // Just record the bare facts here. Blob URLs and HTML strings are
-      // built later in buildGalleryItems(), which runs as an idle task.
-      // This is critical for chats with thousands of media files —
-      // URL.createObjectURL is slow enough that calling it 10k+ times
-      // inline can wedge the browser on indexing.
-      if (m.attachment) {
-        galleryState.items.push({
-          msgIdx: i,
-          filename: m.attachment,
-          date: m.date,
-          time: m.time,
-          sender: m.sender,
-          type: getMediaType(m.attachment),
-          ts: parseDateMs(m.date),
-          html: null,                       // built lazily
-        });
-      }
-
-      // ===== Date index =====
-      const d = m.date;
-      if (!state.dateIndex.has(d)) {
-        state.dateIndex.set(d, i);
-        state.dateOrder.push({ date: d, idx: i, ts: parseDateMs(d) });
-      }
-
-      // ===== DOM element =====
-      const el = buildMessageEl(m, i);
-      el.dataset.msgIdx = i;
-      state.messageEls[i] = el;
-    } catch (err) {
-      // Survive bad messages: log once per 50, fill with a placeholder so
-      // state.messageEls[i] is never undefined. Without this, a single
-      // throw inside buildMessageEl can wedge the entire indexing loop
-      // and leave the user stuck on the loading screen.
-      _errCount++;
-      if (_errCount % 50 === 1) {
-        console.warn(`[buildIndices] error on msg ${i}:`, err, m);
-      }
-      const placeholder = document.createElement('div');
-      placeholder.className = 'msg-row sys-row';
-      placeholder.style.display = 'none';
-      placeholder.dataset.msgIdx = i;
-      state.messageEls[i] = placeholder;
+    if (m.attachment) {
+      galleryState.items.push({
+        msgIdx: i,
+        filename: m.attachment,
+        date: m.date,
+        time: m.time,
+        sender: m.sender,
+        type: getMediaType(m.attachment),
+        ts: parseDateMs(m.date),
+        html: null,                       // built lazily
+      });
     }
-
-    if (i % CHUNK === 0 && i > 0) {
-      showLoadingProgress(t('parse.indexing') + " / " + t('parse.buildingUI'), i, total);
+    const d = m.date;
+    if (!state.dateIndex.has(d)) {
+      state.dateIndex.set(d, i);
+      state.dateOrder.push({ date: d, idx: i, ts: parseDateMs(d) });
+    }
+    if (i > 0 && i % CHUNK === 0) {
+      showLoadingProgress(t('parse.indexing'), i, total);
       await new Promise(r => setTimeout(r, 0));
     }
   }
-  if (_errCount) {
-    console.warn(`[buildIndices] completed with ${_errCount} message-build error(s)`);
-  }
-  console.log(`[buildIndices] ${total} msgs in ${Math.round(performance.now() - _t0)} ms`);
-  // Timeline labels
   if (total) {
     $('tl-start').textContent = formatDate(state.messages[0].date);
     $('tl-end').textContent = formatDate(state.messages[total - 1].date);
   }
   // Timeline scrubber model — strictly-increasing per-message timestamps.
   buildScrubModel();
-  // NOTE: buildWordIndex() is intentionally NOT called here — it's the most
-  // expensive pass and not needed for the chat to render. It's scheduled as
-  // a background idle task by scheduleWordIndex() once the chat is on screen.
+}
+
+/* ---------- Search index: trigrams in compressed-sparse-row form ----------
+   Every distinct trigram (three UTF-16 units of the lower-cased "text +
+   sender", packed into one 48-bit number — no substring allocation) gets an
+   id; its postings are post[off[id] .. off[id+1]): ascending message
+   indices in ONE Uint32Array for the whole chat.
+   Build, two passes, in idle slices after the chat is painted:
+     pass 1  tokenise each searchable message once into a temporary id
+             stream, counting an id once per message (lastSeen[id] === i,
+             O(1) — no per-message Set);
+     pass 2  prefix-sum the counts into offsets and scatter the stream.
+   O(total chars) time; 4 bytes per posting (a JS array of numbers costs
+   ~8–9 bytes plus per-array headers and growth slack — 2.7 M postings at
+   123k messages). Query: rarest list first, then galloping intersection,
+   O(k·log(n/k)) for lists of k ≤ n entries instead of O(k + n). Until the
+   index is ready, searchCandidates() returns null and doSearch scans. */
+function isSearchable(m) {
+  // Calls, notices, pins and other events are not "said" — WhatsApp's own
+  // search doesn't find them either (Lai, Phase 2 decision 4).
+  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord;
+}
+function _tgKey(s, p) {
+  return s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
+}
+async function buildSearchIndex(gen) {
+  const msgs = state.messages, N = msgs.length;
+  const ids = new Map();                   // trigram key → id
+  let counts = [], lastSeen = [];          // per id
+  let stream = new Uint32Array(1 << 16), len = 0;
+  const msgEnd = new Uint32Array(N);       // stream end per message
+  const SLICE = 4000;
+  for (let i = 0; i < N; i++) {
+    const m = msgs[i];
+    if (isSearchable(m)) {
+      const hay = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
+      for (let p = 0, L = hay.length - 2; p < L; p++) {
+        const key = _tgKey(hay, p);
+        let id = ids.get(key);
+        if (id === undefined) { id = counts.length; ids.set(key, id); counts.push(0); lastSeen.push(-1); }
+        if (lastSeen[id] === i) continue;
+        lastSeen[id] = i;
+        counts[id]++;
+        if (len === stream.length) { const g = new Uint32Array(len * 2); g.set(stream); stream = g; }
+        stream[len++] = id;
+      }
+    }
+    msgEnd[i] = len;
+    if (i % SLICE === SLICE - 1) {
+      await new Promise(r => setTimeout(r, 0));
+      if (gen !== state.loadGen) return null;
+    }
+  }
+  const T = counts.length;
+  const off = new Uint32Array(T + 1);
+  for (let t = 0; t < T; t++) off[t + 1] = off[t] + counts[t];
+  const post = new Uint32Array(len);
+  const cursor = off.slice(0, T);
+  counts = lastSeen = null;
+  let start = 0;
+  for (let i = 0; i < N; i++) {
+    const end = msgEnd[i];
+    for (let k = start; k < end; k++) post[cursor[stream[k]]++] = i;
+    start = end;
+    if (i % (SLICE * 4) === SLICE * 4 - 1) {
+      await new Promise(r => setTimeout(r, 0));
+      if (gen !== state.loadGen) return null;
+    }
+  }
+  return { ids, off, post, postings: len };
+}
+function scheduleSearchIndex() {
+  const gen = state.loadGen;
+  const run = () => buildSearchIndex(gen).then(idx => {
+    if (idx && gen === state.loadGen) state.trigramIndex = idx;
+  }).catch(e => console.warn('[search index] failed:', e));
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 });
+  else setTimeout(run, 300);
+}
+function _postings(idx, key) {
+  const id = idx.ids.get(key);
+  return id === undefined ? null : idx.post.subarray(idx.off[id], idx.off[id + 1]);
+}
+/* Galloping intersection of two ascending lists, small ⊆-scan into big. */
+function gallopIntersect(small, big) {
+  const out = [];
+  const n = big.length;
+  let lo = 0;
+  for (let i = 0; i < small.length && lo < n; i++) {
+    const x = small[i];
+    if (big[lo] < x) {
+      let prev = lo, step = 1, hi = lo + 1;
+      while (hi < n && big[hi] < x) { prev = hi; step <<= 1; hi = prev + step; }
+      let l = prev + 1, r = hi < n ? hi : n;
+      while (l < r) { const mid = (l + r) >>> 1; if (big[mid] < x) l = mid + 1; else r = mid; }
+      lo = l;
+    }
+    if (lo < n && big[lo] === x) { out.push(x); lo++; }
+  }
+  return out;
 }
 
 /* Build the autocomplete word/bigram index. Yields between chunks so it can
@@ -11678,7 +12386,7 @@ async function buildWordIndex() {
     // refs are no longer the right targets. Bail before doing more work.
     if (state.loadGen !== startGen) return;
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted) {
+    if (m.isSystem || m.isDeleted || isEventKind(m)) {
       if (i > 0 && i % CHUNK === 0) {
         await new Promise(r => setTimeout(r, 0));
       }
@@ -12141,17 +12849,10 @@ const _parseDateMsCache = new Map();
 function parseDateMs(d) {
   const cached = _parseDateMsCache.get(d);
   if (cached !== undefined) return cached;
-  // Supports "14/02/25", "14/02/2025" (D/M/YY[YY]) and "2026/1/29" (YYYY/M/D)
-  const parts = d.split(/[\/\.\-]/);
-  if (parts.length < 3) { _parseDateMsCache.set(d, 0); return 0; }
-  let day, month, year;
-  if (parts[0].length === 4) {
-    [year, month, day] = parts;       // YYYY/M/D
-  } else {
-    [day, month, year] = parts;       // D/M/YY or D/M/YYYY
-  }
-  const y = year.length === 2 ? 2000 + parseInt(year, 10) : parseInt(year, 10);
-  const ms = new Date(y, parseInt(month, 10) - 1, parseInt(day, 10)).getTime();
+  // "14/02/25", "02/14/2025" (order inferred per file), "2026/1/29".
+  const p = dateParts(d);
+  if (!p) { _parseDateMsCache.set(d, 0); return 0; }
+  const ms = new Date(p[0], p[1], p[2]).getTime();
   _parseDateMsCache.set(d, ms);
   return ms;
 }
@@ -12522,64 +13223,25 @@ async function jumpToISODate(isoStr) {
 
 /* ---------- Find-style search ---------- */
 
-/* intersectSorted(a, b)
- * ----------------------------------------------------------------
- * Intersects two strictly monotonically increasing integer arrays
- * in O(N + M) time.
- */
-function intersectSorted(a, b) {
-  const out = [];
-  let i = 0, j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push(a[i]);
-      i++; j++;
-    } else if (a[i] < b[j]) {
-      i++;
-    } else {
-      j++;
-    }
-  }
-  return out;
-}
-
 /* searchCandidates(ql)
- * ----------------------------------------------------------------
- * Extracts all trigrams from the query, retrieves their posting lists,
- * and incrementally intersects them (starting from the shortest list).
- * This guarantees the returned candidate list contains ONLY messages
- * that have all trigrams, shrinking O(rarest) down to O(intersection).
- *
- * For ql.length < 3 there's no trigram to use, so we return null
- * and the caller falls back to a direct scan over all messages.
- */
+ * Candidate messages containing every trigram of the query (a superset of
+ * the true matches; doSearch confirms with includes()). Returns null when
+ * the index isn't built yet or the query is shorter than a trigram — the
+ * caller then scans every message. */
 function searchCandidates(ql) {
   const idx = state.trigramIndex;
-  if (!idx || ql.length < 3) {
-    // Fallback: signal to the caller to do a direct scan.
-    if (!idx) return null;
-    const all = new Array(state.messages.length);
-    for (let i = 0; i < all.length; i++) all[i] = i;
-    return all;
-  }
-  const tgs = new Set();
-  for (let p = 0; p + 3 <= ql.length; p++) {
-    tgs.add(ql.substr(p, 3));
-  }
+  if (!idx || ql.length < 3) return null;
+  const keys = new Set();
+  for (let p = 0; p + 3 <= ql.length; p++) keys.add(_tgKey(ql, p));
   const lists = [];
-  for (const tg of tgs) {
-    const list = idx[tg];
-    if (!list) return []; // unseen trigram → impossible to match
+  for (const key of keys) {
+    const list = _postings(idx, key);
+    if (!list) return [];                 // unseen trigram → no match possible
     lists.push(list);
   }
-  // Sort lists by size ascending to minimize intersection work
   lists.sort((a, b) => a.length - b.length);
   let candidates = lists[0];
-  // Intersect remaining lists
-  for (let i = 1; i < lists.length; i++) {
-    candidates = intersectSorted(candidates, lists[i]);
-    if (candidates.length === 0) break; // Early exit
-  }
+  for (let i = 1; i < lists.length && candidates.length; i++) candidates = gallopIntersect(candidates, lists[i]);
   return candidates;
 }
 
@@ -12631,7 +13293,9 @@ function doSearch(query) {
 
   if (ql || hasFilters) {
     let candidates = searchCandidates(ql);
-    if (!candidates && hasFilters) {
+    if (!candidates) {
+      // No index yet (it builds right after the chat appears) or a 1–2
+      // character query: scan everything. O(N), ~tens of ms at 123k.
       candidates = new Array(state.messages.length);
       for (let i = 0; i < candidates.length; i++) candidates[i] = i;
     }
@@ -12640,7 +13304,7 @@ function doSearch(query) {
       for (let k = 0; k < candidates.length; k++) {
         const i = candidates[k];
         const m = state.messages[i];
-        if (!m || m.isSystem) continue;
+        if (!isSearchable(m)) continue;
 
         if (filterSender && !(m.sender || '').toLowerCase().includes(filterSender)) continue;
         if (filterHasMedia && !m.attachment) continue;
@@ -13193,14 +13857,15 @@ async function renderAllMessages() {
         // and desync renderStartIdx/EndIdx from the DOM. Each is self-guarded
         // (re-checks its precondition) and coalesced: while one is in-flight
         // (domOpInflight) isDomBusy() is true, so we don't flood the queue.
-        if (!isDomBusy() && !_scrubbingActive
-            && state.renderStartIdx > 0 && chatArea.scrollTop < NEAR_EDGE_PX) {
-          enqueueDomOp(async (isCurrent) => { if (isCurrent()) await loadOlderChunk(); });
+        // L-14: the look-ahead grows with scroll speed (prefetchPlan).
+        const plan = prefetchPlan(chatArea);
+        if (plan.older) {
+          enqueueDomOp(async (isCurrent) => { _prefetchGen = -1; if (isCurrent()) await loadOlderChunk(); });
+          _prefetchGen = domOpGen;
         }
-        const distFromBottom = chatArea.scrollHeight - (chatArea.scrollTop + chatArea.clientHeight);
-        if (!isDomBusy() && !_scrubbingActive
-            && state.renderEndIdx < state.messages.length && distFromBottom < NEAR_EDGE_PX) {
-          enqueueDomOp(async (isCurrent) => { if (isCurrent()) await loadNewerChunk(); });
+        if (plan.newer) {
+          enqueueDomOp(async (isCurrent) => { _prefetchGen = -1; if (isCurrent()) await loadNewerChunk(); });
+          _prefetchGen = domOpGen;
         }
       } catch (e) {
         // Never let the handler wedge: a thrown error leaves scrollRaf cleared
@@ -13230,6 +13895,7 @@ async function renderAllMessages() {
     // the autocomplete word/bigram index in the background. Heaviest part
     // of loading — deferred so the chat is interactive immediately.
     scheduleWordIndex();
+    scheduleSearchIndex();
   });
 }
 
@@ -13380,6 +14046,43 @@ async function renderBackward(newStart, oldStart) {
       }
     });
   }
+}
+
+/* ---- L-14: velocity-aware prefetch ----
+   Scroll velocity (px/ms) is an exponential moving average sampled once per
+   animation frame. The look-ahead distance is velocity × LOOKAHEAD_MS (never
+   less than NEAR_EDGE_PX), so a fast flick asks for the next chunk while
+   ~0.7 s of content is still ahead — instead of 1,200 px before the edge.
+   When the edge is nearer than the post-op settle window could wait, the
+   request skips the settle (never an op in flight: still ONE queue).
+   Samples spanning a DOM op are thrown away: a prepend moves scrollTop
+   programmatically, not the user. O(1) per frame.
+   Retracted (measured 2026-10-11, tests/e2e/scrubber.mjs S8): growing the
+   chunk with speed (up to 1.5×) read no further back in a 4 s flick and
+   lengthened the worst frame from ~230 ms to ~320 ms — chunks stay fixed. */
+const LOOKAHEAD_MS = 700, MAX_LOOKAHEAD_PX = 9000;
+const scrollVelocity = { v: 0, lastTop: 0, lastT: 0, lastOpAt: -1 };
+// Generation of the queued prefetch op; it is pending only while no newer
+// op was queued (a newer op makes the queue skip it without running it).
+let _prefetchGen = -1;
+function sampleScrollVelocity(top) {
+  const sv = scrollVelocity, now = performance.now();
+  if (sv.lastOpAt !== domOpFinishedAt || domOpInflight || now - sv.lastT > 200) sv.v = 0;
+  else if (now > sv.lastT) sv.v = sv.v * 0.65 + ((top - sv.lastTop) / (now - sv.lastT)) * 0.35;
+  sv.lastTop = top; sv.lastT = now; sv.lastOpAt = domOpFinishedAt;
+  return sv.v;
+}
+function prefetchPlan(area) {
+  const v = sampleScrollVelocity(area.scrollTop);
+  const plan = { older: false, newer: false, v };
+  if (_scrubbingActive || domOpInflight || _prefetchGen === domOpGen) return plan;
+  const reach = dir => Math.min(MAX_LOOKAHEAD_PX, Math.max(NEAR_EDGE_PX, (dir * v > 0 ? Math.abs(v) : 0) * LOOKAHEAD_MS));
+  const urgent = dist => dist < Math.abs(v) * (DOM_OP_SETTLE_MS + 120);
+  const top = area.scrollTop;
+  const bottom = area.scrollHeight - (top + area.clientHeight);
+  if (state.renderStartIdx > 0 && top < reach(-1) && (!isDomBusy() || (v < 0 && urgent(top)))) plan.older = true;
+  else if (state.renderEndIdx < state.messages.length && bottom < reach(1) && (!isDomBusy() || (v > 0 && urgent(bottom)))) plan.newer = true;
+  return plan;
 }
 
 async function loadOlderChunk() {
@@ -13851,6 +14554,12 @@ function buildMessageEl(msg, idx) {
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
   if (msg.isDeleted) bubble.classList.add('deleted');
+  // Non-text kinds (call chip, poll/location/contact card, placeholders).
+  const kindEl = msg.isDeleted ? null : buildKindContent(msg);
+  if (msg.kind && msg.kind !== 'text') row.dataset.kind = msg.kind;
+  if (kindEl) bubble.classList.add('kind-bubble', 'kind-' + msg.kind);
+  if (!msg.isSystem && msg.meta && msg.meta.jumbo) row.classList.add('jumbo-emoji', 'jumbo-' + msg.meta.jumbo);
+  if (msg.isSystem && noticeIcon(msg.kind)) row.classList.add('notice-row', 'notice-' + msg.kind);
 
   // Sender label only for "them" in GROUP chats (>=3 senders), and only on
   // the first of a run. Uses the resolved display name so custom names show.
@@ -13862,7 +14571,9 @@ function buildMessageEl(msg, idx) {
   }
 
   // Attachment (skipped for deleted messages — original media is gone)
-  if (!msg.isDeleted && msg.attachment) {
+  if (kindEl) {
+    bubble.appendChild(kindEl);
+  } else if (!msg.isDeleted && msg.attachment) {
     bubble.appendChild(buildMediaPlaceholder(msg.attachment));
   } else if (!msg.isDeleted && msg.attachmentMissing) {
     const miss = document.createElement('div');
@@ -13937,13 +14648,14 @@ function buildMessageEl(msg, idx) {
     }
     delDiv.innerHTML = `<span class="deleted-icon">🚫</span>${escapeHtml(noticeText)}`;
     bubble.appendChild(delDiv);
-  } else if (text) {
+  } else if (text && (!kindEl || msg.kind === 'contact')) {
     const textDiv = document.createElement('div');
     textDiv.className = msg.attachment ? 'media-caption msg-text' : 'msg-text';
     // Linkify URLs so http(s) links and www. links are clickable, matching
     // WhatsApp's behaviour. Plain text portions are added as text nodes so
     // user content cannot inject HTML.
     renderRichText(textDiv, text);
+    if (msg.isSystem && noticeIcon(msg.kind)) textDiv.prepend(_el('span', 'notice-icon', noticeIcon(msg.kind) + ' '));
     bubble.appendChild(textDiv);
   }
 
@@ -13986,6 +14698,216 @@ function buildMessageEl(msg, idx) {
   // For "me", the avatar comes AFTER the bubble (sits on the right edge).
   if (avatarEl && isMe) row.appendChild(avatarEl);
   return row;
+}
+
+/* ============================================================
+   KIND COMPONENTS — how each message kind looks (EDGE_CASES.md §1)
+   buildKindContent(msg) returns the element that replaces the usual
+   text/attachment body for a non-text kind, or null.
+   ============================================================ */
+const _CALL_ICON = { voice: '📞', video: '📹', group: '👥' };
+const _CALL_OUTCOME_KEY = {
+  'no-answer': 'call.outcome.no-answer', declined: 'call.outcome.declined', busy: 'call.outcome.busy',
+  unavailable: 'call.outcome.unavailable', cancelled: 'call.outcome.cancelled',
+};
+function _el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function buildKindContent(msg) {
+  const meta = msg.meta || {};
+  switch (msg.kind) {
+    case 'call': {
+      const chip = _el('div', 'call-chip' + (meta.outcome === 'missed' ? ' missed' : ''));
+      chip.appendChild(_el('span', 'call-icon', _CALL_ICON[meta.group ? 'group' : meta.callType] || '📞'));
+      const body = _el('div', 'call-body');
+      const type = meta.callType === 'video' ? 'video' : (meta.callType === 'group' ? 'group' : 'voice');
+      let title;
+      if (meta.outcome === 'missed') title = t(meta.group ? `call.missedGroup.${type === 'video' ? 'video' : 'voice'}` : `call.missed.${type === 'video' ? 'video' : 'voice'}`);
+      else if (meta.outcome === 'started') title = t('call.started');
+      else title = t(`call.${type === 'video' ? 'video' : 'voice'}`);
+      body.appendChild(_el('div', 'call-title', title));
+      let sub = '';
+      if (meta.duration) sub = meta.duration;
+      else if (_CALL_OUTCOME_KEY[meta.outcome]) sub = t(_CALL_OUTCOME_KEY[meta.outcome]);
+      if (sub) body.appendChild(_el('div', 'call-sub', sub));
+      chip.appendChild(body);
+      return chip;
+    }
+    case 'pending':
+      return _el('div', 'kind-note pending-note', '⏳ ' + t('kind.pending'));
+    case 'view-once': {
+      const n = _el('div', 'kind-note view-once-note');
+      n.appendChild(_el('span', 'view-once-icon', '1'));
+      n.appendChild(document.createTextNode(t('kind.viewOnce')));
+      return n;
+    }
+    case 'poll': return buildPollCard(meta);
+    case 'location': return buildLocationCard(meta);
+    case 'contact': return buildContactCard(msg);
+    default: return null;
+  }
+}
+/* One-line description of a non-text kind (position strip, previews). */
+function kindPreview(m) {
+  const meta = m.meta || {};
+  switch (m.kind) {
+    case 'call': {
+      const type = meta.callType === 'video' ? 'video' : 'voice';
+      if (meta.outcome === 'missed') return '📞 ' + t(meta.group ? `call.missedGroup.${type}` : `call.missed.${type}`);
+      if (meta.outcome === 'started') return '📞 ' + t('call.started');
+      return '📞 ' + t(`call.${type}`) + (meta.duration ? ' · ' + meta.duration : '');
+    }
+    case 'poll': return '📊 ' + (meta.question || t('kind.poll'));
+    case 'location': return '📍 ' + (meta.live ? t('kind.liveLocation') : (meta.place || t('kind.location')));
+    case 'contact': return '👤 ' + (_vcfNameFromFile(m.attachment) || t('kind.contact'));
+    case 'pending': return '⏳ ' + t('kind.pending');
+    case 'view-once': return '① ' + t('kind.viewOnce');
+    default: return null;
+  }
+}
+const _NOTICE_ICON = { 'business-notice': '🏢', 'security-notice': '🔒', 'encryption-notice': '🔒', 'disappearing': '⏱️', pinned: '📌', call: '📞' };
+function noticeIcon(kind) { return _NOTICE_ICON[kind] || ''; }
+
+function buildPollCard(p) {
+  const card = _el('div', 'poll-card');
+  card.appendChild(_el('div', 'poll-label', '📊 ' + t('kind.poll')));
+  card.appendChild(_el('div', 'poll-question', p.question || ''));
+  const max = Math.max(1, ...p.options.map(o => o.votes));
+  for (const o of p.options) {
+    const row = _el('div', 'poll-option');
+    const top = _el('div', 'poll-option-top');
+    top.appendChild(_el('span', 'poll-option-text', o.text));
+    top.appendChild(_el('span', 'poll-option-votes', String(o.votes)));
+    row.appendChild(top);
+    const bar = _el('div', 'poll-bar');
+    const fill = _el('div', 'poll-bar-fill');
+    fill.style.width = (o.votes / max * 100).toFixed(1) + '%';
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    card.appendChild(row);
+  }
+  card.appendChild(_el('div', 'poll-total', t('kind.pollVotes', { n: p.totalVotes.toLocaleString() })));
+  return card;
+}
+
+function buildLocationCard(loc) {
+  const card = _el('div', 'location-card' + (loc.live ? ' live' : ''));
+  // Drawn pin on a soft grid — no map tiles (the viewer never goes online).
+  const art = _el('div', 'location-art');
+  art.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  card.appendChild(art);
+  const info = _el('div', 'location-info');
+  info.appendChild(_el('div', 'location-title', loc.live ? t('kind.liveLocation') : (loc.place || t('kind.location'))));
+  if (loc.lat != null && loc.lng != null) {
+    info.appendChild(_el('div', 'location-coords', `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`));
+  }
+  if (loc.url) {
+    const a = _el('a', 'location-link', t('kind.openInMaps') + ' ↗');
+    a.href = loc.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.title = t('kind.opensOutside');
+    a.addEventListener('click', e => e.stopPropagation());
+    info.appendChild(a);
+    info.appendChild(_el('div', 'location-hint', t('kind.opensOutside')));
+  }
+  card.appendChild(info);
+  return card;
+}
+
+/* ---- vCard (.vcf) — RFC 6350 + vCard 2.1/3.0 quirks ----
+   Unfolds continuation lines (leading space/tab), joins QUOTED-PRINTABLE
+   soft breaks ("=" at end of line), decodes QP/base64 with the declared
+   CHARSET, strips item-group prefixes ("item1.TEL"), unescapes \, \; \n,
+   and splits multi-card files. O(file size). */
+function parseVCards(text) {
+  const raw = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = [];
+  for (let i = 0; i < raw.length; i++) {
+    let l = raw[i];
+    if (/^[ \t]/.test(l) && lines.length) { lines[lines.length - 1] += l.slice(1); continue; }
+    while (/ENCODING=QUOTED-PRINTABLE/i.test(l.split(':')[0]) && l.endsWith('=') && i + 1 < raw.length) l = l.slice(0, -1) + raw[++i];
+    lines.push(l);
+  }
+  const cards = [];
+  let cur = null;
+  for (const l of lines) {
+    const c = l.indexOf(':');
+    if (c < 0) continue;
+    const head = l.slice(0, c), value = l.slice(c + 1);
+    const parts = head.split(';');
+    const name = parts[0].replace(/^[^.]+\./, '').toUpperCase();
+    const params = {};
+    for (const p of parts.slice(1)) {
+      const [k, v] = p.split('=');
+      if (v === undefined) (params.TYPE = (params.TYPE ? params.TYPE + ',' : '') + k.toUpperCase());
+      else params[k.toUpperCase()] = (params[k.toUpperCase()] ? params[k.toUpperCase()] + ',' : '') + v.replace(/"/g, '').toUpperCase();
+    }
+    if (name === 'BEGIN' && /VCARD/i.test(value)) { cur = { names: [], tels: [], emails: [], org: '' }; continue; }
+    if (name === 'END') { if (cur) cards.push(cur); cur = null; continue; }
+    if (!cur) continue;
+    const decoded = _vcDecode(value, params);
+    if (name === 'FN') cur.fn = decoded;
+    else if (name === 'N' && !cur.n) cur.n = decoded.split(';').filter(Boolean).reverse().join(' ').trim();
+    else if (name === 'TEL') cur.tels.push({ value: decoded.replace(/^tel:/i, ''), type: (params.TYPE || '').toLowerCase() });
+    else if (name === 'EMAIL') cur.emails.push(decoded);
+    else if (name === 'ORG') cur.org = decoded.replace(/;+$/, '').replace(/;/g, ' · ');
+  }
+  return cards.map(c => ({ name: c.fn || c.n || '', tels: c.tels, emails: c.emails, org: c.org }));
+}
+function _vcDecode(value, params) {
+  const charset = (params.CHARSET || 'UTF-8').toLowerCase();
+  let bytes = null;
+  if (/QUOTED-PRINTABLE/i.test(params.ENCODING || '')) {
+    const out = [];
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(value.substr(i + 1, 2))) { out.push(parseInt(value.substr(i + 1, 2), 16)); i += 2; }
+      else out.push(value.charCodeAt(i) & 0xFF);
+    }
+    bytes = new Uint8Array(out);
+  } else if (/^(B|BASE64)$/i.test(params.ENCODING || '')) {
+    try { bytes = Uint8Array.from(atob(value.replace(/\s+/g, '')), ch => ch.charCodeAt(0)); } catch (_) { bytes = null; }
+  }
+  let s = value;
+  if (bytes) {
+    try { s = new TextDecoder(charset).decode(bytes); } catch (_) { s = new TextDecoder('utf-8').decode(bytes); }
+  }
+  return s.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1').trim();
+}
+function _vcfNameFromFile(fname) {
+  return String(fname || '').replace(/^\d{6,}-/, '').replace(/\.vcf$/i, '').trim();
+}
+function buildContactCard(msg) {
+  const card = _el('div', 'contact-card');
+  const fallback = _vcfNameFromFile(msg.attachment);
+  const render = (contacts) => {
+    card.replaceChildren();
+    const list = contacts.length ? contacts : [{ name: fallback, tels: [], emails: [], org: '' }];
+    for (const c of list.slice(0, 3)) {
+      const row = _el('div', 'contact-row');
+      const name = c.name || fallback || t('kind.contact');
+      row.appendChild(_el('div', 'contact-avatar', (name.trim().charAt(0) || '?').toUpperCase()));
+      const info = _el('div', 'contact-info');
+      info.appendChild(_el('div', 'contact-name', name));
+      if (c.org) info.appendChild(_el('div', 'contact-sub', c.org));
+      for (const tel of c.tels.slice(0, 3)) info.appendChild(_el('div', 'contact-sub', tel.value));
+      for (const em of c.emails.slice(0, 2)) info.appendChild(_el('div', 'contact-sub', em));
+      row.appendChild(info);
+      card.appendChild(row);
+    }
+    if (list.length > 3) card.appendChild(_el('div', 'contact-more', t('kind.moreContacts', { n: list.length - 3 })));
+    card.appendChild(_el('div', 'contact-label', '👤 ' + t(list.length > 1 ? 'kind.contacts' : 'kind.contact')));
+  };
+  render([]);
+  // The file is read when the card is built (zip entries extract lazily).
+  if (msg.attachment && hasMedia(msg.attachment)) {
+    getMediaBlob(msg.attachment).then(b => b && b.text()).then(txt => { if (txt) render(parseVCards(txt)); })
+      .catch(e => console.warn('[vcard] could not read', msg.attachment, e));
+  }
+  return card;
 }
 
 /* Build an album bubble for a bundle of 3+ consecutive images. */
@@ -14094,7 +15016,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   meta.className = 'album-meta';
   const countSpan = document.createElement('span');
   countSpan.className = 'album-count';
-  countSpan.textContent = `${bundle.count} photos`;
+  countSpan.textContent = t('album.photos', { n: bundle.count });
   const timeSpan = document.createElement('span');
   timeSpan.className = 'msg-time';
   timeSpan.textContent = formatTime(firstMsg.time);
@@ -14750,25 +15672,13 @@ function formatDate(d) {
   if (!d) return '';
   const cached = _formatDateCache.get(d);
   if (cached !== undefined) return cached;
-  const parts = d.split(/[\/\.\-]/);
-  if (parts.length < 3) {
+  const p = dateParts(d);
+  if (!p || p[1] < 0 || p[1] > 11) {
     _formatDateCache.set(d, d);
     return d;
-  }
-  let day, month, year;
-  if (parts[0].length === 4) {
-    [year, month, day] = parts;       // YYYY/M/D
-  } else {
-    [day, month, year] = parts;       // D/M/YY or D/M/YYYY
   }
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const m = parseInt(month, 10) - 1;
-  const y = year.length === 2 ? '20' + year : year;
-  if (m < 0 || m > 11) {
-    _formatDateCache.set(d, d);
-    return d;
-  }
-  const out = `${months[m]} ${parseInt(day)}, ${y}`;
+  const out = `${months[p[1]]} ${p[2]}, ${p[0]}`;
   _formatDateCache.set(d, out);
   return out;
 }

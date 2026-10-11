@@ -11,6 +11,15 @@
      S4  Date-picker jump to the start → organic scroll down (lazy load)
      S5  Interrupted drag: a new drag starts before the previous render lands
      S6  Soft refresh after S3 still lands on a populated window
+     S8  L-14: a sustained fast flick upward (wheel, 3,000 px per 16 ms)
+         sampled every frame — no blank viewport, no frame "starved" at the
+         top edge waiting for the next chunk, and real distance read back
+     S7  200 seeded random operations (drags, jumps, searches, date picks,
+         scrolls, soft refresh), the invariant checked after every one
+
+   L-03 render-window invariant, asserted after EVERY step:
+     state.messageEls[i] non-null ⟺ renderStartIdx <= i < renderEndIdx,
+     every row inside the window connected, and rows in memory bounded.
 
    After every step we assert what the USER sees, not just internal
    state: message rows inside the visible viewport, the window
@@ -33,9 +42,21 @@ const { results, check } = makeChecker();
 const { browser, page, errors } = await openViewer();
 const loadMs = await loadFixture(page, dir);
 console.log(`loaded ${dir} in ${loadMs} ms`);
+const ROW_CAP = 5500;   // TRIM_THRESHOLD: the most rows the window may ever hold
+
+/* L-03: exactly the window has rows, all of them live. */
+function invariantOk(w) {
+  return w.refOutside === 0 && w.refMissingInside === 0 && w.detachedInside === 0 && (w.end - w.start) <= ROW_CAP;
+}
+const invDetail = w => `window=[${w.start},${w.end}) refOutside=${w.refOutside} missing=${w.refMissingInside} detached=${w.detachedInside}`;
+{
+  const w = await windowState(page);
+  check('L-03 invariant right after load (no prebuilt rows)', invariantOk(w), invDetail(w));
+}
 
 async function assertHealthy(label, { expectEnd = false, expectStart = false } = {}) {
   const w = await windowState(page);
+  check(`${label}: render-window invariant`, invariantOk(w), invDetail(w));
   const healthy = w.visible > 0 && w.refMissingInside === 0 && w.detachedInside === 0 && w.end > w.start;
   check(`${label}: chat shows messages`, healthy,
     `visible=${w.visible} window=[${w.start},${w.end}) dom=${w.domRows} scrollTop=${w.scrollTop}/${w.scrollHeight} missing=${w.refMissingInside} detached=${w.detachedInside}`);
@@ -109,6 +130,83 @@ console.log('\nS6  Soft refresh');
 await page.evaluate(() => softRefreshChat());
 await settle(page, 600);
 await assertHealthy('S6 after soft refresh');
+
+// ---- S7 ------------------------------------------------------------------
+console.log('\nS7  200 seeded random operations');
+{
+  let seed = 20261011;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
+  const ops = [
+    async () => { const a = rnd(), b = rnd(); await dragSlider(page, a, b, 3, 10); },
+    async () => { await page.evaluate(i => navigateTo(i), Math.floor(rnd() * 60000)); },
+    async () => { await page.fill('#search-input', 'needle' + Math.floor(rnd() * 120)); await page.waitForTimeout(250); },
+    async () => { await page.fill('#search-input', ''); },
+    async () => { await page.evaluate(f => { state.chatArea.scrollTop = f * state.chatArea.scrollHeight; }, rnd()); },
+    async () => { await page.evaluate(() => { state.chatArea.scrollTop = 0; }); },
+    async () => { await page.evaluate(() => { state.chatArea.scrollTop = state.chatArea.scrollHeight; }); },
+    async () => { await page.evaluate(() => softRefreshChat()); },
+  ];
+  let bad = 0, blank = 0, firstBad = '';
+  for (let k = 0; k < 200; k++) {
+    const op = Math.floor(rnd() * ops.length);
+    await ops[op]();
+    if (k % 3 === 0) await settle(page, 120); else await page.waitForTimeout(30);
+    await settle(page, 60);
+    const w = await windowState(page);
+    if (!invariantOk(w)) { bad++; if (!firstBad) firstBad = `op#${k} kind=${op} ` + invDetail(w); }
+    if (w.visible === 0) { blank++; if (!firstBad) firstBad = `op#${k} kind=${op} blank ` + invDetail(w); }
+  }
+  check('S7 invariant held after all 200 operations', bad === 0, firstBad || '');
+  check('S7 never left a blank chat', blank === 0, firstBad || '');
+  await page.fill('#search-input', ''); await settle(page);
+}
+
+// ---- S8 ------------------------------------------------------------------
+console.log('\nS8  Fast flick upward (L-14)');
+{
+  await page.evaluate(() => { state.chatArea.scrollTop = state.chatArea.scrollHeight; });
+  await page.evaluate(() => navigateTo(state.messages.length - 1));
+  await settle(page, 600);
+  const topIdx = () => page.evaluate(() => {
+    const ca = state.chatArea, r = ca.getBoundingClientRect();
+    for (const row of ca.querySelectorAll('.msg-row[data-msg-idx]')) { const b = row.getBoundingClientRect(); if (b.bottom > r.top + 1 && b.height > 0) return +row.dataset.msgIdx; }
+    return -1;
+  });
+  const startIdx = await topIdx();
+  // Per-frame sampler inside the page.
+  await page.evaluate(() => {
+    window.__flick = { frames: 0, blank: 0, starved: 0, stop: false };
+    const ca = state.chatArea;
+    const tick = () => {
+      const f = window.__flick;
+      if (f.stop) return;
+      f.frames++;
+      const r = ca.getBoundingClientRect();
+      let vis = 0;
+      for (const row of ca.querySelectorAll('.msg-row[data-msg-idx]')) {
+        const b = row.getBoundingClientRect();
+        if (b.bottom > r.top && b.top < r.bottom && b.height > 0) { vis = 1; break; }
+      }
+      if (!vis) f.blank++;
+      if (ca.scrollTop < 40 && state.renderStartIdx > 0) f.starved++;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const box = await page.locator('#chat-area').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const t0 = Date.now();
+  while (Date.now() - t0 < 4000) { await page.mouse.wheel(0, -3000); await page.waitForTimeout(16); }
+  const f = await page.evaluate(() => { window.__flick.stop = true; return window.__flick; });
+  await settle(page, 400);
+  const w = await windowState(page);
+  const readBack = startIdx - (await topIdx());
+  console.log(`  flick: frames=${f.frames} blank=${f.blank} starved=${f.starved} readBack=${readBack} msgs`);
+  check('S8 no blank viewport during the flick', f.blank === 0, `blank frames=${f.blank}/${f.frames}`);
+  check('S8 never stuck at the top edge waiting for content (≤ 1 frame)', f.starved <= 1, `starved=${f.starved}/${f.frames}`);
+  check('S8 the flick reads far back', readBack > 2000, `readBack=${readBack} messages`);
+  check('S8 invariant after the flick', invariantOk(w), invDetail(w));
+}
 
 check('no page errors', errors.filter(e => !/ERR_FILE_NOT_FOUND|ERR_FAILED/.test(e)).length === 0,
   errors.filter(e => !/ERR_FILE_NOT_FOUND|ERR_FAILED/.test(e)).slice(0, 3).join(' | '));

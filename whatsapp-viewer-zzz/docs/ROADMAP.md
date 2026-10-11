@@ -178,6 +178,11 @@ Gates: npm run test:corpus -- --strict passes; check/smoke/scrub green;
 bench at 123k: loadMs < 3000, heapMB < 100, rowsInMemory <= 6000 (record before/after).
 ```
 
+> **状态（2026-10-11）**：代码已完成，所有测试通过（详见 HANDOVER 最新一条）。措辞没有等真实的行：
+> 按你的要求，直接内嵌了 WhatsApp 自己的界面文字（104 种语言、iOS + Android）。
+> **还缺你的一步**：从真实导出里挑几行（通话、商家、投票、位置、名片），匿名化后放进 `tests/corpus/`，
+> 把"未验证"的规则（已接通话时长、阅后即焚、置顶）校准成"已验证"。
+
 **你要亲自检查**：打开你的 12 万条真实聊天——秒开吗？往回拖 scrubber、点 Rewind、搜索很早的词、再拖回最新，
 来回五六次（就是你以前那套复现动作）；通话、商家消息是不是像手机上那样显示。
 
@@ -279,5 +284,7 @@ could now improve. Propose a phased plan in the style of docs/ROADMAP.md. Change
 
 - **最快**：在 session 里运行 `/whatsapp-format-watch`（仓库自带的技能）——它会上网搜最新的导出格式变化、
   对照语料库、提出需要新增/修改的解析规则。
+- **词库**：WhatsApp 自己的多语言文字在 `tools/lexicon/`（`harvest.py` → `wa-lexicon.json` → `npm run lexicon:embed`），
+  有新版字符串时按 `docs/EDGE_CASES.md` §4.1 刷新一次。
 - **最准**：从你新导出的真实聊天里挑出显示不对的行，匿名化后加进 `tests/corpus/`，再让它修到 `--strict` 通过。
 - **自动**：可以在 claude.ai/code 设一个每季度跑一次的 routine，提示词就是"Run /whatsapp-format-watch and open a PR if anything changed"。

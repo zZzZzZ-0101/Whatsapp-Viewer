@@ -11,10 +11,12 @@
      business-notice | security-notice | poll | location |
      contact | view-once | omitted | pending | pinned | event
 
-   Today the parser only knows text / media / deleted / system,
-   so most rows fail. That is the point: this file is the
-   backlog for Phase 2, written as tests. Until Phase 2 lands,
-   the suite REPORTS and exits 0; run with --strict to enforce.
+   Since Phase 2 the parser gives every message m.kind, and
+   `npm test` runs this with --strict (any mismatch fails). Each
+   folder's expected.json says where its wording comes from:
+   "RESEARCH" folders use WhatsApp's own UI strings and public
+   real exports with synthetic names; real anonymised lines from
+   Lai's phones are the final authority when they arrive.
 
    Adding a case: paste an anonymised real line into a corpus
    _chat.txt (swap names/numbers, keep the exact wording and the

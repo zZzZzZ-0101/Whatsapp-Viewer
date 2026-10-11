@@ -136,9 +136,10 @@ for (let i = 0; i < N; i++) {
     lines.push(f.line(who, attachLine(name) + cap));
     continue;
   }
-  if (r < 0.03) { lines.push(f.line(who, FORMAT === 'android-zh' ? '<媒体已省略>' : '<Media omitted>')); continue; }
+  // zh: WhatsApp's own string is <省略多媒体文件>; <媒体已省略> is an older/other variant we still accept.
+  if (r < 0.03) { lines.push(f.line(who, FORMAT === 'android-zh' ? pick(['<省略多媒体文件>', '<媒体已省略>']) : '<Media omitted>')); continue; }
   if (r < 0.035) {
-    const del = FORMAT === 'android-zh' ? pick(['你已删除这条消息。', '此消息已被删除']) : pick(['This message was deleted', 'You deleted this message']);
+    const del = FORMAT === 'android-zh' ? pick(['您已删除这条消息。', '这条消息已被删除。', '你已删除这条消息。', '此消息已被删除']) : pick(['This message was deleted', 'You deleted this message']);
     lines.push(f.line(who, del)); continue;
   }
   if (r < 0.04) { lines.push(f.line(who, `${pick(pool)} <This message was edited>`)); continue; }

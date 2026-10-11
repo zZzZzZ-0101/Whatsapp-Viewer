@@ -1,0 +1,77 @@
+{
+ "source": "RESEARCH, not a real export: wording from WhatsApp UI strings (iOS v22.24.81 / Android strings.xml, via github.com/starkdmi/whats_json) and from 476 public real exports; names are synthetic",
+ "participants": [
+  "丽丽",
+  "小明"
+ ],
+ "messages": [
+  {
+   "kind": "encryption-notice",
+   "line": "消息和通话都进行端到端加密…"
+  },
+  {
+   "kind": "call",
+   "line": "未接语音通话"
+  },
+  {
+   "kind": "call",
+   "line": "未接视频通话"
+  },
+  {
+   "kind": "omitted",
+   "line": "照片已忽略"
+  },
+  {
+   "kind": "omitted",
+   "line": "联系人卡片已忽略"
+  },
+  {
+   "kind": "omitted",
+   "line": "GIF 动态图已被忽略"
+  },
+  {
+   "kind": "deleted",
+   "line": "这条消息已被删除。"
+  },
+  {
+   "kind": "deleted",
+   "line": "您已删除这条消息。"
+  },
+  {
+   "kind": "pending",
+   "line": "正在等待信息，可能需要一段时间。"
+  },
+  {
+   "kind": "location",
+   "line": "共享实时位置"
+  },
+  {
+   "kind": "location",
+   "line": "位置: <maps link>"
+  },
+  {
+   "kind": "security-notice",
+   "line": "您和 X 的安全代码已更改。"
+  },
+  {
+   "kind": "call",
+   "line": "X 发起了语音通话"
+  },
+  {
+   "kind": "call",
+   "line": "未接群组语音通话"
+  },
+  {
+   "kind": "text",
+   "line": "NEGATIVE: 我错过了语音通话…"
+  },
+  {
+   "kind": "text",
+   "line": "emoji-only text"
+  },
+  {
+   "kind": "text",
+   "line": "NEGATIVE: 位置不错"
+  }
+ ]
+}

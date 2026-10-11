@@ -6,9 +6,84 @@ years from now with a different model.
 
 ---
 
+## 2026-10-11 · Phase 2 done: every line has a kind (104 languages), lazy rows, CSR search index, L-14
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR). Still no `/handover` skill in the repo;
+written by hand.
+
+**Lai's decisions this session:** 1 = A (Lai adds real lines later; work
+meanwhile) · 2 = the app sets two local User Timing marks, `loadMs` = app time ·
+3 = keep the maps link with an "opens outside the viewer" hint · 4 = calls and
+notices not searchable; poll/location/contact text searchable · "apply the most
+advanced algorithms … elegantly" · red lines: "search and give as many
+variations as possible so it works on all platforms".
+
+**Done**
+- **Kinds (L-05):** `classifyLine` → `finalizeKind` give every message `kind` +
+  `meta`. EN/ZH `LINE_RULES` table (each rule: `source`, `verified`; unverified
+  rules are strict, i.e. need U+200E or detail) + WhatsApp's own strings for
+  104 languages (`tools/lexicon/`, 2,798 entries, 48 KB embedded, Aho–Corasick)
+  + structural poll/location parsers. Components: call chip (caller's side),
+  notice pills + header business badge, poll/location/contact (vCard 2.1–4.0)
+  cards, view-once, pending, jumbo emoji, one-time media-cap banner,
+  day/month-first inference. Event kinds excluded from statistics, search,
+  word cloud, Rewind, participants and `isGroupChat()`.
+- **L-03:** rows built lazily; invariant asserted in `scrubber.mjs`.
+- **Search:** CSR trigram index in typed arrays, built in idle time after first
+  paint; galloping intersection; scan fallback until ready.
+- **L-14:** velocity-aware prefetch on the single queue; chunk scaling tried
+  and retracted.
+- **Found and fixed:** L-19 analytics total counted system lines · L-20 stray
+  ": " in the position strip · L-21 ZH fixture covered only a non-WhatsApp
+  omitted wording. Noted: L-22 cold search scans for ~0.8 s after load.
+- **Tests:** new `tests/e2e/parser.mjs` (A1–A10, B1–B5: all 2,798 templates,
+  744 invisible-character/case mutations, 41 ordinary sentences that must stay
+  text, polls, locations, 17 emoji cases, 12 date-order cases, vCards,
+  Aho–Corasick and galloping intersection vs naive versions, index vs brute
+  force on 200 queries, statistics unchanged by event lines, group matrix,
+  banner, rendered cards in EN/ZH, month-first chat). Scrubber S7 (200 random
+  ops) and S8 (fast flick). Four new corpus folders (labelled RESEARCH).
+  `npm test` now runs parser + corpus `--strict` too. Static check verifies the
+  embedded lexicon equals `tools/lexicon/wa-lexicon.json`.
+
+**Gates (cloud VM, final code):** check OK (external 0) · smoke 35/35 · zip
+57/57 · parser 31/31 · scrub 38/38 · corpus `--strict` 92/92.
+
+**Measured (bench-history.jsonl, same VM):**
+
+| | phase-2-before | phase-2 | target |
+|---|---|---|---|
+| loadMs (app) | 8,669 | **1,468** | < 3,000 |
+| wallMs | 10,924 | 3,089 | |
+| heapMB | 60.3 | **69.3** | < 100 |
+| rowsInMemory | 127,453 | **800** | ≤ 6,000 |
+| search (index ready) | 3 ms | 1.6 ms | |
+| search right after paint | (index built during load) | 43 ms (scan), index ready after 765 ms | |
+| far jump / analytics | 512 / 753 ms | 398 / 553 ms | |
+| zip load / heap | 5,654 ms / 59.7 MB | 1,414 ms / 70.3 MB | |
+
+Heap is ~9 MB higher: the typed-array search index and the lexicon automaton
+are JS heap, whereas the 127k prebuilt rows most likely lived mainly in DOM memory that
+`usedJSHeapSize` does not count.
+
+**Not verified / open for Lai**
+- Every corpus line is a *research* line. Real anonymised lines still needed
+  for: answered/declined call lines with duration, view-once, pinned, Chinese
+  business notice, polls and locations from a ZH phone. Those rules are
+  marked `verified: false`.
+- The string snapshot is from 2022 app versions (EDGE_CASES.md §4).
+- Real-device check from ROADMAP Phase 2: open the real 123k chat, flick and
+  scrub back and forth, look at calls and the Didi chat.
+- L-17 group-chat UI plan still waits for approval.
+
+**Next:** Phase 3 (phones + UI polish, L-08, L-13, L-17, L-18).
+
+---
+
 ## 2026-10-11 · Phase 1 done: zero outside requests, built-in ZIP, L-04/06/07/09/10/11/12
 
-**Who/where:** Claude (Opus 5.5) in a Claude Code cloud session, with Lai.
+**Who/where:** Claude in a Claude Code cloud session, with Lai.
 Branch `claude/nifty-volta-wd4t9e`. `/handover` skill does not exist in the
 repo (`.claude/skills/handover/` is missing, as is `开始这里.md`), so this entry
 was written by hand.
