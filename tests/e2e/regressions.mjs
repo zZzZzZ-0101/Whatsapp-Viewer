@@ -112,8 +112,8 @@ export async function regressionScenarios({ check }) {
     }
     await dropFiles(page, [{ name: '_chat.txt', data: Buffer.from(lines.join('\n') + '\n') }]);
     await waitForChat(page, { timeout: 30000 });
-    await page.click('#analytics-btn');
-    await page.waitForSelector('.an-card', { timeout: 60000 });
+    await page.evaluate(() => openAnalytics('numbers'));
+    await page.waitForSelector('.an-row-value', { timeout: 60000 });
     const vals = await page.evaluate(() => {
       const card = [...document.querySelectorAll('#an-body .an-card')].find(c => c.querySelector('h4') && c.querySelector('h4').textContent === t('analytics.responseTimes'));
       return card ? [...card.querySelectorAll('.an-row-value')].map(e => e.textContent.trim()) : null;

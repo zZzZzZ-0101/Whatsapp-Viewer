@@ -292,6 +292,24 @@ parser A12, B6; the real export now links its PDF.
 (e.g. the encryption notice's `*了解更多*`). **Evidence:** parser A11 (12
 cases incl. snake_case, 2*3*4, URLs, HTML-looking text), B6.
 
+## L-29 The mood card scored grief as "negative" — **FIXED 2026-10-12**
+
+The analytics "positivity" card used fixed word lists: "miss", "dead",
+"never", "sorry" counted as negative, so "I miss you" lowered a person's
+score. **Removed** with Lai's approval (Phase 4 plan). **Evidence:**
+memories T18.
+
+## L-30 Default group avatar: an initials collage with white seams — **FIXED 2026-10-12**
+
+Lai: "too ugly… what are those lines in between?". Replaced by a two-person
+icon after WhatsApp's own. Also found: `#topbar #avatar` overrode every
+avatar background in the header. **Evidence:** memories T16; screenshots in
+all four themes.
+
+## L-31 Days calendar weekday letters were English only — **FIXED 2026-10-12**
+
+"M / W / F" in the Chinese UI → `Intl.DateTimeFormat` weekdays (周一…).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

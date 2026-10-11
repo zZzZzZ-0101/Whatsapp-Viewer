@@ -149,13 +149,26 @@ console.log('\nC2  no broken characters in any shortened text');
   await page.keyboard.press('Escape');
   await settle(page);
 
-  // 4. analytics: Rewind cards + context, reply-network labels
-  await page.evaluate(() => openAnalytics());
-  await page.waitForSelector('.an-card', { timeout: 60000 });
+  // 4. Memories: Today (Rewind cards + context, On this day, firsts), the
+  //    other pages that shorten text, and Numbers (reply-network labels)
+  await page.evaluate(() => openAnalytics('today'));
+  await page.waitForSelector('.an-rewind-card', { timeout: 60000 });
   await settle(page, 400);
-  const surfaces = await page.evaluate(() => ({ rewind: document.querySelectorAll('.an-rewind-card').length, network: document.querySelectorAll('#an-body svg text').length }));
+  const rewind = await page.evaluate(() => document.querySelectorAll('.an-rewind-card').length);
   f = await scan();
-  check('C2 analytics: Rewind cards and reply-network labels', surfaces.rewind > 0 && f.length === 0, JSON.stringify(surfaces) + ' ' + f.slice(0, 4).join(' | '));
+  const pagesBroken = [];
+  for (const p of ['story', 'words', 'people', 'collections']) {
+    if (!(await page.$(`[data-mem-page="${p}"]`))) continue;
+    await page.click(`[data-mem-page="${p}"]`);
+    await page.waitForFunction(() => !document.getElementById('mem-progress'), null, { timeout: 60000 });
+    await settle(page, 300);
+    for (const x of await scan()) pagesBroken.push(p + ': ' + x);
+  }
+  await page.click('[data-mem-page="numbers"]');
+  await settle(page, 400);
+  const network = await page.evaluate(() => document.querySelectorAll('#an-body svg text').length);
+  f = f.concat(pagesBroken, await scan());
+  check('C2 Memories: Rewind cards, story, words, people, reply-network labels', rewind > 0 && network > 0 && f.length === 0, JSON.stringify({ rewind, network }) + ' ' + f.slice(0, 4).join(' | '));
 }
 
 check('zero network requests', net.length === 0, net.join(', '));

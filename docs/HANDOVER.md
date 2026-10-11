@@ -6,6 +6,94 @@ years from now with a different model.
 
 ---
 
+## 2026-10-12 · Phase 4: Memories, the Clean theme, the default group icon
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e`; PR #1 (Phases 1–3.5) is open on GitHub and this
+work is pushed on top of it. Lai approved the plan with "continue: all
+according to your recommendations" — (a) Numbers inside Memories, (b) the
+keepsake made from bookmarks, (c) the mood card removed.
+
+**Why:** after offline and safety, the most important thing this file does is
+let people look back — gently. Lai lost his history; others open it for a
+person who is gone.
+
+**Done**
+- **Memories** replaces "Chat analytics" (same 📊 button, same overlay
+  `#analytics`): a page list (`#mem-nav`; a row of tabs on a phone) and one
+  page at a time.
+  - *Today*: On this day (same date in each earlier year; the nearest day
+    within ±3 if that date is empty, and it says so), Firsts, Milestones
+    (1,000th message…, one/two/three years of the chat), the top important
+    days, and Rewind (moved here).
+  - *Story*: years → month cards (activity sparkline, the month's own word,
+    one moment from its busiest day, photo, 🌟 important day).
+  - *Our words*: phrases that keep coming back; each year's and each
+    person's words (EN + ZH via `Intl.Segmenter`, no dictionary).
+  - *Days*: a calendar row per year; click a day → the chat at the top of
+    that day; "Back to Memories" returns to the same page and scroll.
+  - *Collections*: photo wall by month, voice messages (play in place),
+    places, links by site. *People* (groups only). *Numbers* = the old
+    analytics without the mood card and the calendar. *Keepsake*: built from
+    bookmarks + notes, a title and first-page words (`chatMeta.keepsake`),
+    "in the book" per bookmark (`book: false`), print → Save as PDF.
+  - Gentle defaults: nothing opens by itself; no "last message" or "longest
+    silence"; ✕ hides a memory (`rewind` flag, now "hidden from Memories")
+    or a date (new correction `days`, listed and undoable in My
+    corrections; a hidden date is skipped in On this day, not replaced);
+    ✕ on a phrase = a hidden word; hidden periods leave every page; ♡ keeps a
+    memory (adds a bookmark).
+- Algorithms (comments next to the code): `memModel` O(n) + O(D), cached by
+  `dataGen()` so every correction rebuilds it; Kleinberg burst automaton
+  (3 states, rates ×3, γ·ln D per level up, base rate = the 61 days around
+  each day so busy and quiet years each have their own "usual"), Viterbi
+  O(D); `memWords` in 2,000-message slices: tokenise once, Apriori-pruned
+  2/3-word phrases (every word ≥ 3 times), Dunning G² (collocation for "keeps
+  coming back", part-vs-rest for a year/person), a phrase that almost only
+  occurs inside a longer one is absorbed by it.
+- **Mood card removed** (honest finding from the plan: its word list scored
+  "I miss you" and "dead" as negative). Calendar moved to Days.
+- **Clean theme** (Lai, from the mock-up): white header and panels on a cool
+  light grey; built on Light (body has both classes); default accent
+  WhatsApp's teal unless the user picks one.
+- **Default group icon** (Lai: the 2×2 initials collage "looks shabby"; then a
+  WhatsApp screenshot as the reference): two people, the second behind the
+  first with an even gap — plain SVG paths (no masks), grey on a pale circle
+  (dark theme: light on grey). Header, recent chats and Group info. Also
+  found: `#topbar #avatar` outranked every avatar background rule.
+- Days calendar weekday letters were English-only → `Intl` (周一/周三/周五).
+- Tests: `tests/e2e/memories.mjs` (50 checks, T1–T19: planted On-this-day
+  dates with a fixed clock, firsts, milestones, a 150-message day and a
+  two-day burst, phrases EN/ZH, story, calendar jump + invariant + back pill,
+  hidden period, ✕ day/memory/phrase, keepsake persistence and print,
+  backup validation, Chinese UI, group People + default icon, combined
+  exports, Numbers without the mood card, zero requests). Existing suites
+  now open the right Memories page; characters C2 scans Story/Words/People/
+  Collections for broken characters too. CI runs `test:memories`.
+
+**Gates (cloud VM, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
+parser 35/35 · chars 7/7 · corrections 49/49 · combine 43/43 ·
+**memories 50/50** · scrub 38/38 · corpus `--strict` 101/101.
+
+**Measured (123k bench, "phase-4"):** load 1,909 ms in that run; an A/B on
+the same VM right after (pre-Phase-4 file vs this one) gave 1,690 vs 1,640 ms
+— noise, Memories does nothing at load. Memories → Today 322 ms, Numbers
+542 ms, Days 118 ms, **Our words 1,487 ms** (sliced, with progress),
+Story 112 ms; heap after all of them 65 MB (target < 100).
+
+**Not verified / open for Lai**
+- Your 12万-message chat and the combined chat on your own devices; a real
+  keepsake PDF in Safari/Chrome print dialogs (tested: the print layout in
+  Chromium's print emulation).
+- "Our words" quality on real Chinese: the browser's segmenter is good but
+  not perfect for slang; ✕ hides anything odd.
+- L-24 and the wider UI system (icons, header layout) stay in Phase 5.
+
+**Next:** fix the independent review's findings for Phase 4, then Lai's
+request for open-source tools (proposal in the session), then Phase 5.
+
+---
+
 ## 2026-10-11 · Phase 3.5: one chat from several exports, "Which one are you?", real-export fixes
 
 **Who/where:** Claude in a Claude Code cloud session, with Lai. Branch

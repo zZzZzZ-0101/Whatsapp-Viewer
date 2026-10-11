@@ -117,6 +117,8 @@ npm run test:corrections # real Chromium: every correction type, undo, re-open,
                      #   backups, menu by mouse/touch, 123k timing            (~3 min)
 npm run test:combine # real Chromium: two exports of one chat → one timeline,
                      #   offsets, names, media, "which one are you?"          (~3 min)
+npm run test:memories # real Chromium: On this day, firsts, bursts, Our words,
+                     #   Story, Days jump, hiding, keepsake, ZH, groups       (~3 min)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
                      #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000

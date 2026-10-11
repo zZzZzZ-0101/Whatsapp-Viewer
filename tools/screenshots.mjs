@@ -77,10 +77,12 @@ await settle(page, 800);
 await page.screenshot({ path: path.join(OUT, 'chat-dark.png') });
 await page.evaluate(() => { settings.theme = 'bright'; applySettings(settings); });
 
-await page.evaluate(() => openAnalytics());
+// "Today" a year after the synthetic chat, so On this day has something to show.
+await page.clock.setFixedTime(new Date(2027, 2, 14, 10, 0, 0));
+await page.evaluate(() => openAnalytics('today'));
 await page.waitForSelector('.an-card', { timeout: 60000 });
 await settle(page, 800);
-await page.screenshot({ path: path.join(OUT, 'analytics.png') });
+await page.screenshot({ path: path.join(OUT, 'memories.png') });
 await browser.close();
 
 // Phone.

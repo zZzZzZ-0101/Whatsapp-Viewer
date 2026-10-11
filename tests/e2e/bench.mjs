@@ -62,7 +62,13 @@ r.searchMs = await page.evaluate(async () => {
 });
 await page.fill('#search-input', ''); await settle(page);
 let t = Date.now(); await dragSlider(page, 1, 0.02, 2, 5); await settle(page, 300); r.farJumpMs = Date.now() - t - 300;
-t = Date.now(); await page.click('#analytics-btn'); await page.waitForSelector('.an-card', { timeout: 120000 }); r.analyticsMs = Date.now() - t;
+t = Date.now(); await page.click('#analytics-btn'); await page.waitForSelector('.an-card', { timeout: 120000 }); r.analyticsMs = Date.now() - t;   // Memories → Today
+// Memories pages (Phase 4): the model is cached, "Our words" runs in slices.
+t = Date.now(); await page.click('[data-mem-page="numbers"]'); await page.waitForSelector('.wc-word', { timeout: 120000 }); r.numbersMs = Date.now() - t;
+t = Date.now(); await page.click('[data-mem-page="days"]'); await page.waitForSelector('.mem-cal-svg', { timeout: 120000 }); r.daysMs = Date.now() - t;
+t = Date.now(); await page.click('[data-mem-page="words"]'); await page.waitForSelector('.mem-words', { timeout: 120000 }); r.wordsMs = Date.now() - t;
+t = Date.now(); await page.click('[data-mem-page="story"]'); await page.waitForSelector('.mem-month', { timeout: 120000 }); r.storyMs = Date.now() - t;
+r.memHeapMB = await page.evaluate(() => { if (window.gc) gc(); return performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null; });
 await browser.close();
 
 // Same export as a .zip (deflate), opened in a fresh browser.
