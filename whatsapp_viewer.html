@@ -5417,6 +5417,9 @@ const STRINGS = {
     'corr.copiedText': 'Copied',
     'corr.copied': 'Copied — names, numbers, e-mails and links are replaced. Check it before sharing.',
     'corr.copyFailed': 'Couldn\'t copy',
+    'corr.saveFailed': 'Couldn\'t save this correction in the browser — it applies until you close the chat.',
+    'corr.menu.save': 'Save file',
+    'analytics.wordTitle': '{n} — click to search · right-click to hide',
     'corr.modalTitle': 'My corrections',
     'corr.modalIntro': 'Your own notes on top of the export — the export itself is never changed. They\'re included in backups.',
     'corr.chatSection': 'About this chat',
@@ -5841,6 +5844,9 @@ const STRINGS = {
     'corr.copiedText': '已复制',
     'corr.copied': '已复制——人名、号码、邮箱和链接都已替换。分享前请再看一遍。',
     'corr.copyFailed': '无法复制',
+    'corr.saveFailed': '无法在浏览器里保存这条更正——在关闭这个聊天之前它仍然有效。',
+    'corr.menu.save': '保存文件',
+    'analytics.wordTitle': '{n} — 点击搜索 · 右键隐藏',
     'corr.modalTitle': '我的更正',
     'corr.modalIntro': '你在导出之上的批注——导出文件本身不会被修改。备份时会一起导出。',
     'corr.chatSection': '关于这个聊天',
@@ -7325,57 +7331,24 @@ function populateGroupProfileSection() {
 async function removeSenderAsParticipant(sender) {
   if (!sender) return;
   // 1. Persist the choice so the next load applies it automatically.
-  if (!state.chatMeta) state.chatMeta = {};
+  if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {} };
   if (!Array.isArray(state.chatMeta.removedSenders)) state.chatMeta.removedSenders = [];
   if (!state.chatMeta.removedSenders.includes(sender)) {
     state.chatMeta.removedSenders.push(sender);
   }
 
-  // 2. Rewrite the in-memory messages: every msg from this sender becomes
-  //    a system message. Drop the sender's name so it doesn't reappear in
-  //    indexes / counts derived from msg.sender.
-  const affectedIdx = [];
-  for (let i = 0; i < state.messages.length; i++) {
-    const m = state.messages[i];
-    if (m && m.sender === sender) {
-      m.isSystem = true;
-      m.kind = 'system';
-      m._wasSender = sender; // keep a trace for diagnostics
-      m.sender = null;
-      affectedIdx.push(i);
-    }
-  }
-
-  // 3. Drop from senders + clean up derived caches.
-  state.senders = state.senders.filter(s => s !== sender);
-  if (state.chatMeta.senders) state.chatMeta.senders = state.senders;
-  // Counts / hue caches are keyed by sender name; clearing entries for the
-  // removed name keeps them tidy (not strictly necessary, but cheap).
+  // 2. Re-apply through the corrections pipeline: originals are restored and
+  //    the removal is applied after merges and corrections, the derived model
+  //    is rebuilt, and the visible window re-renders through the single DOM
+  //    mutator (this used to patch rows outside the queue). Saves chatMeta.
   _colorIdxCache.delete && _colorIdxCache.delete(sender);
   _hueCache.delete && _hueCache.delete(sender);
-  // The per-sender message-count cache is keyed by sender name. Drop it
-  // entirely so the next getSenderCounts() rebuild reflects the removal.
-  if (state._senderCounts) state._senderCounts = null;
-
-  // 4. Patch the rendered DOM: for each affected message that's currently
-  //    rendered, null its element ref so the next render rebuilds it as a
-  //    system row. If it's on-screen, swap its DOM node now so the user
-  //    doesn't have to scroll to see the change.
-  for (const i of affectedIdx) {
-    const oldEl = state.messageEls[i];
-    state.messageEls[i] = null;
-    if (oldEl && oldEl.parentNode && state.messages[i]) {
-      const fresh = buildMessageEl(state.messages[i], i);
-      fresh.dataset.msgIdx = i;
-      state.messageEls[i] = fresh;
-      oldEl.parentNode.replaceChild(fresh, oldEl);
-    }
-  }
-  invalidateDividerCache && invalidateDividerCache();
-
-  // 5. Persist + refresh the affected UI surfaces.
   state.chatMeta.lastOpenedAt = Date.now();
-  try { await dbPut(state.chatMeta); } catch (e) { console.warn('dbPut failed:', e); }
+  await commitCorrections();
+  if (state.chatMeta.senders) {             // the recent-chats card lists them
+    state.chatMeta.senders = state.senders;
+    try { await dbPut(state.chatMeta); } catch (e) { console.warn('dbPut failed:', e); }
+  }
   // Topbar (participant count + collage) and the open profile modal.
   updateContactDisplayInHeader();
   // The modal's section visibility depends on isGroupChat(), which may have
@@ -9996,7 +9969,7 @@ function renderAnalytics() {
       const c = getSenderColors(w);                  // deterministic from word
       const opacity = (0.55 + ratio * 0.45).toFixed(2);
       const hoverCSS = `onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"`;
-      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${f.toLocaleString()} \u2014 Click to search" ${hoverCSS} onclick="const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
+      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
     }
     html += `</div>`;
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
@@ -10315,11 +10288,12 @@ function pickRewindMessages(n) {
     if (keep.length === state.rewindCache.length) return state.rewindCache;
   }
   const kept = new Set(keep.map(p => p.idx));
+  const hid = hiddenRewindFps();
   const pool = [];
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m)) continue;
-    if (kept.has(i) || isRewindHidden(i) || (periods && inHiddenPeriod(m, periods))) continue;   // the user's choice
+    if (kept.has(i) || (hid.size && hid.has(state.fps[i])) || (periods && inHiddenPeriod(m, periods))) continue;   // the user's choice
     if (!m.text && !m.attachment) continue;
     pool.push(i);
   }
@@ -10570,6 +10544,9 @@ function resetState() {
   state.inferredDateOrder = 'dmy';
   state.fps = null;
   state.corrTouched = [];
+  // Correction UI belongs to the chat that is being closed.
+  for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
+  for (const id of ['corr-sheet', 'corr-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusTrap(); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -11925,8 +11902,9 @@ function detectAttachment(body) {
    for N messages and C corrections, with no re-parse.
    ============================================================ */
 const CORR_KINDS = ['text', 'call', 'notice', 'deleted', 'omitted'];
-const _CORR_FIELDS = ['kind', 'meta', 'isSystem', 'sender', 'actor', 'isDeleted', 'deletedBy', 'text',
-  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions'];
+const RULE_KEY_MAX = 4000;   // first lines longer than this get no "same wording" rule
+const _CORR_FIELDS = ['kind', 'meta', 'isSystem', 'sender', 'actor', 'isDeleted', 'deletedBy', 'text', 'raw',
+  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions', '_wasSender'];
 
 /* Data generation: bumps on a new chat AND when corrections rebuild the
    derived model, so idle index builders never commit stale results. */
@@ -11952,7 +11930,7 @@ function assignFingerprints(messages) {
   const seen = new Map();                       // hash → times seen
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${m.text || ''}\u0001${m.attachment || ''}`);
+    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${m.raw != null ? m.raw : (m.text || '')}\u0001${m.attachment || ''}`);
     const n = seen.get(h) || 0;
     seen.set(h, n + 1);
     fps[i] = n ? cyrb53(h.toString(36) + '#' + n) : h;
@@ -11960,22 +11938,13 @@ function assignFingerprints(messages) {
   return fps;
 }
 function fpOf(idx) { return state.fps && idx >= 0 && idx < state.fps.length ? state.fps[idx].toString(36) : ''; }
-/* Index of a fingerprint in the current chat, or -1. O(N); used by the UI
-   (go to, undo) — the apply pass resolves all fingerprints in one sweep. */
-function idxOfFp(fp) {
-  if (!state.fps || !fp) return -1;
-  const v = parseInt(fp, 36);
-  for (let i = 0; i < state.fps.length; i++) if (state.fps[i] === v) return i;
-  return -1;
-}
-
 function corrStore(create) {
   if (!state.chatMeta) {
     if (!create) return null;
     state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {} };
   }
   let c = state.chatMeta.corrections;
-  if (!c && create) c = state.chatMeta.corrections = { v: 1, msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [] };
+  if (!c && create) c = state.chatMeta.corrections = sanitizeCorrections({}, () => {});
   return c || null;
 }
 function corrChat(key) {
@@ -12005,6 +11974,13 @@ function isRewindHidden(idx) {
   const c = corrStore(false);
   const r = c && state.fps ? c.msgs[fpOf(idx)] : null;
   return !!(r && r.rewind === 'hidden');
+}
+/* All hidden memories as numeric fingerprints — one O(C) build, then an
+   O(1) check per message (Rewind scans every message). */
+function hiddenRewindFps() {
+  const c = corrStore(false), out = new Set();
+  if (c) for (const [fp, r] of Object.entries(c.msgs)) if (r.rewind === 'hidden') out.add(parseInt(fp, 36));
+  return out;
 }
 /* Hidden periods (Lai: "hide a hard time"): excluded from analytics and
    Rewind, never from the chat itself. P is tiny, so O(P) per message. */
@@ -12052,6 +12028,7 @@ function _restoreOriginals() {
 /* Turn a message into the kind the user chose. `who` is the person for
    kinds that someone sends (the sheet asks when the line had nobody). */
 function _setKind(m, k, who) {
+  if (!k || !CORR_KINDS.includes(k.k)) return;
   who = who || m.sender || m.actor || m._wasSender || null;
   m.isDeleted = false; delete m.deletedBy;
   if (k.k === 'notice') {
@@ -12129,11 +12106,28 @@ function applyCorrections() {
       const who = r.sender ? resolveAlias(r.sender, c) : null;
       if (r.kind) _setKind(m, r.kind, who);
       else if (who && !m.isSystem) m.sender = who;
-      if (r.quote !== undefined && m.quotedText) {
-        const j = r.quote ? want.get(parseInt(r.quote, 36)) : -1;
-        m.quotedIdx = j >= 0 ? j : null;
-        m.quotedSender = j >= 0 ? msgs[j].sender : null;
-      }
+    }
+    // Quotes last, so the quoted sender reflects every other correction.
+    for (const [fp, r] of Object.entries(c.msgs)) {
+      if (r.quote === undefined) continue;
+      const i = want.get(parseInt(fp, 36));
+      if (i == null || i < 0 || !msgs[i].quotedText) continue;
+      const j = r.quote ? want.get(parseInt(r.quote, 36)) : -1;
+      msgs[i].quotedIdx = j >= 0 ? j : null;
+      msgs[i].quotedSender = j >= 0 ? msgs[j].sender : null;
+    }
+  }
+  // "Not a real participant" (profile → remove) is applied last, after
+  // merges and corrections, so a merged or re-attributed line follows it —
+  // and it is restored like any correction, never stacked on stale originals.
+  const removed = (state.chatMeta && state.chatMeta.removedSenders) || [];
+  if (removed.length) {
+    const rs = new Set(removed);
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (!m.sender || !rs.has(m.sender)) continue;
+      _touch(i);
+      m._wasSender = m.sender; m.sender = null; m.isSystem = true; m.kind = 'system';
     }
   }
   deriveChatModel();
@@ -12145,19 +12139,29 @@ function deriveChatModel() {
   const removed = new Set((state.chatMeta && state.chatMeta.removedSenders) || []);
   const seen = new Set(), order = [];
   let said = 0;
+  let media = 0;
   for (const m of msgs) {
+    if (m.attachment || m.attachmentMissing) media++;
     if (m.isSystem || m._isReactionRecord) continue;
     if (m.sender && !removed.has(m.sender) && !seen.has(m.sender)) { seen.add(m.sender); order.push(m.sender); }
     if (!isEventKind(m)) said++;
   }
   state.senders = order;
   state.saidCount = said;
+  state.mediaCount = media;
   state._senderCounts = null;
-  if (order.length) {
-    const me = resolveAlias(state.myName);
+  const me = resolveAlias(state.myName);
+  if (order.length >= 2) {
     if (order.includes(me)) state.myName = me;
-    else if (!order.includes(state.myName)) state.myName = order[1] || order[0];
+    else if (!order.includes(state.myName)) state.myName = order[1];
     state.theirName = order.find(s => s !== state.myName) || order[0];
+  } else if (order.length === 1) {
+    // One person left in the export: they are "them" unless the user said
+    // that person is "me" (same as the parser's default).
+    state.theirName = order[0];
+    state.myName = me === order[0] ? order[0] : 'Me';
+  } else {
+    state.theirName = 'Unknown'; state.myName = 'Me';
   }
   const biz = corrChat('business');
   const detected = detectBusiness(msgs, seen);
@@ -12169,32 +12173,38 @@ function deriveChatModel() {
    depends on the messages, and re-render the visible window from scratch
    through the single DOM mutator. O(N + C) plus one window build. */
 async function commitCorrections() {
-  const t0 = performance.now();
   const gen = state.loadGen;
-  try { await dbPut(state.chatMeta); } catch (e) { console.warn('[corrections] save failed', e); }
-  if (gen !== state.loadGen || !state.chatArea) return;   // another chat opened meanwhile — it applies its own
+  let saved = true;
+  try { await dbPut(state.chatMeta); } catch (e) { saved = false; console.warn('[corrections] save failed', e); }
+  if (gen !== state.loadGen || !state.chatArea) return saved;   // another chat opened meanwhile — it applies its own
   state.derivedGen = (state.derivedGen | 0) + 1;
   applyCorrections();
   computeBundles();
   await buildIndices({ keepRows: true });
-  if (gen !== state.loadGen) return;
+  if (gen !== state.loadGen) return saved;
+  setDatePickerBounds();
   scheduleSearchIndex();
   state.wordList = null; state.wordFreq = null; scheduleWordIndex();
   updateContactDisplayInHeader();
   $('s-msgs').textContent = state.saidCount.toLocaleString();
-  const centre = topVisibleIdx();
+  $('s-media').textContent = state.mediaCount.toLocaleString();
   await enqueueDomOp(async () => {
     if (gen !== state.loadGen || !state.chatArea) return;
-    // Rows were built from the old messages; drop the window's refs and
-    // rebuild it atomically (renderWindowAround swaps in one call).
-    for (let i = state.renderStartIdx; i < state.renderEndIdx; i++) state.messageEls[i] = null;
-    await renderWindowAround(centre);
-    if (!scrollMsgIntoView(getDisplayableIdx(centre), 'start')) requestAnimationFrame(() => scrollMsgIntoView(getDisplayableIdx(centre), 'start'));
+    // Where the reader is NOW (inside the op: earlier queued ops have run).
+    const centre = getDisplayableIdx(topVisibleIdx());
+    // Rows were built from the old messages: rebuild the window from scratch
+    // (`fresh` builds every row anew and commits the refs only after the one
+    // atomic swap — if a builder throws, the old window stays intact).
+    await renderWindowAround(centre, null, { fresh: true });
+    if (!scrollMsgIntoView(centre, 'start')) {
+      await new Promise(r => requestAnimationFrame(r));
+      scrollMsgIntoView(centre, 'start');
+    }
   }, { mustRun: true });
   const q = $('search-input') && $('search-input').value.trim();
-  if (q) doSearch(q);
+  if (q) doSearch(q, { keepPosition: true });     // refresh matches, don't jump
   if ($('analytics') && $('analytics').classList.contains('open')) refreshAnalyticsBody();
-  state.lastCorrectionMs = Math.round(performance.now() - t0);
+  return saved;
 }
 
 /* Validate corrections from storage or an imported backup (L-11 rules:
@@ -12211,7 +12221,12 @@ function sanitizeCorrections(raw, bad) {
     if (k.k === 'call') { o.callType = k.callType === 'video' ? 'video' : 'voice'; o.outcome = k.outcome === 'missed' ? 'missed' : 'answered'; }
     return o;
   };
-  const out = { v: 1, msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [] };
+  // Maps keyed by user text (wordings, names, words) have no prototype, so a
+  // line reading "constructor" or "__proto__" can never hit an inherited
+  // property; "__proto__" keys are refused outright.
+  const map = () => Object.create(null);
+  const out = { v: 1, msgs: map(), rules: map(), aliases: map(), chat: map(), words: map(), periods: [] };
+  const okKey = k => k !== '__proto__';
   if (plain(raw.msgs)) for (const [fp, r] of Object.entries(raw.msgs)) {
     if (!FP.test(fp) || !plain(r)) { bad(); continue; }
     const o = { at: at(r.at) };
@@ -12225,11 +12240,11 @@ function sanitizeCorrections(raw, bad) {
   }
   if (plain(raw.rules)) for (const [key, r] of Object.entries(raw.rules)) {
     const k = plain(r) ? kind(r.kind) : null;
-    if (!str(key, 400) || !k) { bad(); continue; }
-    out.rules[key] = { kind: k, sample: typeof r.sample === 'string' ? r.sample.slice(0, 200) : '', at: at(r.at) };
+    if (!okKey(key) || !str(key, RULE_KEY_MAX) || !k) { bad(); continue; }
+    out.rules[key] = { kind: k, sample: typeof r.sample === 'string' ? truncateText(r.sample, 200) : '', at: at(r.at) };
   }
   if (plain(raw.aliases)) for (const [name, r] of Object.entries(raw.aliases)) {
-    if (!str(name) || !plain(r) || !str(r.to) || r.to === name) { bad(); continue; }
+    if (!okKey(name) || !str(name) || !plain(r) || !str(r.to) || r.to === name || r.to === '__proto__') { bad(); continue; }
     out.aliases[name] = { to: r.to, at: at(r.at) };
   }
   if (plain(raw.chat)) {
@@ -12241,7 +12256,7 @@ function sanitizeCorrections(raw, bad) {
     const d = raw.chat.dateOrder;
     if (d !== undefined) { if (plain(d) && ['dmy', 'mdy', 'ymd'].includes(d.v)) out.chat.dateOrder = { v: d.v, at: at(d.at) }; else bad(); }
   }
-  if (plain(raw.words)) for (const [w, a] of Object.entries(raw.words)) { if (str(w, 60)) out.words[w] = at(a); else bad(); }
+  if (plain(raw.words)) for (const [w, a] of Object.entries(raw.words)) { if (okKey(w) && str(w, 60)) out.words[w] = at(a); else bad(); }
   if (Array.isArray(raw.periods)) for (const p of raw.periods.slice(0, 200)) {
     const D = /^\d{4}-\d{2}-\d{2}$/;
     if (plain(p) && D.test(p.from) && D.test(p.to) && p.from <= p.to) out.periods.push({ from: p.from, to: p.to, at: at(p.at) }); else bad();
@@ -12299,9 +12314,13 @@ async function changeCorrections(mutate, savedText) {
   const before = JSON.stringify(c);
   mutate(c);
   if (JSON.stringify(c) === before) return;
-  await commitCorrections();
-  showCorrToast(savedText || t('corr.saved'), async () => {
-    state.chatMeta.corrections = JSON.parse(before);
+  const meta = state.chatMeta, gen = state.loadGen;
+  const saved = await commitCorrections();
+  // Undo belongs to THIS chat: if another chat has been opened since, it
+  // does nothing (the notice is also closed when a chat is reset).
+  showCorrToast(saved === false ? t('corr.saveFailed') : (savedText || t('corr.saved')), async () => {
+    if (state.loadGen !== gen || state.chatMeta !== meta) return;
+    state.chatMeta.corrections = sanitizeCorrections(JSON.parse(before), () => {});
     await commitCorrections();
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
   });
@@ -12347,6 +12366,12 @@ function openMsgMenu(idx, x, y) {
   const items = [];
   if (!m.isSystem) items.push({ label: t(bm ? 'corr.menu.unbookmark' : 'corr.menu.bookmark'), run: () => toggleBookmark(idx) });
   if (m.text) items.push({ label: t('corr.menu.copy'), run: async () => showCorrToast(t(await copyToClipboard(m.text) ? 'corr.copiedText' : 'corr.copyFailed')) });
+  if (m.attachment && hasMedia(m.attachment)) items.push({ label: t('corr.menu.save'), run: async () => {
+    // The browser's own "save image" is not reachable on a long press here.
+    const url = getMediaUrl(m.attachment) || await getMediaUrlAsync(m.attachment);
+    if (!url) return;
+    const a = _corrEl('a'); a.href = url; a.download = m.attachment; document.body.appendChild(a); a.click(); a.remove();
+  } });
   items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
   if (!m.isSystem) {
     const hidden = isRewindHidden(idx);
@@ -12381,11 +12406,15 @@ function _pruneMsgRecord(c, fp) {
 /* Right-click / long-press wiring — once, delegated, so it covers every
    row the window ever builds (rows come and go with scrolling). */
 (function wireCorrectionMenus() {
-  let lp = null, swallowClick = false;
+  let lp = null, swallowUntil = 0;
   const rowOf = el => (el && el.closest ? el.closest('#chat-area .msg-row[data-msg-idx]') : null);
   const wordOf = el => (el && el.closest ? el.closest('#an-body .wc-word') : null);
   const open = (row, word, x, y) => { if (row) openMsgMenu(parseInt(row.dataset.msgIdx, 10), x, y); else if (word) openWordMenu(word.textContent, x, y); };
   document.addEventListener('contextmenu', e => {
+    // Links and selected text keep the browser's own menu (copy link, copy).
+    if (e.target.closest && e.target.closest('a[href]')) return;
+    const sel = window.getSelection && String(window.getSelection() || '').trim();
+    if (sel) return;
     const row = rowOf(e.target), word = !row && wordOf(e.target);
     if (!row && !word) return;
     e.preventDefault();
@@ -12407,14 +12436,18 @@ function _pruneMsgRecord(c, fp) {
     clearTimeout(lp.t); lp = null;
   };
   document.addEventListener('pointermove', cancel, { passive: true });
-  document.addEventListener('pointercancel', cancel, { passive: true });
+  document.addEventListener('pointercancel', () => { if (lp) clearTimeout(lp.t); lp = null; }, { passive: true });
   document.addEventListener('pointerup', e => {
-    if (lp && lp.fired) { swallowClick = true; lp = null; return; }
+    // The click that ends a long press (if the browser sends one) comes
+    // right after; only that one is swallowed — never a later tap.
+    if (lp && lp.fired) { swallowUntil = Date.now() + 400; lp = null; return; }
     cancel(e);
   }, { passive: true });
   // The click that ends a long press must not also open a photo or a link.
   document.addEventListener('click', e => {
-    if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
+    if (Date.now() < swallowUntil && !(e.target.closest && e.target.closest('#msg-menu'))) {
+      swallowUntil = 0; e.stopPropagation(); e.preventDefault();
+    }
   }, true);
   window.addEventListener('resize', closeMsgMenu);
   document.addEventListener('scroll', () => { if (Date.now() - _menuOpenAt > 300) closeMsgMenu(); }, true);
@@ -12481,7 +12514,7 @@ function openCorrSheet(idx) {
     // Same wording elsewhere → one rule instead of N corrections.
     const key = bodyKey(orig.text != null ? { text: orig.text, raw: m.raw } : m);
     let same = 0;
-    if (key) for (let i = 0; i < state.messages.length; i++) {
+    if (key && key.length <= RULE_KEY_MAX) for (let i = 0; i < state.messages.length; i++) {
       if (i === idx) continue;
       const o = state.messages[i];
       if (!o.attachment && !o._isReactionRecord && bodyKey(o._orig ? { text: o._orig.text, raw: o.raw } : o) === key) same++;
@@ -12827,10 +12860,14 @@ function anonymisedLine(idx) {
   if (c) for (const [a, e] of Object.entries(c.aliases)) { names.add(a); names.add(e.to); }
   const alias = new Map();
   [...names].forEach((n, k) => alias.set(n, 'Person ' + String.fromCharCode(65 + (k % 26)) + (k >= 26 ? Math.floor(k / 26) : '')));
+  // One pass over the text, longest name first, whole words only — so a
+  // short name never hits the inside of another word, and an inserted
+  // "Person A" is never rewritten by a later name.
   const byLength = [...alias.keys()].sort((a, b) => b.length - a.length);
+  const nameRe = byLength.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + byLength.map(_escapeRe).join('|') + ')(?![\\p{L}\\p{N}])', 'gu') : null;
   const scrub = s => {
     let out = String(s || '');
-    for (const n of byLength) out = out.split(n).join(alias.get(n));
+    if (nameRe) out = out.replace(nameRe, n => alias.get(n));
     out = out.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, 'name@example.com');
     out = out.replace(/(https?:\/\/[^\s]+)/g, u => u.replace(/\d/g, '0'));
     out = out.replace(/\+?\d[\d\s().-]{6,}\d/g, p => p.replace(/\d/g, '0'));
@@ -13300,22 +13337,8 @@ async function parseAndRender(text, filename) {
     state.theirName = state.senders.find(s => s !== state.myName) || state.senders[0];
   }
 
-  // Apply persisted "removed senders" list: any sender the user previously
-  // marked as "not a real participant" (e.g. a group-name leak) is demoted
-  // to system on every fresh load, before the chat renders.
-  if (state.chatMeta && Array.isArray(state.chatMeta.removedSenders) && state.chatMeta.removedSenders.length) {
-    const removedSet = new Set(state.chatMeta.removedSenders);
-    for (const m of state.messages) {
-      if (m && m.sender && removedSet.has(m.sender)) {
-        m._wasSender = m.sender;
-        m.sender = null;
-        m.isSystem = true;
-        m.kind = 'system';
-      }
-    }
-    state.senders = state.senders.filter(s => !removedSet.has(s));
-  }
-
+  // Persisted "removed senders" (not a real participant, e.g. a group-name
+  // leak) are applied inside applyCorrections(), after merges.
   // The user's own corrections (Phase 3): kinds, senders, merges, quotes,
   // albums, group/business/date order. O(N + corrections).
   applyCorrections();
@@ -14425,7 +14448,7 @@ function searchCandidates(ql) {
   return candidates;
 }
 
-function doSearch(query) {
+function doSearch(query, opts = {}) {
   // Clear previous row-level highlights
   for (const idx of state.highlightedMsgs) {
     const el = state.messageEls[idx];
@@ -14519,7 +14542,7 @@ function doSearch(query) {
   }
 
   // Inline text highlight ONLY on the current match (avoids freezing on 50k-result searches)
-  if (state.matches.length) {
+  if (state.matches.length && !opts.keepPosition) {
     goToMatch(0);
   }
   updateSearchUI(query);
@@ -15434,6 +15457,7 @@ function trimStart(target) {
    is empty (e.g. nothing scrolled yet). */
 function topVisibleIdx() {
   let centreIdx = -1;
+  if (state.chatArea && (messageTopCache.dirty || !messageTopCache.list)) refreshMessageTopCache();
   if (state.chatArea && messageTopCache.list && messageTopCache.list.length) {
     const scrollTop = state.chatArea.scrollTop;
     let lo = 0, hi = messageTopCache.list.length - 1;
@@ -15494,7 +15518,7 @@ async function softRefreshChat() {
    was queued, we throw the freshly-built fragment away without touching the
    live DOM. */
 const JUMP_WINDOW = 1000;          // rows materialised on a jump (≈500 each side)
-async function renderWindowAround(centreIdx, isCurrent) {
+async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
   const chatArea = state.chatArea;
   if (!chatArea || !state.messages.length) return;
   centreIdx = Math.max(0, Math.min(state.messages.length - 1, centreIdx));
@@ -15509,13 +15533,20 @@ async function renderWindowAround(centreIdx, isCurrent) {
   // here yields, moving a still-attached node into the fragment causes no
   // visible flash — the browser doesn't paint until we return to the event loop.
   const frag = document.createDocumentFragment();
+  // `fresh` (after a correction): build every row anew and keep the refs
+  // aside until the swap, so a builder that throws leaves the old window
+  // and its refs untouched (the render-window invariant holds either way).
+  const fresh = opts.fresh ? new Map() : null;
   let lastDate = null;
   for (let i = start; i < end; i++) {
     const msg = state.messages[i];
     if (!msg) continue;
     if (msg.date !== lastDate) { lastDate = msg.date; frag.appendChild(buildDateDivider(msg.date)); }
-    let el = state.messageEls[i];
-    if (!el) { el = buildMessageEl(msg, i); el.dataset.msgIdx = i; state.messageEls[i] = el; }
+    let el = fresh ? null : state.messageEls[i];
+    if (!el) {
+      el = buildMessageEl(msg, i); el.dataset.msgIdx = i;
+      if (fresh) fresh.set(i, el); else state.messageEls[i] = el;
+    }
     if (state.highlightedMsgs.has(i)) el.classList.add('has-match');
     frag.appendChild(el);
   }
@@ -15532,6 +15563,10 @@ async function renderWindowAround(centreIdx, isCurrent) {
     state.messageEls[i] = null;
   }
 
+  if (fresh) {
+    for (let i = oldStart; i < oldEnd; i++) state.messageEls[i] = null;
+    for (const [i, el] of fresh) state.messageEls[i] = el;
+  }
   // The atomic swap.
   chatArea.replaceChildren(frag);
   state.renderStartIdx = start;

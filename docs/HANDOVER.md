@@ -40,8 +40,24 @@ years from now with a different model.
   (bookmarks keyed by index) and L-26 (chat identity = participants + first
   date) — both pre-existing.
 
+- **Independent review** (`reviewer` agent, after the first commit): 3
+  must-fix + 8 should-fix, all reproduced first as suite scenarios RV1–RV8,
+  then fixed: a one-sender chat showed every line as "me"; a line reading
+  "constructor"/"__proto__" plus any wording rule (or a crafted backup) stopped
+  the chat from opening (maps are now prototype-free, `__proto__` refused);
+  the "Saved · Undo" notice could write one chat's corrections into another
+  chat opened within 6 s; a correction while searching jumped to the first
+  match; long-press could swallow the next tap; right-click hid the browser's
+  menu on links and selected text (and photos got a "Save file" item); a
+  removed participant came back after a later correction (removal is now the
+  last step of `applyCorrections`, and `removeSenderAsParticipant` no longer
+  patches rows outside the DOM queue); a failed save said "Saved". Also: the
+  re-render builds rows `fresh` and commits refs only after the swap; the
+  date-picker range and media count follow corrections; the word-cloud title
+  was hard-coded English.
+
 **Gates (cloud VM, final code, `npm test`):** check OK · smoke 39/39 · zip
-57/57 · parser 31/31 · chars 7/7 · **corrections 36/36** · scrub 38/38 ·
+57/57 · parser 31/31 · chars 7/7 · **corrections 49/49** · scrub 38/38 ·
 corpus `--strict` 92/92.
 
 **Measured:** bench "phase-3": load 1,440 ms (target < 3,000), rows 800,

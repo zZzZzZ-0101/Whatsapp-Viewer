@@ -25,6 +25,16 @@
      C1  "copy line for a report": names, numbers, e-mails replaced
      V1  render-window invariant holds after every correction
      F1  123k messages: applying corrections stays fast
+   Regression scenarios from the independent review (2026-10-11):
+     RV1 a chat with one sender keeps everyone on "their" side
+     RV2 lines reading "constructor" / "__proto__" + a wording rule, and a
+         backup with a "__proto__" key, still open
+     RV3 Undo after switching chats never touches the other chat
+     RV4 a correction while searching keeps the reading position
+     RV5 a long press with no click after it doesn't eat the next tap
+     RV6 right-click on a link or a text selection keeps the browser menu
+     RV7 a removed participant stays removed after later corrections
+     RV8 a failed save says so instead of "Saved"
 
    Usage: node tests/e2e/corrections.mjs     (exit 1 on any failure)
    ============================================================ */
@@ -56,6 +66,7 @@ const LINES = [
   at(5, M, '‎Missed voice call'),                   // 14 K2 same wording
   at(5, A, '‎Missed voice call'),                   // 15 K2 same wording
   at(5, M, 'good night'),
+  at(5, A, 'see https://example.com/page'),           // RV6 a link
 ];
 const chatFiles = () => [
   { name: '_chat.txt', data: Buffer.from(LINES.join('\n') + '\n') },
@@ -179,8 +190,9 @@ console.log('\nM1/G1/B1/D1  people and the chat');
   const d0 = await page.evaluate(() => formatDate('3/2/2026'));
   await page.selectOption('#corr-modal select[name="corr-dates"]', 'mdy');
   await until(page, d => formatDate('3/2/2026') !== d, d0);
-  const d1 = await page.evaluate(() => ({ f: formatDate('3/2/2026'), order: state.dateFieldOrder, inferred: state.inferredDateOrder }));
+  const d1 = await page.evaluate(() => ({ f: formatDate('3/2/2026'), order: state.dateFieldOrder, inferred: state.inferredDateOrder, min: $('date-picker').min }));
   check('D1 month-first: 3/2/2026 now reads as March', d1.order === 'mdy' && /Mar|3月/.test(d1.f) && d0 !== d1.f, `${d0} → ${d1.f}`);
+  check('D1 the date picker range follows the new order', d1.min === '2026-03-02', d1.min);
   await page.selectOption('#corr-modal select[name="corr-dates"]', 'auto');
   await until(page, () => state.dateFieldOrder === state.inferredDateOrder);
   await page.evaluate(() => closeCorrModal());
@@ -269,7 +281,7 @@ console.log('\nL1/T1  the list and Undo');
   const n1 = await page.$$eval('#corr-modal .corr-item', els => els.length);
   check('L1 list shows every correction; Undo removes exactly one', n0 >= 8 && n1 === n0 - 1, `${n0} → ${n1}`);
   await page.click('#corr-toast .corr-toast-undo');
-  await until(page, c => JSON.stringify(state.chatMeta.corrections) === c && state.messages.find(m => (m.text || '') === 'brb').isSystem, c0);
+  await until(page, c => JSON.stringify(sanitizeCorrections(JSON.parse(c), () => {})) === JSON.stringify(state.chatMeta.corrections) && state.messages.find(m => (m.text || '') === 'brb').isSystem, c0);
   await settle(page, 300);
   check('T1 the notice\'s Undo brings it back', true);
   await page.evaluate(() => closeCorrModal());
@@ -357,6 +369,159 @@ console.log('\nX1/X2  backups');
   check('X1 a fresh browser + backup → same corrected chat', ok.r.senders === 2 && ok.r.bundles === 0 && ok.r.brb && ok.r.rules === 1, JSON.stringify(ok.r));
   const bad = await fresh('tests/out/corr-backup-evil.json');
   check('X2 crafted corrections are dropped (and reported), the good ones kept', !bad.r.msgs.includes('bad key!') && !bad.r.msgs.includes('zz9') && bad.r.periods === 1 && bad.r.senders === 2 && bad.dialogs.some(d => /skip|跳过|忽略/i.test(d)) && bad.errs.length === 0, JSON.stringify({ r: bad.r, dialogs: bad.dialogs }));
+}
+
+
+/* ---------------------------------------------------------------- RV4..RV6 (same page) */
+console.log('\nRV  review findings');
+{
+  // RV4: searching, then correcting a message far from the first match.
+  await page.fill('#search-input', 'pizza');
+  await page.evaluate(() => doSearch('pizza'));
+  await settle(page, 300);
+  const gn = await idxOfText(page, 'good night');
+  await page.evaluate(i => goToMessageByIdx(i), gn);
+  await settle(page, 500);
+  const before = await page.evaluate(() => topVisibleIdx());
+  await page.evaluate(i => openCorrSheet(i), gn);
+  await page.selectOption('#corr-sheet select[name="corr-who"]', 'Mei Ling');
+  await page.click('#corr-sheet button[type="submit"]');
+  await until(page, i => state.messages[i].sender === 'Mei Ling', gn);
+  await settle(page, 500);
+  const after = await page.evaluate(() => ({ top: topVisibleIdx(), matches: state.matches.length }));
+  check('RV4 a correction while searching keeps the reading position', Math.abs(after.top - before) <= 2 && after.matches > 0, `top ${before} → ${after.top}`);
+  await page.fill('#search-input', ''); await page.evaluate(() => doSearch('')); await settle(page);
+
+  // RV5: long press, release without a click, then tap a menu item.
+  const i5 = await idxOfText(page, 'pizza tonight?');
+  await page.evaluate(i => goToMessageByIdx(i), i5); await settle(page, 400);
+  await page.evaluate(async i => {
+    const el = document.querySelector(`#chat-area .msg-row[data-msg-idx="${i}"] .bubble`);
+    const r = el.getBoundingClientRect();
+    const ev = type => new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + 5, isPrimary: true });
+    el.dispatchEvent(ev('pointerdown'));
+    await new Promise(res => setTimeout(res, 650));
+    el.dispatchEvent(ev('pointerup'));            // no click follows (finger moved off)
+  }, i5);
+  await page.waitForSelector('#msg-menu.open');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { window.__clip = []; });
+  await page.click(`#msg-menu .ctx-item >> text=${await page.evaluate(() => t('corr.menu.copy'))}`);
+  await page.waitForTimeout(300);
+  check('RV5 the next tap after a long press still works', await page.evaluate(() => window.__clip.length === 1 && window.__clip[0] === 'pizza tonight?'));
+
+  // RV6: right-click a link / a selection → the browser's own menu.
+  const i6 = await page.evaluate(() => state.messages.findIndex(m => /example\.com\/page/.test(m.text || '')));
+  await page.evaluate(i => goToMessageByIdx(i), i6); await settle(page, 400);
+  const r6 = await page.evaluate(i => {
+    const a = document.querySelector(`#chat-area .msg-row[data-msg-idx="${i}"] a`);
+    const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 });
+    a.dispatchEvent(ev);
+    const link = { prevented: ev.defaultPrevented, menu: $('msg-menu').classList.contains('open') };
+    closeMsgMenu();
+    const txt = document.querySelector(`#chat-area .msg-row[data-msg-idx="${i}"] .msg-text`);
+    const range = document.createRange(); range.selectNodeContents(txt.firstChild);
+    getSelection().removeAllRanges(); getSelection().addRange(range);
+    const ev2 = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 });
+    txt.dispatchEvent(ev2);
+    const sel = { prevented: ev2.defaultPrevented, menu: $('msg-menu').classList.contains('open') };
+    getSelection().removeAllRanges(); closeMsgMenu();
+    return { link, sel };
+  }, i6);
+  check('RV6 right-click on a link or selected text keeps the browser menu', !r6.link.prevented && !r6.link.menu && !r6.sel.prevented && !r6.sel.menu, JSON.stringify(r6));
+}
+
+/* ---------------------------------------------------------------- RV1 RV3 RV8 */
+{
+  const { browser: b, page: p, errors: errs } = await openViewer();
+  await p.evaluate(() => { window.__clip = []; navigator.clipboard.writeText = async s => { window.__clip.push(s); }; });
+  // RV1: one sender only.
+  clock = 0;
+  const solo = [at(3, M, 'are you there?'), at(3, M, 'call me when you can'), at(4, M, 'miss you')];
+  await dropFiles(p, [{ name: '_chat.txt', data: Buffer.from(solo.join('\n') + '\n') }]);
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const r1 = await p.evaluate(() => ({ me: state.myName, mine: document.querySelectorAll('#chat-area .msg-row.me').length, theirs: document.querySelectorAll('#chat-area .msg-row.them').length }));
+  check('RV1 a one-sender chat stays on "their" side', r1.me === 'Me' && r1.mine === 0 && r1.theirs === 3, JSON.stringify(r1));
+  // RV8: a failed save is reported.
+  await p.evaluate(() => { window.__dbPut = dbPut; dbPut = async () => { throw new Error('quota'); }; });
+  await p.evaluate(() => changeCorrections(c => { c.words.miss = Date.now(); }));
+  const t8 = await p.evaluate(() => $('corr-toast').textContent);
+  await p.evaluate(() => { dbPut = window.__dbPut; });
+  check('RV8 a failed save says so', t8.includes(await p.evaluate(() => t('corr.saveFailed'))), t8);
+  // RV3: a correction in chat X, then chat Y opens, then X's Undo.
+  await open(p);
+  await p.evaluate(() => changeCorrections(c => { c.words.apple = Date.now(); }));   // X's state before the change
+  await p.evaluate(() => changeCorrections(c => { c.words.pizza = Date.now(); }));
+  const undoBtn = await p.evaluate(() => !!document.querySelector('#corr-toast.open .corr-toast-undo'));
+  await p.evaluate(() => { window.__undo = document.querySelector('#corr-toast .corr-toast-undo'); });
+  await dropFiles(p, [{ name: '_chat.txt', data: Buffer.from(solo.join('\n') + '\n') }]);
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const toastOpen = await p.evaluate(() => $('corr-toast').classList.contains('open'));
+  await p.evaluate(() => window.__undo && window.__undo.click());
+  await p.waitForTimeout(500);
+  const r3 = await p.evaluate(async () => {
+    const all = await dbGetAll();
+    const solo = all.find(c => (c.senders || []).length === 1);
+    const main = all.find(c => (c.senders || []).length > 1);
+    return { soloWords: Object.keys((solo.corrections || {}).words || {}), mainWords: Object.keys((main.corrections || {}).words || {}), live: Object.keys((state.chatMeta.corrections || {}).words || {}) };
+  });
+  check('RV3 the old chat\'s Undo can\'t touch the newly opened chat', undoBtn && !toastOpen && r3.mainWords.includes('pizza') && !r3.soloWords.length && !r3.live.length, JSON.stringify({ toastOpen, ...r3 }));
+  check('RV no page errors (RV1/RV3/RV8)', errs.length === 0, errs.slice(0, 2).join(' | '));
+  await b.close();
+}
+
+/* ---------------------------------------------------------------- RV2 */
+{
+  const { browser: b, page: p, errors: errs } = await openViewer();
+  clock = 0;
+  const odd = [at(3, A, 'constructor'), at(3, M, '__proto__'), at(3, A, 'Constructor'), at(3, M, '‎Missed voice call'), at(3, A, 'toString')];
+  const files = [{ name: '_chat.txt', data: Buffer.from(odd.join('\n') + '\n') }];
+  await dropFiles(p, files); await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const ruled = await p.evaluate(() => changeCorrections(c => { const m = state.messages.find(x => x.kind === 'call'); c.rules[bodyKey(m)] = { kind: { k: 'text' }, sample: 'x', at: 1 }; }).then(() => true, e => String(e)));
+  await dropFiles(p, files);
+  const opened = ruled === true && await waitForChat(p, { timeout: 30000 }).then(() => true, () => false);
+  await settle(p, 300);
+  const r2 = await p.evaluate(() => state.messages.map(m => m.kind).join(','));
+  check('RV2 lines "constructor"/"__proto__" + a wording rule: the chat still opens', opened && r2 === 'text,text,text,text,text', r2);
+  // A crafted backup with "__proto__" keys.
+  const all = await p.evaluate(() => dbGetAll());
+  // Own "__proto__" keys can only be written as JSON text (JSON.parse keeps them as own keys).
+  const inject = (json, map, entries) => json.replace(new RegExp(`"${map}":\\{(\\}?)`), (m0, empty) => `"${map}":{${entries}${empty ? '}' : ','}`);
+  let text = JSON.stringify({ type: 'whatsapp-viewer-backup', version: 1, chats: all });
+  text = inject(text, 'rules', '"__proto__":{"kind":{"k":"notice"}},"constructor":{"kind":{"k":"notice"}}');
+  text = inject(text, 'aliases', '"__proto__":{"to":"Mei Ling"}');
+  JSON.parse(text);
+  fs.writeFileSync('tests/out/corr-backup-proto.json', text);
+  const { browser: b2, page: p2, errors: errs2 } = await openViewer();
+  p2.on('dialog', d => d.accept());
+  await p2.setInputFiles('#data-import-file', 'tests/out/corr-backup-proto.json');
+  await p2.waitForTimeout(800);
+  await dropFiles(p2, files);
+  const opened2 = await waitForChat(p2, { timeout: 30000 }).then(() => true, () => false);
+  await settle(p2, 300);
+  const r2b = await p2.evaluate(() => ({ kinds: state.messages.map(m => m.kind).join(','), senders: state.senders.length, proto: Object.getPrototypeOf(state.chatMeta.corrections.rules) }));
+  check('RV2 a backup with "__proto__"/"constructor" keys: the chat opens, the keys are inert', opened2 && r2b.senders === 2 && r2b.kinds.split(',').length === 5, JSON.stringify(r2b));
+  check('RV2 no page errors', errs.length === 0 && errs2.length === 0, errs.concat(errs2).slice(0, 2).join(' | '));
+  await b.close(); await b2.close();
+}
+
+/* ---------------------------------------------------------------- RV7 */
+{
+  const { browser: b, page: p, errors: errs } = await openViewer();
+  await open(p);
+  const r7 = await p.evaluate(async A2 => {
+    const i = state.messages.findIndex(m => m.sender === A2);
+    const c = corrStore(true);
+    c.msgs[fpOf(i)] = { at: 1, kind: { k: 'deleted' } };
+    await commitCorrections();                       // the message now has _orig
+    await removeSenderAsParticipant(A2);
+    await changeCorrections(cc => { cc.words.zzz = 1; });   // any later correction
+    const m = state.messages[i];
+    return { isSystem: m.isSystem, sender: m.sender, senders: state.senders.slice() };
+  }, A2);
+  check('RV7 a removed participant stays removed after later corrections', r7.isSystem && !r7.sender && !r7.senders.includes(A2), JSON.stringify(r7));
+  check('RV7 no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
+  await b.close();
 }
 
 check('zero network requests', net.length === 0, net.join(', '));
