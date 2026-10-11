@@ -1,0 +1,41 @@
+{
+ "source": "SYNTHETIC lines in the exact shape of a real Android export with a Chinese UI (dd/mm/yy HH:MM, '(文件附件)', '<这条消息已经过编辑>', '*了解更多*'); the format was checked against a private real export (2026-10) that is not included; names and texts are invented",
+ "participants": [
+  "Tutor A",
+  "Student B"
+ ],
+ "messages": [
+  {
+   "kind": "encryption-notice",
+   "line": "消息和通话已进行端到端加密…*了解更多*"
+  },
+  {
+   "kind": "media",
+   "line": "Week 3 Practice (Statistics).pdf (文件附件) + repeated name"
+  },
+  {
+   "kind": "text",
+   "line": "please read notes.pdf (urgent) today"
+  },
+  {
+   "kind": "text",
+   "line": "ok noted <这条消息已经过编辑>"
+  },
+  {
+   "kind": "media",
+   "line": "IMG-…jpg (文件附件) + caption"
+  },
+  {
+   "kind": "media",
+   "line": "Notes for week 3 (final).docx (file attached)"
+  },
+  {
+   "kind": "media",
+   "line": "Bericht (Entwurf).pdf (Datei angehängt)"
+  },
+  {
+   "kind": "text",
+   "line": "will do *by Tuesday* thanks"
+  }
+ ]
+}

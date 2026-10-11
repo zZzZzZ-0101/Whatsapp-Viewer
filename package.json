@@ -1,0 +1,26 @@
+{
+  "name": "whatsapp-viewer-zzz",
+  "version": "1.9.0",
+  "private": true,
+  "description": "Offline, single-file WhatsApp chat export viewer. The product is whatsapp_viewer.html; everything else is tooling.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node tests/static-checks.mjs whatsapp_viewer.html",
+    "fixture": "node tests/gen-fixture.mjs",
+    "test:smoke": "node tests/e2e/smoke.mjs",
+    "test:scrub": "node tests/e2e/scrubber.mjs",
+    "test:zip": "node tests/e2e/zip.mjs",
+    "test:parser": "node tests/e2e/parser.mjs",
+    "test:chars": "node tests/e2e/characters.mjs",
+    "test:corrections": "node tests/e2e/corrections.mjs",
+    "test:combine": "node tests/e2e/combine.mjs",
+    "test:corpus": "node tests/e2e/corpus.mjs",
+    "test": "npm run check && npm run test:smoke && npm run test:zip && npm run test:parser && npm run test:chars && npm run test:corrections && npm run test:combine && npm run test:scrub && npm run test:corpus -- --strict",
+    "bench": "node tests/e2e/bench.mjs",
+    "coverage": "node tests/coverage-report.mjs",
+    "screenshots": "node tools/screenshots.mjs",
+    "lexicon:embed": "node tools/lexicon/embed.mjs"
+  }
+}

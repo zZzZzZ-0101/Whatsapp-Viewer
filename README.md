@@ -1,0 +1,87 @@
+# WhatsApp Viewer-Zzz
+
+**Bring a lost WhatsApp conversation back — privately, on your own device.**
+
+One HTML file. Open it in a browser, drop in a WhatsApp **Export chat** (.zip or
+folder), and the conversation comes back looking and feeling like WhatsApp — then
+lets you look back on it in ways WhatsApp never could.
+
+<p align="center">
+  <img src="docs/images/chat.png" alt="A restored chat with a photo album" width="49%">
+  <img src="docs/images/chat-dark.png" alt="Dark theme: call, poll, reply and location cards" width="49%">
+</p>
+
+## Why
+
+People lose chats: a broken phone, a missing backup, an account that is gone, or
+someone who is gone. WhatsApp's export is a plain text file and a folder of
+photos. This viewer turns it back into the conversation, and keeps working long
+after the app itself might not.
+
+## What it does
+
+| | |
+|---|---|
+| **Faithful** | Bubbles, photos and albums, videos, voice notes, stickers, replies, reactions, deleted and edited markers, group chats. Calls, polls, locations, contact cards, business and security notices render as WhatsApp shows them — recognised in **104 languages** from WhatsApp's own wording, iOS and Android. |
+| **Whole again** | Lost your history? Combine a friend's export (the years you lost) with your own (since you reinstalled): one timeline, no duplicates, your photos filled in — iPhone and Android, English and Chinese, even when the phones' clocks differ. |
+| **Correctable** | Right-click (long-press on a phone) anything the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order, a business — and fix it. Your corrections are notes on top of the export, each one undoable, kept in your backups. |
+| **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery, analytics (who, when, words, emoji, response times) and **Rewind** — random moments from your history. |
+| **Private** | No account, no server, no upload. The page makes **zero network requests** — no web fonts, no CDN, the ZIP reader is built in. Your export is never modified. |
+| **Fast** | A 123,000-message chat opens in about 1.5 s in the benchmark; only what is on screen is drawn. |
+| **Bilingual** | English and 简体中文 throughout. |
+
+<p align="center">
+  <img src="docs/images/analytics.png" alt="Chat analytics" width="66%">
+  <img src="docs/images/phone.png" alt="On a phone" width="24%">
+</p>
+
+## Use it
+
+1. In WhatsApp, open the chat → contact or group name → **Export chat** → *Include media*.
+2. Save the .zip to your computer.
+3. Double-click `whatsapp_viewer.html` and drag the .zip (or the unzipped folder) onto it.
+   Several exports at once (or a zip of zips) work too — you choose which chat to open.
+
+Made for current Chrome, Edge, Safari and Firefox (the automated tests run in
+Chromium). Phones: see the roadmap — an installable offline app is planned.
+
+## Repository
+
+```
+whatsapp_viewer.html   the product — one self-contained file
+docs/                  roadmap, architecture, decisions, edge cases, issue ledger, handover log
+tests/                 static checks, fixture generator, real-browser suites, edge-case corpus
+tools/                 lexicon builder (WhatsApp's own wording), README screenshots
+.claude/               project skills, hooks and reviewer agent for Claude Code
+开始这里.md             setup guide (中文)
+```
+
+## Develop
+
+Needs Node ≥ 20 and Playwright's Chromium (tests only — the viewer has no dependencies).
+
+```bash
+npm test              # everything below except bench, in order
+npm run check         # 1 s static checks: syntax, offline rule, i18n, personal data
+npm run test:smoke    # real Chromium: open, albums, search, offline, groups, Chinese
+npm run test:zip      # built-in ZIP reader/writer, several chats per drop
+npm run test:parser   # message kinds in 104 languages, dates, emoji, vCards, statistics
+npm run test:chars    # no broken characters or emoji anywhere text is shortened
+npm run test:corrections  # every correction type, undo, re-open, backups, touch
+npm run test:combine  # two exports of one chat → one timeline
+npm run test:scrub    # timeline and navigation scenarios, render-window invariant
+npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
+npm run bench         # 123k-message benchmark → tests/bench-history.jsonl
+npm run coverage      # which viewer functions no test runs → tests/out/coverage.txt
+npm run screenshots   # regenerate docs/images from a synthetic chat
+```
+
+Start with [`CLAUDE.md`](CLAUDE.md) (the rules), then the newest entry in
+[`docs/HANDOVER.md`](docs/HANDOVER.md). The plan is [`docs/ROADMAP.md`](docs/ROADMAP.md);
+every known problem is in [`docs/LEGACY_ISSUES.md`](docs/LEGACY_ISSUES.md).
+
+Tests only ever use synthetic chats. **Never commit a real export.**
+
+---
+
+Not affiliated with WhatsApp or Meta. ~ Lai

@@ -1,0 +1,390 @@
+# Handover log
+
+Newest entry on top. Every session ends with `/handover`, which adds an entry in
+this shape. Write for a reader who has never seen this project and may arrive
+years from now with a different model.
+
+---
+
+## 2026-10-11 · Phase 3.5: one chat from several exports, "Which one are you?", real-export fixes
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR). Lai approved with "continue".
+
+**Why:** Lai lost his history in April. The two years live in a friend's
+export (other person's phone, often iPhone); his own export starts on 18 May
+2026 (the Chinese encryption notice is its first line). The reader is often
+NOT the person who exported.
+
+**Done**
+- `parseAndRender` → `parseChatText` (one export → messages) +
+  `renderParsedChat` (show them). Behaviour-identical for one export.
+- Combine exports: each export parsed + fingerprinted alone; clock offset by
+  anchor voting (texts unique in both, 15-minute steps); names paired by
+  anchor votes ("Lai Li" ↔ "Li Lai"); ±2-minute minute buckets; the richer
+  side wins (real photo over "media omitted", words over a deleted/waiting
+  placeholder); reactions united; reply targets re-pointed; colliding file
+  names kept apart; a divider where an export starts/ends; dates normalised
+  to year-first. Chooser button "These are the same chat — combine", profile
+  button "Add another export of this chat". Exports that don't overlap are
+  refused and the previous chat reopened with an explanation. The combined
+  chat keeps the earliest export's identity, so names/bookmarks/corrections
+  are shared with it.
+- "Which one are you?" banner, once per chat; "just reading" option.
+- From Lai's real Android/Chinese export (private, inspected in the sandbox,
+  deleted afterwards, nothing committed): L-27 PDFs with spaces/brackets in
+  the name were plain text → WhatsApp's own "(file attached)" wording in 58
+  languages added to the lexicon (`attach`); L-28 WhatsApp formatting was
+  shown as raw `*`/`_`/`~` → rendered. Format facts recorded in EDGE_CASES.
+- Tests: `tests/gen-two-exports.mjs` (one invented chat exported twice) and
+  `tests/e2e/combine.mjs` (23 checks: duplicates, order, offset, names,
+  photos, deleted-vs-kept, identical "ok"s, quotes, divider, who-banner,
+  corrections across re-combining, add-export, refusal, Chinese 12-hour
+  times, the same export twice, 123k + 24k merge in ~0.5 s); parser A11,
+  A12, B6.
+
+- **Independent review** of this phase: 2 must-fix + 11 should-fix, each
+  reproduced first (combine RC1–RC12, corpus folder android-zh-documents),
+  then fixed: bookmarks were keyed by list position, so a combined chat
+  showed them on the wrong messages and wrote positions into the friend's
+  export (now stored by fingerprint, L-25 fixed, old ones migrated, ones on
+  messages this export lacks kept aside); different chats with no overlap
+  were merged and a 60k × 12k case froze the page 9.7 s (now refused in
+  0.17 s); a placeholder could steal an exact match (two-pass matching);
+  the same event worded by each phone showed twice; an export's own
+  date-order correction was ignored; 半夜/夜里/午夜 times; a 65k-character
+  line took 3.3 s to format; "<n>~" file-name prefixes reached downloads;
+  an unreadable export lost the open chat; deletions kept the other phone's
+  name; the automatic name pairing was silent (now shown, and "Not the same
+  person" in My corrections); "just reading" and ⇄ re-tagged rows outside
+  the DOM queue. Also found: `dbPut` swallowed every error, so "couldn't
+  save" could never show — it now returns whether it saved.
+
+**Gates (cloud VM, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
+parser 35/35 · chars 7/7 · corrections 49/49 · **combine 43/43** · scrub
+38/38 · corpus `--strict` 101/101.
+
+**Measured:** bench "phase-3.5": load 1,755 ms (target < 3,000), rows 800,
+heap 74.6 MB. That run looked like a +22 % regression; the new attachment-
+label check ran on every line, so it got an O(1) pre-check, and then this
+version vs the previous commit, ×3 each on the same VM: 1,587 / 1,660 / 1,736
+vs 1,470 / 1,823 / 1,617 ms — within the VM's ±15 % noise.
+
+**Not verified / open for Lai**
+- Combine on real exports (a friend's + your own). Group chats where people
+  joined at different times are covered by the same code but not tested
+  with three-perspective data yet.
+- System lines written from different perspectives ("You added X" vs
+  "Chung added X") don't pair and both show.
+
+**Next:** Phase 4 · Memories — plan first.
+
+---
+
+## 2026-10-11 · Phase 3 done: corrections layer (human-in-the-loop)
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR). Lai approved the plan with "continue".
+
+**Done**
+- Every message has a fingerprint (cyrb53 of date, time, sender, text,
+  attachment + occurrence number; `state.fps`, Float64Array), taken before
+  any correction. Corrections live in `chatMeta.corrections`, are applied at
+  load right after `removedSenders`, and re-applied in one O(N + C) pass after
+  each change (`applyCorrections` → `deriveChatModel` → `commitCorrections`,
+  re-render via a `mustRun` DOM op). Originals are kept in `m._orig`, so every
+  correction undoes exactly.
+- What can be corrected: message kind (message / call voice-video answered-
+  missed / WhatsApp notice / deleted / media not in export), for one line or
+  every line with the same wording; sender; two names → one person; reply
+  quote target or "no message"; album → single photos; group or one-to-one;
+  business; day/month/year order; words hidden from the word cloud; memories
+  hidden from Rewind; periods hidden from analytics + Rewind (never from the
+  chat).
+- UI: right-click / long-press menu (bookmark, copy, Not right?, hide from
+  Rewind, copy line for a report, My corrections); "Not right?" sheet;
+  "My corrections" (chat info button + menu) with Go to / Undo per entry;
+  "Saved · Undo" notice; word cloud and Rewind cards have their own hide
+  actions. Copy-for-report replaces names, numbers, e-mails and link digits,
+  clipboard only. Info modal explains it (EN + ZH, 74 new string pairs).
+- Imports: `sanitizeCorrections` (kinds whitelisted, fingerprints/regex-
+  checked, lengths capped, bad entries counted in the import report).
+- Found while building: a merge loop from a backup would split one person in
+  two (fixed: the loop resolves to one name); a correction saved while another
+  chat opens threw (fixed: generation guard). New ledger items L-25
+  (bookmarks keyed by index) and L-26 (chat identity = participants + first
+  date) — both pre-existing.
+
+- **Independent review** (`reviewer` agent, after the first commit): 3
+  must-fix + 8 should-fix, all reproduced first as suite scenarios RV1–RV8,
+  then fixed: a one-sender chat showed every line as "me"; a line reading
+  "constructor"/"__proto__" plus any wording rule (or a crafted backup) stopped
+  the chat from opening (maps are now prototype-free, `__proto__` refused);
+  the "Saved · Undo" notice could write one chat's corrections into another
+  chat opened within 6 s; a correction while searching jumped to the first
+  match; long-press could swallow the next tap; right-click hid the browser's
+  menu on links and selected text (and photos got a "Save file" item); a
+  removed participant came back after a later correction (removal is now the
+  last step of `applyCorrections`, and `removeSenderAsParticipant` no longer
+  patches rows outside the DOM queue); a failed save said "Saved". Also: the
+  re-render builds rows `fresh` and commits refs only after the swap; the
+  date-picker range and media count follow corrections; the word-cloud title
+  was hard-coded English.
+
+**Gates (cloud VM, final code, `npm test`):** check OK · smoke 39/39 · zip
+57/57 · parser 31/31 · chars 7/7 · **corrections 49/49** · scrub 38/38 ·
+corpus `--strict` 92/92.
+
+**Measured:** bench "phase-3": load 1,440 ms (target < 3,000), rows 800,
+heap 81 MB. Heap is bimodal on this VM depending on GC timing — settled heap
+×3: this version 81 / 72.8 / 81 MB, previous commit 83.7 / 83.7 / 71.7 MB — so
+no regression; fingerprints add 1 MB (8 bytes × 123k). 500 corrections + a
+wording rule on 123k messages apply in ~240 ms including the window re-render.
+
+**Not verified / open for Lai**
+- On a real phone: long-press feel (500 ms), and that the iOS text-selection
+  callout no longer appears on message rows.
+- Try it on the real chat: correct one wrongly shown line, close, reopen.
+
+**Next:** Phase 4 · Memories (ROADMAP) — plan first.
+
+---
+
+## 2026-10-11 · Housekeeping: repo at the root, lost files restored, broken-emoji fix (L-23), dead code, new roadmap
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR).
+
+**Lai's requests this session:** organise the repository and remove everything
+redundant (permission given to delete unused files); a user-correction design
+("human-in-the-loop") across the whole viewer; one whole session on
+reminiscence/analytics; future phone/desktop apps; emoji that render as boxes or
+crash, and switchable emoji styles; a professional redesign of icons and UI.
+**Decisions:** emoji styles = offline style packs · order = Corrections →
+Memories → Phones + redesign → Emoji & characters → Release · repository at the
+root · delete the style mockup (**not done** — see below).
+
+**Done**
+- Repository flattened from `whatsapp-viewer-zzz/` to the root. The uploaded
+  `whatsapp-viewer-zzz.zip` turned out to contain 9 files the GitHub web upload
+  had silently dropped: `开始这里.md`, `.github/workflows/ci.yml`, `.claude/`
+  (settings, hooks, `/handover`, `/phase-gate`, `/whatsapp-format-watch`,
+  `reviewer` agent). Restored and updated to the current gates; the zip was
+  removed (still in git history, including the older inner `.git`).
+- **Kept** `docs/design/zzz_styles.html`: my question called it an old mockup;
+  it is the Phase 5 theme chooser that THEMES.md and the roadmap use. Lai's
+  approval was based on my wrong description.
+- **L-23 fixed** (Lai's "empty box / box with a cross"): 10 places cut text in
+  the middle of an emoji. `graphemeCut` / `truncateText` / `graphemeFloor` /
+  `graphemeCeil`; new suite `tests/e2e/characters.mjs` (`npm run test:chars`)
+  failed on every surface before, passes after.
+- Dead code (L-18): 3 unreferenced functions, 3 unused CSS rules, a fully
+  overridden `.modal-backdrop` block, 14 unused EN/ZH key pairs (60 lines).
+- New tooling: `npm run coverage` (V8 function coverage across all suites →
+  `tests/out/coverage.txt`; 287/347 named functions = 82.7 % run), `npm run
+  screenshots` (README images from a synthetic chat). Smoke U1–U4 cover four
+  paths coverage showed untested (me/them switch incl. `forEachRenderedRow`,
+  lightbox, media player, info modal).
+- README rewritten with screenshots; CI now runs every suite; CLAUDE.md gains
+  two principles (corrections, whole characters); ROADMAP renumbered with the
+  new phases 3–7 and a "becoming an app" section (PWA, Capacitor, Tauri,
+  Electron; trademark note on the name).
+
+**Gates (cloud VM, final code, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
+parser 31/31 · chars 7/7 · scrub 38/38 · corpus `--strict` 92/92.
+Bench not re-run: nothing on the load/scroll path changed.
+
+**Not verified / open for Lai**
+- Boxes caused by missing fonts (new emoji on old systems, rare CJK) and the
+  emoji "crashes" Lai mentioned are not reproduced yet → Phase 6; an example
+  line or screenshot would help.
+- 60 functions still run in no test (`npm run coverage`): profile editing,
+  avatar upload, user switcher UI, gallery keyboard navigation, note editor,
+  chat background, bundle gallery… — untested, not dead.
+- L-24: seconds in times, crowded phone header, ↓ button over jumbo emoji.
+
+**Next:** Phase 3 · Corrections — plan proposed to Lai, waiting for approval.
+
+---
+
+## 2026-10-11 · Phase 2 done: every line has a kind (104 languages), lazy rows, CSR search index, L-14
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR). Still no `/handover` skill in the repo;
+written by hand.
+
+**Lai's decisions this session:** 1 = A (Lai adds real lines later; work
+meanwhile) · 2 = the app sets two local User Timing marks, `loadMs` = app time ·
+3 = keep the maps link with an "opens outside the viewer" hint · 4 = calls and
+notices not searchable; poll/location/contact text searchable · "apply the most
+advanced algorithms … elegantly" · red lines: "search and give as many
+variations as possible so it works on all platforms".
+
+**Done**
+- **Kinds (L-05):** `classifyLine` → `finalizeKind` give every message `kind` +
+  `meta`. EN/ZH `LINE_RULES` table (each rule: `source`, `verified`; unverified
+  rules are strict, i.e. need U+200E or detail) + WhatsApp's own strings for
+  104 languages (`tools/lexicon/`, 2,798 entries, 48 KB embedded, Aho–Corasick)
+  + structural poll/location parsers. Components: call chip (caller's side),
+  notice pills + header business badge, poll/location/contact (vCard 2.1–4.0)
+  cards, view-once, pending, jumbo emoji, one-time media-cap banner,
+  day/month-first inference. Event kinds excluded from statistics, search,
+  word cloud, Rewind, participants and `isGroupChat()`.
+- **L-03:** rows built lazily; invariant asserted in `scrubber.mjs`.
+- **Search:** CSR trigram index in typed arrays, built in idle time after first
+  paint; galloping intersection; scan fallback until ready.
+- **L-14:** velocity-aware prefetch on the single queue; chunk scaling tried
+  and retracted.
+- **Found and fixed:** L-19 analytics total counted system lines · L-20 stray
+  ": " in the position strip · L-21 ZH fixture covered only a non-WhatsApp
+  omitted wording. Noted: L-22 cold search scans for ~0.8 s after load.
+- **Tests:** new `tests/e2e/parser.mjs` (A1–A10, B1–B5: all 2,798 templates,
+  744 invisible-character/case mutations, 41 ordinary sentences that must stay
+  text, polls, locations, 17 emoji cases, 12 date-order cases, vCards,
+  Aho–Corasick and galloping intersection vs naive versions, index vs brute
+  force on 200 queries, statistics unchanged by event lines, group matrix,
+  banner, rendered cards in EN/ZH, month-first chat). Scrubber S7 (200 random
+  ops) and S8 (fast flick). Four new corpus folders (labelled RESEARCH).
+  `npm test` now runs parser + corpus `--strict` too. Static check verifies the
+  embedded lexicon equals `tools/lexicon/wa-lexicon.json`.
+
+**Gates (cloud VM, final code):** check OK (external 0) · smoke 35/35 · zip
+57/57 · parser 31/31 · scrub 38/38 · corpus `--strict` 92/92.
+
+**Measured (bench-history.jsonl, same VM):**
+
+| | phase-2-before | phase-2 | target |
+|---|---|---|---|
+| loadMs (app) | 8,669 | **1,468** | < 3,000 |
+| wallMs | 10,924 | 3,089 | |
+| heapMB | 60.3 | **69.3** | < 100 |
+| rowsInMemory | 127,453 | **800** | ≤ 6,000 |
+| search (index ready) | 3 ms | 1.6 ms | |
+| search right after paint | (index built during load) | 43 ms (scan), index ready after 765 ms | |
+| far jump / analytics | 512 / 753 ms | 398 / 553 ms | |
+| zip load / heap | 5,654 ms / 59.7 MB | 1,414 ms / 70.3 MB | |
+
+Heap is ~9 MB higher: the typed-array search index and the lexicon automaton
+are JS heap, whereas the 127k prebuilt rows most likely lived mainly in DOM memory that
+`usedJSHeapSize` does not count.
+
+**Not verified / open for Lai**
+- Every corpus line is a *research* line. Real anonymised lines still needed
+  for: answered/declined call lines with duration, view-once, pinned, Chinese
+  business notice, polls and locations from a ZH phone. Those rules are
+  marked `verified: false`.
+- The string snapshot is from 2022 app versions (EDGE_CASES.md §4).
+- Real-device check from ROADMAP Phase 2: open the real 123k chat, flick and
+  scrub back and forth, look at calls and the Didi chat.
+- L-17 group-chat UI plan still waits for approval.
+
+**Next:** Phase 3 (phones + UI polish, L-08, L-13, L-17, L-18).
+
+---
+
+## 2026-10-11 · Phase 1 done: zero outside requests, built-in ZIP, L-04/06/07/09/10/11/12
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai.
+Branch `claude/nifty-volta-wd4t9e`. `/handover` skill does not exist in the
+repo (`.claude/skills/handover/` is missing, as is `开始这里.md`), so this entry
+was written by hand.
+
+**Lai's decisions this session:** A fonts = System + Serif; B analytics export =
+print → Save as PDF; C activity logs = remove and delete the stored log;
+D several chats per drop = "Which chat?" chooser, reopenable until reload.
+Also: group chats need work, "in the later stages" → L-17 / Phase 3 item 6.
+
+**Done** (each issue: reproduced in the browser first, then fixed; details and
+evidence in LEGACY_ISSUES.md)
+- L-04: no Google Fonts, no JSZip, no html2canvas. Built-in ZIP reader (ZIP64,
+  UTF-8/CP437 names, STORE/DEFLATE, nested, multi-chat, lazy per-file
+  extraction) and STORE writer for the gallery. Info modal says zero requests.
+- L-06 wire-once · L-07 humanised durations · L-09 all strings through t()
+  (static check now fails on literals, incl. markup title/aria-label) ·
+  L-10 logs removed · L-11 image/CSS sinks + import/settings validation
+  (was real script execution) · L-12 dead wallpaper code, import refreshes tiles.
+- Found and fixed: L-15 name/avatar memo never cleared on chat load; L-16 drops
+  without file-system entries opened nothing.
+- Tests: `tests/zip-writer.mjs` (node:zlib, independent of the viewer),
+  `tests/e2e/zip.mjs` (Z1–Z12), `tests/e2e/regressions.mjs` (one scenario per
+  fix, runs inside smoke; `regressions-run.mjs` alone), harness `loadZip`,
+  `dropFiles`, `dropFolder`. `KNOWN_EXTERNAL` and `ALLOWED_ATTEMPTS` emptied.
+  Added `.gitignore` (tests/out, private, node_modules).
+
+**Gates (cloud VM, final code):** check OK (external 0) · smoke 35/35 · zip
+57/57 · scrub 20/20 · corpus 8/23 (report-only, unchanged — Phase 2).
+
+**Measured (bench-history.jsonl, label phase-1):** 123k messages → folder load
+7.1 s, heap 61.5 MB, search 2 ms, far jump 0.41 s, analytics 0.76 s; **same
+export as .zip: 5.8 s, 63.2 MB, 5 entries extracted at load** (chat + what is on
+screen). The folder number is not a regression: the 2026-10-10 line came from a
+different machine; on this VM, back-to-back ×6, the old file loads in ~6.3 s and
+the new one in ~5.9 s. Compare runs from the same environment only.
+
+**Not verified / open for Lai**
+- Real phone/desktop check from ROADMAP Phase 1: Wi-Fi off, double-click the
+  html, drag the *original* .zip in: photos, voice notes, albums; switch to 中文
+  and trigger a few dialogs. Browsers older than Chrome 103 / Safari 16.4 /
+  Firefox 113 can't unpack deflate zips natively; they get a message to unzip
+  first (no network fallback).
+- Print keepsake was verified with print emulation + a stubbed `print()`; please
+  save one real PDF and look at it (page breaks, colours in Dark theme).
+- L-02, L-13 and the corpus strings are still waiting as before.
+
+**Group chats (L-17) — review, nothing changed yet.** Screenshots (synthetic
+5-person group) in `docs/design/group-chat-review/`. What makes it confusing:
+1. "Me" is guessed silently (Mei Ling here); nobody is asked "which one is you?".
+2. One person, several colours: Mei Ling is green in the chat but orange in the
+   lists; Alex Tan and Mei Ling share orange; Priya's lime name is hard to read
+   on white.
+3. Two different places/words for the same thing: ⇄ "View chat as…" and
+   Group info "Set as me"; each participant also has a bare "×" that demotes
+   them to system lines — alarming in a comfort tool.
+4. Header numbers disagree: "100 media" (53 files + 47 "media omitted" lines)
+   vs Group info "53 media items".
+5. Phone (390 px): the group name disappears from the header (stats take the
+   space), the refresh button falls off-screen, "Jump to date" takes a whole row.
+6. Your own messages show your avatar on every bubble (WhatsApp shows none);
+   the header says "5 participants" instead of who they are.
+Proposal (needs Lai's approval, plan-first): ask "Which one is you?" on the
+first open of a group (with "just viewing"); one colour per person everywhere,
+contrast-checked, no repeats up to 8 members; WhatsApp-style header subtitle
+("Alex, Jordan, Priya, Sam, You") and stats moved into Group info; merge the two
+"me" controls; move "not a real person" behind "…" with undo; drop own-avatar;
+label the two media counts; phone header/toolbar fixes. Regression scenarios:
+colour uniqueness/contrast, first-open question, 390×844 screenshots.
+
+**Next:** Lai's real-device check above → Phase 2 (`docs/ROADMAP.md`), or group
+chats first if Lai prefers.
+
+---
+
+## 2026-10-10 · Repo created, legacy bugs re-checked in a real browser
+
+**Who/where:** Claude (Opus 5.5) in a claude.ai project chat, with Lai.
+
+**Done**
+- Imported the internal build verbatim as the baseline commit.
+- Built the tooling: synthetic export generator (iOS-EN / Android-ZH, 1-on-1 /
+  group, albums, deletions, edits, reactions, replies), static checks (offline
+  rule, i18n, personal-data guard), real-Chromium suites (smoke, 6 scrubber
+  scenarios, edge-case corpus), 123k-message benchmark.
+- Mined every past chat for reported issues → `docs/LEGACY_ISSUES.md`.
+- **Fixed L-01**: albums never rendered (`bundle.members` doesn't exist) and the
+  same exception silently aborted jumps back into album regions — the real cause
+  behind "after a few rounds I can't jump back". Verified: scrubber 19/20 → 20/20,
+  smoke 10/12 → 12/12.
+- Researched the market and export-format edge cases → `docs/MARKET.md`,
+  `docs/EDGE_CASES.md`.
+
+**Measured (bench-history.jsonl, cloud VM)**: 123k messages → load 4.7 s, heap
+61.7 MB, 127,453 rows built in memory for 800 on screen, search 2 ms, far jump
+~0.3 s, analytics 0.5 s. Edge-case corpus 8/23.
+
+**Not verified / open questions for Lai**
+- L-02: please re-run the old scrubber repro on the real 123k chat.
+- L-10: keep or remove activity logs?
+- L-13 / Phase 3: phone distribution A (file only) or B (offline PWA)?
+- Corpus strings are from memory — replace with anonymised real lines before Phase 2.
+
+**Next:** Phase 1 in `docs/ROADMAP.md`.

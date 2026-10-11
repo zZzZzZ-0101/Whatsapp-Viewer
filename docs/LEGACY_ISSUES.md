@@ -1,0 +1,308 @@
+# Legacy issue ledger
+
+Every problem raised across the project's history (claude.ai chats, May–Oct 2026),
+re-checked on 2026-10-10 in a **real Chromium** with the suites in `tests/`.
+Earlier sessions could not run a browser; several "fixed" items were only ever
+verified by reading code or by Node DOM stubs.
+
+Status: **FIXED** (verified by a test) · **OPEN** · **NEEDS-LAI** (needs a
+decision or a check on the real chat) · **RETRACTED** (deliberately not doing).
+
+Source chats (claude.ai project "Whatsapp Viewer"):
+[original build](https://claude.ai/chat/8dc795c0-6881-4d95-98e2-389cc0f1e674) ·
+[i18n + windowing](https://claude.ai/chat/8288eb1b-8bdc-4606-8092-8cd504c3a3a4) ·
+[search panel](https://claude.ai/chat/22cf1984-3ad2-4f04-afe5-710396615d19) ·
+[groups + trigram](https://claude.ai/chat/bfdeec1f-1c63-4fc2-a3b0-84558ca0b42c) ·
+[parser research + redesign](https://claude.ai/chat/fb1d6db5-aa4d-490b-9852-9a144511882f) ·
+[search panel / navQueue](https://claude.ai/chat/3c3f6a15-99bc-4cf0-8881-c347f384996d) ·
+[scrubber race + 16-item review](https://claude.ai/chat/429b4271-2274-474b-ab1d-f5a0fe646ab2) ·
+[Fenwick attempt](https://claude.ai/chat/31863eb2-df8c-492b-be09-081505b6ba21) ·
+[time-anchored scrubber](https://claude.ai/chat/f0ba5f12-65cb-4b53-a4d2-8f38d5be7c6b) ·
+[game + Bobby build](https://claude.ai/chat/107f98ae-b532-4b2e-b004-8e411c56bd08)
+
+---
+
+## L-01 Photo albums invisible; jumps silently abort — **FIXED 2026-10-10**
+
+**Symptom (as Lai described it, May–June):** "after a few rounds of scrolling back
+and forth I can't jump back"; "if I go back then go in front the whole thing
+collapses and nothing loads". Also: every run of 3+ consecutive photos never
+appeared in the chat at all (nobody noticed — albums just weren't there).
+
+**Root cause:** `buildAlbumEl` iterated `bundle.members`, which does not exist
+(bundles are `{firstIdx, lastIdx, count}`). It threw for *every* album. At load
+the error was swallowed by `buildIndices`' try/catch (albums replaced with hidden
+placeholders). Later, whenever a jump rebuilt a window containing an album whose
+cached row had been trimmed, `renderWindowAround` threw, `enqueueDomOp` caught
+it, and the jump was abandoned without a word — the chat stayed where it was.
+It worked "at first" because the first visit reused pre-built rows.
+
+**Evidence:** `tests/e2e/scrubber.mjs` S4 fails on the baseline commit and passes
+after the fix; `tests/e2e/smoke.mjs` "no message fails to render" likewise.
+Likely introduced with the reactions feature (May 25).
+
+**Fix:** iterate `firstIdx..lastIdx`. One line. Regression tests in place.
+
+## L-02 Timeline scrubber collapse — **NEEDS-LAI (likely resolved)**
+
+Reported 4 times, ~8 fix attempts (dual queues → unified `domOpQueue`; atomic
+`replaceChildren`; time-anchored model; `overflow-anchor: none`; deterministic
+`scrollMsgIntoView`; Fenwick model tried and reverted; `content-visibility` tried
+and reverted). On 2026-10-10 all six real-browser scenarios in
+`tests/e2e/scrubber.mjs` pass on a 60k-message chat (Rewind→drag, search→scrub,
+10 rapid drags, date jump, interrupted drags, soft refresh). The residual
+"can't jump" behaviour is explained by L-01.
+**Lai:** please run the exact old repro on the real 123k chat once (Analytics →
+Rewind → click a memory → drag both ways; search far back → scrub to newest).
+
+## L-03 Every message row is built up front — **FIXED 2026-10-11**
+
+`buildIndices` called `buildMessageEl` for all N messages (127,453 rows in
+memory for 800 on screen). Now `state.messageEls` starts empty and rows are
+built only when they enter the window; full-N loops over rows (me/them toggle,
+avatar refresh, sender labels) became `forEachRenderedRow`, O(window). The
+search index moved out of load into idle time (DECISIONS). **Evidence:** bench
+on the same VM, "phase-2-before" → "phase-2": rowsInMemory 127,453 → 800, app
+load 8.7 s → 1.5 s (wall 10.9 s → 3.1 s), zip 5.7 s → 1.4 s. The render-window
+invariant (`messageEls[i]` non-null ⟺ inside the window, attached, no stale
+refs) is asserted at start and after every scrubber scenario incl. 200 random
+operations (scrubber 38/38).
+
+## L-04 Three outside dependencies, one of them broken — **FIXED 2026-10-11**
+
+1. Google Fonts `<link>` → removed. System stacks only (`FONT_STACKS`: System /
+   Serif, SC fonts before generic families). Stored Outfit/Inter/Roboto migrate.
+2. JSZip from cdnjs → replaced by a built-in reader (`readZipDirectory`,
+   `zipEntryBlob`): central directory, ZIP64, UTF-8/unflagged-UTF-8/CP437 names,
+   STORE + DEFLATE via `DecompressionStream('deflate-raw')`, nested zips (≤ 3
+   levels), several chats per drop ("Which chat?" chooser). **Media is extracted
+   on first view**: a 61k-message / 1,500-media zip opens having extracted 1
+   entry (was: every file inflated into RAM before the chat appeared).
+   Gallery "Download selected" writes a STORE zip natively (`buildStoreZip`).
+3. `html2canvas.min.js` → removed; "Export analytics" is now a print → Save as
+   PDF keepsake (`body.print-analytics`, `@media print`).
+Info modal (EN + ZH) now says **zero** outside requests. `KNOWN_EXTERNAL` and
+`ALLOWED_ATTEMPTS` are empty: any request fails `npm run check` and every
+browser suite.
+**Evidence:** `tests/e2e/zip.mjs` Z1–Z12 (archives from `tests/zip-writer.mjs`,
+gallery output checked by Python `zipfile`); smoke R-L04a/R-L04b; static checks
+(external: 0, banned-feature rules).
+
+## L-05 Event lines rendered as if someone said them — **FIXED 2026-10-11**
+
+Every message now has `kind` + `meta` (EDGE_CASES.md §1, §4): call chips on the
+caller's side, notice pills (business / security / encryption / disappearing /
+pinned) with a business badge in the header, poll / location / contact cards,
+view-once and pending placeholders, `null` → omitted. Event kinds are excluded
+from every statistic, search, word cloud and Rewind, and never flip a chat into
+group mode. Wording: WhatsApp's own strings in 104 languages + an EN/ZH table
+whose unverified rules need WhatsApp's U+200E marker. **Evidence:** corpus
+`--strict` 92/92 (was 8/23), parser suite 31/31 (A1: all 2,798 templates;
+A3: 41 ordinary sentences stay text; B1: analytics identical with and without
+event lines; B2: group detection matrix). Corpus lines are still research
+lines, not real exports — see "Not verified" in HANDOVER.
+
+## L-06 Second chat via drag-and-drop duplicates event handlers — **FIXED 2026-10-11**
+
+Reproduced once drops could be scripted: after two more chats, `#search-input`
+had 12 listeners instead of 4 and one keystroke ran 3 searches. Also stacked:
+the document click listener, soft-refresh, date picker, slider. Fix:
+`wireChatChromeOnce()` (guarded) + `setDatePickerBounds()` per chat.
+**Evidence:** smoke R-L06 (CDP `getEventListeners` counts equal after 3 chats;
+1 search per keystroke).
+
+## L-07 Response-time card prints "125m 3s" — **FIXED 2026-10-11**
+
+Now `humaniseDuration` ("2h 5m"). The old formatter was only used by the
+activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
+2 h 5 min 3 s apart → "2h 5m"; failed on the old file with "125m 3s").
+
+## L-08 Paint cost — **OPEN (Phase 5)**
+
+15 `transition: all`, 41 `backdrop-filter` declarations (stacked blurred bars),
+`refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
+Flagged June 2, never done.
+
+## L-09 Strings that bypass i18n — **FIXED 2026-10-11**
+
+All alerts/confirms/loading/error messages, element titles, `aria-label`s
+(new `data-i18n-aria`), gallery/lightbox/bookmark labels and the "nothing
+parsed" diagnostic panel go through `t()` with EN + ZH. Dead `wp.default`
+removed. `npm run check` now **fails** on an English literal in
+`alert/confirm/showLoading/showError/showLoadingProgress`, `.title =`,
+`.textContent =`, or a markup `title=`/`aria-label=` without a translation key.
+**Evidence:** static check; smoke R-L09 (Chinese UI: load error, gallery count,
+import alert). Not covered by the static rule: English inside other template
+literals (e.g. analytics card internals) — spot-check when touching them.
+
+## L-10 Activity logs — **FIXED 2026-10-11 (removed, Lai's choice)**
+
+Logging was on for everyone (chat name, duration, search/gallery counts kept 14
+days in localStorage; viewable only via Settings). Removed entirely: UI, code,
+strings, `logRetention` setting; the old `wa-viewer-activity-logs` key is
+deleted on startup (the app's own usage record, not the user's memories).
+**Evidence:** smoke R-L10; static check bans `logActivity(` / `initSession(`.
+
+## L-11 Imported backups can inject HTML — **FIXED 2026-10-11 (security)**
+
+Worse than recorded: a crafted backup **ran script** (avatar `x" onerror=…`
+reached `<img src>` in the header and profile modal) and **made outside
+requests** (`bubbleWidth` / `fontFamily` / `globalBg` went into CSS; even
+`escapeHtml`'d `src` allowed a remote URL = tracking pixel). Fix:
+`safeImageSrc` / `cssUrl` (only `data:image/*;base64` or `blob:`) at all 20
+image/CSS sinks; `sanitizeSettings` (whitelist + ranges) on load and import;
+`sanitizeChatMeta` on import and on every chat load; import reports skipped
+items. **Evidence:** smoke R-L11 — two crafted imports; with the sanitizers
+disabled the same test records `__pwned = "avatar"` and a request to the
+attacker host; static check fails on any unchecked `src="${…}"` / `url(${…})`.
+
+## L-12 Dead code from removed features — **FIXED 2026-10-11**
+
+Import touched `.wp-tile` (now theme tiles), so after an import the Settings
+dialog kept showing the old theme. Removed `.wp-tile` CSS, unused
+`body.wp-pattern`, `wp.default`; import now calls `syncSettingsUI()`.
+**Evidence:** smoke R-L12 (theme + accent tiles reflect the import).
+
+## L-13 Phones — **NEEDS-LAI (Phase 5 decision)**
+
+There is no tested way to open the viewer on a phone. iOS opens local HTML in a
+preview that does not run JavaScript; Android behaviour varies by browser. See
+ROADMAP Phase 5 for the options (offline PWA vs file-only).
+
+## L-14 Fast-flick lazy loading lags — **FIXED 2026-10-11**
+
+The scroll handler now keeps a velocity estimate (EMA) and loads the next chunk
+when the edge is within `LOOKAHEAD_MS` (700 ms) of travel (capped at 9,000 px);
+an urgent load skips the 180 ms settle. Still one queue: `_prefetchGen` is the
+generation of the queued op, so a superseded op can never leave the flag stuck.
+**Evidence:** scrubber S8 (wheel −3000 px every 16 ms for 4 s): blank frames 0,
+frames stuck at the top edge 0/181, read back 3,030 messages; the pre-L-14 file
+on the same flick had 2 starved frames and read back less (2,400 vs 3,600 px
+travelled). Chunk-size scaling was tried and **retracted** (DECISIONS).
+
+## L-15 Name/avatar memo never cleared on chat load — **FIXED 2026-10-11**
+
+Found while testing L-11. `invalidateNameAvatarCache()` ran only after a profile
+save although its comment said "chat load": after opening another chat (now
+routine with the chooser) or importing a backup, the previous chat's display
+names and photos could show. Now cleared in `resetState` and after `chatMeta`
+loads. **Evidence:** smoke R-L11 "imported name shown … not a stale cached name".
+
+## L-16 Drops without file-system entries opened nothing — **FIXED 2026-10-11**
+
+`handleDataTransfer` used `webkitGetAsEntry()` and, when it returned `null`
+(some browsers, scripted drops), silently dropped every file. Now falls back to
+`dataTransfer.files`. **Evidence:** every scripted drop in smoke/zip suites.
+
+## L-17 Group chats (4–5 people) are messy and confusing — **OPEN (Lai, 2026-10-11; later stage)**
+
+Lai: "opening a group chat … is messy and right now the UI is extremely bad and
+confusing." Not in the roadmap before; added to Phase 5 (item 6; the roadmap was renumbered on 2026-10-11). Review of
+six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
+`docs/design/group-chat-review/`. Waiting for Lai's approval of a plan.
+
+## L-18 Hygiene noticed in Phase 1 — **FIXED 2026-10-11**
+
+`.modal-backdrop` was defined three times; the first block was fully overridden
+by the second (removed — same rendering), the third adds the open animation
+(kept). Of the "22 unused" keys, 6 (`call.*`) are used through template keys;
+the other 14 EN/ZH pairs were removed. Also removed: 3 functions nothing
+called (`isNavBusy`, `isScrubLocked` — "legacy shims" with no callers left —
+and `toggleSearchPanel`) and 3 CSS rules for classes nothing uses. Method:
+static reference count over the script (comments excluded) and markup, then
+each candidate read by hand. `npm run coverage` (new) lists functions no
+test executes — a to-do list of untested paths, not a delete list.
+
+## L-19 Analytics "Total messages" counted system lines — **FIXED 2026-10-11**
+
+Found by parser B1: the analytics total used `state.messages.length`, which
+includes "X added Y", security notices etc. (and the header used it too). Now
+`state.saidCount` (non-system, non-event messages) everywhere.
+
+## L-20 Position strip showed ": text" for lines without a sender — **FIXED 2026-10-11**
+
+Found on screenshots while checking notices. `kindPreview` omits the sender
+and colon when there is none.
+
+## L-21 Chinese test fixture covered only one omitted-media wording — **FIXED 2026-10-11**
+
+`tests/gen-fixture.mjs` wrote `<媒体已省略>`, which is not in WhatsApp's zh
+string tables (WhatsApp's own string is `<省略多媒体文件>`), and two of the
+deleted-message wordings. It now mixes both omitted forms and four deleted
+forms, so the ZH smoke run exercises the wording real exports use.
+
+## L-22 Search right after opening scans until the index is ready — **NOTED (by design)**
+
+The trigram index builds in idle time after first paint (~0.8 s at 123k on
+the cloud VM). A search typed before that scans everything: 43 ms at 123k,
+then 1.6 ms. Bench records `searchColdMs`, `indexReadyMs`, `searchMs`.
+
+## L-23 Emoji cut in half become boxes (□) — **FIXED 2026-10-11**
+
+Reported by Lai ("some words … become an empty box, or a box with a cross").
+Ten places shortened text with `.slice(0, n)`, which counts UTF-16 units: a
+cut inside 🐷 (2 units), 👨‍👩‍👧 (8) or 🇸🇬 (4) left half a character. Affected:
+position strip, reply quotes, search result context and snippet window,
+bookmark list and stored previews, bookmark export, Rewind cards and context,
+reply-network labels. Now `graphemeCut` / `truncateText` / `graphemeFloor` /
+`graphemeCeil` cut on user-perceived characters (`Intl.Segmenter`).
+**Evidence:** `npm run test:chars` — failed on all four surface groups before
+the fix (lone surrogates, dangling ZWJ, single flag letters), passes after;
+C1 checks 1,350 cuts. Boxes caused by **missing fonts** (newer emoji on older
+systems, rare CJK) are a different cause → Phase 6 (offline emoji/font packs).
+
+## L-24 Seen in the README screenshots — **OPEN (Phase 5)**
+
+Times show seconds ("19:02:00"; WhatsApp shows 19:02). On a 390 px phone the
+header has no chat name and is crowded; the ↓ button covers a jumbo emoji.
+Screenshots: `docs/images/` (`npm run screenshots`).
+
+## L-25 Bookmarks are keyed by message index — **FIXED 2026-10-11**
+
+Became urgent with combined chats (review of Phase 3.5): positions shift, so
+bookmarks showed on the wrong messages and starring in a combined chat wrote
+combined positions into the friend's export. Now stored as "f<fingerprint>"
+(translated to positions on load, back on save; index keys from older
+versions migrated; bookmarks on messages an export lacks kept aside).
+**Evidence:** combine RC1. Original note:
+
+Found while building corrections. `chatMeta.bookmarks[msgIdx]` breaks when a
+newer export of the same chat has more or fewer lines before the bookmarked
+one. Corrections use fingerprints for exactly this reason; bookmarks could be
+re-keyed the same way (with a one-time migration).
+
+## L-26 A chat's saved data is found by participants + first date — **OPEN (later)**
+
+`computeChatId(senders, firstDate)`: a newer export whose first line differs
+(older messages trimmed, someone joined) does not find its names, photos,
+bookmarks or corrections. A fallback match on fingerprints of the overlapping
+messages would fix it. Pre-existing; affects every per-chat setting.
+
+## L-27 Android attachments with spaces or brackets in the name were text — **FIXED 2026-10-11**
+
+Found on Lai's real export (Android, Chinese): `… (Statistics).pdf (文件附件)`
+showed as a message with no file — the Android pattern allowed no spaces.
+Now recognised through WhatsApp's own "(file attached)" wording in 58
+languages; the repeated document name under it is dropped. **Evidence:**
+parser A12, B6; the real export now links its PDF.
+
+## L-28 WhatsApp formatting shown as raw symbols — **FIXED 2026-10-11**
+
+`*bold*`, `_italic_`, `~strike~`, ` ```mono``` ` were shown with their markers
+(e.g. the encryption notice's `*了解更多*`). **Evidence:** parser A11 (12
+cases incl. snake_case, 2*3*4, URLs, HTML-looking text), B6.
+
+## Retracted — do not redo without new evidence
+
+- urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
+  felt benefit at the time; revisit only if bench shows >1 s) · underscore-prefix
+  cleanup (convention is consistent) — all May 30.
+- Voice transcription (Whisper) — removed at Lai's request, May 25.
+- L-14 chunk size growing with scroll velocity — longer worst frame gaps,
+  no further read-back (Oct 11).
+- Fenwick/pixel-height scrubber model and `content-visibility` on rows — caused
+  the "non-draggable" and "blank placeholders" regressions (May 30 / June 2).
+
+## Deferred feature ideas from history
+
+Per-participant analytics, conversation-health view (May 23).

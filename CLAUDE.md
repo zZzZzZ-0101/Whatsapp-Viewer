@@ -1,0 +1,134 @@
+# CLAUDE.md — WhatsApp Viewer-Zzz (whatsapp_viewer.html)
+
+You are picking up a long-lived personal project. It may have been dormant for
+years. Read this file fully, then `docs/HANDOVER.md` (latest entry first), before
+touching anything. The SessionStart hook prints the latest handover entry and a
+static-check summary into your context automatically.
+
+## What this is
+
+A single HTML file that turns a WhatsApp "Export chat" (.zip or folder) back
+into something that looks and feels like WhatsApp — on a computer or a phone —
+for people who have lost access to their chat history. It is a comfort tool:
+someone opening it may be grieving a lost phone, a lost backup, or a lost
+person. Every decision should make restoring and revisiting those memories
+calmer, more faithful and more reliable.
+
+Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
+
+## Non-negotiable rules
+
+1. **Offline. The user's data never leaves the device.** No network requests at
+   runtime — no fonts, CDNs, analytics, telemetry, update checks, or "optional"
+   calls. `tests/static-checks.mjs` fails on any new external dependency and the
+   browser suites block and record every request. KNOWN_EXTERNAL in that file
+   (and ALLOWED_ATTEMPTS in the smoke suite) are empty since Phase 1 — keep
+   them empty.
+2. **Single self-contained file** (`whatsapp_viewer.html`). No build step is
+   required to use it. Any optional distribution wrapper (e.g. a PWA manifest +
+   service worker for phones) must ship the *same* file and must not add
+   runtime network use beyond loading the app shell itself.
+3. **Read-only toward user data.** The program has no right to modify or delete
+   the user's exports or saved memories. No bulk-delete, no "forget/clear all"
+   for chats. (Deleting a single bookmark the user created is fine.)
+4. **No personal data in the repo or the file.** Tests use synthetic exports
+   from `tests/gen-fixture.mjs`. Real exports live outside the repo or in
+   `private/` (git-ignored). Corpus lines must be anonymised.
+5. **Pure WhatsApp viewer.** The voxel game (`block_world_3d.html`) and Bobby's
+   easter-egg build are permanently out of scope. Do not reintroduce them.
+6. **Full i18n.** Every user-facing string goes through `t()` / `data-i18n*`
+   with both `en` and `zh` entries. New keyboard shortcuts are documented in
+   the info modal, not just in code.
+
+## How Lai works (respect this)
+
+- Plan first, then wait for approval. "Continue" means execute the approved plan.
+- Fully integrated code only: no scaffolding, no TODO stubs, no partial snippets.
+- Non-trivial changes come with the algorithm, its Big-O, and why it is better.
+- Honest retractions are welcome ("this optimisation isn't worth its cost").
+- Honest findings over silent fixes: report pre-existing problems you notice.
+- Minimal, targeted edits to existing code; do not reflow or restyle unrelated
+  parts of the 14k-line file.
+- Communicate in the language Lai writes in (often Chinese for discussion,
+  English for code and commit messages).
+
+## Engineering principles (hard-won — see docs/DECISIONS.md for the history)
+
+- **Single mutator.** Every change to the chat DOM window (jumps, scrubber,
+  lazy loads, soft refresh) goes through `enqueueDomOp` with generation tokens.
+  Two independent queues racing caused weeks of blank-screen bugs.
+- **Render-window invariant.** `state.messageEls[i]` is non-null ⟺
+  `renderStartIdx <= i < renderEndIdx` (true since Phase 2: rows are built
+  lazily, L-03; `tests/e2e/scrubber.mjs` asserts it after every scenario).
+  Loops over rows use `forEachRenderedRow` (O(window)), never 0..N.
+- **Event lines are not speech.** Every message has `kind`; anything in
+  `EVENT_KINDS` (calls, notices, pins…) is excluded from statistics, search,
+  word cloud, Rewind and participant/group detection (`isEventKind`).
+  New export wording goes into the corpus + lexicon (EDGE_CASES.md §3–4),
+  not into ad-hoc regexes.
+- **Corrections, not silent guesses** (from Phase 3). Every inference the viewer
+  makes should be visible and correctable by the user, stored as the user's own
+  annotation — never by changing the export.
+- **Whole characters only.** Shorten user text with `truncateText` /
+  `graphemeCut`, never `.slice(0, n)` — half an emoji renders as a box (L-23).
+- **Atomic swaps.** Build into a detached `DocumentFragment`, commit with one
+  `replaceChildren`. Never wipe-then-rebuild across frames.
+- `overflow-anchor: none` on windowed scroll containers; scroll with the
+  deterministic `scrollMsgIntoView`, not `scrollIntoView`, after a swap.
+- **Scrubber lives in time space** (`state.scrub`), both directions. Do not
+  reintroduce a Fenwick/pixel-height model or `content-visibility` on rows —
+  both were tried and caused regressions.
+- O(log n) on scroll-frame paths; yield to the UI every ~10k lines when parsing;
+  heavy indexes (word index) in `requestIdleCallback`.
+- A builder that throws must never silently abort navigation: errors inside a
+  DOM op are bugs to surface, not swallow.
+
+## Map
+
+- `whatsapp_viewer.html` — the product. Section map: `docs/ARCHITECTURE.md`.
+- `开始这里.md` — Lai's from-zero setup guide (GitHub + Claude Code), Chinese.
+- `docs/ROADMAP.md` — the phased plan Lai follows (Chinese guide + prompts).
+- `docs/LEGACY_ISSUES.md` — every issue ever raised, with status and evidence.
+- `docs/EDGE_CASES.md` — every WhatsApp line type and how it must render.
+- `docs/MARKET.md` — competitors and the bar this project must clear.
+- `docs/DECISIONS.md` — decisions and failed approaches (read before redesigning).
+- `docs/HANDOVER.md` — session log. Newest entry at the top.
+- `tests/` — static checks, fixture generator, real-browser suites, corpus,
+  `coverage-report.mjs` (which functions no test runs).
+- `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
+  `screenshots.mjs` (README images from a synthetic chat).
+- `.claude/` — skills (`/handover`, `/phase-gate`, `/whatsapp-format-watch`),
+  the `reviewer` agent, hooks (session orientation, static check after edits).
+
+## Verification gates (run before saying anything is done)
+
+```
+npm run check        # static: syntax, offline rule, i18n, personal-data guard  (~1 s)
+npm run test:smoke   # real Chromium: open, albums, search, offline, group/ZH,
+                     #   + one regression scenario per Phase 1 fix            (~3 min)
+npm run test:zip     # real Chromium: built-in ZIP reader/writer, chooser      (~2 min)
+npm run test:scrub   # real Chromium: every reported scrubber/jump scenario +
+                     #   render-window invariant + fast flick (L-14)          (~3 min)
+npm run test:parser  # real Chromium: kinds in 104 languages, negatives, polls,
+                     #   locations, emoji, dates, vCards, exclusions, cards   (~1 min)
+npm run test:chars   # real Chromium: no broken emoji/characters where text is
+                     #   shortened (L-23)                                     (~1 min)
+npm run test:corrections # real Chromium: every correction type, undo, re-open,
+                     #   backups, menu by mouse/touch, 123k timing            (~3 min)
+npm run test:combine # real Chromium: two exports of one chat → one timeline,
+                     #   offsets, names, media, "which one are you?"          (~3 min)
+npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
+npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
+                     #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000
+npm run lexicon:embed  # after editing tools/lexicon/wa-lexicon.json (check verifies)
+```
+
+Never claim a UI/scroll fix works from reading code alone — the scrubber saga
+(May–Oct 2026) is why. Reproduce in the browser suite first, then fix, then
+show the suite passing. Add a regression scenario for every bug you fix.
+
+## Ending a session
+
+Run `/handover` (skill in `.claude/skills/handover/`). It updates
+`docs/HANDOVER.md`, `docs/LEGACY_ISSUES.md`, and the bench history, then commits.
+A future model with zero context must be able to continue from those files alone.

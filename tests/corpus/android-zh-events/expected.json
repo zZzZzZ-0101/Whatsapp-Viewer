@@ -1,0 +1,53 @@
+{
+ "source": "RESEARCH, not a real export: wording from WhatsApp UI strings (iOS v22.24.81 / Android strings.xml, via github.com/starkdmi/whats_json) and from 476 public real exports; names are synthetic",
+ "participants": [
+  "Lily",
+  "小明"
+ ],
+ "messages": [
+  {
+   "kind": "encryption-notice",
+   "line": "消息和通话都进行端到端加密…"
+  },
+  {
+   "kind": "omitted",
+   "line": "<省略多媒体文件>"
+  },
+  {
+   "kind": "omitted",
+   "line": "<媒体已省略> (older variant)"
+  },
+  {
+   "kind": "call",
+   "line": "未接语音通话"
+  },
+  {
+   "kind": "deleted",
+   "line": "此消息已被删除"
+  },
+  {
+   "kind": "deleted",
+   "line": "你已删除这条消息。"
+  },
+  {
+   "kind": "omitted",
+   "line": "null"
+  },
+  {
+   "kind": "media",
+   "line": "IMG… (文件附件)"
+  },
+  {
+   "kind": "contact",
+   "line": "张三.vcf (文件附件)"
+  },
+  {
+   "kind": "poll",
+   "line": "投票: / 选项: (n 票) — label unverified, structure verified"
+  },
+  {
+   "kind": "text",
+   "line": "收到"
+  }
+ ]
+}

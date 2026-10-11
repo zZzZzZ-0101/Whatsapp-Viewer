@@ -1,0 +1,97 @@
+{
+ "source": "RESEARCH, not a real export: wording from WhatsApp UI strings (iOS v22.24.81 / Android strings.xml, via github.com/starkdmi/whats_json) and from 476 public real exports; names are synthetic",
+ "participants": [
+  "Alex Tan",
+  "Mei Ling"
+ ],
+ "messages": [
+  {
+   "kind": "encryption-notice",
+   "line": "Messages to this chat and calls are now secured…"
+  },
+  {
+   "kind": "call",
+   "line": "Missed voice call"
+  },
+  {
+   "kind": "call",
+   "line": "Missed video call"
+  },
+  {
+   "kind": "omitted",
+   "line": "<Media omitted>"
+  },
+  {
+   "kind": "omitted",
+   "line": "null"
+  },
+  {
+   "kind": "location",
+   "line": "location: https://maps.google.com/?q=…"
+  },
+  {
+   "kind": "location",
+   "line": "live location shared"
+  },
+  {
+   "kind": "deleted",
+   "line": "This message was deleted"
+  },
+  {
+   "kind": "deleted",
+   "line": "You deleted this message"
+  },
+  {
+   "kind": "pending",
+   "line": "Waiting for this message"
+  },
+  {
+   "kind": "poll",
+   "line": "POLL: / OPTION: (n votes)"
+  },
+  {
+   "kind": "contact",
+   "line": "TR.vcf (file attached)"
+  },
+  {
+   "kind": "security-notice",
+   "line": "X's security code changed. Tap for more info."
+  },
+  {
+   "kind": "disappearing",
+   "line": "You turned off disappearing messages."
+  },
+  {
+   "kind": "location",
+   "line": "Place (City, Country): <maps link>"
+  },
+  {
+   "kind": "text",
+   "line": "NEGATIVE: I missed voice call with mum lol"
+  },
+  {
+   "kind": "text",
+   "line": "NEGATIVE: Location: home"
+  },
+  {
+   "kind": "text",
+   "line": "NEGATIVE: null pointer again"
+  },
+  {
+   "kind": "text",
+   "line": "NEGATIVE: Video call (typed, no event marker)"
+  },
+  {
+   "kind": "text",
+   "line": "emoji-only text (shown large)"
+  },
+  {
+   "kind": "call",
+   "line": "You started a call"
+  },
+  {
+   "kind": "business-notice",
+   "line": "This chat is with a business account. Tap for more info."
+  }
+ ]
+}
