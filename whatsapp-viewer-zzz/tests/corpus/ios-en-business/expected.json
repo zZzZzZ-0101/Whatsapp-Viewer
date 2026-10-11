@@ -1,0 +1,10 @@
+{
+  "source": "UNVERIFIED — written from memory of iOS exports; replace with an anonymised real line before trusting",
+  "participants": ["Didi", "Lai"],
+  "messages": [
+    { "kind": "business-notice", "line": "This business uses a secure service from Meta…" },
+    { "kind": "text",            "line": "Your driver is arriving…" },
+    { "kind": "text",            "line": "thanks" },
+    { "kind": "business-notice", "line": "This chat is with a business account…" }
+  ]
+}

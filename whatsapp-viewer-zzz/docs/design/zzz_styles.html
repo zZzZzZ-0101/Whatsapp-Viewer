@@ -1,0 +1,277 @@
+<title>Zzz 风格选择</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<style>
+/* Layout: variant grid (2 rows: panda / pig) → live preview of landing + chat phones → sticky choice bar */
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --ink:#18232C; --muted:#5E6E7A; --line:#D8E0E6; --focus:#6FA6DE;
+  --display:"Baloo 2", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --body:-apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#10161B;--surface:#18212A;--ink:#E3EAF0;--muted:#94A6B3;--line:#26323D;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161B;--surface:#18212A;--ink:#E3EAF0;--muted:#94A6B3;--line:#26323D;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);padding-inline:16px;padding-block:20px 96px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:28px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(26px,4vw,36px);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font-family:var(--body);font-weight:500;font-size:14px;color:var(--muted);margin-top:4px}
+.row{display:grid;gap:10px}
+.row-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+.card{all:unset;cursor:pointer;display:grid;grid-template-rows:auto auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+.card:hover{transform:translateY(-2px)}
+.card:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.card[aria-pressed="true"]{border-color:var(--v-accent);box-shadow:0 0 0 2px var(--v-accent)}
+.mini{position:relative;height:178px;background:var(--v-bg);background-image:var(--v-tile);background-size:var(--tile) var(--tile);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:12px}
+.mini .mascot{position:absolute;top:8px;left:10px;width:68px;height:68px}
+.b{max-width:70%;padding:6px 10px;border-radius:10px;font-size:12.5px;line-height:1.35;color:var(--v-ink);box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.b.them{align-self:flex-start;background:var(--v-them);border-top-left-radius:3px}
+.b.me{align-self:flex-end;background:var(--v-me);border-top-right-radius:3px}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px}
+.meta b{font-size:15px}
+.meta span{font-size:12px;color:var(--muted)}
+.sw{display:flex;gap:4px}
+.sw i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.phones{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.phones>div{width:min(340px,100%)}
+.phone{width:100%;aspect-ratio:9/18.5;max-width:100%;border-radius:36px;border:10px solid #0d1114;background:var(--v-bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(10,20,30,.18);position:relative}
+.cap{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;letter-spacing:.08em}
+/* landing */
+.hero{background:var(--v-hero);color:var(--v-hero-ink);padding:34px 18px 46px;display:grid;justify-items:center;gap:6px;text-align:center;position:relative;background-image:var(--v-tile-hero);background-size:var(--tile) var(--tile)}
+.hero .mascot{width:112px;height:112px}
+.hero h2{font-family:var(--display);font-size:24px;margin:2px 0 0;line-height:1.1}
+.hero p{margin:0;font-size:12.5px;opacity:.85}
+.drop{margin:-28px 14px 0;background:var(--v-them);border-radius:16px;padding:16px;display:grid;gap:10px;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.12);color:var(--v-ink);position:relative}
+.drop strong{font-size:14px}
+.drop .btns{display:flex;gap:8px;justify-content:center}
+.pill{padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--v-accent);color:var(--v-on-accent)}
+.pill.ghost{background:transparent;color:var(--v-accent);border:1.5px solid var(--v-accent)}
+.lib{flex:1;margin:14px;display:grid;gap:8px;align-content:start}
+.rc{display:flex;gap:10px;align-items:center;background:var(--v-them);border-radius:12px;padding:9px 10px;color:var(--v-ink);font-size:12.5px}
+.rc .av{width:34px;height:34px;border-radius:50%;background:var(--v-me);display:grid;place-items:center;flex:none;overflow:hidden}
+.rc small{display:block;opacity:.6;font-size:11px}
+/* chat */
+.top{background:var(--v-hero);color:var(--v-hero-ink);display:flex;align-items:center;gap:10px;padding:12px 12px}
+.top .av{width:34px;height:34px;border-radius:50%;background:var(--v-them);display:grid;place-items:center;overflow:hidden;flex:none}
+.top b{font-size:14px;display:block}
+.top small{font-size:11px;opacity:.8}
+.strip{display:flex;gap:8px;align-items:center;padding:6px 12px;background:var(--v-them);color:var(--v-ink);font-size:11.5px;border-bottom:1px solid rgba(0,0,0,.06)}
+.strip em{font-style:normal;background:var(--v-accent);color:var(--v-on-accent);border-radius:8px;padding:1px 8px;font-weight:600}
+.chat{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:6px;background-image:var(--v-tile);background-size:var(--tile) var(--tile);overflow:hidden}
+.date{align-self:center;background:var(--v-pill);color:var(--v-pill-ink);font-size:11px;padding:3px 10px;border-radius:8px;font-weight:600}
+.call{align-self:flex-start;display:flex;gap:8px;align-items:center;background:var(--v-them);color:var(--v-ink);border-radius:10px;padding:7px 10px;font-size:12px}
+.call svg{width:28px;height:28px;flex:none}
+.call small{display:block;opacity:.6;font-size:11px}
+.album{align-self:flex-end;background:var(--v-me);border-radius:10px;padding:3px;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:3px;width:150px;height:120px}
+.album i{border-radius:6px;background:var(--v-photo)}
+.album i:first-child{grid-row:span 2}
+.t{font-size:10px;opacity:.55;margin-left:8px;float:right;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.bar output{font-size:14px;font-weight:600}
+.copy{all:unset;cursor:pointer;background:var(--ink);color:var(--surface);padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600}
+.copy:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* mascot motion */
+.mascot .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:50% 70%}
+.mascot .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+.mascot .z{animation:zz 3.6s ease-in infinite;opacity:0}
+.mascot .z2{animation-delay:1.2s}.mascot .z3{animation-delay:2.4s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}95%,98%{transform:scaleY(.1)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(10px,-22px) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}.mascot .z{opacity:1}}
+</style>
+
+<div class="wrap">
+  <h1>WhatsApp Viewer-Zzz<small>线稿涂鸦 · 熊猫 / 小猪 · 点一张卡片，下面实时预览</small></h1>
+  <div class="row"><div class="row-label">熊猫</div><div class="cards" id="row-panda"></div></div>
+  <div class="row"><div class="row-label">小猪</div><div class="cards" id="row-pig"></div></div>
+  <div class="controls">
+    <div class="ctl">图案密度 <span class="seg" id="seg-density"><button data-v="210">疏</button><button data-v="160" aria-pressed="true">中</button><button data-v="118">密</button></span></div>
+    <div class="ctl">线条 <span class="seg" id="seg-stroke"><button data-v="1.3">细</button><button data-v="1.8" aria-pressed="true">中</button><button data-v="2.4">粗</button></span></div>
+    <div class="ctl">图案浓度 <span class="seg" id="seg-alpha"><button data-v=".18">淡</button><button data-v=".3" aria-pressed="true">中</button><button data-v=".45">浓</button></span></div>
+  </div>
+  <div class="phones" id="preview">
+    <div><div class="phone" id="ph-home"></div><div class="cap">首页</div></div>
+    <div><div class="phone" id="ph-chat"></div><div class="cap">聊天</div></div>
+  </div>
+</div>
+<div class="bar"><output id="choice"></output><button class="copy" id="copy">复制我的选择</button></div>
+
+<script>
+const VARIANTS = [
+  { id:'bamboo', animal:'panda', name:'竹林', note:'鼠尾草绿 · 清新',
+    bg:'#EEF3EA', them:'#FFFFFF', me:'#D9EED2', ink:'#1E2A22', accent:'#3E7D5A', onAccent:'#FFFFFF',
+    hero:'#4F8A66', heroInk:'#FFFFFF', doodle:'#4E7A5A', heroDoodle:'#FFFFFF', pill:'#E3EFD9', pillInk:'#2F5B40', photo:'#B9D3B4',
+    face:'#FFFFFF', dark:'#1F2621', cheek:'#F2B6B0' },
+  { id:'ink', animal:'panda', name:'水墨', note:'宣纸 · 朱砂印',
+    bg:'#F3F1EB', them:'#FFFFFF', me:'#E6E2D8', ink:'#1C1B19', accent:'#B23A2E', onAccent:'#FFFFFF',
+    hero:'#262522', heroInk:'#F3F1EB', doodle:'#2A2926', heroDoodle:'#F3F1EB', pill:'#ECE8DE', pillInk:'#4A4740', photo:'#CFCAC0',
+    face:'#FBFAF6', dark:'#1C1B19', cheek:'#E9A99E' },
+  { id:'nightbamboo', animal:'panda', name:'夜竹', note:'深色 · 安静',
+    bg:'#121D18', them:'#1D2A24', me:'#244735', ink:'#E4EEE7', accent:'#7CC99D', onAccent:'#0F1B15',
+    hero:'#0C1511', heroInk:'#E4EEE7', doodle:'#7CB592', heroDoodle:'#7CB592', pill:'#1F2E27', pillInk:'#A9D6BB', photo:'#355446',
+    face:'#EEF3EF', dark:'#0E1411', cheek:'#C98F8A' },
+  { id:'sakura', animal:'pig', name:'樱花粉', note:'粉白 · 甜',
+    bg:'#FCEEF2', them:'#FFFFFF', me:'#F9DCE5', ink:'#3A1F29', accent:'#D2577E', onAccent:'#FFFFFF',
+    hero:'#E07A98', heroInk:'#FFFFFF', doodle:'#D06F8D', heroDoodle:'#FFFFFF', pill:'#FBE3EA', pillInk:'#9C3C5C', photo:'#F1C4D2',
+    face:'#FAC6D3', dark:'#E58FA8', cheek:'#F07F9E' },
+  { id:'peach', animal:'pig', name:'蜜桃奶油', note:'奶油橘 · 暖',
+    bg:'#FFF3EA', them:'#FFFFFF', me:'#FFE0CC', ink:'#3A2418', accent:'#DE7350', onAccent:'#FFFFFF',
+    hero:'#F09A76', heroInk:'#FFFFFF', doodle:'#D9825F', heroDoodle:'#FFFFFF', pill:'#FFE7D8', pillInk:'#A04D2E', photo:'#F6CDB4',
+    face:'#FFD3C2', dark:'#EFA48A', cheek:'#F2876C' },
+  { id:'strawberrynight', animal:'pig', name:'草莓夜', note:'深色 · 柔和',
+    bg:'#24161C', them:'#33222A', me:'#5A2C3E', ink:'#F6E6EC', accent:'#F28FB0', onAccent:'#2A1018',
+    hero:'#1A0F14', heroInk:'#F6E6EC', doodle:'#C77C96', heroDoodle:'#C77C96', pill:'#3A2630', pillInk:'#F2B7CA', photo:'#6B3C4E',
+    face:'#F4B8C8', dark:'#D77E9A', cheek:'#E86C90' },
+];
+
+/* ---------- doodle motifs: stroke-only paths centred on 0,0 (~40u box) ---------- */
+const M = {
+  pandaFace:`<path d="M-13.2 -4.8 A5.8 5.8 0 1 1 -4.8 -13.2 M4.8 -13.2 A5.8 5.8 0 1 1 13.2 -4.8"/><circle r="14"/><ellipse cx="-5.6" cy="1" rx="3.4" ry="4.6" transform="rotate(35 -5.6 1)"/><ellipse cx="5.6" cy="1" rx="3.4" ry="4.6" transform="rotate(-35 5.6 1)"/><circle cx="-5.2" cy="0.6" r=".7"/><circle cx="5.2" cy="0.6" r=".7"/><ellipse cy="6" rx="1.8" ry="1.2"/><path d="M-3 8.6 q1.5 1.9 3 0 q1.5 1.9 3 0"/>`,
+  bamboo:`<path d="M-3 18 V-18 M-3 6 h6 M-3 -6 h6 M3 18 V-18"/><path d="M3 -6 Q14 -12 18 -20 Q8 -16 3 -6 M3 6 Q14 4 19 -2"/>`,
+  leaf:`<path d="M-14 8 Q-2 -14 14 -10 Q4 10 -14 8 Z M-14 8 Q0 -2 10 -8"/>`,
+  paw:`<ellipse cx="0" cy="6" rx="8" ry="6.5"/><circle cx="-9" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="4" cy="-9" r="3.2"/><circle cx="10" cy="-4" r="3.2"/>`,
+  zzz:`<path d="M-14 -2 h8 l-8 8 h8 M-2 -10 h7 l-7 7 h7 M9 -17 h6 l-6 6 h6"/>`,
+  heart:`<path d="M0 10 C-14 0 -12 -12 -4 -11 C-1 -10 0 -7 0 -6 C0 -7 1 -10 4 -11 C12 -12 14 0 0 10 Z"/>`,
+  star:`<path d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.8 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3 Z"/>`,
+  pigFace:`<path d="M-12.4 -7 C-17 -14 -15 -19 -7 -13.2 M12.4 -7 C17 -14 15 -19 7 -13.2"/><circle r="14"/><ellipse cy="4.5" rx="6.8" ry="5"/><ellipse cx="-2.6" cy="4.5" rx=".9" ry="1.6"/><ellipse cx="2.6" cy="4.5" rx=".9" ry="1.6"/><circle cx="-6.2" cy="-3.2" r=".9"/><circle cx="6.2" cy="-3.2" r=".9"/><path d="M-11.5 2 l-2 .8 M11.5 2 l2 .8"/>`,
+  tail:`<path d="M-14 6 C-6 6 -6 -6 0 -6 C6 -6 6 4 0 4 C-4 4 -4 -1 0 -1 C4 -1 8 -6 14 -10"/>`,
+  flower:`<circle r="3"/><circle cy="-8" r="5"/><circle cx="7.6" cy="-2.5" r="5"/><circle cx="4.7" cy="6.5" r="5"/><circle cx="-4.7" cy="6.5" r="5"/><circle cx="-7.6" cy="-2.5" r="5"/>`,
+  snout:`<ellipse rx="10" ry="7"/><ellipse cx="-3.5" rx="1.6" ry="2.6"/><ellipse cx="3.5" rx="1.6" ry="2.6"/>`,
+  bubble:`<path d="M-14 -10 h28 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-18 l-8 6 v-6 h-2 a4 4 0 0 1 -4 -4 v-10 a4 4 0 0 1 4 -4 Z M-8 -1 h4 M-1 -1 h4 M6 -1 h4"/>`,
+};
+const SETS = { panda:['pandaFace','bamboo','leaf','paw','zzz','heart','bubble','star'], pig:['pigFace','tail','flower','snout','zzz','heart','bubble','star'] };
+
+function rng(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function tileURI(animal, color, stroke, alpha){
+  const r = rng(animal === 'panda' ? 7 : 11), set = SETS[animal], S = 200;
+  const cells = [[40,36],[128,28],[182,98],[92,104],[30,150],[150,168],[70,190],[190,10]];
+  let g = '';
+  cells.forEach(([x,y],i) => {
+    const k = set[i % set.length], rot = Math.round((r() - .5) * 50), sc = (.75 + r() * .35).toFixed(2);
+    g += `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})">${M[k]}</g>`;
+  });
+  // repeat edge motifs so the tile wraps seamlessly
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${S}' height='${S}' viewBox='0 0 ${S} ${S}'><g fill='none' stroke='${color}' stroke-opacity='${alpha}' stroke-width='${stroke}' stroke-linecap='round' stroke-linejoin='round'>${g}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/* ---------- mascots: emoji-style chibi faces, animated ---------- */
+let gid = 0;
+function shade(hex, f){ const n = parseInt(hex.slice(1), 16); const c = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return '#' + ((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0'); }
+function mascot(v, zzz = true){
+  const id = 'f' + (++gid);
+  const grad = `<defs><radialGradient id="${id}" cx="42%" cy="36%" r="70%"><stop offset="0" stop-color="${v.face}"/><stop offset=".72" stop-color="${v.face}"/><stop offset="1" stop-color="${shade(v.face, .9)}"/></radialGradient></defs>`;
+  const z = zzz ? `<g fill="none" stroke="${v.accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="z" d="M80 20 h7 l-7 7 h7"/><path class="z z2" d="M85 11 h6 l-6 6 h6"/><path class="z z3" d="M90 3 h5 l-5 5 h5"/></g>` : '';
+  if (v.animal === 'panda') {
+    const ink = '#22272B';
+    return `<svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">${grad}${z}
+    <g class="bob">
+      <circle cx="21" cy="29" r="13.5" fill="${ink}"/><circle cx="79" cy="29" r="13.5" fill="${ink}"/>
+      <circle cx="21" cy="29" r="6" fill="#3A4147"/><circle cx="79" cy="29" r="6" fill="#3A4147"/>
+      <ellipse cx="50" cy="58" rx="40" ry="35" fill="url(#${id})" stroke="${ink}" stroke-width="2"/>
+      <ellipse cx="33" cy="56" rx="11.5" ry="14.5" transform="rotate(38 33 56)" fill="${ink}"/>
+      <ellipse cx="67" cy="56" rx="11.5" ry="14.5" transform="rotate(-38 67 56)" fill="${ink}"/>
+      <g class="eye"><circle cx="35" cy="54" r="5.6" fill="#fff"/><circle cx="35.8" cy="54.8" r="3.4" fill="${ink}"/><circle cx="34.2" cy="52.6" r="1.5" fill="#fff"/></g>
+      <g class="eye"><circle cx="65" cy="54" r="5.6" fill="#fff"/><circle cx="64.2" cy="54.8" r="3.4" fill="${ink}"/><circle cx="62.6" cy="52.6" r="1.5" fill="#fff"/></g>
+      <ellipse cx="50" cy="67" rx="5.8" ry="4" fill="${ink}"/><ellipse cx="48.4" cy="65.8" rx="1.8" ry="1" fill="#fff" opacity=".55"/>
+      <path d="M44 71.5 q3 3.8 6 0 q3 3.8 6 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="20" cy="70" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".6"/><ellipse cx="80" cy="70" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".6"/>
+    </g></svg>`;
+  }
+  const line = '#B5577A', ink = '#3A1F29', ear = `<path d="M21 42 C11 24 16 11 37 21 C33 31 28 37 21 42 Z" fill="${v.dark}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/><path d="M23.5 34 C19 25 21.5 19 31 24 C28.5 28.5 26.5 31.5 23.5 34 Z" fill="${v.cheek}" opacity=".55"/>`;
+  return `<svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">${grad}${z}
+    <g class="bob">
+      ${ear}<g transform="translate(100 0) scale(-1 1)">${ear}</g>
+      <ellipse cx="50" cy="58" rx="40" ry="35" fill="url(#${id})" stroke="${line}" stroke-width="2"/>
+      <g class="eye"><ellipse cx="34" cy="51" rx="4" ry="4.8" fill="${ink}"/><circle cx="32.7" cy="49.4" r="1.4" fill="#fff"/></g>
+      <g class="eye"><ellipse cx="66" cy="51" rx="4" ry="4.8" fill="${ink}"/><circle cx="64.7" cy="49.4" r="1.4" fill="#fff"/></g>
+      <ellipse cx="50" cy="67" rx="15.5" ry="11.5" fill="${v.dark}" stroke="${line}" stroke-width="2"/>
+      <ellipse cx="45" cy="62.5" rx="6" ry="2.6" fill="#fff" opacity=".35"/>
+      <ellipse cx="44.5" cy="67.5" rx="2.6" ry="4" fill="${line}"/><ellipse cx="55.5" cy="67.5" rx="2.6" ry="4" fill="${line}"/>
+      <ellipse cx="19" cy="66" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".65"/><ellipse cx="81" cy="66" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".65"/>
+    </g></svg>`;
+}
+
+const state = { v: 'bamboo', tile: 160, stroke: 1.8, alpha: .3 };
+try { Object.assign(state, JSON.parse(localStorage.getItem('zzz-style') || '{}')); } catch (_) {}
+const byId = id => VARIANTS.find(v => v.id === id) || VARIANTS[0];
+
+function applyVars(el, v){
+  const s = el.style;
+  [['bg',v.bg],['them',v.them],['me',v.me],['ink',v.ink],['accent',v.accent],['on-accent',v.onAccent],['hero',v.hero],['hero-ink',v.heroInk],['pill',v.pill],['pill-ink',v.pillInk],['photo',v.photo]]
+    .forEach(([k,val]) => s.setProperty('--v-' + k, val));
+  s.setProperty('--v-tile', tileURI(v.animal, v.doodle, state.stroke, state.alpha));
+  s.setProperty('--v-tile-hero', tileURI(v.animal, v.heroDoodle, state.stroke, Math.min(.5, state.alpha + .05)));
+  s.setProperty('--tile', state.tile + 'px');
+}
+
+function renderCards(){
+  ['panda','pig'].forEach(a => {
+    const row = document.getElementById('row-' + a);
+    row.innerHTML = '';
+    VARIANTS.filter(v => v.animal === a).forEach(v => {
+      const b = document.createElement('button');
+      b.className = 'card'; b.id = 'card-' + v.id; b.setAttribute('aria-pressed', String(state.v === v.id));
+      b.innerHTML = `<div class="mini">${mascot(v, false)}<div class="b them">今天吃了吗</div><div class="b me">吃了，你呢 😋</div></div>
+        <div class="meta"><div><b>${v.name}</b><br><span>${v.note}</span></div><div class="sw"><i style="background:${v.bg}"></i><i style="background:${v.me}"></i><i style="background:${v.accent}"></i></div></div>`;
+      applyVars(b, v);
+      b.addEventListener('click', () => { state.v = v.id; save(); render(); });
+      row.appendChild(b);
+    });
+  });
+}
+
+const phoneSVG = c => `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="${c}"/><path d="M10 8.5c.6-.6 1.5-.6 2 0l1.4 1.8c.4.5.3 1.2-.1 1.6l-.9.8c.7 1.5 1.9 2.7 3.4 3.4l.8-.9c.4-.4 1.1-.5 1.6-.1l1.8 1.4c.6.5.6 1.4 0 2l-.9.9c-.8.8-2 1-3 .5-3-1.4-5.4-3.8-6.8-6.8-.5-1-.3-2.2.5-3z" fill="#fff"/></svg>`;
+
+function renderPreview(){
+  const v = byId(state.v);
+  ['ph-home','ph-chat'].forEach(id => applyVars(document.getElementById(id), v));
+  document.getElementById('ph-home').innerHTML = `
+    <div class="hero">${mascot(v)}<h2>WhatsApp Viewer-Zzz</h2><p>把丢失的聊天，安静地找回来</p></div>
+    <div class="drop"><strong>打开 WhatsApp 导出的聊天</strong><span style="font-size:12px;opacity:.7">直接拖入 .zip 或文件夹 · 全程不联网</span>
+      <div class="btns"><span class="pill">选择文件夹</span><span class="pill ghost">选择 ZIP</span></div></div>
+    <div class="lib">
+      <div class="rc"><span class="av">${mascot(v,false)}</span><div>阿杰<small>123,381 条消息 · 3 天前打开</small></div></div>
+      <div class="rc"><span class="av">${mascot(v,false)}</span><div>周末小分队<small>5 位参与者 · 2 周前打开</small></div></div>
+    </div>`;
+  document.getElementById('ph-chat').innerHTML = `
+    <div class="top"><span class="av">${mascot(v,false)}</span><div><b>阿杰</b><small>123,381 条消息 · 377 天</small></div></div>
+    <div class="strip"><em>2026年2月14日</em><span>阿杰: 晚上见！</span></div>
+    <div class="chat">
+      <div class="date">2026年2月14日</div>
+      <div class="b them">晚上几点到？<span class="t">18:02</span></div>
+      <div class="b me">七点，路上有点堵 🚗<span class="t">18:05</span></div>
+      <div class="call">${phoneSVG(v.accent)}<div>语音通话<small>12 分钟 · 18:20</small></div></div>
+      <div class="album"><i></i><i></i><i></i></div>
+      <div class="b them">今天好开心 🥹<span class="t">22:41</span></div>
+      <div class="b me">我也是，晚安 💤<span class="t">22:43</span></div>
+    </div>`;
+  const d = {210:'疏',160:'中',118:'密'}[state.tile], w = {1.3:'细',1.8:'中',2.4:'粗'}[state.stroke], al = {.18:'淡',.3:'中',.45:'浓'}[state.alpha];
+  document.getElementById('choice').textContent = `${v.animal === 'panda' ? '熊猫' : '小猪'} · ${v.name} · 密度${d} · 线条${w} · 浓度${al}`;
+}
+
+function bindSeg(id, key){
+  const seg = document.getElementById(id);
+  const sync = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === state[key])));
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = +b.dataset.v; save(); render(); });
+  return sync;
+}
+const syncs = [bindSeg('seg-density','tile'), bindSeg('seg-stroke','stroke'), bindSeg('seg-alpha','alpha')];
+function save(){ try { localStorage.setItem('zzz-style', JSON.stringify(state)); } catch (_) {} }
+function render(){ renderCards(); renderPreview(); syncs.forEach(f => f()); }
+
+document.getElementById('copy').addEventListener('click', async e => {
+  const text = 'WhatsApp Viewer-Zzz 风格：' + document.getElementById('choice').textContent;
+  try { await navigator.clipboard.writeText(text); e.target.textContent = '已复制'; }
+  catch (_) { const r = document.createRange(); r.selectNodeContents(document.getElementById('choice')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = '已选中，按复制'; }
+  setTimeout(() => e.target.textContent = '复制我的选择', 1600);
+});
+render();
+</script>

@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/* ============================================================
+   Smoke + metrics suite (real Chromium). Run after every change.
+
+   Loads two synthetic exports (iOS-EN 1-on-1, Android-ZH group)
+   and checks the things a person grieving a lost chat would
+   notice first: does it open, are the photos there, does search
+   work, does it stay offline, is it fast.
+
+   Writes tests/out/metrics.json so phases can compare before/after.
+   Usage: node tests/e2e/smoke.mjs          (exit 1 on any failure)
+   ============================================================ */
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { openViewer, loadFixture, windowState, settle, makeChecker } from './harness.mjs';
+
+const fixtures = [
+  ['tests/out/fx-ios', ['--messages', '3000']],
+  ['tests/out/fx-zh', ['--format', 'android-zh', '--group', '--messages', '2000']],
+];
+for (const [dir, flags] of fixtures) {
+  if (!fs.existsSync(dir + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', dir, ...flags], { stdio: 'inherit' });
+}
+
+// Requests the file is still allowed to ATTEMPT (they are blocked here anyway).
+// Phase 1 empties this list; after that ANY request fails the suite.
+const ALLOWED_ATTEMPTS = [/^https:\/\/fonts\.googleapis\.com\//];
+
+const { results, check } = makeChecker();
+const metrics = {};
+
+// ---- 1-on-1, iOS English ------------------------------------------------
+{
+  console.log('\niOS-EN 1-on-1 (3k messages)');
+  const { browser, page, net, errors, warnings } = await openViewer();
+  const ms = await loadFixture(page, 'tests/out/fx-ios');
+  metrics.iosLoadMs = ms;
+  const w = await windowState(page);
+  check('chat opens and shows messages', w.visible > 0, `visible=${w.visible} total=${w.total}`);
+  check('two participants detected', (await page.evaluate(() => state.senders.length)) === 2);
+  const buildErrors = warnings.filter(x => /\[buildIndices\] error|task error/.test(x));
+  check('no message fails to render', buildErrors.length === 0, buildErrors[0] ? buildErrors[0].split('\n')[0] : '');
+  const bundles = await page.evaluate(() => state.bundles.length);
+  const albumsInWindow = await page.evaluate(() => state.bundles.filter(b => b.firstIdx >= state.renderStartIdx && b.firstIdx < state.renderEndIdx).length);
+  const albumRows = await page.locator('.album-row').count();
+  check('photo albums are visible', albumsInWindow === 0 || albumRows === albumsInWindow, `bundles=${bundles} inWindow=${albumsInWindow} rendered=${albumRows}`);
+  check('DOM stays bounded (windowed)', w.domRows <= 5500, `domRows=${w.domRows}`);
+  // Search
+  await page.fill('#search-input', 'needle3'); await page.waitForTimeout(500); await settle(page, 400);
+  const found = await page.evaluate(() => state.matches.length);
+  check('search finds a known token', found >= 1, `matches=${found}`);
+  await page.fill('#search-input', ''); await settle(page);
+  // Offline rule
+  const unexpected = net.filter(u => !ALLOWED_ATTEMPTS.some(r => r.test(u)));
+  check('no unexpected network requests', unexpected.length === 0, unexpected.join(', '));
+  metrics.networkAttempts = net;
+  metrics.iosHeapMB = await page.evaluate(() => performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null);
+  metrics.iosPrebuiltRows = await page.evaluate(() => state.messageEls.filter(Boolean).length);
+  check('no page errors', errors.filter(e => !/ERR_FILE_NOT_FOUND|ERR_FAILED/.test(e)).length === 0, errors.join(' | ').slice(0, 200));
+  await browser.close();
+}
+
+// ---- Group, Android Chinese ---------------------------------------------
+{
+  console.log('\nAndroid-ZH group (2k messages, 5 people)');
+  const { browser, page, warnings } = await openViewer();
+  metrics.zhLoadMs = await loadFixture(page, 'tests/out/fx-zh');
+  const info = await page.evaluate(() => ({ senders: state.senders.length, group: isGroupChat(), name: getResolvedGroupName(), title: $('contact-name').textContent }));
+  check('5 participants detected', info.senders === 5, JSON.stringify(info));
+  check('group name detected from system line', info.name === 'Weekend Crew', info.name);
+  const del = await page.evaluate(() => state.messages.filter(m => m.isDeleted).length);
+  check('Chinese deleted-message variants recognised', del > 0, `deleted=${del}`);
+  const buildErrors = warnings.filter(x => /\[buildIndices\] error|task error/.test(x));
+  check('no message fails to render', buildErrors.length === 0, buildErrors[0] ? buildErrors[0].split('\n')[0] : '');
+  await browser.close();
+}
+
+fs.mkdirSync('tests/out', { recursive: true });
+fs.writeFileSync('tests/out/metrics.json', JSON.stringify({ when: new Date().toISOString(), metrics, results }, null, 2));
+console.log('\nmetrics:', JSON.stringify(metrics));
+const failed = results.filter(r => !r.ok);
+console.log(`${results.length - failed.length}/${results.length} passed`);
+process.exit(failed.length ? 1 : 0);

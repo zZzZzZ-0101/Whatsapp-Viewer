@@ -1,0 +1,23 @@
+{
+  "source": "UNVERIFIED — written from memory of iOS exports; replace with anonymised real lines before trusting",
+  "participants": ["Alex Tan", "Mei Ling"],
+  "messages": [
+    { "kind": "call",            "line": "Missed voice call, Tap to call back" },
+    { "kind": "call",            "line": "Voice call, 12 min" },
+    { "kind": "call",            "line": "Video call, No answer" },
+    { "kind": "call",            "line": "Missed video call" },
+    { "kind": "poll",            "line": "POLL: Where to eat? OPTION: … (2 votes)" },
+    { "kind": "location",        "line": "Location: https://maps.google.com/?q=…" },
+    { "kind": "contact",         "line": "<attached: …vcf>" },
+    { "kind": "view-once",       "line": "view once voice message omitted" },
+    { "kind": "omitted",         "line": "image omitted" },
+    { "kind": "omitted",         "line": "null" },
+    { "kind": "pending",         "line": "Waiting for this message. This may take a while." },
+    { "kind": "security-notice", "line": "Your security code with … changed." },
+    { "kind": "pinned",          "line": "Mei Ling pinned a message" },
+    { "kind": "deleted",         "line": "This message was deleted." },
+    { "kind": "location",        "line": "Live location shared" },
+    { "kind": "omitted",         "line": "GIF omitted" },
+    { "kind": "text",            "line": "real text message after events" }
+  ]
+}

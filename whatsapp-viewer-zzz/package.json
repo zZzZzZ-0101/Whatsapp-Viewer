@@ -1,0 +1,18 @@
+{
+  "name": "whatsapp-viewer-zzz",
+  "version": "1.9.0",
+  "private": true,
+  "description": "Offline, single-file WhatsApp chat export viewer. The product is whatsapp_viewer.html; everything else is tooling.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node tests/static-checks.mjs whatsapp_viewer.html",
+    "fixture": "node tests/gen-fixture.mjs",
+    "test:smoke": "node tests/e2e/smoke.mjs",
+    "test:scrub": "node tests/e2e/scrubber.mjs",
+    "test:corpus": "node tests/e2e/corpus.mjs",
+    "test": "npm run check && npm run test:smoke && npm run test:scrub && npm run test:corpus",
+    "bench": "node tests/e2e/bench.mjs"
+  }
+}

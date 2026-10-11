@@ -1,0 +1,20 @@
+[3/2/2026, 9:01:00 am] Alex Tan: ‎Missed voice call, ‎Tap to call back
+[3/2/2026, 9:02:00 am] Mei Ling: ‎Voice call, ‎12 min
+[3/2/2026, 9:03:00 am] Alex Tan: ‎Video call, ‎No answer
+[3/2/2026, 9:04:00 am] Mei Ling: ‎Missed video call
+[3/2/2026, 9:05:00 am] Alex Tan: ‎POLL:
+Where to eat?
+‎OPTION: Sushi (2 votes)
+‎OPTION: Hotpot (1 vote)
+[3/2/2026, 9:06:00 am] Mei Ling: ‎Location: https://maps.google.com/?q=1.3000,103.8000
+[3/2/2026, 9:07:00 am] Alex Tan: ‎<attached: 00000099-Alex Tan.vcf>
+[3/2/2026, 9:08:00 am] Mei Ling: ‎view once voice message omitted
+[3/2/2026, 9:09:00 am] Alex Tan: ‎image omitted
+[3/2/2026, 9:10:00 am] Mei Ling: null
+[3/2/2026, 9:11:00 am] Alex Tan: ‎Waiting for this message. This may take a while.
+[3/2/2026, 9:12:00 am] Mei Ling: ‎Your security code with Alex Tan changed. Tap to learn more.
+[3/2/2026, 9:13:00 am] Alex Tan: ‎Mei Ling pinned a message
+[3/2/2026, 9:14:00 am] Mei Ling: ‎This message was deleted.
+[3/2/2026, 9:15:00 am] Alex Tan: ‎Live location shared
+[3/2/2026, 9:16:00 am] Mei Ling: ‎GIF omitted
+[3/2/2026, 9:17:00 am] Alex Tan: real text message after events
