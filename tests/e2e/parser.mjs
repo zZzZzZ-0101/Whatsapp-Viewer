@@ -16,6 +16,10 @@
      A8  vCards (2.1 QP + CHARSET, 3.0 folded, 4.0, multi-card)
      A9  Aho–Corasick vs naive search; galloping vs Set intersection
      A10 search index results == brute-force scan (200 queries)
+     A11 WhatsApp formatting: *bold* _italic_ ~strike~ ```mono```, and
+         what must NOT format (snake_case, 2*3*4, URLs, lone markers)
+     A12 Android documents whose names have spaces and brackets
+         ("… (Statistics).pdf (文件附件)") + the repeated-name caption
    B  whole chats
      B1  calls/notices/pins change no statistic
      B2  group detection matrix (business / notices never flip it)
@@ -291,6 +295,44 @@ console.log('\nA10 search index == brute force');
   check(`A10 ${r.n} queries: index results identical to a full scan`, r.bad === 0, r.first || `postings=${r.postings}`);
 }
 
+
+/* ----------------------------------------------------------------- A11 */
+console.log('\nA11 WhatsApp formatting');
+{
+  const r = await page.evaluate(() => {
+    const html = s => { const d = document.createElement('div'); renderRichText(d, s); return d.innerHTML; };
+    const cases = [
+      ['*了解更多*', '<strong>了解更多</strong>'],
+      ['see *this* now', 'see <strong>this</strong> now'],
+      ['_soft_ and ~gone~', '<em>soft</em> and <s>gone</s>'],
+      ['```let x = *y*```', '<code class="wa-mono">let x = *y*</code>'],
+      ['*bold _and italic_*', '<strong>bold <em>and italic</em></strong>'],
+      ['snake_case_name stays', 'snake_case_name stays'],
+      ['2*3*4 = 24', '2*3*4 = 24'],
+      ['* not bold *', '* not bold *'],
+      ['a lone * star', 'a lone * star'],
+      ['https://ex.com/a_b_c *x*', '<a href="https://ex.com/a_b_c" target="_blank" rel="noopener noreferrer">https://ex.com/a_b_c</a> <strong>x</strong>'],
+      ['<b>not html</b> *ok*', '&lt;b&gt;not html&lt;/b&gt; <strong>ok</strong>'],
+      ['line one *a\nb* two', 'line one *a\nb* two'],
+    ];
+    return cases.map(([inp, want]) => ({ inp, want, got: html(inp) })).filter(c => c.got !== c.want);
+  });
+  check('A11 formatting rendered like WhatsApp (12 cases)', r.length === 0, r.slice(0, 3).map(c => `${JSON.stringify(c.inp)} → ${c.got}`).join(' | '));
+}
+
+/* ----------------------------------------------------------------- A12 */
+console.log('\nA12 Android documents with spaces and brackets');
+{
+  const r = await page.evaluate(() => [
+    '‎2026 Y6 Practice 2 (Statistics).pdf (文件附件)',
+    '‎Notes for week 3 (final).docx (file attached)',
+    'IMG-20260708-WA0001.jpg (文件附件)',
+  ].map(b => detectAttachment(b)));
+  const neg = await page.evaluate(() => ['please read notes.pdf (urgent) today', 'my file report.pdf (draft)'].map(b => detectAttachment(b)));
+  check('A12 names with spaces/brackets are attachments', r.every(Boolean) && r[0].filename === '2026 Y6 Practice 2 (Statistics).pdf' && r[1].filename === 'Notes for week 3 (final).docx', JSON.stringify(r));
+  check('A12 a sentence that mentions a file is not an attachment', neg.every(x => !x), JSON.stringify(neg));
+}
+
 /* ------------------------------------------------------------- B helpers */
 function ios(lines) { return Buffer.from(lines.join('\n') + '\n'); }
 async function dropChat(lines, extra = []) {
@@ -442,6 +484,20 @@ console.log('\nB5  month-first chat');
   const r = await page.evaluate(() => ({ order: state.dateFieldOrder, first: formatDate(state.messages[0].date), last: formatDate(state.messages[3].date),
     asc: state.dateOrder.every((d, i, a) => !i || a[i - 1].ts < d.ts) }));
   check('B5 US dates inferred, formatted and ordered', r.order === 'mdy' && r.first === 'Jan 13, 2026' && r.last === 'Feb 1, 2026' && r.asc, JSON.stringify(r));
+}
+
+
+/* ----------------------------------------------------------------- B6 */
+console.log('\nB6  Android document caption repeats the file name');
+{
+  clock = 0;
+  const L = ['18/05/26 14:23 - 消息和通话已进行端到端加密。只有此聊天中的成员可以查看、收听或分享。*了解更多*',
+    '06/08/26 15:36 - Tutor A: ‎Week 3 Practice (Statistics).pdf (文件附件)', 'Week 3 Practice (Statistics).pdf',
+    '06/08/26 15:37 - Tutor A: please finish *by Tuesday*', '06/08/26 18:10 - Student B: ok <这条消息已经过编辑>'];
+  await dropFiles(page, [{ name: '_chat.txt', data: Buffer.from(L.join('\n') + '\n') }, { name: 'Week 3 Practice (Statistics).pdf', data: Buffer.from('%PDF-1.4\n') }]);
+  await waitForChat(page, { timeout: 30000 }); await settle(page, 300);
+  const r = await page.evaluate(() => ({ att: state.messages[1].attachment, cap: state.messages[1].text, has: hasMedia(state.messages[1].attachment), edited: state.messages[3].edited, txt: state.messages[3].text, bold: !!document.querySelector('#chat-area strong'), notice: state.messages[0].kind }));
+  check('B6 document attached, caption not repeated, edited marker stripped, bold rendered', r.att === 'Week 3 Practice (Statistics).pdf' && r.cap === '' && r.has && r.edited && r.txt === 'ok' && r.bold && r.notice === 'encryption-notice', JSON.stringify(r));
 }
 
 check('zero network requests', net.length === 0, net.join(', '));

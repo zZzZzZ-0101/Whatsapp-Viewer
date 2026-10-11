@@ -96,7 +96,14 @@ for kind, (ri, ra) in SPEC.items():
                 if k in tbl:
                     found[kind].add(template(tbl[k])); locales[kind].add('android:' + lang)
 
+# Android writes an attachment as "<file name> (file attached)" in the
+# phone's language (key email_file_attached; Persian and Tamil put the words
+# elsewhere). The viewer uses these to recognise attachments whose names
+# contain spaces or brackets.
+attach = sorted({template(tbl['email_file_attached']) for tbl in andr.values() if 'email_file_attached' in tbl})
+
 lex = {
+    'attach': attach,
     'source': 'WhatsApp UI strings (iOS v22.24.81 Localizable.strings, Android v2.8.4278 strings.xml) '
               'as collected by github.com/starkdmi/whats_json; harvested by tools/lexicon/harvest.py',
     'locales': {k: len(v) for k, v in locales.items()},
@@ -113,4 +120,4 @@ for kind, temps in found.items():
                 a[s] = a.get(s, False) or start
         lex['anchor'][kind] = sorted([s, int(st)] for s, st in a.items())
 json.dump(lex, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'), sort_keys=True)
-print(json.dumps(lex['locales']), os.path.getsize(OUT), 'bytes')
+print(json.dumps(lex['locales']), len(attach), 'attachment labels', os.path.getsize(OUT), 'bytes')

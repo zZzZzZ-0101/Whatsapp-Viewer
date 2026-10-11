@@ -6,6 +6,64 @@ years from now with a different model.
 
 ---
 
+## 2026-10-11 · Phase 3.5: one chat from several exports, "Which one are you?", real-export fixes
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR). Lai approved with "continue".
+
+**Why:** Lai lost his history in April. The two years live in a friend's
+export (other person's phone, often iPhone); his own export starts on 18 May
+2026 (the Chinese encryption notice is its first line). The reader is often
+NOT the person who exported.
+
+**Done**
+- `parseAndRender` → `parseChatText` (one export → messages) +
+  `renderParsedChat` (show them). Behaviour-identical for one export.
+- Combine exports: each export parsed + fingerprinted alone; clock offset by
+  anchor voting (texts unique in both, 15-minute steps); names paired by
+  anchor votes ("Lai Li" ↔ "Li Lai"); ±2-minute minute buckets; the richer
+  side wins (real photo over "media omitted", words over a deleted/waiting
+  placeholder); reactions united; reply targets re-pointed; colliding file
+  names kept apart; a divider where an export starts/ends; dates normalised
+  to year-first. Chooser button "These are the same chat — combine", profile
+  button "Add another export of this chat". Exports that don't overlap are
+  refused and the previous chat reopened with an explanation. The combined
+  chat keeps the earliest export's identity, so names/bookmarks/corrections
+  are shared with it.
+- "Which one are you?" banner, once per chat; "just reading" option.
+- From Lai's real Android/Chinese export (private, inspected in the sandbox,
+  deleted afterwards, nothing committed): L-27 PDFs with spaces/brackets in
+  the name were plain text → WhatsApp's own "(file attached)" wording in 58
+  languages added to the lexicon (`attach`); L-28 WhatsApp formatting was
+  shown as raw `*`/`_`/`~` → rendered. Format facts recorded in EDGE_CASES.
+- Tests: `tests/gen-two-exports.mjs` (one invented chat exported twice) and
+  `tests/e2e/combine.mjs` (23 checks: duplicates, order, offset, names,
+  photos, deleted-vs-kept, identical "ok"s, quotes, divider, who-banner,
+  corrections across re-combining, add-export, refusal, Chinese 12-hour
+  times, the same export twice, 123k + 24k merge in ~0.5 s); parser A11,
+  A12, B6.
+
+**Gates (cloud VM, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
+parser 35/35 · chars 7/7 · corrections 49/49 · **combine 23/23** · scrub
+38/38 · corpus `--strict` 92/92.
+
+**Measured:** bench "phase-3.5": load 1,755 ms (target < 3,000), rows 800,
+heap 74.6 MB. That run looked like a +22 % regression; the new attachment-
+label check ran on every line, so it got an O(1) pre-check, and then this
+version vs the previous commit, ×3 each on the same VM: 1,587 / 1,660 / 1,736
+vs 1,470 / 1,823 / 1,617 ms — within the VM's ±15 % noise.
+
+**Not verified / open for Lai**
+- Combine on real exports (a friend's + your own). Group chats where people
+  joined at different times are covered by the same code but not tested
+  with three-perspective data yet.
+- System lines written from different perspectives ("You added X" vs
+  "Chung added X") don't pair and both show.
+
+**Next:** Phase 4 · Memories — plan first.
+
+---
+
 ## 2026-10-11 · Phase 3 done: corrections layer (human-in-the-loop)
 
 **Who/where:** Claude in a Claude Code cloud session, with Lai. Branch

@@ -23,6 +23,7 @@ after the app itself might not.
 | | |
 |---|---|
 | **Faithful** | Bubbles, photos and albums, videos, voice notes, stickers, replies, reactions, deleted and edited markers, group chats. Calls, polls, locations, contact cards, business and security notices render as WhatsApp shows them — recognised in **104 languages** from WhatsApp's own wording, iOS and Android. |
+| **Whole again** | Lost your history? Combine a friend's export (the years you lost) with your own (since you reinstalled): one timeline, no duplicates, your photos filled in — iPhone and Android, English and Chinese, even when the phones' clocks differ. |
 | **Correctable** | Right-click (long-press on a phone) anything the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order, a business — and fix it. Your corrections are notes on top of the export, each one undoable, kept in your backups. |
 | **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery, analytics (who, when, words, emoji, response times) and **Rewind** — random moments from your history. |
 | **Private** | No account, no server, no upload. The page makes **zero network requests** — no web fonts, no CDN, the ZIP reader is built in. Your export is never modified. |
@@ -67,6 +68,7 @@ npm run test:zip      # built-in ZIP reader/writer, several chats per drop
 npm run test:parser   # message kinds in 104 languages, dates, emoji, vCards, statistics
 npm run test:chars    # no broken characters or emoji anywhere text is shortened
 npm run test:corrections  # every correction type, undo, re-open, backups, touch
+npm run test:combine  # two exports of one chat → one timeline
 npm run test:scrub    # timeline and navigation scenarios, render-window invariant
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl

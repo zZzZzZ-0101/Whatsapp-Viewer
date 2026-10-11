@@ -71,6 +71,9 @@ Rules that follow from the table (all implemented in Phase 2; `npm run test:pars
 | Multi-line messages, blank lines, very long messages | ✓ multi-line; long → "Read more" fold like WhatsApp | partly |
 | Emoji-only messages (1–3 emoji) | WhatsApp shows them large without a bubble; counted with `Intl.Segmenter` graphemes so ZWJ families and flags count as one | ✓ |
 | Media cap: "Include media" exports only recent files (guides cite ~10k messages with media, ~40k without, iOS size limits) | older media become `<Media omitted>`; a one-time banner explains it (remembered per chat) | ✓ |
+| Android attachment whose name has spaces/brackets: `Week 3 (Statistics).pdf (文件附件)`, document name repeated as the caption line | recognised by WhatsApp's own "(file attached)" wording, 58 languages (lexicon `attach`); repeated name dropped | ✓ (L-27) |
+| WhatsApp formatting `*bold*` `_italic_` `~strike~` ` ```mono``` ` (also inside notices: `*了解更多*`) | rendered with WhatsApp's boundary rules; snake_case / 2*3*4 untouched | ✓ (L-28) |
+| Several exports of one chat (a friend's + your own, iOS + Android, EN + ZH, different clocks) | combined into one timeline (Phase 3.5) | ✓ |
 | Duplicate / renamed media, `.opus` (Android) vs `.m4a` (iOS) voice | case-insensitive map ✓; audio player for both | ✓ |
 | Animated stickers (.webp), GIFs exported as `.mp4` | autoplay-muted-loop for GIF mp4 | partly |
 | Huge exports: >4 GB zip (ZIP64), zip-inside-zip, several chats at once | native ZIP reader must support ZIP64 + nested; multi-chat drop → library | ✗ (JSZip, single chat) |
@@ -159,6 +162,13 @@ rules always decide English and Chinese.
 | [Smarsh: WhatsApp capture limitations](https://docs.smarsh.com/whatsapp-cloud-capture-limitations) | what "Waiting for this message" means (a message not yet decrypted; it can be exported in that state) |
 | [tradingqna](https://tradingqna.com/t/emergency-exit-via-whatsapp-during-platform-outages-beta/185288?page=2), [WhatsApp Business privacy protections](https://whatsappbusiness.com/privacy-protections/) | what the business notice line means and when it appears |
 | RFC 6350 (vCard 4.0) and the vCard 2.1 / 3.0 specs | contact card parser: line folding, QUOTED-PRINTABLE soft breaks + CHARSET, `item1.TEL` groups, `\,` escapes, several cards in one file |
+
+**Real export check (2026-10-11).** Lai's own Android export (Chinese UI;
+private — not in the repo, deleted after the check) confirmed: the line
+format `18/05/26 14:23 - Name: text` (day first, 2-digit year, 24 h, no
+seconds), the Chinese encryption notice ending in `*了解更多*`, the edited
+marker ` <这条消息已经过编辑>`, and attachments as `name (文件附件)` with the
+caption on the next line. It found L-27 and L-28.
 
 Honest limits: the string snapshot is from 2022 app versions. Wording added
 later (pinned messages, view-once in exports, answered-call lines, events,

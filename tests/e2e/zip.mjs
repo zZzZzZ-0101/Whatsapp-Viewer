@@ -200,7 +200,7 @@ await scenario('Z6 zip inside a zip (one chat)', async ({ page }) => {
   check('Z6 no chooser for a single chat', !(await page.evaluate(() => document.getElementById('chat-chooser').classList.contains('open'))));
 });
 
-const chooserNames = page => page.$$eval('#chat-chooser.open .cc-item .cc-name', els => els.map(e => e.textContent.trim()));
+const chooserNames = page => page.$$eval('#chat-chooser.open .cc-item:not(.cc-combine) .cc-name', els => els.map(e => e.textContent.trim()));
 const pick = async (page, label) => {
   await page.locator('#chat-chooser.open .cc-item', { hasText: label }).first().click();
   await waitForChat(page);

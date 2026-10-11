@@ -271,6 +271,20 @@ re-keyed the same way (with a one-time migration).
 bookmarks or corrections. A fallback match on fingerprints of the overlapping
 messages would fix it. Pre-existing; affects every per-chat setting.
 
+## L-27 Android attachments with spaces or brackets in the name were text — **FIXED 2026-10-11**
+
+Found on Lai's real export (Android, Chinese): `… (Statistics).pdf (文件附件)`
+showed as a message with no file — the Android pattern allowed no spaces.
+Now recognised through WhatsApp's own "(file attached)" wording in 58
+languages; the repeated document name under it is dropped. **Evidence:**
+parser A12, B6; the real export now links its PDF.
+
+## L-28 WhatsApp formatting shown as raw symbols — **FIXED 2026-10-11**
+
+`*bold*`, `_italic_`, `~strike~`, ` ```mono``` ` were shown with their markers
+(e.g. the encryption notice's `*了解更多*`). **Evidence:** parser A11 (12
+cases incl. snake_case, 2*3*4, URLs, HTML-looking text), B6.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
