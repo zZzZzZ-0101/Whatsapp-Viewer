@@ -6,6 +6,59 @@ years from now with a different model.
 
 ---
 
+## 2026-10-11 · Phase 3 done: corrections layer (human-in-the-loop)
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR). Lai approved the plan with "continue".
+
+**Done**
+- Every message has a fingerprint (cyrb53 of date, time, sender, text,
+  attachment + occurrence number; `state.fps`, Float64Array), taken before
+  any correction. Corrections live in `chatMeta.corrections`, are applied at
+  load right after `removedSenders`, and re-applied in one O(N + C) pass after
+  each change (`applyCorrections` → `deriveChatModel` → `commitCorrections`,
+  re-render via a `mustRun` DOM op). Originals are kept in `m._orig`, so every
+  correction undoes exactly.
+- What can be corrected: message kind (message / call voice-video answered-
+  missed / WhatsApp notice / deleted / media not in export), for one line or
+  every line with the same wording; sender; two names → one person; reply
+  quote target or "no message"; album → single photos; group or one-to-one;
+  business; day/month/year order; words hidden from the word cloud; memories
+  hidden from Rewind; periods hidden from analytics + Rewind (never from the
+  chat).
+- UI: right-click / long-press menu (bookmark, copy, Not right?, hide from
+  Rewind, copy line for a report, My corrections); "Not right?" sheet;
+  "My corrections" (chat info button + menu) with Go to / Undo per entry;
+  "Saved · Undo" notice; word cloud and Rewind cards have their own hide
+  actions. Copy-for-report replaces names, numbers, e-mails and link digits,
+  clipboard only. Info modal explains it (EN + ZH, 74 new string pairs).
+- Imports: `sanitizeCorrections` (kinds whitelisted, fingerprints/regex-
+  checked, lengths capped, bad entries counted in the import report).
+- Found while building: a merge loop from a backup would split one person in
+  two (fixed: the loop resolves to one name); a correction saved while another
+  chat opens threw (fixed: generation guard). New ledger items L-25
+  (bookmarks keyed by index) and L-26 (chat identity = participants + first
+  date) — both pre-existing.
+
+**Gates (cloud VM, final code, `npm test`):** check OK · smoke 39/39 · zip
+57/57 · parser 31/31 · chars 7/7 · **corrections 36/36** · scrub 38/38 ·
+corpus `--strict` 92/92.
+
+**Measured:** bench "phase-3": load 1,440 ms (target < 3,000), rows 800,
+heap 81 MB. Heap is bimodal on this VM depending on GC timing — settled heap
+×3: this version 81 / 72.8 / 81 MB, previous commit 83.7 / 83.7 / 71.7 MB — so
+no regression; fingerprints add 1 MB (8 bytes × 123k). 500 corrections + a
+wording rule on 123k messages apply in ~240 ms including the window re-render.
+
+**Not verified / open for Lai**
+- On a real phone: long-press feel (500 ms), and that the iOS text-selection
+  callout no longer appears on message rows.
+- Try it on the real chat: correct one wrongly shown line, close, reopen.
+
+**Next:** Phase 4 · Memories (ROADMAP) — plan first.
+
+---
+
 ## 2026-10-11 · Housekeeping: repo at the root, lost files restored, broken-emoji fix (L-23), dead code, new roadmap
 
 **Who/where:** Claude in a Claude Code cloud session, with Lai. Branch

@@ -3597,6 +3597,78 @@
   }
   .modal-backdrop.open { display: flex; }
 
+  /* ---------- Corrections (Phase 3): menu, sheet, list, notice ---------- */
+  .ctx-menu {
+    position: fixed; z-index: calc(var(--z-modal) + 2); display: none;
+    min-width: 200px; max-width: min(320px, calc(100vw - 16px));
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-2); border-radius: 12px; padding: 6px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+  }
+  .ctx-menu.open { display: flex; flex-direction: column; }
+  .ctx-item {
+    background: none; border: 0; color: inherit; font: inherit; font-size: 14px;
+    text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; min-height: 40px;
+  }
+  .ctx-item:hover, .ctx-item:focus-visible { background: var(--panel-2); outline: none; }
+  #chat-area .msg-row { -webkit-touch-callout: none; }
+  .corr-inner {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-2); border-radius: 18px;
+    padding: 20px 22px 18px; width: 100%; max-width: 520px;
+    max-height: calc(100vh - 40px); overflow-y: auto;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+  }
+  .corr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .corr-title { font-size: 17px; font-weight: 600; margin: 0; }
+  .corr-intro { font-size: 13px; color: var(--text-dim); margin: 8px 0 14px; line-height: 1.5; }
+  .corr-msg { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .corr-msg-meta { font-size: 12px; color: var(--text-faint); margin-bottom: 4px; }
+  .corr-msg-text { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .corr-sec { border: 0; margin: 0 0 14px; padding: 0; }
+  .corr-sec legend, .corr-sec h4 { font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-dim); margin: 0 0 8px; padding: 0; }
+  .corr-sec.off { opacity: 0.45; pointer-events: none; }
+  .corr-sec.need select { border-color: #e53935; box-shadow: 0 0 0 2px rgba(229,57,53,0.25); }
+  .corr-opt { display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px; font-size: 14px; cursor: pointer; line-height: 1.4; }
+  .corr-opt input { margin-top: 2px; flex: none; }
+  .corr-all { align-items: center; }
+  .corr-sub { display: none; gap: 8px; padding: 0 0 6px 30px; }
+  .corr-sub.on { display: flex; flex-wrap: wrap; }
+  .corr-inner select, .corr-inner input[type="text"], .corr-inner input[type="date"] {
+    background: var(--bg-2); color: var(--text); border: 1px solid var(--border-2);
+    border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; min-height: 36px; max-width: 100%;
+  }
+  .corr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+  .corr-row > span:first-child { min-width: 140px; color: var(--text-dim); }
+  .corr-merge-word, .corr-period > span { color: var(--text-dim); font-size: 13px; }
+  @media (max-width: 480px) {
+    .corr-row > span:first-child { flex-basis: 100%; min-width: 0; }
+    .corr-inner { padding: 16px 16px 14px; }
+  }
+  .corr-hint { font-size: 12.5px; color: var(--text-faint); margin: 2px 0 8px; }
+  .wc-hint { margin-top: 10px; }
+  .corr-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .corr-item-label { flex: 1; min-width: 0; word-break: break-word; }
+  .corr-item-missing { color: var(--text-faint); }
+  .corr-item .pm-btn { padding: 5px 10px; font-size: 12.5px; }
+  .corr-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    z-index: calc(var(--z-modal) + 3); display: flex; align-items: center; gap: 14px;
+    background: #1f2c33; color: #e9edef; border-radius: 10px; padding: 10px 14px;
+    font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    max-width: calc(100vw - 32px);
+  }
+  .corr-toast.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .corr-toast-undo { background: none; border: 0; color: #53bdeb; font: inherit; font-weight: 600; cursor: pointer; padding: 4px 6px; }
+  .an-rewind-hide {
+    position: absolute; top: 8px; right: 8px; z-index: 1; width: 28px; height: 28px;
+    border-radius: 50%; border: 0; background: transparent; color: var(--text-faint);
+    cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s;
+  }
+  .an-rewind-card:hover .an-rewind-hide, .an-rewind-hide:focus-visible { opacity: 1; }
+  .an-rewind-hide:hover { background: var(--panel-2); color: var(--text); }
+  @media (hover: none) { .an-rewind-hide { opacity: 0.7; } }
   .profile-modal-inner {
     background: var(--panel);
     backdrop-filter: blur(16px);
@@ -5027,6 +5099,7 @@
     </div>
 
     <button class="pm-gallery-btn" id="pm-gallery-btn" data-i18n="profile.viewMedia">▦ &nbsp;View media, links and docs</button>
+    <button class="pm-gallery-btn" id="pm-corr-btn" data-i18n="corr.profileBtn">✎ &nbsp;My corrections</button>
 
     <div class="pm-actions">
       <button class="pm-btn" id="pm-cancel" data-i18n="btn.cancel">Cancel</button>
@@ -5051,6 +5124,12 @@
   </div>
 </div>
 
+<!-- ============ Corrections (Phase 3): menu, sheet, list, notice ============ -->
+<div id="msg-menu" class="ctx-menu" role="menu"></div>
+<div class="modal-backdrop" id="corr-sheet" role="dialog" aria-modal="true" data-i18n-aria="corr.title" aria-label="Not right?"><div class="corr-inner" id="corr-sheet-inner"></div></div>
+<div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
+<div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
+
 <div class="modal-backdrop" id="info-modal">
   <div class="info-modal-inner">
     <h2>
@@ -5073,6 +5152,7 @@
 
     <h3 data-i18n="info.section.save">Bookmarks &amp; notes</h3>
     <p data-i18n-html="info.save"><strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you've saved across all chats.</p>
+    <p data-i18n-html="info.correct"><strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.</p>
 
     <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
     <p data-i18n-html="info.recent">Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.</p>
@@ -5303,6 +5383,79 @@ const STRINGS = {
     'header.chatStats': '{n} messages · {days} days · {media} media files loaded',
     'header.chatStatsOneDay': '{n} messages · 1 day · {media} media files loaded',
     'header.business': 'Business account',
+    'corr.menu.bookmark': 'Bookmark',
+    'corr.menu.unbookmark': 'Remove bookmark',
+    'corr.menu.copy': 'Copy text',
+    'corr.menu.notRight': 'Not right?…',
+    'corr.menu.hideRewind': 'Hide from Rewind',
+    'corr.menu.showRewind': 'Show in Rewind again',
+    'corr.menu.report': 'Copy line for a report',
+    'corr.menu.all': 'My corrections…',
+    'corr.title': 'Not right?',
+    'corr.intro': 'Tell the viewer what this really is. Your export is never changed — this is your own note, and you can undo it any time.',
+    'corr.what': 'What is this?',
+    'corr.now': 'Shown now as: {kind}',
+    'corr.kind.text': 'A message someone wrote',
+    'corr.kind.call': 'A call',
+    'corr.kind.notice': 'A WhatsApp notice — nobody wrote it',
+    'corr.kind.deleted': 'A deleted message',
+    'corr.kind.omitted': 'Media that isn\'t in the export',
+    'corr.kind.media': 'A photo, video or file',
+    'corr.call.voice': 'Voice',
+    'corr.call.video': 'Video',
+    'corr.call.answered': 'Answered',
+    'corr.call.missed': 'Missed',
+    'corr.allLike': 'Also the {n} other lines with exactly this wording',
+    'corr.who': 'Who sent it?',
+    'corr.whoPick': 'Choose…',
+    'corr.quote': 'This reply quotes…',
+    'corr.quoteNone': 'No message in this chat',
+    'corr.album': 'Show these {n} photos one by one (not as an album)',
+    'corr.undoMsg': 'Undo my corrections to this message',
+    'corr.saved': 'Saved',
+    'corr.undo': 'Undo',
+    'corr.copiedText': 'Copied',
+    'corr.copied': 'Copied — names, numbers, e-mails and links are replaced. Check it before sharing.',
+    'corr.copyFailed': 'Couldn\'t copy',
+    'corr.modalTitle': 'My corrections',
+    'corr.modalIntro': 'Your own notes on top of the export — the export itself is never changed. They\'re included in backups.',
+    'corr.chatSection': 'About this chat',
+    'corr.groupLabel': 'This chat is',
+    'corr.auto': 'Automatic ({v})',
+    'corr.group': 'A group',
+    'corr.oneToOne': 'One-to-one',
+    'corr.bizLabel': 'Business account',
+    'corr.yes': 'Yes',
+    'corr.no': 'No',
+    'corr.datesLabel': 'Dates are written',
+    'corr.dmy': 'Day first (31/12)',
+    'corr.mdy': 'Month first (12/31)',
+    'corr.ymd': 'Year first (2026/12/31)',
+    'corr.mergeSection': 'Same person, two names',
+    'corr.mergeInto': 'is the same person as',
+    'corr.mergeBtn': 'Merge',
+    'corr.periodSection': 'Hidden from analytics and Rewind',
+    'corr.periodHint': 'The chat itself still shows everything.',
+    'corr.from': 'From',
+    'corr.to': 'to',
+    'corr.hideBtn': 'Hide',
+    'corr.wordsSection': 'Words hidden from the word cloud',
+    'corr.wordPlaceholder': 'A word',
+    'corr.msgsSection': 'Your corrections to messages',
+    'corr.none': 'Nothing corrected yet.',
+    'corr.goTo': 'Go to',
+    'corr.notInExport': 'not in this export',
+    'corr.rule': 'Every line reading “{text}”',
+    'corr.ch.kind': 'shown as: {kind}',
+    'corr.ch.sender': 'sent by {name}',
+    'corr.ch.quote': 'quote fixed',
+    'corr.ch.album': 'album split',
+    'corr.ch.rewind': 'hidden from Rewind',
+    'corr.hideWord': 'Hide “{w}” from the word cloud',
+    'corr.searchWord': 'Search for “{w}”',
+    'corr.wordHint': 'Right-click or long-press a word to hide it.',
+    'corr.rewindHide': 'Hide this memory',
+    'corr.profileBtn': '✎  My corrections',
     'call.missed.voice': 'Missed voice call',
     'call.missed.video': 'Missed video call',
     'call.missedGroup.voice': 'Missed group voice call',
@@ -5386,6 +5539,7 @@ const STRINGS = {
     'info.find': '<strong>Search</strong> the chat instantly from the toolbar. Open the side panel to filter by <strong>sender</strong>, <strong>media type</strong>, or <strong>length</strong>, or sort by date. The <strong>date picker</strong> jumps to any day, and the <strong>timeline slider</strong> below the toolbar lets you scrub through the whole chat at a glance.',
     'info.section.save': 'Bookmarks & notes',
     'info.save': '<strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you\'ve saved across all chats.',
+    'info.correct': '<strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.',
     'info.section.recent': 'Recent chats & library',
     'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
     'info.section.backup': 'Your data, your machine',
@@ -5653,6 +5807,79 @@ const STRINGS = {
     'header.chatStats': '{n} 条消息 · {days} 天 · 已加载 {media} 个媒体文件',
     'header.chatStatsOneDay': '{n} 条消息 · 1 天 · 已加载 {media} 个媒体文件',
     'header.business': '商业账号',
+    'corr.menu.bookmark': '加书签',
+    'corr.menu.unbookmark': '取消书签',
+    'corr.menu.copy': '复制文字',
+    'corr.menu.notRight': '显示不对？…',
+    'corr.menu.hideRewind': '不在回顾中显示',
+    'corr.menu.showRewind': '重新在回顾中显示',
+    'corr.menu.report': '复制这一行用于反馈',
+    'corr.menu.all': '我的更正…',
+    'corr.title': '显示不对？',
+    'corr.intro': '告诉查看器它其实是什么。导出文件不会被修改——这只是你自己的批注，随时可以撤销。',
+    'corr.what': '这是什么？',
+    'corr.now': '现在显示为：{kind}',
+    'corr.kind.text': '某人写的消息',
+    'corr.kind.call': '一次通话',
+    'corr.kind.notice': 'WhatsApp 通知——不是谁写的',
+    'corr.kind.deleted': '已删除的消息',
+    'corr.kind.omitted': '导出里没有的媒体',
+    'corr.kind.media': '照片、视频或文件',
+    'corr.call.voice': '语音',
+    'corr.call.video': '视频',
+    'corr.call.answered': '已接通',
+    'corr.call.missed': '未接',
+    'corr.allLike': '同样措辞的另外 {n} 行也一起改',
+    'corr.who': '谁发的？',
+    'corr.whoPick': '请选择…',
+    'corr.quote': '这条回复引用的是…',
+    'corr.quoteNone': '聊天里没有这条消息',
+    'corr.album': '把这 {n} 张照片逐张显示（不作为相册）',
+    'corr.undoMsg': '撤销我对这条消息的更正',
+    'corr.saved': '已保存',
+    'corr.undo': '撤销',
+    'corr.copiedText': '已复制',
+    'corr.copied': '已复制——人名、号码、邮箱和链接都已替换。分享前请再看一遍。',
+    'corr.copyFailed': '无法复制',
+    'corr.modalTitle': '我的更正',
+    'corr.modalIntro': '你在导出之上的批注——导出文件本身不会被修改。备份时会一起导出。',
+    'corr.chatSection': '关于这个聊天',
+    'corr.groupLabel': '这个聊天是',
+    'corr.auto': '自动（{v}）',
+    'corr.group': '群聊',
+    'corr.oneToOne': '一对一',
+    'corr.bizLabel': '商家账号',
+    'corr.yes': '是',
+    'corr.no': '否',
+    'corr.datesLabel': '日期的写法',
+    'corr.dmy': '日在前（31/12）',
+    'corr.mdy': '月在前（12/31）',
+    'corr.ymd': '年在前（2026/12/31）',
+    'corr.mergeSection': '同一个人，两个名字',
+    'corr.mergeInto': '和这个人是同一个人：',
+    'corr.mergeBtn': '合并',
+    'corr.periodSection': '在统计和回顾中隐藏的时段',
+    'corr.periodHint': '聊天本身仍然显示全部内容。',
+    'corr.from': '从',
+    'corr.to': '到',
+    'corr.hideBtn': '隐藏',
+    'corr.wordsSection': '词云中隐藏的词',
+    'corr.wordPlaceholder': '一个词',
+    'corr.msgsSection': '你对消息的更正',
+    'corr.none': '还没有更正。',
+    'corr.goTo': '跳转',
+    'corr.notInExport': '不在这次导出里',
+    'corr.rule': '所有写着“{text}”的行',
+    'corr.ch.kind': '显示为：{kind}',
+    'corr.ch.sender': '发送者：{name}',
+    'corr.ch.quote': '已修正引用',
+    'corr.ch.album': '相册已拆开',
+    'corr.ch.rewind': '不在回顾中显示',
+    'corr.hideWord': '在词云中隐藏“{w}”',
+    'corr.searchWord': '搜索“{w}”',
+    'corr.wordHint': '右键或长按一个词可以隐藏它。',
+    'corr.rewindHide': '隐藏这条回忆',
+    'corr.profileBtn': '✎  我的更正',
     'call.missed.voice': '未接语音通话',
     'call.missed.video': '未接视频通话',
     'call.missedGroup.voice': '未接群组语音通话',
@@ -5736,6 +5963,7 @@ const STRINGS = {
     'info.find': '工具栏的<strong>搜索</strong>可即时查找消息。打开侧栏可按<strong>发送者</strong>、<strong>媒体类型</strong>或<strong>长度</strong>筛选，也可按日期排序。<strong>日期选择器</strong>可跳转到任意一天，工具栏下方的<strong>时间轴滑块</strong>可纵览整个聊天。',
     'info.section.save': '收藏和笔记',
     'info.save': '<strong>悬停任意消息</strong>，点击 ☆ 即可保存。每条收藏都可以添加个人笔记 — 适合标记重要回忆、决定或随时想回顾的内容。顶部的 ★ 按钮可显示所有聊天中的全部收藏。',
+    'info.correct': '<strong>显示不对？</strong>右键点一条消息（手机上长按）可以加书签、复制，或更正查看器猜错的地方——其实是消息却显示成通话、发送者不对、同一个人有两个名字、引用错了、相册、日/月顺序。更正是你在导出之上的批注（导出文件不会被修改），每一条都能在<strong>我的更正</strong>里撤销，并且会随备份一起导出。你也可以把一段难过的时间从统计和回顾中隐藏。',
     'info.section.recent': '最近聊天和资料库',
     'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
     'info.section.backup': '你的数据，你的电脑',
@@ -6148,6 +6376,10 @@ const state = {
   dateFieldOrder: 'dmy',  // 'dmy' | 'mdy' | 'ymd' — inferDateOrder() per chat
   saidCount: 0,           // messages people said (excludes events/system)
   business: null,         // { name } when the chat is with a business account
+  inferredDateOrder: 'dmy', // what inferDateOrder() decided before any correction
+  fps: null,              // Float64Array — message fingerprints (corrections)
+  corrTouched: [],        // indices whose originals are saved in m._orig
+  derivedGen: 0,          // bumps when corrections rebuild the derived model
   trigramIndex: null,    // { ids, off, post } — CSR trigram index (buildSearchIndex), null until built
   dateIndex: new Map(),  // dateStr -> first message index with that date
   dateOrder: [],         // sorted [{date, idx, ts}] for nearest-date lookup
@@ -6357,6 +6589,8 @@ function getResolvedAvatar(senderName) {
    ============================================================ */
 
 function isGroupChat() {
+  const o = corrChat('group');
+  if (o !== undefined) return o;          // the user said so (Phase 3)
   // A group-only system line (group name, "created group", invite link…)
   // or 3+ people who actually said something. Businesses and notice-only
   // senders are never counted (they are not in state.senders).
@@ -7518,6 +7752,7 @@ function refreshSenderLabels() {
   });
 }
 
+$('pm-corr-btn').addEventListener('click', () => { closeProfileModal(); openCorrModal(); });
 $('pm-gallery-btn').addEventListener('click', () => {
   closeProfileModal();
   openGallery();
@@ -7688,6 +7923,9 @@ document.addEventListener('keydown', e => {
    even if classList already lacks 'open' is a no-op). */
 const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
+  ['#msg-menu',       () => closeMsgMenu()],
+  ['#corr-sheet',     () => closeCorrSheet()],
+  ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],
   ['#user-switcher',  () => closeUserSwitcher()],
@@ -8417,6 +8655,10 @@ function sanitizeChatMeta(raw, report) {
   }
   if (out.removedSenders !== undefined && !(Array.isArray(out.removedSenders) && out.removedSenders.every(x => typeof x === 'string'))) { delete out.removedSenders; bad(); }
   if (out.bookmarks !== undefined && !plain(out.bookmarks)) { delete out.bookmarks; bad(); }
+  if (out.corrections !== undefined) {
+    const c = sanitizeCorrections(out.corrections, bad);
+    if (c) out.corrections = c; else delete out.corrections;
+  }
   return out;
 }
 
@@ -9169,6 +9411,14 @@ function openAnalytics() {
   });
 }
 function closeAnalytics() { $('analytics').classList.remove('open'); }
+/* Re-render the open analytics after a correction, keeping the scroll. */
+function refreshAnalyticsBody() {
+  const body = $('an-body'), panel = $('analytics');
+  const y1 = body.scrollTop, y2 = panel.scrollTop;
+  body.innerHTML = renderAnalytics();
+  setupRewindHandlers();
+  body.scrollTop = y1; panel.scrollTop = y2;
+}
 
 /* ============================================================
    BUNDLE GALLERY — opened when the user clicks an album bubble
@@ -9218,7 +9468,13 @@ $('bg-close').addEventListener('click', closeBundleGallery);
 function renderAnalytics() {
   // Messages people said — system lines, calls, notices and pins excluded
   // (they used to inflate the total and skew the averages/percentages).
-  const total = state.saidCount || 0;
+  // Periods the user chose to hide (Phase 3) are left out of every card.
+  const periods = hiddenPeriodsMs();
+  let total = state.saidCount || 0;
+  if (periods) {
+    total = 0;
+    for (const m of state.messages) if (!m.isSystem && !isEventKind(m) && !inHiddenPeriod(m, periods)) total++;
+  }
   const senders = {};
   const dayCounts = {};
   const hourCounts = new Array(24).fill(0);
@@ -9272,6 +9528,7 @@ function renderAnalytics() {
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (m.isSystem || isEventKind(m)) continue;   // calls, pins, notices: not "said"
+    if (periods && inHiddenPeriod(m, periods)) continue;
     const sender = m.sender || '?';
     senders[sender] = (senders[sender] || 0) + 1;
     dayCounts[m.date] = (dayCounts[m.date] || 0) + 1;
@@ -9742,6 +9999,7 @@ function renderAnalytics() {
       html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${f.toLocaleString()} \u2014 Click to search" ${hoverCSS} onclick="const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
     }
     html += `</div>`;
+    html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
     html += '</div>';
   }
 
@@ -9854,9 +10112,12 @@ function computeTopWords(n) {
   const freq = new Map();
   const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
   const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]{2,}/g;
+  const hidden = hiddenWords(), periods = hiddenPeriodsMs();   // the user's choices
+  if (hidden) for (const w of hidden) STOP.add(w);
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text) continue;
+    if (periods && inHiddenPeriod(m, periods)) continue;
     const t = m.text;
     const low = t.toLowerCase();
     LATIN_RE.lastIndex = 0;
@@ -9954,9 +10215,11 @@ function computeReplyNetwork() {
   const outgoing = new Array(N).fill(0);
   let totalEdges = 0;
   let lastIdx = -1;
+  const periods = hiddenPeriodsMs();
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (!m || m.isSystem || isEventKind(m) || !m.sender) continue;
+    if (periods && inHiddenPeriod(m, periods)) continue;
     const myI = idxOf.get(m.sender);
     if (myI === undefined) { lastIdx = i; continue; }
     if (lastIdx >= 0) {
@@ -10041,26 +10304,33 @@ function pickRewindMessages(n) {
   // different message array), the cached `msg` references would be stale.
   // We compare msg-by-reference to state.messages[idx] as a cheap sanity
   // check — if any pointer drifted, treat the cache as invalid and re-pick.
+  const periods = hiddenPeriodsMs();
+  let keep = [];
   if (state.rewindCache && state.rewindCache.length > 0
       && state.rewindCache.length <= n
       && state.rewindCache.every(p => state.messages[p.idx] === p.msg)) {
-    return state.rewindCache;
+    // A memory the user just hid (or a corrected message that is no longer
+    // something someone said) is replaced; the others stay where they were.
+    keep = state.rewindCache.filter(p => !p.msg.isSystem && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
+    if (keep.length === state.rewindCache.length) return state.rewindCache;
   }
+  const kept = new Set(keep.map(p => p.idx));
   const pool = [];
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m)) continue;
+    if (kept.has(i) || isRewindHidden(i) || (periods && inHiddenPeriod(m, periods))) continue;   // the user's choice
     if (!m.text && !m.attachment) continue;
     pool.push(i);
   }
-  if (pool.length === 0) { state.rewindCache = []; return []; }
-  const target = Math.min(n, pool.length);
+  if (pool.length === 0 && !keep.length) { state.rewindCache = []; return []; }
+  const target = Math.min(n - keep.length, pool.length);
   // Fisher-Yates partial shuffle for the first `target` slots.
   for (let k = 0; k < target; k++) {
     const j = k + Math.floor(Math.random() * (pool.length - k));
     [pool[k], pool[j]] = [pool[j], pool[k]];
   }
-  const picks = pool.slice(0, target).map(idx => ({ msg: state.messages[idx], idx }));
+  const picks = keep.concat(pool.slice(0, target).map(idx => ({ msg: state.messages[idx], idx })));
   state.rewindCache = picks;
   return picks;
 }
@@ -10112,6 +10382,7 @@ function buildRewindBodyHTML() {
     }
 
     html += `<div class="an-rewind-card" data-rewind-idx="${idx}">`;
+    html += `<button class="an-rewind-hide" type="button" title="${escapeHtml(t('corr.rewindHide'))}" aria-label="${escapeHtml(t('corr.rewindHide'))}">✕</button>`;
     html += `<div class="an-rewind-time">${dateLabel} · ${timeLabel}</div>`;
     html += `<div class="an-rewind-row ${isMe ? 'me' : 'them'}">`;
     html += `<div class="an-rewind-avatar">${avatarHTML}</div>`;
@@ -10168,6 +10439,11 @@ function wireRewindCardClicks() {
   document.querySelectorAll('.an-rewind-card[data-rewind-idx]').forEach(card => {
     if (card._wired) return;
     card._wired = true;
+    const hide = card.querySelector('.an-rewind-hide');
+    if (hide) hide.addEventListener('click', e => {
+      e.stopPropagation();
+      setRewindHidden(parseInt(card.dataset.rewindIdx, 10), true);
+    });
     card.addEventListener('click', () => {
       const idx = parseInt(card.dataset.rewindIdx, 10);
       if (!Number.isFinite(idx)) return;
@@ -10291,6 +10567,9 @@ function resetState() {
   state.trigramIndex = null;
   state.business = null;
   state.dateFieldOrder = 'dmy';
+  state.inferredDateOrder = 'dmy';
+  state.fps = null;
+  state.corrTouched = [];
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -11625,6 +11904,948 @@ function detectAttachment(body) {
   return null;
 }
 
+/* ============================================================
+   CORRECTIONS — the user's own fixes to what the viewer guessed
+   (Phase 3, "human-in-the-loop"). Nothing here touches the export:
+   corrections live in chatMeta.corrections (IndexedDB, per chat, part of
+   every backup) and are re-applied on every load. Each one can be undone
+   on its own.
+
+   Identity: every message gets a fingerprint — cyrb53, a 53-bit string
+   hash, of its parsed date, time, sender, text and attachment, plus an
+   occurrence number for identical lines — taken before any correction. So
+   a correction finds its message again after a re-open and in a newer
+   export of the same chat. Stored as base-36 strings; at runtime the
+   hashes live in one Float64Array (8 bytes per message).
+
+   Apply: restore the originals of the messages touched last time
+   (O(touched)), then ONE pass over the messages applies chat-level, merge,
+   wording-rule and per-message corrections (Map lookups, O(1) each), then
+   the derived model (participants, business, counts) is rebuilt — O(N + C)
+   for N messages and C corrections, with no re-parse.
+   ============================================================ */
+const CORR_KINDS = ['text', 'call', 'notice', 'deleted', 'omitted'];
+const _CORR_FIELDS = ['kind', 'meta', 'isSystem', 'sender', 'actor', 'isDeleted', 'deletedBy', 'text',
+  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions'];
+
+/* Data generation: bumps on a new chat AND when corrections rebuild the
+   derived model, so idle index builders never commit stale results. */
+function dataGen() { return state.loadGen * 1e6 + (state.derivedGen | 0); }
+
+/* cyrb53 (public-domain string hash by bryc): two 32-bit lanes mixed into
+   53 bits; O(length), no allocation. Collisions at 123k messages ≈ 1e-6. */
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+function assignFingerprints(messages) {
+  const fps = new Float64Array(messages.length);
+  const seen = new Map();                       // hash → times seen
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${m.text || ''}\u0001${m.attachment || ''}`);
+    const n = seen.get(h) || 0;
+    seen.set(h, n + 1);
+    fps[i] = n ? cyrb53(h.toString(36) + '#' + n) : h;
+  }
+  return fps;
+}
+function fpOf(idx) { return state.fps && idx >= 0 && idx < state.fps.length ? state.fps[idx].toString(36) : ''; }
+/* Index of a fingerprint in the current chat, or -1. O(N); used by the UI
+   (go to, undo) — the apply pass resolves all fingerprints in one sweep. */
+function idxOfFp(fp) {
+  if (!state.fps || !fp) return -1;
+  const v = parseInt(fp, 36);
+  for (let i = 0; i < state.fps.length; i++) if (state.fps[i] === v) return i;
+  return -1;
+}
+
+function corrStore(create) {
+  if (!state.chatMeta) {
+    if (!create) return null;
+    state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {} };
+  }
+  let c = state.chatMeta.corrections;
+  if (!c && create) c = state.chatMeta.corrections = { v: 1, msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [] };
+  return c || null;
+}
+function corrChat(key) {
+  const c = corrStore(false);
+  const e = c && c.chat && c.chat[key];
+  return e ? e.v : undefined;
+}
+function resolveAlias(name, c) {
+  c = c || corrStore(false);
+  if (!c || !name || !c.aliases[name]) return name;
+  // Follow A→B→C. The UI never stores a loop, but a backup could: then every
+  // name in the loop resolves to the same one (the alphabetically first),
+  // so they still count as one person.
+  const path = [];
+  let cur = name;
+  while (c.aliases[cur] && !path.includes(cur) && path.length < 64) { path.push(cur); cur = c.aliases[cur].to; }
+  if (path.includes(cur)) return path.slice(path.indexOf(cur)).sort()[0];
+  return cur;
+}
+function isAlbumSplit(firstIdx) {
+  const c = corrStore(false);
+  if (!c || !state.fps) return false;
+  const r = c.msgs[fpOf(firstIdx)];
+  return !!(r && r.album === 'split');
+}
+function isRewindHidden(idx) {
+  const c = corrStore(false);
+  const r = c && state.fps ? c.msgs[fpOf(idx)] : null;
+  return !!(r && r.rewind === 'hidden');
+}
+/* Hidden periods (Lai: "hide a hard time"): excluded from analytics and
+   Rewind, never from the chat itself. P is tiny, so O(P) per message. */
+function hiddenPeriodsMs() {
+  const c = corrStore(false);
+  if (!c || !c.periods.length) return null;
+  return c.periods.map(p => [Date.parse(p.from + 'T00:00:00'), Date.parse(p.to + 'T23:59:59')]);
+}
+function inHiddenPeriod(m, periods) {
+  if (!periods) return false;
+  const ts = parseDateMs(m.date);
+  if (!ts) return false;
+  for (const [a, b] of periods) if (ts >= a && ts <= b) return true;
+  return false;
+}
+function hiddenWords() {
+  const c = corrStore(false);
+  return c && Object.keys(c.words).length ? new Set(Object.keys(c.words)) : null;
+}
+/* The first line of what the export said — the key of a wording rule. */
+function bodyKey(m) {
+  const raw = m.raw != null ? m.raw : (m.text || '');
+  return normLine(String(raw).split('\n')[0]);
+}
+
+function _touch(i) {
+  const m = state.messages[i];
+  if (!m._orig) {
+    const o = {};
+    for (const f of _CORR_FIELDS) o[f] = m[f];
+    m._orig = o;
+    state.corrTouched.push(i);
+  }
+  return m;
+}
+function _restoreOriginals() {
+  for (const i of state.corrTouched) {
+    const m = state.messages[i];
+    if (!m || !m._orig) continue;
+    for (const f of _CORR_FIELDS) { if (m._orig[f] === undefined) delete m[f]; else m[f] = m._orig[f]; }
+    delete m._orig;
+  }
+  state.corrTouched = [];
+}
+/* Turn a message into the kind the user chose. `who` is the person for
+   kinds that someone sends (the sheet asks when the line had nobody). */
+function _setKind(m, k, who) {
+  who = who || m.sender || m.actor || m._wasSender || null;
+  m.isDeleted = false; delete m.deletedBy;
+  if (k.k === 'notice') {
+    if (who) m.actor = who;
+    m.sender = null; m.isSystem = true; m.kind = 'system'; m.meta = {};
+    return;
+  }
+  if (!who) return;                                  // a person's message needs a person
+  m.isSystem = false; m.sender = who;
+  if (k.k === 'text') {
+    if (m.attachmentMissing && !m.attachment) { m.attachmentMissing = false; m.text = m.raw != null ? m.raw : m.text; }
+    m.kind = 'text'; m.meta = {};
+    const n = emojiOnlyCount(m.text);
+    if (n) m.meta.jumbo = n;
+  } else if (k.k === 'call') {
+    m.kind = 'call';
+    m.meta = { callType: k.callType === 'video' ? 'video' : 'voice', outcome: k.outcome === 'missed' ? 'missed' : 'answered', group: false };
+  } else if (k.k === 'deleted') {
+    m.kind = 'deleted'; m.isDeleted = true; m.deletedBy = who; m.meta = {};
+  } else if (k.k === 'omitted') {
+    if (m.raw == null) m.raw = m.text;
+    m.kind = 'omitted'; m.attachmentMissing = true; m.text = ''; m.meta = { mediaType: null };
+  }
+}
+
+/* Apply every stored correction to state.messages and rebuild the derived
+   model. Safe to call repeatedly (always starts from the originals). */
+function applyCorrections() {
+  _restoreOriginals();
+  const msgs = state.messages;
+  const c = corrStore(false);
+  // Date order: the user's choice, else what inferDateOrder decided.
+  const order = (c && c.chat.dateOrder && c.chat.dateOrder.v) || state.inferredDateOrder;
+  if (order !== state.dateFieldOrder) {
+    state.dateFieldOrder = order;
+    _parseDateMsCache.clear();
+    _formatDateCache.clear();
+  }
+  if (c && msgs.length) {
+    const hasAliases = Object.keys(c.aliases).length > 0;
+    const hasRules = Object.keys(c.rules).length > 0;
+    // Resolve every fingerprint the corrections mention in one sweep.
+    const want = new Map();                          // numeric fp → index (filled below)
+    for (const [fp, r] of Object.entries(c.msgs)) {
+      want.set(parseInt(fp, 36), -1);
+      if (r.quote) want.set(parseInt(r.quote, 36), -1);
+    }
+    if (want.size) for (let i = 0; i < msgs.length; i++) if (want.has(state.fps[i])) want.set(state.fps[i], i);
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (m._isReactionRecord) continue;
+      if (hasAliases) {
+        const s = m.sender && c.aliases[m.sender] ? resolveAlias(m.sender, c) : null;
+        const a = m.actor && c.aliases[m.actor] ? resolveAlias(m.actor, c) : null;
+        const q = m.quotedSender && c.aliases[m.quotedSender] ? resolveAlias(m.quotedSender, c) : null;
+        const rx = Array.isArray(m.reactions) && m.reactions.some(r => r.by && c.aliases[r.by]);
+        if (s || a || q || rx) {
+          _touch(i);
+          if (s) m.sender = s;
+          if (a) m.actor = a;
+          if (q) m.quotedSender = q;
+          if (rx) m.reactions = m.reactions.map(r => (r.by && c.aliases[r.by] ? { ...r, by: resolveAlias(r.by, c) } : r));
+        }
+      }
+      if (hasRules && !m.attachment) {
+        const rule = c.rules[bodyKey(m)];
+        if (rule) { _touch(i); _setKind(m, rule.kind); }
+      }
+    }
+    for (const [fp, r] of Object.entries(c.msgs)) {
+      const i = want.get(parseInt(fp, 36));
+      if (i == null || i < 0) continue;              // not in this export
+      const m = msgs[i];
+      if (r.sender || r.kind || r.quote !== undefined) _touch(i);
+      const who = r.sender ? resolveAlias(r.sender, c) : null;
+      if (r.kind) _setKind(m, r.kind, who);
+      else if (who && !m.isSystem) m.sender = who;
+      if (r.quote !== undefined && m.quotedText) {
+        const j = r.quote ? want.get(parseInt(r.quote, 36)) : -1;
+        m.quotedIdx = j >= 0 ? j : null;
+        m.quotedSender = j >= 0 ? msgs[j].sender : null;
+      }
+    }
+  }
+  deriveChatModel();
+}
+
+/* Participants, "me", business and counts from the (corrected) messages. */
+function deriveChatModel() {
+  const msgs = state.messages;
+  const removed = new Set((state.chatMeta && state.chatMeta.removedSenders) || []);
+  const seen = new Set(), order = [];
+  let said = 0;
+  for (const m of msgs) {
+    if (m.isSystem || m._isReactionRecord) continue;
+    if (m.sender && !removed.has(m.sender) && !seen.has(m.sender)) { seen.add(m.sender); order.push(m.sender); }
+    if (!isEventKind(m)) said++;
+  }
+  state.senders = order;
+  state.saidCount = said;
+  state._senderCounts = null;
+  if (order.length) {
+    const me = resolveAlias(state.myName);
+    if (order.includes(me)) state.myName = me;
+    else if (!order.includes(state.myName)) state.myName = order[1] || order[0];
+    state.theirName = order.find(s => s !== state.myName) || order[0];
+  }
+  const biz = corrChat('business');
+  const detected = detectBusiness(msgs, seen);
+  state.business = biz === false ? null : (biz === true ? (detected || { name: isGroupChat() ? null : state.theirName }) : detected);
+  invalidateNameAvatarCache();
+}
+
+/* After the user changes a correction: persist, re-apply, rebuild what
+   depends on the messages, and re-render the visible window from scratch
+   through the single DOM mutator. O(N + C) plus one window build. */
+async function commitCorrections() {
+  const t0 = performance.now();
+  const gen = state.loadGen;
+  try { await dbPut(state.chatMeta); } catch (e) { console.warn('[corrections] save failed', e); }
+  if (gen !== state.loadGen || !state.chatArea) return;   // another chat opened meanwhile — it applies its own
+  state.derivedGen = (state.derivedGen | 0) + 1;
+  applyCorrections();
+  computeBundles();
+  await buildIndices({ keepRows: true });
+  if (gen !== state.loadGen) return;
+  scheduleSearchIndex();
+  state.wordList = null; state.wordFreq = null; scheduleWordIndex();
+  updateContactDisplayInHeader();
+  $('s-msgs').textContent = state.saidCount.toLocaleString();
+  const centre = topVisibleIdx();
+  await enqueueDomOp(async () => {
+    if (gen !== state.loadGen || !state.chatArea) return;
+    // Rows were built from the old messages; drop the window's refs and
+    // rebuild it atomically (renderWindowAround swaps in one call).
+    for (let i = state.renderStartIdx; i < state.renderEndIdx; i++) state.messageEls[i] = null;
+    await renderWindowAround(centre);
+    if (!scrollMsgIntoView(getDisplayableIdx(centre), 'start')) requestAnimationFrame(() => scrollMsgIntoView(getDisplayableIdx(centre), 'start'));
+  }, { mustRun: true });
+  const q = $('search-input') && $('search-input').value.trim();
+  if (q) doSearch(q);
+  if ($('analytics') && $('analytics').classList.contains('open')) refreshAnalyticsBody();
+  state.lastCorrectionMs = Math.round(performance.now() - t0);
+}
+
+/* Validate corrections from storage or an imported backup (L-11 rules:
+   nothing unexpected survives; every string is length-capped). */
+function sanitizeCorrections(raw, bad) {
+  const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (!plain(raw)) { bad(); return undefined; }
+  const str = (v, max = 200) => typeof v === 'string' && v.length > 0 && v.length <= max;
+  const FP = /^[0-9a-z]{1,12}$/;
+  const at = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+  const kind = k => {
+    if (!plain(k) || !CORR_KINDS.includes(k.k)) return null;
+    const o = { k: k.k };
+    if (k.k === 'call') { o.callType = k.callType === 'video' ? 'video' : 'voice'; o.outcome = k.outcome === 'missed' ? 'missed' : 'answered'; }
+    return o;
+  };
+  const out = { v: 1, msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [] };
+  if (plain(raw.msgs)) for (const [fp, r] of Object.entries(raw.msgs)) {
+    if (!FP.test(fp) || !plain(r)) { bad(); continue; }
+    const o = { at: at(r.at) };
+    if (r.kind !== undefined) { const k = kind(r.kind); if (k) o.kind = k; else bad(); }
+    if (r.sender !== undefined) { if (str(r.sender)) o.sender = r.sender; else bad(); }
+    if (r.quote !== undefined) { if (r.quote === '' || (typeof r.quote === 'string' && FP.test(r.quote))) o.quote = r.quote; else bad(); }
+    if (r.album !== undefined) { if (r.album === 'split') o.album = 'split'; else bad(); }
+    if (r.rewind !== undefined) { if (r.rewind === 'hidden') o.rewind = 'hidden'; else bad(); }
+    if (r.snippet !== undefined) { if (typeof r.snippet === 'string' && r.snippet.length <= 200) o.snippet = r.snippet; else bad(); }
+    if (Object.keys(o).length > 1) out.msgs[fp] = o;
+  }
+  if (plain(raw.rules)) for (const [key, r] of Object.entries(raw.rules)) {
+    const k = plain(r) ? kind(r.kind) : null;
+    if (!str(key, 400) || !k) { bad(); continue; }
+    out.rules[key] = { kind: k, sample: typeof r.sample === 'string' ? r.sample.slice(0, 200) : '', at: at(r.at) };
+  }
+  if (plain(raw.aliases)) for (const [name, r] of Object.entries(raw.aliases)) {
+    if (!str(name) || !plain(r) || !str(r.to) || r.to === name) { bad(); continue; }
+    out.aliases[name] = { to: r.to, at: at(r.at) };
+  }
+  if (plain(raw.chat)) {
+    for (const key of ['group', 'business']) {
+      const e = raw.chat[key];
+      if (e === undefined) continue;
+      if (plain(e) && typeof e.v === 'boolean') out.chat[key] = { v: e.v, at: at(e.at) }; else bad();
+    }
+    const d = raw.chat.dateOrder;
+    if (d !== undefined) { if (plain(d) && ['dmy', 'mdy', 'ymd'].includes(d.v)) out.chat.dateOrder = { v: d.v, at: at(d.at) }; else bad(); }
+  }
+  if (plain(raw.words)) for (const [w, a] of Object.entries(raw.words)) { if (str(w, 60)) out.words[w] = at(a); else bad(); }
+  if (Array.isArray(raw.periods)) for (const p of raw.periods.slice(0, 200)) {
+    const D = /^\d{4}-\d{2}-\d{2}$/;
+    if (plain(p) && D.test(p.from) && D.test(p.to) && p.from <= p.to) out.periods.push({ from: p.from, to: p.to, at: at(p.at) }); else bad();
+  } else if (raw.periods !== undefined) bad();
+  return out;
+}
+
+/* ============================================================
+   CORRECTIONS UI — one entry point everywhere: right-click, or a long
+   press on touch screens, opens a small menu; "Not right?" opens a sheet
+   with only the choices that fit the item. Every change shows a short
+   "Saved · Undo" notice; "My corrections" lists each one with its own undo.
+   ============================================================ */
+function _corrEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+const _CORR_KIND_KEY = { text: 'corr.kind.text', call: 'corr.kind.call', notice: 'corr.kind.notice', deleted: 'corr.kind.deleted', omitted: 'corr.kind.omitted' };
+/* The correction choice a message matches today (null for kinds the sheet
+   doesn't offer, e.g. a poll — then the sheet says what it is shown as). */
+function corrKindOf(m) {
+  if (m.isSystem) return m._isReactionRecord ? null : 'notice';
+  if (m.kind === 'call' || m.kind === 'deleted' || m.kind === 'omitted' || m.kind === 'text') return m.kind;
+  return null;
+}
+function kindLabel(m) {
+  const k = corrKindOf(m);
+  if (k) return t(_CORR_KIND_KEY[k]);
+  const KEYS = { poll: 'kind.poll', location: 'kind.location', contact: 'kind.contact', pending: 'kind.pending', 'view-once': 'kind.viewOnce' };
+  return KEYS[m.kind] ? t(KEYS[m.kind]) : t('corr.kind.media');
+}
+function _snippet(m) {
+  return truncateText(((m.text || m.raw || m.attachment || '') + '').replace(/\s+/g, ' ').trim(), 80);
+}
+
+/* ---- Undo notice ---- */
+let _corrToastTimer = null;
+function showCorrToast(text, undoFn) {
+  const el = $('corr-toast');
+  el.replaceChildren(_corrEl('span', 'corr-toast-text', text));
+  if (undoFn) {
+    const b = _corrEl('button', 'corr-toast-undo', t('corr.undo'));
+    b.addEventListener('click', () => { el.classList.remove('open'); undoFn(); });
+    el.appendChild(b);
+  }
+  el.classList.add('open');
+  clearTimeout(_corrToastTimer);
+  _corrToastTimer = setTimeout(() => el.classList.remove('open'), 6000);
+}
+/* Run a change to the corrections, persist + re-apply, offer Undo. */
+async function changeCorrections(mutate, savedText) {
+  const c = corrStore(true);
+  const before = JSON.stringify(c);
+  mutate(c);
+  if (JSON.stringify(c) === before) return;
+  await commitCorrections();
+  showCorrToast(savedText || t('corr.saved'), async () => {
+    state.chatMeta.corrections = JSON.parse(before);
+    await commitCorrections();
+    if ($('corr-modal').classList.contains('open')) renderCorrModal();
+  });
+}
+
+async function copyToClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (_) {
+    const ta = _corrEl('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
+/* ---- Message / word menu ---- */
+let _menuOpenAt = 0;
+function openMiniMenu(items, x, y) {
+  const menu = $('msg-menu');
+  menu.replaceChildren();
+  for (const it of items) {
+    const b = _corrEl('button', 'ctx-item', it.label);
+    b.setAttribute('role', 'menuitem');
+    b.addEventListener('click', e => { e.stopPropagation(); closeMsgMenu(); it.run(); });
+    menu.appendChild(b);
+  }
+  menu.classList.add('open');
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+  _menuOpenAt = Date.now();
+  const first = menu.querySelector('button');
+  if (first) first.focus({ preventScroll: true });
+}
+function closeMsgMenu() { $('msg-menu').classList.remove('open'); }
+function openMsgMenu(idx, x, y) {
+  const m = state.messages[idx];
+  if (!m || !state.fps) return;
+  const bm = !!(state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[idx]);
+  const items = [];
+  if (!m.isSystem) items.push({ label: t(bm ? 'corr.menu.unbookmark' : 'corr.menu.bookmark'), run: () => toggleBookmark(idx) });
+  if (m.text) items.push({ label: t('corr.menu.copy'), run: async () => showCorrToast(t(await copyToClipboard(m.text) ? 'corr.copiedText' : 'corr.copyFailed')) });
+  items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
+  if (!m.isSystem) {
+    const hidden = isRewindHidden(idx);
+    items.push({ label: t(hidden ? 'corr.menu.showRewind' : 'corr.menu.hideRewind'), run: () => setRewindHidden(idx, !hidden) });
+  }
+  items.push({ label: t('corr.menu.report'), run: async () => showCorrToast(t(await copyToClipboard(anonymisedLine(idx)) ? 'corr.copied' : 'corr.copyFailed')) });
+  items.push({ label: t('corr.menu.all'), run: () => openCorrModal() });
+  openMiniMenu(items, x, y);
+}
+function openWordMenu(word, x, y) {
+  word = (word || '').trim();
+  if (!word) return;
+  openMiniMenu([
+    { label: t('corr.searchWord', { w: word }), run: () => { closeAnalytics(); const s = $('search-input'); s.value = word; doSearch(word); } },
+    { label: t('corr.hideWord', { w: word }), run: () => changeCorrections(c => { c.words[word.toLowerCase()] = Date.now(); }) },
+  ], x, y);
+}
+function setRewindHidden(idx, hide) {
+  const fp = fpOf(idx);
+  return changeCorrections(c => {
+    const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[idx]) });
+    if (hide) r.rewind = 'hidden'; else delete r.rewind;
+    r.at = Date.now();
+    _pruneMsgRecord(c, fp);
+  });
+}
+function _pruneMsgRecord(c, fp) {
+  const r = c.msgs[fp];
+  if (r && !r.kind && !r.sender && r.quote === undefined && !r.album && !r.rewind) delete c.msgs[fp];
+}
+
+/* Right-click / long-press wiring — once, delegated, so it covers every
+   row the window ever builds (rows come and go with scrolling). */
+(function wireCorrectionMenus() {
+  let lp = null, swallowClick = false;
+  const rowOf = el => (el && el.closest ? el.closest('#chat-area .msg-row[data-msg-idx]') : null);
+  const wordOf = el => (el && el.closest ? el.closest('#an-body .wc-word') : null);
+  const open = (row, word, x, y) => { if (row) openMsgMenu(parseInt(row.dataset.msgIdx, 10), x, y); else if (word) openWordMenu(word.textContent, x, y); };
+  document.addEventListener('contextmenu', e => {
+    const row = rowOf(e.target), word = !row && wordOf(e.target);
+    if (!row && !word) return;
+    e.preventDefault();
+    if (lp) { clearTimeout(lp.t); lp.fired = true; }
+    open(row, word, e.clientX, e.clientY);
+  });
+  document.addEventListener('pointerdown', e => {
+    if ($('msg-menu').classList.contains('open') && !e.target.closest('#msg-menu')) closeMsgMenu();
+    if (e.pointerType === 'mouse') return;
+    const row = rowOf(e.target), word = !row && wordOf(e.target);
+    if (!row && !word) return;
+    const x = e.clientX, y = e.clientY;
+    if (lp) clearTimeout(lp.t);
+    lp = { x, y, fired: false, t: setTimeout(() => { lp.fired = true; open(row, word, x, y); }, 500) };
+  }, { passive: true });
+  const cancel = e => {
+    if (!lp || lp.fired) return;
+    if (e.type === 'pointermove' && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) < 10) return;
+    clearTimeout(lp.t); lp = null;
+  };
+  document.addEventListener('pointermove', cancel, { passive: true });
+  document.addEventListener('pointercancel', cancel, { passive: true });
+  document.addEventListener('pointerup', e => {
+    if (lp && lp.fired) { swallowClick = true; lp = null; return; }
+    cancel(e);
+  }, { passive: true });
+  // The click that ends a long press must not also open a photo or a link.
+  document.addEventListener('click', e => {
+    if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  window.addEventListener('resize', closeMsgMenu);
+  document.addEventListener('scroll', () => { if (Date.now() - _menuOpenAt > 300) closeMsgMenu(); }, true);
+})();
+
+/* ---- "Not right?" sheet for one message ---- */
+let _sheetIdx = -1;
+function openCorrSheet(idx) {
+  const m = state.messages[idx];
+  if (!m) return;
+  _sheetIdx = idx;
+  const inner = $('corr-sheet-inner');
+  inner.replaceChildren();
+  const orig = m._orig || m;
+  const fp = fpOf(idx);
+  const c = corrStore(false);
+  const rec = (c && c.msgs[fp]) || {};
+  const head = _corrEl('div', 'corr-head');
+  head.appendChild(_corrEl('h3', 'corr-title', t('corr.title')));
+  const close = _corrEl('button', 'icon-btn', '✕');
+  close.id = 'corr-sheet-close';
+  close.title = t('btn.close');
+  close.setAttribute('aria-label', t('btn.close'));
+  close.addEventListener('click', closeCorrSheet);
+  head.appendChild(close);
+  inner.appendChild(head);
+  inner.appendChild(_corrEl('p', 'corr-intro', t('corr.intro')));
+  const quoteBox = _corrEl('div', 'corr-msg');
+  quoteBox.appendChild(_corrEl('div', 'corr-msg-meta', `${formatDate(m.date)} · ${formatTime(m.time)}${m.sender || m.actor ? ' · ' + (getResolvedDisplayName(m.sender || m.actor) || m.sender || m.actor) : ''}`));
+  quoteBox.appendChild(_corrEl('div', 'corr-msg-text', _snippet(orig.text != null ? { text: orig.text, raw: m.raw, attachment: m.attachment } : m) || '—'));
+  inner.appendChild(quoteBox);
+  const form = _corrEl('form', 'corr-form');
+  form.addEventListener('submit', e => { e.preventDefault(); saveCorrSheet(); });
+
+  // What is this?
+  const canKind = !m.attachment && !m._isReactionRecord;
+  if (canKind) {
+    const sec = _corrEl('fieldset', 'corr-sec');
+    sec.appendChild(_corrEl('legend', null, t('corr.what')));
+    const nowK = corrKindOf(m);
+    if (!nowK) sec.appendChild(_corrEl('div', 'corr-hint', t('corr.now', { kind: kindLabel(m) })));
+    for (const k of CORR_KINDS) {
+      const lab = _corrEl('label', 'corr-opt');
+      const r = _corrEl('input');
+      r.type = 'radio'; r.name = 'corr-kind'; r.value = k; r.checked = k === nowK;
+      lab.appendChild(r);
+      lab.appendChild(_corrEl('span', null, t(_CORR_KIND_KEY[k])));
+      sec.appendChild(lab);
+      if (k === 'call') {
+        const sub = _corrEl('div', 'corr-sub');
+        sub.id = 'corr-call-sub';
+        const mk = (name, opts, cur) => {
+          const sel = _corrEl('select');
+          sel.name = name;
+          for (const [v, key] of opts) { const o = _corrEl('option', null, t(key)); o.value = v; o.selected = v === cur; sel.appendChild(o); }
+          return sel;
+        };
+        const meta = m.kind === 'call' ? m.meta || {} : {};
+        sub.appendChild(mk('corr-call-type', [['voice', 'corr.call.voice'], ['video', 'corr.call.video']], meta.callType === 'video' ? 'video' : 'voice'));
+        sub.appendChild(mk('corr-call-outcome', [['answered', 'corr.call.answered'], ['missed', 'corr.call.missed']], meta.outcome === 'missed' ? 'missed' : 'answered'));
+        sec.appendChild(sub);
+      }
+    }
+    // Same wording elsewhere → one rule instead of N corrections.
+    const key = bodyKey(orig.text != null ? { text: orig.text, raw: m.raw } : m);
+    let same = 0;
+    if (key) for (let i = 0; i < state.messages.length; i++) {
+      if (i === idx) continue;
+      const o = state.messages[i];
+      if (!o.attachment && !o._isReactionRecord && bodyKey(o._orig ? { text: o._orig.text, raw: o.raw } : o) === key) same++;
+    }
+    if (same) {
+      const lab = _corrEl('label', 'corr-opt corr-all');
+      const cb = _corrEl('input');
+      cb.type = 'checkbox'; cb.name = 'corr-all'; cb.checked = !!(c && c.rules[key]);
+      lab.appendChild(cb);
+      lab.appendChild(_corrEl('span', null, t('corr.allLike', { n: same.toLocaleString() })));
+      sec.appendChild(lab);
+    }
+    form.appendChild(sec);
+  }
+
+  // Who sent it?
+  const people = state.senders.slice();
+  for (const extra of [m.sender, m.actor, m._wasSender, orig.sender]) if (extra && !people.includes(extra) && !(c && c.aliases[extra])) people.push(extra);
+  if (people.length) {
+    const sec = _corrEl('fieldset', 'corr-sec');
+    sec.id = 'corr-who-sec';
+    sec.appendChild(_corrEl('legend', null, t('corr.who')));
+    const sel = _corrEl('select');
+    sel.name = 'corr-who';
+    const cur = m.sender || m.actor || m._wasSender || '';
+    const pick = _corrEl('option', null, t('corr.whoPick')); pick.value = ''; sel.appendChild(pick);
+    for (const p of people) { const o = _corrEl('option', null, getResolvedDisplayName(p) || p); o.value = p; o.selected = p === cur; sel.appendChild(o); }
+    sec.appendChild(sel);
+    form.appendChild(sec);
+  }
+
+  // This reply quotes…
+  if (m.quotedText) {
+    const sec = _corrEl('fieldset', 'corr-sec');
+    sec.appendChild(_corrEl('legend', null, t('corr.quote')));
+    sec.appendChild(_corrEl('div', 'corr-hint', '“' + truncateText(m.quotedText.replace(/\s+/g, ' '), 80) + '”'));
+    const needle = m.quotedText.toLowerCase().replace(/\s+/g, ' ').slice(0, 24);
+    const cands = [];
+    if (m.quotedIdx != null) cands.push(m.quotedIdx);
+    for (let j = idx - 1; j >= Math.max(0, idx - 400) && cands.length < 6; j--) {
+      const o = state.messages[j];
+      if (!o || o.isSystem || j === m.quotedIdx) continue;
+      if ((o.text || '').toLowerCase().replace(/\s+/g, ' ').includes(needle)) cands.push(j);
+    }
+    for (const j of cands) {
+      const o = state.messages[j];
+      const lab = _corrEl('label', 'corr-opt');
+      const r = _corrEl('input');
+      r.type = 'radio'; r.name = 'corr-quote'; r.value = fpOf(j); r.checked = j === m.quotedIdx;
+      lab.appendChild(r);
+      lab.appendChild(_corrEl('span', null, `${formatDate(o.date)} ${formatTime(o.time)} · ${getResolvedDisplayName(o.sender) || o.sender || ''}: ${_snippet(o)}`));
+      sec.appendChild(lab);
+    }
+    const lab = _corrEl('label', 'corr-opt');
+    const r = _corrEl('input');
+    r.type = 'radio'; r.name = 'corr-quote'; r.value = ''; r.checked = m.quotedIdx == null;
+    lab.appendChild(r);
+    lab.appendChild(_corrEl('span', null, t('corr.quoteNone')));
+    sec.appendChild(lab);
+    form.appendChild(sec);
+  }
+
+  // Album
+  let bundleFirst = -1, bundleCount = 0;
+  if (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] >= 0) { const b = state.bundles[state.bundleByMsgIdx[idx]]; bundleFirst = b.firstIdx; bundleCount = b.count; }
+  else if (isAlbumSplit(idx)) { bundleFirst = idx; let j = idx; while (j + 1 < state.messages.length && isBundleable(state.messages[j + 1]) && state.messages[j + 1].sender === m.sender && state.messages[j + 1].date === m.date) j++; bundleCount = j - idx + 1; }
+  if (bundleFirst >= 0) {
+    const sec = _corrEl('fieldset', 'corr-sec');
+    const lab = _corrEl('label', 'corr-opt');
+    const cb = _corrEl('input');
+    cb.type = 'checkbox'; cb.name = 'corr-split'; cb.checked = isAlbumSplit(bundleFirst);
+    cb.dataset.first = bundleFirst;
+    lab.appendChild(cb);
+    lab.appendChild(_corrEl('span', null, t('corr.album', { n: bundleCount })));
+    sec.appendChild(lab);
+    form.appendChild(sec);
+  }
+
+  const actions = _corrEl('div', 'pm-actions');
+  if (Object.keys(rec).some(k => k !== 'at' && k !== 'snippet')) {
+    const u = _corrEl('button', 'pm-btn corr-undo-msg', t('corr.undoMsg'));
+    u.type = 'button';
+    u.addEventListener('click', () => { closeCorrSheet(); changeCorrections(cc => { delete cc.msgs[fp]; }); });
+    actions.appendChild(u);
+  }
+  const cancel = _corrEl('button', 'pm-btn', t('btn.cancel'));
+  cancel.type = 'button';
+  cancel.addEventListener('click', closeCorrSheet);
+  const save = _corrEl('button', 'pm-btn primary', t('btn.save'));
+  save.type = 'submit';
+  actions.appendChild(cancel); actions.appendChild(save);
+  form.appendChild(actions);
+  inner.appendChild(form);
+  const syncCall = () => {
+    const k = form.querySelector('input[name="corr-kind"]:checked');
+    const sub = $('corr-call-sub');
+    if (sub) sub.classList.toggle('on', !!k && k.value === 'call');
+    const who = $('corr-who-sec');
+    if (who) who.classList.toggle('off', !!k && k.value === 'notice');
+  };
+  form.addEventListener('change', syncCall);
+  syncCall();
+  $('corr-sheet').classList.add('open');
+  trapFocus($('corr-sheet'));
+}
+function closeCorrSheet() { releaseFocusTrap(); $('corr-sheet').classList.remove('open'); _sheetIdx = -1; }
+
+function saveCorrSheet() {
+  const idx = _sheetIdx;
+  const m = state.messages[idx];
+  if (!m) return closeCorrSheet();
+  const form = $('corr-sheet-inner').querySelector('form');
+  const fp = fpOf(idx);
+  const orig = m._orig || m;
+  const val = n => { const el = form.querySelector(`[name="${n}"]`); return el ? el.value : null; };
+  const kEl = form.querySelector('input[name="corr-kind"]:checked');
+  const allEl = form.querySelector('input[name="corr-all"]');
+  const qEl = form.querySelector('input[name="corr-quote"]:checked');
+  const splitEl = form.querySelector('input[name="corr-split"]');
+  const who = val('corr-who');
+  // A message someone wrote needs a someone: a line with nobody attached
+  // (e.g. a system line) asks for the sender instead of saving a no-op.
+  if (kEl && kEl.value !== 'notice' && !who && !(m.sender || m.actor || m._wasSender)) {
+    const sec = $('corr-who-sec');
+    if (sec) { sec.classList.add('need'); const sel = sec.querySelector('select'); if (sel) sel.focus(); }
+    return;
+  }
+  closeCorrSheet();
+  changeCorrections(c => {
+    const r = c.msgs[fp] || { at: Date.now() };
+    r.snippet = _snippet(orig.text != null ? { text: orig.text, raw: m.raw, attachment: m.attachment } : m);
+    // Kind: compare with what the export said (the originals), not with
+    // what an earlier correction made of it.
+    const origKind = corrKindOf(orig.isSystem !== undefined ? { ...m, ...orig } : m);
+    let kind = null;
+    if (kEl) {
+      kind = { k: kEl.value };
+      if (kind.k === 'call') { kind.callType = val('corr-call-type') === 'video' ? 'video' : 'voice'; kind.outcome = val('corr-call-outcome') === 'missed' ? 'missed' : 'answered'; }
+    }
+    const key = bodyKey(orig.text != null ? { text: orig.text, raw: m.raw } : m);
+    if (allEl && allEl.checked && kind) {
+      c.rules[key] = { kind, sample: truncateText(String(m.raw != null ? m.raw : orig.text || '').split('\n')[0], 120), at: Date.now() };
+      delete r.kind;
+    } else {
+      if (allEl && !allEl.checked) delete c.rules[key];
+      const origMeta = orig.meta || {};
+      const same = kind && kind.k === origKind && (kind.k !== 'call' || (kind.callType === (origMeta.callType === 'video' ? 'video' : 'voice') && kind.outcome === (origMeta.outcome === 'missed' ? 'missed' : 'answered')));
+      if (kind && !same) r.kind = kind; else delete r.kind;
+    }
+    const origWho = orig.sender || orig.actor || m._wasSender || '';
+    if (who && who !== origWho) r.sender = who; else delete r.sender;
+    if (qEl) {
+      const origQ = m._orig && m._orig.quotedIdx !== undefined ? m._orig.quotedIdx : m.quotedIdx;
+      const origFp = origQ != null ? fpOf(origQ) : '';
+      if (qEl.value !== origFp) r.quote = qEl.value; else delete r.quote;
+    }
+    c.msgs[fp] = r;
+    if (splitEl) {
+      const ffp = fpOf(parseInt(splitEl.dataset.first, 10));
+      const fr = c.msgs[ffp] || (c.msgs[ffp] = { at: Date.now(), snippet: _snippet(state.messages[parseInt(splitEl.dataset.first, 10)]) });
+      if (splitEl.checked) fr.album = 'split'; else delete fr.album;
+      _pruneMsgRecord(c, ffp);
+    }
+    r.at = Date.now();
+    _pruneMsgRecord(c, fp);
+  });
+}
+
+/* ---- "My corrections" — the chat-level choices and the full list ---- */
+function openCorrModal() {
+  if (!state.messages.length) return;
+  renderCorrModal();
+  $('corr-modal').classList.add('open');
+  trapFocus($('corr-modal'));
+}
+function closeCorrModal() { releaseFocusTrap(); $('corr-modal').classList.remove('open'); }
+function renderCorrModal() {
+  const inner = $('corr-modal-inner');
+  const keepScroll = inner.scrollTop;
+  inner.replaceChildren();
+  const c = corrStore(false) || { msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [] };
+  const head = _corrEl('div', 'corr-head');
+  head.appendChild(_corrEl('h3', 'corr-title', t('corr.modalTitle')));
+  const close = _corrEl('button', 'icon-btn', '✕');
+  close.id = 'corr-modal-close';
+  close.title = t('btn.close');
+  close.setAttribute('aria-label', t('btn.close'));
+  close.addEventListener('click', closeCorrModal);
+  head.appendChild(close);
+  inner.appendChild(head);
+  inner.appendChild(_corrEl('p', 'corr-intro', t('corr.modalIntro')));
+
+  // About this chat — each select applies at once.
+  const sec = _corrEl('div', 'corr-sec');
+  sec.appendChild(_corrEl('h4', null, t('corr.chatSection')));
+  const row = (label, name, opts, cur, onPick) => {
+    const r = _corrEl('label', 'corr-row');
+    r.appendChild(_corrEl('span', null, label));
+    const sel = _corrEl('select');
+    sel.name = name;
+    for (const [v, text] of opts) { const o = _corrEl('option', null, text); o.value = v; o.selected = v === cur; sel.appendChild(o); }
+    sel.addEventListener('change', () => onPick(sel.value));
+    r.appendChild(sel);
+    sec.appendChild(r);
+  };
+  const setChat = (key, v) => changeCorrections(cc => { if (v === 'auto') delete cc.chat[key]; else cc.chat[key] = { v, at: Date.now() }; }).then(renderCorrModal);
+  const groupNow = (() => { const saved = c.chat.group; if (saved) delete c.chat.group; const g = isGroupChat(); if (saved) c.chat.group = saved; return g; })();
+  row(t('corr.groupLabel'), 'corr-group', [['auto', t('corr.auto', { v: t(groupNow ? 'corr.group' : 'corr.oneToOne') })], ['group', t('corr.group')], ['one', t('corr.oneToOne')]],
+    c.chat.group ? (c.chat.group.v ? 'group' : 'one') : 'auto', v => setChat('group', v === 'auto' ? 'auto' : v === 'group'));
+  const bizDetected = !!detectBusiness(state.messages, new Set(state.senders));
+  row(t('corr.bizLabel'), 'corr-business', [['auto', t('corr.auto', { v: t(bizDetected ? 'corr.yes' : 'corr.no') })], ['yes', t('corr.yes')], ['no', t('corr.no')]],
+    c.chat.business ? (c.chat.business.v ? 'yes' : 'no') : 'auto', v => setChat('business', v === 'auto' ? 'auto' : v === 'yes'));
+  const ORD = { dmy: 'corr.dmy', mdy: 'corr.mdy', ymd: 'corr.ymd' };
+  row(t('corr.datesLabel'), 'corr-dates', [['auto', t('corr.auto', { v: t(ORD[state.inferredDateOrder]) })], ['dmy', t('corr.dmy')], ['mdy', t('corr.mdy')], ['ymd', t('corr.ymd')]],
+    c.chat.dateOrder ? c.chat.dateOrder.v : 'auto', v => setChat('dateOrder', v));
+  inner.appendChild(sec);
+
+  // Same person, two names.
+  const people = state.senders.slice();
+  if (people.length >= 2 || Object.keys(c.aliases).length) {
+    const ms = _corrEl('div', 'corr-sec');
+    ms.appendChild(_corrEl('h4', null, t('corr.mergeSection')));
+    if (people.length >= 2) {
+      const r = _corrEl('div', 'corr-row corr-merge');
+      const a = _corrEl('select'); a.name = 'corr-merge-from';
+      const b = _corrEl('select'); b.name = 'corr-merge-to';
+      for (const p of people) {
+        const o1 = _corrEl('option', null, getResolvedDisplayName(p) || p); o1.value = p; a.appendChild(o1);
+        const o2 = _corrEl('option', null, getResolvedDisplayName(p) || p); o2.value = p; b.appendChild(o2);
+      }
+      b.selectedIndex = 1;
+      const go = _corrEl('button', 'pm-btn', t('corr.mergeBtn'));
+      go.type = 'button';
+      go.addEventListener('click', () => {
+        if (a.value === b.value) return;
+        changeCorrections(cc => {
+          // Merging A into B when B was merged into A: the newer choice wins,
+          // no cycle is ever stored.
+          if (resolveAlias(b.value, cc) === a.value) delete cc.aliases[b.value];
+          cc.aliases[a.value] = { to: b.value, at: Date.now() };
+        }).then(renderCorrModal);
+      });
+      r.appendChild(a); r.appendChild(_corrEl('span', 'corr-merge-word', t('corr.mergeInto'))); r.appendChild(b); r.appendChild(go);
+      ms.appendChild(r);
+    }
+    for (const [from, e] of Object.entries(c.aliases)) {
+      ms.appendChild(_corrListRow(`${from} → ${e.to}`, null, () => changeCorrections(cc => { delete cc.aliases[from]; }).then(renderCorrModal)));
+    }
+    inner.appendChild(ms);
+  }
+
+  // Hidden periods.
+  const ps = _corrEl('div', 'corr-sec');
+  ps.appendChild(_corrEl('h4', null, t('corr.periodSection')));
+  ps.appendChild(_corrEl('div', 'corr-hint', t('corr.periodHint')));
+  const pr = _corrEl('div', 'corr-row corr-period');
+  const iso = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const first = state.dateOrder.length ? iso(state.dateOrder[0].ts) : '', last = state.dateOrder.length ? iso(state.dateOrder[state.dateOrder.length - 1].ts) : '';
+  const from = _corrEl('input'); from.type = 'date'; from.name = 'corr-period-from'; from.min = first; from.max = last; from.value = first;
+  const to = _corrEl('input'); to.type = 'date'; to.name = 'corr-period-to'; to.min = first; to.max = last; to.value = first;
+  const hide = _corrEl('button', 'pm-btn', t('corr.hideBtn'));
+  hide.type = 'button';
+  hide.addEventListener('click', () => {
+    if (!from.value || !to.value) return;
+    const [f, tt] = from.value <= to.value ? [from.value, to.value] : [to.value, from.value];
+    changeCorrections(cc => { cc.periods.push({ from: f, to: tt, at: Date.now() }); }).then(renderCorrModal);
+  });
+  pr.appendChild(_corrEl('span', null, t('corr.from'))); pr.appendChild(from); pr.appendChild(_corrEl('span', null, t('corr.to'))); pr.appendChild(to); pr.appendChild(hide);
+  ps.appendChild(pr);
+  c.periods.forEach((p, k) => ps.appendChild(_corrListRow(`${p.from} → ${p.to}`, null, () => changeCorrections(cc => { cc.periods.splice(k, 1); }).then(renderCorrModal))));
+  inner.appendChild(ps);
+
+  // Words hidden from the word cloud.
+  const ws = _corrEl('div', 'corr-sec');
+  ws.appendChild(_corrEl('h4', null, t('corr.wordsSection')));
+  const wr = _corrEl('div', 'corr-row');
+  const wi = _corrEl('input'); wi.type = 'text'; wi.name = 'corr-word'; wi.placeholder = t('corr.wordPlaceholder'); wi.maxLength = 60;
+  const wb = _corrEl('button', 'pm-btn', t('corr.hideBtn'));
+  wb.type = 'button';
+  wb.addEventListener('click', () => { const w = wi.value.trim().toLowerCase(); if (w) changeCorrections(cc => { cc.words[w] = Date.now(); }).then(renderCorrModal); });
+  wr.appendChild(wi); wr.appendChild(wb);
+  ws.appendChild(wr);
+  for (const w of Object.keys(c.words)) ws.appendChild(_corrListRow(w, null, () => changeCorrections(cc => { delete cc.words[w]; }).then(renderCorrModal)));
+  inner.appendChild(ws);
+
+  // Every message correction and wording rule.
+  const ls = _corrEl('div', 'corr-sec');
+  ls.appendChild(_corrEl('h4', null, t('corr.msgsSection')));
+  const entries = Object.entries(c.msgs).sort((x, y) => (y[1].at || 0) - (x[1].at || 0));
+  const rules = Object.entries(c.rules);
+  if (!entries.length && !rules.length) ls.appendChild(_corrEl('div', 'corr-hint', t('corr.none')));
+  for (const [key, r] of rules) {
+    ls.appendChild(_corrListRow(t('corr.rule', { text: r.sample || key }) + ' — ' + t('corr.ch.kind', { kind: t(_CORR_KIND_KEY[r.kind.k]) }), null,
+      () => changeCorrections(cc => { delete cc.rules[key]; }).then(renderCorrModal)));
+  }
+  // Resolve all fingerprints in one sweep (O(N)) rather than one scan each.
+  const where = new Map(entries.map(([fp]) => [parseInt(fp, 36), -1]));
+  if (where.size && state.fps) for (let i = 0; i < state.fps.length; i++) if (where.has(state.fps[i])) where.set(state.fps[i], i);
+  for (const [fp, r] of entries) {
+    const i = where.get(parseInt(fp, 36));
+    const m = i >= 0 ? state.messages[i] : null;
+    const what = [];
+    if (r.kind) what.push(t('corr.ch.kind', { kind: t(_CORR_KIND_KEY[r.kind.k]) }));
+    if (r.sender) what.push(t('corr.ch.sender', { name: getResolvedDisplayName(r.sender) || r.sender }));
+    if (r.quote !== undefined) what.push(t('corr.ch.quote'));
+    if (r.album) what.push(t('corr.ch.album'));
+    if (r.rewind) what.push(t('corr.ch.rewind'));
+    const label = (m ? `${formatDate(m.date)} ${formatTime(m.time)} · ` : '') + `“${r.snippet || ''}” — ${what.join(', ')}`;
+    ls.appendChild(_corrListRow(label, m ? i : null, () => changeCorrections(cc => { delete cc.msgs[fp]; }).then(renderCorrModal), !m));
+  }
+  inner.appendChild(ls);
+  inner.scrollTop = keepScroll;
+}
+function _corrListRow(label, goIdx, undo, missing) {
+  const r = _corrEl('div', 'corr-item');
+  const l = _corrEl('span', 'corr-item-label', label);
+  if (missing) l.appendChild(_corrEl('span', 'corr-item-missing', ' · ' + t('corr.notInExport')));
+  r.appendChild(l);
+  if (goIdx != null) {
+    const g = _corrEl('button', 'pm-btn', t('corr.goTo'));
+    g.type = 'button';
+    g.addEventListener('click', () => { closeCorrModal(); goToMessageByIdx(goIdx); });
+    r.appendChild(g);
+  }
+  const u = _corrEl('button', 'pm-btn', t('corr.undo'));
+  u.type = 'button';
+  u.addEventListener('click', undo);
+  r.appendChild(u);
+  return r;
+}
+
+/* ---- "Copy this line for a report" ----
+   The line rebuilt from the parsed message (the original file is not kept
+   in memory), with names → Person A/B…, e-mails, phone numbers and the
+   digits in links replaced; plus what the viewer detected. Clipboard only —
+   nothing is sent anywhere. */
+function anonymisedLine(idx) {
+  const m = state.messages[idx];
+  const o = m._orig || m;
+  const names = new Set(state.senders);
+  for (const msg of [m, o]) for (const n of [msg.sender, msg.actor, msg._wasSender, msg.quotedSender]) if (n) names.add(n);
+  const c = corrStore(false);
+  if (c) for (const [a, e] of Object.entries(c.aliases)) { names.add(a); names.add(e.to); }
+  const alias = new Map();
+  [...names].forEach((n, k) => alias.set(n, 'Person ' + String.fromCharCode(65 + (k % 26)) + (k >= 26 ? Math.floor(k / 26) : '')));
+  const byLength = [...alias.keys()].sort((a, b) => b.length - a.length);
+  const scrub = s => {
+    let out = String(s || '');
+    for (const n of byLength) out = out.split(n).join(alias.get(n));
+    out = out.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, 'name@example.com');
+    out = out.replace(/(https?:\/\/[^\s]+)/g, u => u.replace(/\d/g, '0'));
+    out = out.replace(/\+?\d[\d\s().-]{6,}\d/g, p => p.replace(/\d/g, '0'));
+    return out;
+  };
+  const who = o.sender || o.actor || m._wasSender || '';
+  let body = m.raw != null ? m.raw : (o.text || '');
+  if (m.attachment) body = `<attached: ${m.attachment.replace(/\d/g, '0')}>` + (body ? ' ' + body : '');
+  if (m.quotedText) body = m.quotedText.split('\n').map(l => '> ' + l).join('\n') + '\n' + body;
+  const line = `[${m.date}, ${m.time}] ${who ? alias.get(who) + ': ' : ''}${scrub(body)}`;
+  const meta = o.meta && Object.keys(o.meta).length ? ' ' + JSON.stringify(o.meta) : '';
+  const fixed = m._orig ? ` → ${m.kind}` : '';
+  return `${line}\n-- kind: ${o.kind || '?'}${meta}${fixed} · date order: ${state.dateFieldOrder}`;
+}
+
 async function parseAndRender(text, filename) {
   showLoading(t('parse.parsing'));
   // Yield so loading UI shows; the multilingual lexicon finishes inflating
@@ -11698,7 +12919,7 @@ async function parseAndRender(text, filename) {
           if (lk) { current.kind = lk.kind; current.meta = lk.meta; if (!lk.verified) current.meta.unverified = true; }
           if (att) { current.attachment = att.filename; current.text = att.caption; mediaCount++; }
           else if (isMediaOmitted) {
-            current.attachmentMissing = true; current.text = ''; mediaCount++;
+            current.attachmentMissing = true; current.raw = body; current.text = ''; mediaCount++;
             current.kind = 'omitted'; current.meta = (lk && lk.meta) || { mediaType: null };
           }
         }
@@ -11725,7 +12946,7 @@ async function parseAndRender(text, filename) {
   if (current) messages.push(current);
   // Day-first or month-first? Decided once for the whole file (O(N)); the
   // date caches depend on it.
-  state.dateFieldOrder = inferDateOrder(messages);
+  state.dateFieldOrder = state.inferredDateOrder = inferDateOrder(messages);
   _parseDateMsCache.clear();
   _formatDateCache.clear();
   // Final progress tick to 100% before moving on to post-processing.
@@ -11990,6 +13211,10 @@ async function parseAndRender(text, filename) {
   // Participants = people who said something. Notice lines (business,
   // security, encryption, disappearing) were never attributed, so a
   // business that only "sent" its notice is not a participant.
+  // Fingerprints are taken from the parsed lines BEFORE any correction, so a
+  // correction finds its message again on every load (see CORRECTIONS).
+  state.fps = assignFingerprints(messages);
+  state.corrTouched = [];
   senderSet.clear();
   for (const m of messages) if (!m.isSystem && m.sender && !m._isReactionRecord) senderSet.add(m.sender);
   state.business = detectBusiness(messages, senderSet);
@@ -12091,6 +13316,10 @@ async function parseAndRender(text, filename) {
     state.senders = state.senders.filter(s => !removedSet.has(s));
   }
 
+  // The user's own corrections (Phase 3): kinds, senders, merges, quotes,
+  // albums, group/business/date order. O(N + corrections).
+  applyCorrections();
+
   // Update header / stats. Once the contact name reflects the chat (not the
   // generic app title), remove data-i18n so applyTranslations() can't
   // overwrite it back to the app name on a language toggle.
@@ -12172,12 +13401,14 @@ async function parseAndRender(text, filename) {
    ≤ MAX_RENDERED rows it shows, so state.messageEls[i] is non-null ⟺
    renderStartIdx <= i < renderEndIdx. The search index is built after the
    chat is on screen (scheduleSearchIndex). */
-async function buildIndices() {
+async function buildIndices(opts = {}) {
   const total = state.messages.length;
   state.trigramIndex = null;
   state.dateIndex = new Map();
   state.dateOrder = [];
-  state.messageEls = new Array(total).fill(null);
+  // keepRows: corrections rebuild the indices while the window is on screen;
+  // the rows are replaced afterwards by one atomic re-render (single mutator).
+  if (!opts.keepRows) state.messageEls = new Array(total).fill(null);
   galleryState.items = [];
   const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
@@ -12199,7 +13430,7 @@ async function buildIndices() {
       state.dateIndex.set(d, i);
       state.dateOrder.push({ date: d, idx: i, ts: parseDateMs(d) });
     }
-    if (i > 0 && i % CHUNK === 0) {
+    if (i > 0 && i % CHUNK === 0 && !opts.keepRows) {
       showLoadingProgress(t('parse.indexing'), i, total);
       await new Promise(r => setTimeout(r, 0));
     }
@@ -12260,7 +13491,7 @@ async function buildSearchIndex(gen) {
     msgEnd[i] = len;
     if (i % SLICE === SLICE - 1) {
       await new Promise(r => setTimeout(r, 0));
-      if (gen !== state.loadGen) return null;
+      if (gen !== dataGen()) return null;
     }
   }
   const T = counts.length;
@@ -12276,15 +13507,15 @@ async function buildSearchIndex(gen) {
     start = end;
     if (i % (SLICE * 4) === SLICE * 4 - 1) {
       await new Promise(r => setTimeout(r, 0));
-      if (gen !== state.loadGen) return null;
+      if (gen !== dataGen()) return null;
     }
   }
   return { ids, off, post, postings: len };
 }
 function scheduleSearchIndex() {
-  const gen = state.loadGen;
+  const gen = dataGen();
   const run = () => buildSearchIndex(gen).then(idx => {
-    if (idx && gen === state.loadGen) state.trigramIndex = idx;
+    if (idx && gen === dataGen()) state.trigramIndex = idx;
   }).catch(e => console.warn('[search index] failed:', e));
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 });
   else setTimeout(run, 300);
@@ -12329,11 +13560,11 @@ async function buildWordIndex() {
   // was the previous guard but missed the case where two consecutive
   // chats had the same message count (rare but real on standardized
   // exports). loadGen bumps unconditionally on resetState.
-  const startGen = state.loadGen;
+  const startGen = dataGen();
   for (let i = 0; i < total; i++) {
     // Per-chunk check: a swap during a yield means our `freq` / `state`
     // refs are no longer the right targets. Bail before doing more work.
-    if (state.loadGen !== startGen) return;
+    if (dataGen() !== startGen) return;
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m)) {
       if (i > 0 && i % CHUNK === 0) {
@@ -12373,12 +13604,12 @@ async function buildWordIndex() {
   // Final guard before commit. The loop completed without a swap, but the
   // post-loop yields below give one more window where a reset could land —
   // re-check loadGen each time and bail without writing into state.
-  if (state.loadGen !== startGen) return;
+  if (dataGen() !== startGen) return;
   state.wordFreq = freq;
   // Yield before the (potentially) big sort, then again after. For 100k
   // tokens this finishes in <100ms.
   await new Promise(r => setTimeout(r, 0));
-  if (state.loadGen !== startGen) return;
+  if (dataGen() !== startGen) return;
   state.wordList = [...freq.keys()].sort((a, b) =>
     (freq.get(b) - freq.get(a)) || (a < b ? -1 : 1)
   );
@@ -12766,6 +13997,7 @@ function computeBundles() {
         end++;
       }
       const count = end - i + 1;
+      if (count >= 3 && isAlbumSplit(i)) { i = end + 1; continue; }   // the user split it
       if (count >= 3) {
         const bundleIdx = state.bundles.length;
         state.bundles.push({ firstIdx: i, lastIdx: end, count });
@@ -13558,11 +14790,13 @@ function paintTimelineFill() {
    `isCurrent()` callback which it should poll between awaits — if it
    returns false, a newer op was queued and the task should return early
    without performing UI side-effects. */
-function enqueueDomOp(taskFn) {
+function enqueueDomOp(taskFn, opts = {}) {
   const myGen = ++domOpGen;
   const isCurrent = () => myGen === domOpGen;
   domOpQueue = domOpQueue.then(async () => {
-    if (!isCurrent()) return;  // a newer op queued — skip this stale one
+    // A newer op queued — skip this stale one. `mustRun` ops (a correction's
+    // re-render) are never skipped: the rows on screen would stay stale.
+    if (!opts.mustRun && !isCurrent()) return;
     domOpInflight = true;
     try {
       await taskFn(isCurrent);
@@ -14195,13 +15429,12 @@ function trimStart(target) {
         DOM and rebuilds a fresh ~4500-message window around it.
      4. Scroll the just-rebuilt target back to roughly where it was
         (block: 'start' so the user's reading position is preserved). */
-async function softRefreshChat() {
-  if (!state.chatArea || !state.messages.length) return;
-  // Read the top-visible message index from the cached row positions.
-  // Fall back to the middle of the rendered window if the cache is empty
-  // (e.g. user hit refresh before scrolling).
+/* Index of the message at the top of the viewport, from the cached row
+   positions (binary search, O(log window)); the window's middle if the cache
+   is empty (e.g. nothing scrolled yet). */
+function topVisibleIdx() {
   let centreIdx = -1;
-  if (messageTopCache.list && messageTopCache.list.length) {
+  if (state.chatArea && messageTopCache.list && messageTopCache.list.length) {
     const scrollTop = state.chatArea.scrollTop;
     let lo = 0, hi = messageTopCache.list.length - 1;
     let firstGE = messageTopCache.list.length;
@@ -14216,6 +15449,12 @@ async function softRefreshChat() {
   if (centreIdx < 0) {
     centreIdx = Math.floor((state.renderStartIdx + state.renderEndIdx) / 2);
   }
+  return centreIdx;
+}
+
+async function softRefreshChat() {
+  if (!state.chatArea || !state.messages.length) return;
+  const centreIdx = topVisibleIdx();
   // Reset any stuck inflight flags so the refresh isn't blocked by a
   // race-condition leftover (the whole point of this button is to recover
   // from such states).

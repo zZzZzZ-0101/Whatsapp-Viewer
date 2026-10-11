@@ -5,6 +5,12 @@ already tried. Newest first.
 
 | Date | Decision | Why / what happened |
 |---|---|---|
+| 2026-10-11 | **Corrections layer** (Phase 3): the user's fixes are an overlay in `chatMeta.corrections`, keyed by a per-message **cyrb53 fingerprint** taken before any correction; never a change to the export | Lai: "the user has some freedom to classify the message … applies to all the designs". A fingerprint (date, time, sender, text, attachment + occurrence number) survives re-opening and newer exports; array indices do not. 8 bytes per message in a Float64Array |
+| 2026-10-11 | Apply = restore the originals of last time's touched messages (`m._orig`), then one O(N) pass (chat-level → merges → wording rules → per-message), then re-derive participants / business / counts | always computed from the originals, so undo is exact and corrections can't stack on each other; 500 corrections + a rule on 123k messages: ~240 ms incl. the window re-render |
+| 2026-10-11 | Precedence: per-message correction > wording rule ("also the N other lines") > automatic | the most specific choice the user made wins |
+| 2026-10-11 | A correction's re-render is a `mustRun` DOM op | a normal op is skipped when a newer one is queued (e.g. a scroll chunk) — the rows on screen would then keep the old rendering |
+| 2026-10-11 | Merge loops (A→B, B→A, only possible via an imported backup) resolve every name in the loop to the alphabetically first | consistent: they still count as one person; the UI drops the old direction when merging back |
+| 2026-10-11 | One entry point for corrections everywhere: right-click / long-press (500 ms, 10 px slop) → small menu; the click that ends a long press is swallowed | the same gesture will carry over to phones and app wrappers (Phase 5); no hover-only controls added |
 | 2026-10-11 | Repository flattened to the root; the 9 files the GitHub web upload had dropped (`.claude/`, `.github/`, `开始这里.md`) restored from the uploaded zip, which was then removed (still in git history) | Lai: "professional and elegant". Web upload silently skips dot-folders — use GitHub Desktop or git |
 | 2026-10-11 | Emoji styles = **offline style packs** dropped in once (Noto, Twemoji, Fluent, OpenMoji); no online fetching; proprietary sets (Apple, Samsung, WhatsApp) not bundled | Lai's choice. Keeps rule 1 and a small main file; licences allow only the free sets |
 | 2026-10-11 | Next phases: 3 Corrections → 4 Memories → 5 Phones + redesign → 6 Emoji & characters → 7 Release | Lai's order: memories rely on correct kinds/senders/dates, so corrections first |

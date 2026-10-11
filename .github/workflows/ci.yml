@@ -20,5 +20,6 @@ jobs:
       - run: npm run test:zip
       - run: npm run test:parser
       - run: npm run test:chars
+      - run: npm run test:corrections
       - run: npm run test:scrub
       - run: npm run test:corpus -- --strict

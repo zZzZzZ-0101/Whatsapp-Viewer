@@ -257,6 +257,20 @@ Times show seconds ("19:02:00"; WhatsApp shows 19:02). On a 390 px phone the
 header has no chat name and is crowded; the ↓ button covers a jumbo emoji.
 Screenshots: `docs/images/` (`npm run screenshots`).
 
+## L-25 Bookmarks are keyed by message index — **OPEN (later)**
+
+Found while building corrections. `chatMeta.bookmarks[msgIdx]` breaks when a
+newer export of the same chat has more or fewer lines before the bookmarked
+one. Corrections use fingerprints for exactly this reason; bookmarks could be
+re-keyed the same way (with a one-time migration).
+
+## L-26 A chat's saved data is found by participants + first date — **OPEN (later)**
+
+`computeChatId(senders, firstDate)`: a newer export whose first line differs
+(older messages trimmed, someone joined) does not find its names, photos,
+bookmarks or corrections. A fallback match on fingerprints of the overlapping
+messages would fix it. Pre-existing; affects every per-chat setting.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

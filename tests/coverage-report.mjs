@@ -20,7 +20,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const DIR = 'tests/out/coverage';
-const SUITES = ['smoke', 'zip', 'parser', 'characters', 'scrubber', 'corpus'];
+const SUITES = ['smoke', 'zip', 'parser', 'characters', 'corrections', 'scrubber', 'corpus'];
 
 if (!process.argv.includes('--report-only')) {
   fs.rmSync(DIR, { recursive: true, force: true });
