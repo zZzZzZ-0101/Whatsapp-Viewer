@@ -13,7 +13,7 @@ stroke-only doodle motifs (`M`, `SETS`), the seamless tile generator
 "Zzz" animations and their reduced-motion fallback.
 
 Lai's final pick (variant · density · line weight · pattern strength):
-**Not chosen yet.** Lai pastes the chooser's "复制我的选择" text into the Phase 3 prompt
+**Not chosen yet.** Lai pastes the chooser's "复制我的选择" text into the Phase 5 prompt
 (and the phase replaces this line with it). If nothing is given: 熊猫 · 竹林 as the
 default theme, 小猪 · 樱花粉 as the second, density 中, line 中, strength 中.
 

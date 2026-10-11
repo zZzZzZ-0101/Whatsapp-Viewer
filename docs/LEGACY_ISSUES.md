@@ -117,7 +117,7 @@ Now `humaniseDuration` ("2h 5m"). The old formatter was only used by the
 activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
 2 h 5 min 3 s apart → "2h 5m"; failed on the old file with "125m 3s").
 
-## L-08 Paint cost — **OPEN (Phase 3)**
+## L-08 Paint cost — **OPEN (Phase 5)**
 
 15 `transition: all`, 41 `backdrop-filter` declarations (stacked blurred bars),
 `refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
@@ -163,11 +163,11 @@ dialog kept showing the old theme. Removed `.wp-tile` CSS, unused
 `body.wp-pattern`, `wp.default`; import now calls `syncSettingsUI()`.
 **Evidence:** smoke R-L12 (theme + accent tiles reflect the import).
 
-## L-13 Phones — **NEEDS-LAI (Phase 3 decision)**
+## L-13 Phones — **NEEDS-LAI (Phase 5 decision)**
 
 There is no tested way to open the viewer on a phone. iOS opens local HTML in a
 preview that does not run JavaScript; Android behaviour varies by browser. See
-ROADMAP Phase 3 for the options (offline PWA vs file-only).
+ROADMAP Phase 5 for the options (offline PWA vs file-only).
 
 ## L-14 Fast-flick lazy loading lags — **FIXED 2026-10-11**
 
@@ -197,14 +197,21 @@ loads. **Evidence:** smoke R-L11 "imported name shown … not a stale cached nam
 ## L-17 Group chats (4–5 people) are messy and confusing — **OPEN (Lai, 2026-10-11; later stage)**
 
 Lai: "opening a group chat … is messy and right now the UI is extremely bad and
-confusing." Not in the roadmap before; added to Phase 3 (item 6). Review of
+confusing." Not in the roadmap before; added to Phase 5 (item 6; the roadmap was renumbered on 2026-10-11). Review of
 six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
 `docs/design/group-chat-review/`. Waiting for Lai's approval of a plan.
 
-## L-18 Hygiene noticed in Phase 1 — **OPEN (Phase 3)**
+## L-18 Hygiene noticed in Phase 1 — **FIXED 2026-10-11**
 
-`.modal-backdrop` is defined three times in the CSS (≈ lines 2846, 3522,
-4569); 22 EN/ZH keys are unused. Cosmetic, no user impact.
+`.modal-backdrop` was defined three times; the first block was fully overridden
+by the second (removed — same rendering), the third adds the open animation
+(kept). Of the "22 unused" keys, 6 (`call.*`) are used through template keys;
+the other 14 EN/ZH pairs were removed. Also removed: 3 functions nothing
+called (`isNavBusy`, `isScrubLocked` — "legacy shims" with no callers left —
+and `toggleSearchPanel`) and 3 CSS rules for classes nothing uses. Method:
+static reference count over the script (comments excluded) and markup, then
+each candidate read by hand. `npm run coverage` (new) lists functions no
+test executes — a to-do list of untested paths, not a delete list.
 
 ## L-19 Analytics "Total messages" counted system lines — **FIXED 2026-10-11**
 
@@ -229,6 +236,26 @@ forms, so the ZH smoke run exercises the wording real exports use.
 The trigram index builds in idle time after first paint (~0.8 s at 123k on
 the cloud VM). A search typed before that scans everything: 43 ms at 123k,
 then 1.6 ms. Bench records `searchColdMs`, `indexReadyMs`, `searchMs`.
+
+## L-23 Emoji cut in half become boxes (□) — **FIXED 2026-10-11**
+
+Reported by Lai ("some words … become an empty box, or a box with a cross").
+Ten places shortened text with `.slice(0, n)`, which counts UTF-16 units: a
+cut inside 🐷 (2 units), 👨‍👩‍👧 (8) or 🇸🇬 (4) left half a character. Affected:
+position strip, reply quotes, search result context and snippet window,
+bookmark list and stored previews, bookmark export, Rewind cards and context,
+reply-network labels. Now `graphemeCut` / `truncateText` / `graphemeFloor` /
+`graphemeCeil` cut on user-perceived characters (`Intl.Segmenter`).
+**Evidence:** `npm run test:chars` — failed on all four surface groups before
+the fix (lone surrogates, dangling ZWJ, single flag letters), passes after;
+C1 checks 1,350 cuts. Boxes caused by **missing fonts** (newer emoji on older
+systems, rare CJK) are a different cause → Phase 6 (offline emoji/font packs).
+
+## L-24 Seen in the README screenshots — **OPEN (Phase 5)**
+
+Times show seconds ("19:02:00"; WhatsApp shows 19:02). On a 390 px phone the
+header has no chat name and is crowded; the ↓ button covers a jumbo emoji.
+Screenshots: `docs/images/` (`npm run screenshots`).
 
 ## Retracted — do not redo without new evidence
 

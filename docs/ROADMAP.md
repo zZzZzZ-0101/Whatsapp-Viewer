@@ -8,24 +8,16 @@
 > 游戏和彩蛋相关的一切永久移出，这是一个纯粹的 WhatsApp viewer。
 
 当前状态（2026-10-10）：基线已入库；测试工具链已就位；**相册消失 + "往回跳几次之后就跳不动"的老 bug 已找到根因并修复**（见 `LEGACY_ISSUES.md` L-01）。
-其余遗留问题都在 L-02 ～ L-14，按下面四个阶段消化。
+其余遗留问题都在 `docs/LEGACY_ISSUES.md`，按下面的阶段消化。
 
 ---
 
 ## 阶段 0 · 搭环境（你自己做，约 20 分钟，只做一次）
 
-### 0.1 建 GitHub 仓库并推上去
+### 0.1 建 GitHub 仓库并推上去（已完成）
 
-1. GitHub 新建一个 **Private** 仓库，名字建议 `whatsapp-viewer-zzz`，不要勾选自动生成 README。
-2. 解压我给你的 `whatsapp-viewer-zzz.zip`（里面已经带了 git 历史，三个提交：基线 → 工具链 → 相册修复）。
-3. 在解压出来的文件夹里打开终端：
-
-```bash
-git remote add origin https://github.com/<你的用户名>/whatsapp-viewer-zzz.git
-git push -u origin main
-```
-
-> 注意：`.claude/`、`.github/`、`.gitignore` 是隐藏文件夹/文件，用 GitHub 网页拖拽上传会漏掉，所以请用上面的命令推。
+仓库：`zZzZzZ-0101/Whatsapp-Viewer`（文件都在根目录）。详见 `开始这里.md` 第一节第 2 步。
+`.claude/`、`.github/` 这类隐藏文件夹用网页拖拽上传会被漏掉——不要用网页上传。
 
 ### 0.2 让 Claude Code 能进这个仓库
 
@@ -74,7 +66,7 @@ exit 0
 
 ### 0.4 试跑一次（确认环境 OK）
 
-新建 session：选仓库 `whatsapp-viewer-zzz`、环境 `whatsapp-viewer`、模型选**当时最新最强的那个**，粘贴：
+新建 session：选仓库 `Whatsapp-Viewer`、环境 `whatsapp-viewer`、模型选**当时最新最强的那个**，粘贴：
 
 ```
 Read CLAUDE.md and docs/HANDOVER.md. Then run `npm run check`, `npm run test:smoke`
@@ -85,7 +77,7 @@ and `npm run test:scrub` and report the results in a short table. Do not change 
 
 ---
 
-## 每个阶段的固定流程（四个阶段都一样）
+## 每个阶段的固定流程（每个阶段都一样）
 
 1. 新建 session（同一个仓库 + 同一个环境），模式选 **Plan**。
 2. 粘贴该阶段的提示词 → Claude 读文档、跑测试、出计划。
@@ -188,9 +180,85 @@ bench at 123k: loadMs < 3000, heapMB < 100, rowsInMemory <= 6000 (record before/
 
 ---
 
-## 阶段 3 · 手机 + 界面打磨
+## 整理（2026-10-11，已完成）
 
-**目标**：手机上也能打开并好用；界面在保持你现有设计（Bright 默认主题、吉祥物、奶油色底）的前提下更精致、更省电；
+仓库移到根目录、找回网页上传时丢掉的 9 个文件（`.claude/`、`.github/`、`开始这里.md`）、删掉旧 zip 和没用的代码、
+修好"表情被切一半变成方框"的问题（L-23）、README 加了截图（`npm run screenshots` 从合成聊天生成）。
+你的决定：表情风格用**离线风格包**；下一步先做**纠正**再做**回忆**；仓库放根目录。
+
+---
+
+## 阶段 3 · 纠正（人在回路）
+
+**目标**：这个文件做的每一个"猜测"——这行是通话、这是商家、日期是日/月还是月/日、谁是"我"、这几张照片是一组、
+这条回复引用的是哪条——你都看得见、都能改。改动是**你自己的批注**（像书签一样存在本机），**永远不改导出文件**，
+每一条都能单独撤销，备份时一起导出。以后所有新功能都按这个原则设计。
+
+提示词：
+
+```
+Phase 3 of docs/ROADMAP.md: the corrections layer (human-in-the-loop).
+Read CLAUDE.md, docs/EDGE_CASES.md, docs/DECISIONS.md and docs/LEGACY_ISSUES.md first.
+Principle: every automatic inference the viewer makes is visible and correctable by the
+user. A correction is the user's own annotation stored per chat (IndexedDB, like
+bookmarks) — never a change to the export — undoable one by one, and part of backups.
+1. Inventory every inference in whatsapp_viewer.html (message kind, sender and "me",
+   one person under two names, business vs person, group vs 1-on-1, day/month order,
+   album grouping, reply targets, reaction attribution, emoji-only, deleted/edited,
+   media mapping, word cloud words, sentiment, Rewind picks, hard periods to hide)
+   and propose which get a correction and how it looks.
+2. One consistent entry point: "Not right?" in the message context menu — right-click
+   on computers, long-press on phones — opening a small sheet with only the choices
+   that apply. For kinds, offer "apply to all N lines with this wording".
+3. Corrections flow into everything downstream (rendering, search, analytics, Rewind,
+   group detection) and survive re-opening the chat (stable message fingerprints,
+   not array indices).
+4. "My corrections" list in chat info, each undoable; included in backup export/import
+   (validated like every import, L-11).
+5. "Copy this line for a report": the anonymised raw line + what the viewer detected,
+   to the clipboard only (no network) — ready for a GitHub issue or tests/corpus.
+Tests: one browser scenario per correction type, incl. re-open and backup round-trip.
+Algorithm + Big-O for the overlay lookup. Plan first and wait for approval.
+```
+
+**你要亲自检查**：在你的真实聊天里找一条显示错的行，用"Not right?"改掉；关掉再打开，确认还在；撤销一次。
+
+---
+
+## 阶段 4 · 回忆（整整一个阶段只做这个）
+
+**目标**：这个文件除了离线和安全，最重要的是**回看**——给失去机会的人、给 WhatsApp 将来不在了也想留住聊天的人。
+统计页和 Rewind 变成一个真正的"回忆"空间。
+
+提示词：
+
+```
+Phase 4 of docs/ROADMAP.md: Memories — reminiscence and analytics, the whole session.
+Read CLAUDE.md, docs/MARKET.md and the analytics/Rewind code first. Everything offline,
+everything respects the user's corrections (Phase 3), gentle by default (people may be
+grieving: nothing painful pushed, any period can be hidden).
+Propose a design (with mock screenshots from a synthetic chat) for:
+1. On this day — what was said on this date in earlier years.
+2. Story view — the chat as chapters by year and month, with highlights.
+3. Firsts and milestones — first message, photo, call, voice note; 1,000th message…
+4. "Our words" — phrases distinctive to this chat (log-likelihood / TF-IDF against the
+   chat's own baseline, n-grams, EN + ZH segmentation), not plain counts.
+5. Important days — automatic burst detection (e.g. Kleinberg) over daily activity.
+6. Calendar heatmap — every day of the chat; click to jump.
+7. Collections — photo wall by month, all voice notes, places shared, links.
+8. People — one page per person in group chats (L-17 ties in).
+9. Keepsake book — chosen memories, photos and notes, print → Save as PDF.
+Algorithm + Big-O for each; heavy work in idle time or a Worker; 123k-message bench.
+Plan first and wait for approval.
+```
+
+**你要亲自检查**：在你的 12 万条聊天上打开每个回忆页面；挑一段做成纪念册 PDF。
+
+---
+
+## 阶段 5 · 手机 + 界面重新设计
+
+**目标**：手机上也能打开并好用；整套图标和界面重新设计成像微软 / Google / Meta 出品的正式产品（你 2026-10-11 说现在的图标"简陋、幼稚"）；
 **群聊（4–5 人）打开后要清楚、不乱**（L-17，2026-10-11 加入）。
 
 **这一阶段有一个需要你拍板的决定**——手机怎么打开：
@@ -204,7 +272,7 @@ bench at 123k: loadMs < 3000, heapMB < 100, rowsInMemory <= 6000 (record before/
 提示词（把 A/B 改成你的选择）：
 
 ```
-Phase 3 of docs/ROADMAP.md: phones + UI polish. Distribution decision: <A or B>.
+Phase 5 of docs/ROADMAP.md: phones + professional redesign. Distribution decision: <A or B>.
 Theme pick (from docs/design/zzz_styles.html): <paste the 复制我的选择 text here>.
 Read CLAUDE.md and docs/LEGACY_ISSUES.md (L-08, L-13) first.
 1. Mobile: audit and fix every screen at 390x844 and 360x780 (add these viewports to
@@ -222,30 +290,72 @@ Read CLAUDE.md and docs/LEGACY_ISSUES.md (L-08, L-13) first.
 6. Group chats (L-17): opening a 4–5 person group must feel calm, not messy —
    who is who (names, colours, avatars), who "I" am, the header and the
    participant switcher. Start from the review + proposal in docs/HANDOVER.md.
-Plan first, include before/after screenshots for my review, and wait for approval.
+7. Icons: replace every emoji used as an icon (📞 🏢 🔒 📊 ⚙ …) with ONE professional
+   SVG icon set inlined in the file (Fluent UI System Icons, MIT, or Material Symbols,
+   Apache-2.0) — consistent stroke, sizes and states. Lai wants it to look like a
+   product from Microsoft / Google / Meta; reconcile that with the panda & pig theme
+   direction in docs/design/THEMES.md and ask Lai which wins where.
+8. Known from the 2026-10-11 screenshots: on phones the header is crowded and the chat
+   name is missing; the ↓ button covers jumbo emoji; times show seconds (19:02:00) —
+   WhatsApp shows 19:02.
+9. Every hover/right-click action gets a touch equivalent (long-press) so the same file
+   can later be wrapped as an app (Capacitor for iOS/Android, Tauri for desktop).
+Plan first, include before/after screenshots (npm run screenshots) for my review, and
+wait for approval.
 ```
 
 **你要亲自检查**：手机上真的打开一次你的聊天；翻一翻、搜一搜、看看照片；截图发给我也行。
 
 ---
 
-## 阶段 4 · 慰藉功能 + 交付
+---
+
+## 阶段 6 · 表情与文字
+
+**目标**：再也不出现方框（□ / 带叉的方框）；表情可以在设置里换风格；文字和表情都经过"刁钻"测试。
+你的决定：**离线风格包**——每种风格是一个单独的文件，下载一次、拖进来，之后永远离线可用；主文件保持小。
+可以合法内置的免费风格：Google Noto（OFL）、Twitter Twemoji（CC-BY 4.0）、Microsoft Fluent（MIT）、OpenMoji（CC-BY-SA）。
+苹果、三星、WhatsApp 自己的表情是专有的，不能打包。
+
+提示词：
+
+```
+Phase 6 of docs/ROADMAP.md: emoji and characters.
+Read CLAUDE.md, docs/LEGACY_ISSUES.md (L-23) and tests/e2e/characters.mjs first.
+1. Torture corpus: every emoji up to the newest Unicode version (ZWJ sequences, skin
+   tones, flags incl. tag flags, keycaps, VS15/VS16), rare CJK (Extension B–I), RTL,
+   combining marks, invalid UTF-8/UTF-16, very long lines. Run it through every
+   surface (bubble, search, analytics, word cloud, Rewind, bookmarks, gallery, export)
+   and reproduce any crash or broken character before fixing it.
+2. Emoji style packs (Lai's decision: offline packs, not online fetching): a pack is a
+   separate file (font with unicode-range, or sprite) the user drops in once; stored
+   in IndexedDB; Settings → Emoji style: System / Noto / Twemoji / Fluent / OpenMoji.
+   Build the packs with a tool in tools/, licences and attribution in the repo.
+   Measure size and memory; the main file must not grow.
+3. Missing-glyph fallback for rare CJK characters (optional CJK pack) and a visible
+   hint when the system font has no glyph, instead of a silent box.
+Plan first and wait for approval.
+```
+
+---
+
+## 阶段 7 · 交付
 
 **目标**：做市面上没有、但对"找回回忆"的人最有意义的功能；正式发布；交接文档定稿。
 
 提示词：
 
 ```
-Phase 4 of docs/ROADMAP.md: comfort features, release, handover.
+Phase 7 of docs/ROADMAP.md: release and handover.
 Read CLAUDE.md, docs/MARKET.md and docs/HANDOVER.md first.
-1. Comfort features (offline only), propose a design for each before building:
-   "On this day" memories; a printable keepsake (print stylesheet → PDF) for a date
-   range or a set of bookmarks, with photos; a library that opens several chats from
-   one zip drop; gentle first-open experience (explain what was and wasn't recovered,
-   e.g. media cap, calls are logs only).
+1. Gentle first-open experience (explain what was and wasn't recovered, e.g. media
+   cap, calls are logs only) and a library of the chats opened before.
+   ("On this day" and the keepsake book moved to Phase 4 · Memories.)
 2. Market check: web-search current WhatsApp viewers again and update docs/MARKET.md;
    list any capability where we are now behind, with a recommendation.
-3. Release: bump version in the info modal, tag v2.0.0, draft a GitHub Release with
+3. Name: app stores reject names that suggest WhatsApp/Meta made the app — propose a
+   name of our own if Lai wants to publish beyond GitHub.
+   Release: bump version in the info modal, tag v2.0.0, draft a GitHub Release with
    whatsapp_viewer.html attached and release notes in EN + ZH.
 4. Finalise docs/ARCHITECTURE.md for the code as it now is, and /handover.
 Plan first and wait for approval.
@@ -263,6 +373,23 @@ last lines of tests/bench-history.jsonl. Fix nothing yet — give me the list fi
 ```
 
 它列出的问题，你选哪些要修，回 Continue 让它修完，再 `/handover`。
+
+---
+
+## 以后变成 App（不用重写）
+
+同一个 html 文件可以被"包"成各平台的 App，所以现在做的每个功能以后都能直接用：
+
+| 方式 | 能在哪里用 | 说明 |
+|---|---|---|
+| **PWA**（可安装的网页应用） | iPhone、安卓、Windows、Mac | 第一次从网页安装，之后完全离线；安卓上 WhatsApp"导出聊天"可以直接发给它（阶段 5） |
+| **Capacitor** | iOS / 安卓应用商店 | 把同一个文件包成真正的 App；iPhone 上也能出现在 WhatsApp 的分享菜单里 |
+| **Tauri** | Windows、Mac、Linux（也支持手机） | 安装包小（约 10 MB），用系统自带的浏览器内核 |
+| **Electron** | Windows、Mac、Linux | 安装包大（约 100 MB），但每台电脑上字体、表情完全一样 |
+
+建议：单个 html 永远是唯一的"源头"；阶段 5 先做 PWA；要上应用商店时用 Capacitor。
+为此从现在起每个功能都要有触屏操作（长按 = 右键），不依赖只有电脑浏览器才有的接口。
+注意：应用商店一般不接受名字里带 "WhatsApp" 的 App（Meta 的商标），上架时要起自己的名字。
 
 ---
 

@@ -6,6 +6,63 @@ years from now with a different model.
 
 ---
 
+## 2026-10-11 · Housekeeping: repo at the root, lost files restored, broken-emoji fix (L-23), dead code, new roadmap
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e` (no PR).
+
+**Lai's requests this session:** organise the repository and remove everything
+redundant (permission given to delete unused files); a user-correction design
+("human-in-the-loop") across the whole viewer; one whole session on
+reminiscence/analytics; future phone/desktop apps; emoji that render as boxes or
+crash, and switchable emoji styles; a professional redesign of icons and UI.
+**Decisions:** emoji styles = offline style packs · order = Corrections →
+Memories → Phones + redesign → Emoji & characters → Release · repository at the
+root · delete the style mockup (**not done** — see below).
+
+**Done**
+- Repository flattened from `whatsapp-viewer-zzz/` to the root. The uploaded
+  `whatsapp-viewer-zzz.zip` turned out to contain 9 files the GitHub web upload
+  had silently dropped: `开始这里.md`, `.github/workflows/ci.yml`, `.claude/`
+  (settings, hooks, `/handover`, `/phase-gate`, `/whatsapp-format-watch`,
+  `reviewer` agent). Restored and updated to the current gates; the zip was
+  removed (still in git history, including the older inner `.git`).
+- **Kept** `docs/design/zzz_styles.html`: my question called it an old mockup;
+  it is the Phase 5 theme chooser that THEMES.md and the roadmap use. Lai's
+  approval was based on my wrong description.
+- **L-23 fixed** (Lai's "empty box / box with a cross"): 10 places cut text in
+  the middle of an emoji. `graphemeCut` / `truncateText` / `graphemeFloor` /
+  `graphemeCeil`; new suite `tests/e2e/characters.mjs` (`npm run test:chars`)
+  failed on every surface before, passes after.
+- Dead code (L-18): 3 unreferenced functions, 3 unused CSS rules, a fully
+  overridden `.modal-backdrop` block, 14 unused EN/ZH key pairs (60 lines).
+- New tooling: `npm run coverage` (V8 function coverage across all suites →
+  `tests/out/coverage.txt`; 287/347 named functions = 82.7 % run), `npm run
+  screenshots` (README images from a synthetic chat). Smoke U1–U4 cover four
+  paths coverage showed untested (me/them switch incl. `forEachRenderedRow`,
+  lightbox, media player, info modal).
+- README rewritten with screenshots; CI now runs every suite; CLAUDE.md gains
+  two principles (corrections, whole characters); ROADMAP renumbered with the
+  new phases 3–7 and a "becoming an app" section (PWA, Capacitor, Tauri,
+  Electron; trademark note on the name).
+
+**Gates (cloud VM, final code, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
+parser 31/31 · chars 7/7 · scrub 38/38 · corpus `--strict` 92/92.
+Bench not re-run: nothing on the load/scroll path changed.
+
+**Not verified / open for Lai**
+- Boxes caused by missing fonts (new emoji on old systems, rare CJK) and the
+  emoji "crashes" Lai mentioned are not reproduced yet → Phase 6; an example
+  line or screenshot would help.
+- 60 functions still run in no test (`npm run coverage`): profile editing,
+  avatar upload, user switcher UI, gallery keyboard navigation, note editor,
+  chat background, bundle gallery… — untested, not dead.
+- L-24: seconds in times, crowded phone header, ↓ button over jumbo emoji.
+
+**Next:** Phase 3 · Corrections — plan proposed to Lai, waiting for approval.
+
+---
+
 ## 2026-10-11 · Phase 2 done: every line has a kind (104 languages), lazy rows, CSR search index, L-14
 
 **Who/where:** Claude in a Claude Code cloud session, with Lai. Branch

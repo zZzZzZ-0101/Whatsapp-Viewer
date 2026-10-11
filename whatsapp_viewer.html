@@ -1553,8 +1553,7 @@
   /* Light-coloured tiles flip the pill to dark text on white. Used by
      the Light theme tile (cream) and applied to any tile whose
      swatch is too pale for white text. */
-  .theme-tile.theme-light-tile .theme-tile-label,
-  .theme-tile.tile-pale .theme-tile-label {
+  .theme-tile.theme-light-tile .theme-tile-label {
     background: rgba(255, 255, 255, 0.92);
     color: #1d2a32;
     text-shadow: none;
@@ -2836,19 +2835,6 @@
     100% { opacity: 1; transform: translateX(-50%) translateY(0); }
   }
 
-  /* ---------- Modal (generic backdrop used by several dialogs) ---------- */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-    z-index: var(--z-modal);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    backdrop-filter: blur(4px);
-  }
-  .modal-backdrop.open { display: flex; }
 
   .modal {
     background: var(--panel);
@@ -3357,13 +3343,6 @@
     font-size: 12px;
     color: var(--text);
   }
-  .landing-manual .lm-note {
-    margin-top: 14px;
-    font-size: 12px;
-    color: var(--accent);
-    font-style: italic;
-    opacity: 0.9;
-  }
   .landing-library {
     background: rgba(0,0,0,0.12);
   }
@@ -3513,8 +3492,6 @@
     transition: background 0.15s, border-color 0.15s;
   }
   .data-row button:hover { background: var(--panel); border-color: var(--accent); }
-  .data-row button.danger { color: #f9a8a8; border-color: rgba(249,168,168,0.3); }
-  .data-row button.danger:hover { background: rgba(249,168,168,0.1); border-color: #f9a8a8; color: #ffb8b8; }
   .data-hint {
     color: var(--text-faint);
     font-size: 11.5px;
@@ -3605,7 +3582,7 @@
   }
   #contact-name:hover { color: var(--accent); }
 
-  /* ---------- Profile modal ---------- */
+  /* ---------- Modal backdrop (profile, chooser, info, settings) ---------- */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -5380,7 +5357,6 @@ const STRINGS = {
     'search.resultsCountMany': '{n} results',
     'search.sortOldest': 'Oldest first',
     'search.sortNewest': 'Newest first',
-    'search.sortSender': 'By sender',
     'search.sortLongest': 'Longest message',
     'search.sortShortest': 'Shortest message',
     'search.filterAllSenders': 'All Senders',
@@ -5398,7 +5374,6 @@ const STRINGS = {
     'drop.chooseFolder': 'Choose folder',
     'drop.pickZip': 'Pick ZIP',
     'drop.privacy': 'Everything stays in your browser – no upload, no server. Display names, avatars and bookmarks are saved locally in browser storage.',
-    'info.trigger': 'How does this work?',
     'info.title': 'How this viewer works',
     'info.lede': 'A quick tour of what\'s here and how to get the most out of it. Nothing is uploaded — everything happens locally in your browser.',
     'info.section.start': 'Getting started',
@@ -5421,7 +5396,6 @@ const STRINGS = {
     'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.',
     'info.signoff': '<strong>~ Lai</strong>',
     'userSwitcher.title': 'View chat as…',
-    'userSwitcher.tooltipGroup': 'View chat as another participant',
     'userSwitcher.msgCount': '{n} messages',
     'profile.titleGroup': 'Group info',
     'profile.uploadGroupPhoto': 'Click to set a group photo',
@@ -5437,7 +5411,6 @@ const STRINGS = {
     'group.defaultName': 'Group chat',
     'library.recent': 'Recent chats',
     'library.filterPlaceholder': 'Filter chats by name…',
-    'library.empty': 'No chats opened yet. Drop a folder or ZIP to begin.',
     'library.emptyDetail': 'No saved chats yet.<br><br>Drop a chat on the left to load it. After you set a name or profile photo, it\'ll appear here for quick access next time.',
     'library.noMatch': 'No chats match "{q}".',
     'library.msgCount': '{n} messages',
@@ -5478,7 +5451,6 @@ const STRINGS = {
     'gallery.selectAll': 'Select all',
     'gallery.clear': 'Clear',
     'gallery.cancel': 'Cancel',
-    'gallery.download': 'Download {n} as ZIP',
     'gallery.downloadShort': 'Download',
     'gallery.zipPreparing': 'Preparing {n} file(s)…',
     'gallery.zipPacking': 'Packing {done}/{total}…',
@@ -5574,12 +5546,10 @@ const STRINGS = {
     'theme.bright': 'Bright',
     'hero.title': 'WhatsApp Viewer-Zzz',
     'hero.tagline': 'Browse your exported WhatsApp chats, privately.',
-    'theme.customHint': 'Want a custom background image? Open a chat → tap the contact\'s name in the top bar → "Chat background". Backgrounds are stored per chat.',
     'profile.chatBackground': 'Chat background',
     'profile.bgHint': 'A custom image just for this chat. Saved per contact in your browser.',
     'profile.bgUpload': 'Upload image',
     'profile.bgClear': 'Remove',
-    'wp.removeCustom': 'Remove custom background',
     'settings.behaviour': 'Behaviour',
     'settings.autoLocate': 'Auto-locate image in chat when opened',
     'settings.yourData': 'Your data',
@@ -5590,7 +5560,6 @@ const STRINGS = {
     'bookmarks.toggle': 'Bookmark / unbookmark this message (B)',
     'bookmarks.addNote': '＋ add a note',
     'bookmarks.notePh': 'Your note about this message…',
-    'bookmarks.removeNote': '×',
     'bookmarks.sortAddedDesc': 'Recently bookmarked',
     'bookmarks.sortAddedAsc':  'Oldest bookmarks first',
     'bookmarks.sortChatAsc':   'By chat date (oldest first)',
@@ -5631,14 +5600,11 @@ const STRINGS = {
     'analytics.dowSat': 'Saturday',
     'analytics.busiestDays': 'Busiest days',
     'analytics.mostEmojis': 'Most used emojis',
-    'analytics.longest': 'Longest message',
     'analytics.rewind': 'Rewind · Random memories',
     'analytics.rewindShuffle': '🔀 Shuffle',
     'analytics.rewindEmpty': 'Not enough messages to rewind yet.',
     'analytics.rewindMediaOnly': '[Media]',
     'rewindBackPill': 'Back to Rewind',
-    'analytics.charsCount': '{n} chars',
-    'analytics.jumpTo': 'Jump to this message',
     'msg.mediaMissing': '📎 Media not included in this export',
     'mediaNote.cap': 'Older photos and videos are not in this export: WhatsApp only includes files for about the most recent 10,000 messages, so earlier ones show as \u201cMedia not included\u201d. Every message itself is here.',
     'mediaNote.none': 'This chat was exported without media, so photos, videos and voice notes show as \u201cMedia not included\u201d. To see them, export the chat again and choose \u201cInclude media\u201d.',
@@ -5650,9 +5616,6 @@ const STRINGS = {
     'parse.parsing': 'Parsing messages…',
     'parse.postprocess': 'Cleaning up messages…',
     'parse.indexing': 'Building search index…',
-    'parse.buildingUI': 'Building UI',
-    'parse.wordIndex': 'Building autocomplete…',
-    'parse.rendering': 'Rendering chat…',
     'parse.error': 'Parsed 0 messages from {file}',
     'parse.tryAgain': 'Try again',
     'parse.diagRead': 'The file was read ({n} characters) but no lines matched the WhatsApp date/sender pattern. Below are the first 20 lines as actually read. <strong>Copy a few of these lines and share them</strong> — the parser can be adjusted to match your phone\u2019s format precisely.',
@@ -5744,7 +5707,6 @@ const STRINGS = {
     'search.resultsCountMany': '{n} 条结果',
     'search.sortOldest': '最早的在前',
     'search.sortNewest': '最新的在前',
-    'search.sortSender': '按发送者',
     'search.sortLongest': '最长的消息',
     'search.sortShortest': '最短的消息',
     'search.filterAllSenders': '所有发送者',
@@ -5762,7 +5724,6 @@ const STRINGS = {
     'drop.chooseFolder': '选择文件夹',
     'drop.pickZip': '选择 ZIP',
     'drop.privacy': '所有内容都保留在您的浏览器中 — 不上传、无服务器。显示名称、头像和书签保存在浏览器本地存储中。',
-    'info.trigger': '使用说明',
     'info.title': '这个查看器怎么用？',
     'info.lede': '快速了解所有功能和最佳实践。所有内容都在浏览器本地处理 — 不上传任何文件。',
     'info.section.start': '快速上手',
@@ -5785,7 +5746,6 @@ const STRINGS = {
     'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。<strong><code>Esc</code></strong> 关闭最上层的浮层（图片预览、画廊、分析、说明等）。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开当前选中的项目。在图片预览中，<strong><code>← →</code></strong> 切换上一张/下一张。',
     'info.signoff': '<strong>~ Lai</strong>',
     'userSwitcher.title': '以谁的视角查看…',
-    'userSwitcher.tooltipGroup': '切换到其他参与者的视角',
     'userSwitcher.msgCount': '{n} 条消息',
     'profile.titleGroup': '群组信息',
     'profile.uploadGroupPhoto': '点击设置群头像',
@@ -5801,7 +5761,6 @@ const STRINGS = {
     'group.defaultName': '群聊',
     'library.recent': '最近聊天',
     'library.filterPlaceholder': '按名称过滤聊天…',
-    'library.empty': '还没有打开的聊天。拖放文件夹或ZIP开始。',
     'library.emptyDetail': '还没有保存的聊天。<br><br>在左侧拖放一个聊天来加载它。设置名称或头像后，它会出现在这里以便下次快速访问。',
     'library.noMatch': '没有找到匹配 "{q}" 的聊天。',
     'library.msgCount': '{n} 条消息',
@@ -5842,7 +5801,6 @@ const STRINGS = {
     'gallery.selectAll': '全选',
     'gallery.clear': '清除',
     'gallery.cancel': '取消',
-    'gallery.download': '下载 {n} 个为 ZIP',
     'gallery.downloadShort': '下载',
     'gallery.zipPreparing': '准备 {n} 个文件…',
     'gallery.zipPacking': '打包中 {done}/{total}…',
@@ -5949,12 +5907,10 @@ const STRINGS = {
     'theme.bright': '亮彩',
     'hero.title': 'WhatsApp Viewer-Zzz',
     'hero.tagline': '私密地浏览你导出的 WhatsApp 聊天记录。',
-    'theme.customHint': '想要自定义背景? 打开聊天 → 点击顶部联系人姓名 → "聊天背景"。背景按联系人分别保存。',
     'profile.chatBackground': '聊天背景',
     'profile.bgHint': '仅用于此聊天的自定义图片,按联系人保存在浏览器中。',
     'profile.bgUpload': '上传图片',
     'profile.bgClear': '移除',
-    'wp.removeCustom': '移除自定义背景',
     'settings.behaviour': '行为',
     'settings.autoLocate': '打开图片时自动定位到聊天',
     'settings.yourData': '你的数据',
@@ -5965,7 +5921,6 @@ const STRINGS = {
     'bookmarks.toggle': '收藏 / 取消收藏此消息 (B)',
     'bookmarks.addNote': '＋ 添加备注',
     'bookmarks.notePh': '关于此消息的备注…',
-    'bookmarks.removeNote': '×',
     'bookmarks.sortAddedDesc': '最近收藏',
     'bookmarks.sortAddedAsc':  '最早收藏',
     'bookmarks.sortChatAsc':   '按聊天日期(从旧到新)',
@@ -5999,14 +5954,11 @@ const STRINGS = {
     'analytics.dowSat': '周六',
     'analytics.busiestDays': '最繁忙的日子',
     'analytics.mostEmojis': '最常用的表情',
-    'analytics.longest': '最长的消息',
     'analytics.rewind': '回忆 · 随机消息',
     'analytics.rewindShuffle': '🔀 换一组',
     'analytics.rewindEmpty': '消息数量不足,无法回忆。',
     'analytics.rewindMediaOnly': '[媒体]',
     'rewindBackPill': '返回回忆',
-    'analytics.charsCount': '{n} 字符',
-    'analytics.jumpTo': '跳转到此消息',
     'msg.mediaMissing': '📎 此次导出未包含该媒体',
     'mediaNote.cap': '这份导出不包含较早的照片和视频:WhatsApp 只为最近大约 10,000 条消息附带文件，更早的会显示为\u201c此次导出未包含该媒体\u201d。所有消息本身都在这里。',
     'mediaNote.none': '这个聊天导出时没有附带媒体，所以照片、视频和语音会显示为\u201c此次导出未包含该媒体\u201d。如需查看，请重新导出并选择\u201c附带媒体\u201d。',
@@ -6018,9 +5970,6 @@ const STRINGS = {
     'parse.parsing': '正在解析消息…',
     'parse.postprocess': '正在整理消息…',
     'parse.indexing': '正在建立搜索索引…',
-    'parse.buildingUI': '正在构建 UI',
-    'parse.wordIndex': '正在建立自动补全词库…',
-    'parse.rendering': '正在渲染聊天…',
     'parse.error': '未能从 {file} 解析出任何消息',
     'parse.tryAgain': '重试',
     'parse.diagRead': '文件已读取({n} 个字符),但没有任何一行符合 WhatsApp 的日期/发送者格式。下面是实际读到的前 20 行。<strong>复制其中几行发给维护者</strong>,即可让解析器精确适配你手机的格式。',
@@ -8242,7 +8191,7 @@ function updateScrollDateIndicator() {
         preview = '';
       }
       // Truncate
-      if (preview.length > 120) preview = preview.slice(0, 117) + '…';
+      if (preview.length > 120) preview = graphemeCut(preview, 117) + '…';
       msgEl.innerHTML = preview
         ? (senderName ? `<span class="ps-msg-sender">${escapeHtml(senderName)}:</span>` : '') + escapeHtml(preview)
         : `<span class="ps-msg-empty">—</span>`;
@@ -8853,7 +8802,7 @@ async function toggleBookmark(msgIdx) {
       time: m.time,
       text: m.text || '',
       attachment: m.attachment || null,
-      preview: ((m.text || '').slice(0, 280)) || (m.attachment ? `📎 ${m.attachment}` : ''),
+      preview: graphemeCut(m.text || '', 280) || (m.attachment ? `📎 ${m.attachment}` : ''),
       added: Date.now(),
     };
     // If part of a bundle, store the bundle count for nicer display
@@ -8964,7 +8913,7 @@ function openBookmarks() {
     if (b.bundleCount && b.bundleCount > 1) {
       textLine.textContent = '📷 ' + t('bookmarks.album', { n: b.bundleCount });
     } else if (b.text) {
-      textLine.textContent = b.text.length > 280 ? b.text.slice(0, 280) + '…' : b.text;
+      textLine.textContent = truncateText(b.text, 280);
     } else if (attachmentName) {
       textLine.textContent = attachmentName;
       textLine.style.color = 'var(--text-dim)';
@@ -9104,7 +9053,7 @@ $('bm-export').addEventListener('click', async () => {
         date: m && m.date,
         time: m && m.time,
         sender: m && m.sender,
-        text: m && m.text ? m.text.slice(0, 120) : '',
+        text: m && m.text ? graphemeCut(m.text, 120) : '',
         attachment: m && m.attachment || null,
       };
     }),
@@ -10076,7 +10025,7 @@ function renderReplyNetworkSVG(data) {
     return `<g class="rn-node">` +
            `<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="20" fill="${c.bg}" stroke="${c.bg2}" stroke-width="2"/>` +
            `<text x="${n.x.toFixed(1)}" y="${(n.y + 5).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${escapeHtml(initial)}</text>` +
-           `<text x="${(n.x + labelDx).toFixed(1)}" y="${(n.y + labelDy + 38).toFixed(1)}" text-anchor="middle" fill="var(--text-dim)" font-size="11" font-weight="600">${escapeHtml(name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>` +
+           `<text x="${(n.x + labelDx).toFixed(1)}" y="${(n.y + labelDy + 38).toFixed(1)}" text-anchor="middle" fill="var(--text-dim)" font-size="11" font-weight="600">${escapeHtml(name.length > 14 ? graphemeCut(name, 13) + '…' : name)}</text>` +
            `</g>`;
   }).join('');
   return `<svg class="reply-network" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:6px auto 0" aria-label="${escapeHtml(t('aria.replyNetwork'))}">${edges.join('')}${nodeMarkup}</svg>`;
@@ -10130,7 +10079,7 @@ function buildRewindBodyHTML() {
     let txt = (m.text || '').trim();
     if (!txt && m.attachment) txt = `📎 ${t('analytics.rewindMediaOnly')}`;
     if (!txt) return null;
-    if (txt.length > 60) txt = txt.slice(0, 60) + '…';
+    txt = truncateText(txt, 60);
     const who = getResolvedDisplayName(m.sender) || m.sender || '?';
     return { who, txt };
   };
@@ -10145,7 +10094,7 @@ function buildRewindBodyHTML() {
       : escapeHtml(initial);
     const rawText = msg.text || '';
     // Cap text length per card so one giant message doesn't dominate the grid.
-    const text = rawText.length > 280 ? rawText.slice(0, 280) + '…' : rawText;
+    const text = truncateText(rawText, 280);
     const dateLabel = escapeHtml(formatDate(msg.date));
     const timeLabel = escapeHtml(formatTime(msg.time));
     const senderLabel = escapeHtml(senderName);
@@ -12555,10 +12504,6 @@ function _installSearchPanelResizer(panel) {
     localStorage.removeItem('wcv_sp_width');
   });
 }
-function toggleSearchPanel() {
-  if (state.searchPanelOpen) closeSearchPanel();
-  else openSearchPanel();
-}
 
 /* Apply the active sort to a fresh copy of state.matches. Match indices
    for system messages are filtered (those don't render in the panel). */
@@ -12627,7 +12572,7 @@ function buildResultCard(matchIdx, query) {
     const pText = pm.text || (pm.attachment ? '[Media]' : '');
     if (!pText) continue;
     const pSender = getResolvedDisplayName(pm.sender) || pm.sender || '';
-    const trimmed = pText.length > 70 ? pText.slice(0, 70) + '…' : pText;
+    const trimmed = truncateText(pText, 70);
     contextHTML = `<div class="sp-result-context">${escapeHtml(pSender)}: ${escapeHtml(trimmed)}</div>`;
     break;
   }
@@ -12673,6 +12618,9 @@ function buildResultSnippetHTML(text, query) {
     const wb = text.lastIndexOf(' ', start + 12);
     if (wb > start) start = wb + 1;
   }
+  // Never start or end the window inside an emoji (L-23).
+  start = graphemeFloor(text, start);
+  end = graphemeCeil(text, end);
   const prefix = start > 0 ? '…' : '';
   const suffix = end < text.length ? '…' : '';
   const head = text.slice(start, hit);
@@ -13451,11 +13399,6 @@ let _scrubbingActive = false;
 function isDomBusy() {
   return domOpInflight || (Date.now() - domOpFinishedAt) < DOM_OP_SETTLE_MS;
 }
-
-// Legacy compatibility shims. Old code paths reference these names; keep
-// them resolving to the unified state so no callsite has to change.
-function isNavBusy()    { return isDomBusy(); }
-function isScrubLocked(){ return isDomBusy() || _scrubbingActive; }
 
 // Force any stuck flags clean. Used by softRefreshChat as the escape hatch
 // when a wedged op has somehow survived even the queue's own error paths.
@@ -14619,7 +14562,7 @@ function buildMessageEl(msg, idx) {
       preview = fullQ.replace(mediaMatch[0], '').trim();
       mediaIcon = '📎 ';
     }
-    const shortQ = preview.length > 120 ? preview.slice(0, 120) + '…' : preview;
+    const shortQ = truncateText(preview, 120);
     qt.textContent = mediaIcon + (shortQ || (mediaIcon ? '' : '…'));
     qt.title = fullQ;
     qDiv.appendChild(qt);
@@ -15629,6 +15572,53 @@ const URL_DETECT_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/g;
    Safe: uses createTextNode for non-URL slices and explicit href construction
    for URL slices, so user text can never inject HTML. Use this anywhere we
    would otherwise do `el.textContent = text` for a message body. */
+/* ---- Cutting text without breaking characters (L-23) ----
+   JS strings count UTF-16 units: 🐷 is 2, 👨‍👩‍👧 is 8, 🇸🇬 is 4. A plain
+   .slice(0, n) can stop inside one and leave half of it, which browsers
+   draw as an empty box. graphemeCut walks user-perceived characters
+   (Intl.Segmenter) and stops at the last whole one that fits: O(n) for a
+   cut at n, independent of the text length. Without Segmenter it at least
+   never splits a surrogate pair or ends on a joiner. */
+const _graphemeSeg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+function graphemeCut(s, max) {
+  s = String(s || '');
+  if (s.length <= max) return s;
+  if (max <= 0) return '';
+  if (_graphemeSeg) {
+    let end = 0;
+    for (const { index, segment } of _graphemeSeg.segment(s)) {
+      if (index + segment.length > max) break;
+      end = index + segment.length;
+    }
+    return s.slice(0, end);
+  }
+  let end = max;
+  const c = s.charCodeAt(end - 1);
+  if (c >= 0xD800 && c <= 0xDBFF) end--;
+  while (end > 0 && /[\u200D\uFE0F]/.test(s[end - 1])) end--;
+  return s.slice(0, end);
+}
+/* Shorten for display: whole characters + "…" when anything was cut. */
+function truncateText(s, max) {
+  s = String(s || '');
+  return s.length > max ? graphemeCut(s, max) + '…' : s;
+}
+/* Snap a UTF-16 index to the start of the character that contains it. */
+function graphemeFloor(s, i) {
+  if (i <= 0 || i >= s.length) return Math.max(0, Math.min(i, s.length));
+  if (_graphemeSeg) return _graphemeSeg.segment(s).containing(i).index;
+  const c = s.charCodeAt(i);
+  return (c >= 0xDC00 && c <= 0xDFFF) ? i - 1 : i;
+}
+/* Snap a UTF-16 index to the end of the character that contains i - 1. */
+function graphemeCeil(s, i) {
+  if (i <= 0 || i >= s.length) return Math.max(0, Math.min(i, s.length));
+  const f = graphemeFloor(s, i);
+  if (f === i) return i;
+  if (_graphemeSeg) { const g = _graphemeSeg.segment(s).containing(i); return g.index + g.segment.length; }
+  return i + 1;
+}
+
 function renderRichText(el, text) {
   el.textContent = '';
   if (!text) return;

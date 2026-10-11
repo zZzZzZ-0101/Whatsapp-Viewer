@@ -52,6 +52,37 @@ const metrics = {};
   const found = await page.evaluate(() => state.matches.length);
   check('search finds a known token', found >= 1, `matches=${found}`);
   await page.fill('#search-input', ''); await settle(page);
+  // UI paths no suite ran before (found with npm run coverage, 2026-10-11)
+  {
+    const sideOk = () => page.evaluate(() => {
+      let bad = 0, n = 0;
+      forEachRenderedRow((el, m) => {
+        if (!m || m.isSystem || !el.classList.contains('msg-row') || el.classList.contains('album-row')) return;
+        n++; if (el.classList.contains('me') !== (m.sender === state.myName)) bad++;
+      });
+      return { n, bad };
+    });
+    const before = await sideOk();
+    const [me, other] = await page.evaluate(() => [state.myName, state.senders.find(s => s !== state.myName)]);
+    await page.evaluate(o => switchActiveUser(o), other); await settle(page, 300);
+    const after = await sideOk();
+    await page.evaluate(m => switchActiveUser(m), me); await settle(page, 300);
+    check('U1 switching "me" flips every rendered row to the right side', before.bad === 0 && after.bad === 0 && after.n > 0, JSON.stringify({ before, after }));
+    const shown = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; }, sel);
+    await page.evaluate(() => openLightboxFor(state.imageList[0].filename)); await settle(page, 300);
+    const lb = await shown('#lightbox');
+    await page.evaluate(() => closeLightbox()); await settle(page, 300);
+    check('U2 lightbox opens and closes', lb && !(await shown('#lightbox')));
+    const audioIdx = await page.evaluate(() => state.messages.findIndex(m => m.attachment && /AUDIO/.test(m.attachment) && hasMedia(m.attachment)));
+    await page.evaluate(i => openMediaPlayer(i), audioIdx); await settle(page, 300);
+    const mp = await shown('#media-player');
+    await page.evaluate(() => closeMediaPlayer()); await settle(page, 300);
+    check('U3 media player opens for a voice note and closes', audioIdx >= 0 && mp && !(await shown('#media-player')), `audioIdx=${audioIdx}`);
+    await page.evaluate(() => openInfoModal()); await settle(page);
+    const info = await shown('#info-modal');
+    await page.evaluate(() => closeInfoModal()); await settle(page);
+    check('U4 info modal opens and closes', info && !(await shown('#info-modal')));
+  }
   // Offline rule
   const unexpected = net.filter(u => !ALLOWED_ATTEMPTS.some(r => r.test(u)));
   check('no unexpected network requests', unexpected.length === 0, unexpected.join(', '));

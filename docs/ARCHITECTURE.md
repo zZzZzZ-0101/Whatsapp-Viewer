@@ -35,6 +35,7 @@ as of 2026-10-10 (the file is ~15.7k lines since Phase 2) and drift — search f
 | **Render window** | `RENDER WINDOW MANAGER` banner: `renderAllMessages`, `renderWindowAround` (atomic), `ensureRendered`, `loadOlderChunk/NewerChunk`, `trimStart/End`, `scrollMsgIntoView`, `forEachRenderedRow` (O(window) loops), `sampleScrollVelocity` / `prefetchPlan` (L-14) | constants `INITIAL_RENDER 800`, `MAX_RENDERED 4500`, `JUMP_WINDOW 1000`, `LOOKAHEAD_MS 700`, `MAX_LOOKAHEAD_PX 9000`. Rows exist only inside the window (invariant asserted by `scrubber.mjs`) |
 | Message DOM | `buildMessageEl`, `buildAlbumEl`, `buildReactionsCluster`, `buildMediaPlaceholder`, `mountMedia` | media mounted by IntersectionObserver |
 | Lightbox / player | `openLightboxFor` (return-to overlay stack), `openMediaPlayer` | |
+| Text utilities | `graphemeCut`, `truncateText`, `graphemeFloor`, `graphemeCeil` (next to `renderRichText`) | every display shortening of user text goes through these (L-23); `Intl.Segmenter` graphemes, O(cut length) |
 
 ## The render window in one paragraph
 
@@ -59,8 +60,8 @@ only way a second chat arrives, since the pickers live on the landing page), and
 (`state`, `navigateTo`, …) are reachable from `page.evaluate` because the app is
 a classic script.
 
-Suites: `parser.mjs` (A: one scenario per kind/format edge case, incl. dates, emoji, vCard, false positives; B: exclusions from stats/search/groups, components, banner), `smoke.mjs` (incl. `regressions.mjs`, one scenario per Phase 1 fix —
+Suites: `characters.mjs` (C1 grapheme-safe cutting, C2 no broken character on any surface that shortens text), `parser.mjs` (A: one scenario per kind/format edge case, incl. dates, emoji, vCard, false positives; B: exclusions from stats/search/groups, components, banner), `smoke.mjs` (incl. `regressions.mjs`, one scenario per Phase 1 fix —
 also runnable alone via `regressions-run.mjs`), `zip.mjs` (archives written by
 `tests/zip-writer.mjs`, which shares no code with the viewer; the gallery's own
 zip output is verified with Python's `zipfile`), `scrubber.mjs` (S1–S8 incl. 200 random ops and a fast flick; render-window invariant after every scenario), `corpus.mjs` (`--strict` is a gate),
-`bench.mjs` (folder **and** zip load).
+`bench.mjs` (folder **and** zip load). With `WA_COVERAGE=<dir>` the harness records V8 function coverage per page; `tests/coverage-report.mjs` (`npm run coverage`) merges it into `tests/out/coverage.txt`.

@@ -29,7 +29,7 @@ a recorded benchmark — not by claim.
    (`static-checks` + browser suites record every request). No other viewer
    proves this in its test suite.
 2. **Nothing to install, nothing to host:** one HTML file; works from a USB stick,
-   an e-mail attachment, a phone (Phase 3).
+   an e-mail attachment, a phone (Phase 5).
 3. **Scale:** 123k messages / 12k media open in < 3 s with < 100 MB heap
    (bench-tracked; competitor claim: 10k).
 4. **Faithfulness:** every line kind in `EDGE_CASES.md` renders like WhatsApp

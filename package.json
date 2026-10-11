@@ -13,9 +13,12 @@
     "test:scrub": "node tests/e2e/scrubber.mjs",
     "test:zip": "node tests/e2e/zip.mjs",
     "test:parser": "node tests/e2e/parser.mjs",
+    "test:chars": "node tests/e2e/characters.mjs",
     "test:corpus": "node tests/e2e/corpus.mjs",
-    "test": "npm run check && npm run test:smoke && npm run test:zip && npm run test:parser && npm run test:scrub && npm run test:corpus -- --strict",
+    "test": "npm run check && npm run test:smoke && npm run test:zip && npm run test:parser && npm run test:chars && npm run test:scrub && npm run test:corpus -- --strict",
     "bench": "node tests/e2e/bench.mjs",
+    "coverage": "node tests/coverage-report.mjs",
+    "screenshots": "node tools/screenshots.mjs",
     "lexicon:embed": "node tools/lexicon/embed.mjs"
   }
 }

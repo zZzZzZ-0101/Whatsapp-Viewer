@@ -66,6 +66,11 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   word cloud, Rewind and participant/group detection (`isEventKind`).
   New export wording goes into the corpus + lexicon (EDGE_CASES.md §3–4),
   not into ad-hoc regexes.
+- **Corrections, not silent guesses** (from Phase 3). Every inference the viewer
+  makes should be visible and correctable by the user, stored as the user's own
+  annotation — never by changing the export.
+- **Whole characters only.** Shorten user text with `truncateText` /
+  `graphemeCut`, never `.slice(0, n)` — half an emoji renders as a box (L-23).
 - **Atomic swaps.** Build into a detached `DocumentFragment`, commit with one
   `replaceChildren`. Never wipe-then-rebuild across frames.
 - `overflow-anchor: none` on windowed scroll containers; scroll with the
@@ -88,7 +93,12 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - `docs/MARKET.md` — competitors and the bar this project must clear.
 - `docs/DECISIONS.md` — decisions and failed approaches (read before redesigning).
 - `docs/HANDOVER.md` — session log. Newest entry at the top.
-- `tests/` — static checks, fixture generator, real-browser suites, corpus.
+- `tests/` — static checks, fixture generator, real-browser suites, corpus,
+  `coverage-report.mjs` (which functions no test runs).
+- `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
+  `screenshots.mjs` (README images from a synthetic chat).
+- `.claude/` — skills (`/handover`, `/phase-gate`, `/whatsapp-format-watch`),
+  the `reviewer` agent, hooks (session orientation, static check after edits).
 
 ## Verification gates (run before saying anything is done)
 
@@ -101,6 +111,8 @@ npm run test:scrub   # real Chromium: every reported scrubber/jump scenario +
                      #   render-window invariant + fast flick (L-14)          (~3 min)
 npm run test:parser  # real Chromium: kinds in 104 languages, negatives, polls,
                      #   locations, emoji, dates, vCards, exclusions, cards   (~1 min)
+npm run test:chars   # real Chromium: no broken emoji/characters where text is
+                     #   shortened (L-23)                                     (~1 min)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
                      #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000

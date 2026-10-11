@@ -53,6 +53,19 @@ export async function openViewer({ viewport = { width: 1280, height: 860 } } = {
     if (m.type() === 'error') errors.push(m.text());
     if (m.type() === 'warning') warnings.push(m.text());
   });
+  // Optional: record which functions run (npm run coverage). Off by default.
+  if (process.env.WA_COVERAGE) {
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    const close = browser.close.bind(browser);
+    browser.close = async () => {
+      try {
+        const cov = (await page.coverage.stopJSCoverage()).filter(e => e.url.endsWith(path.basename(VIEWER)));
+        fs.mkdirSync(process.env.WA_COVERAGE, { recursive: true });
+        fs.writeFileSync(path.join(process.env.WA_COVERAGE, `cov-${process.pid}-${Date.now()}.json`), JSON.stringify(cov));
+      } catch (e) { console.warn('[coverage] not recorded:', e.message); }
+      return close();
+    };
+  }
   await page.goto(pathToFileURL(VIEWER).href);
   return { browser, page, net, errors, warnings };
 }
