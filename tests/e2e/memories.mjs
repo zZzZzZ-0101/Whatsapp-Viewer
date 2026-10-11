@@ -28,6 +28,9 @@
          makes one card; the default group icon (Lai, 2026-10-12)
      T17 Combined exports: Memories reads one timeline, no divider lines
      T18 Numbers: no mood card, no calendar (moved to Days)
+     MR1–MR8 regression scenarios from the review of Phase 4 (theme kept
+         on reload, keepsake ♥, focus in the keepsake form, hidden firsts,
+         muted nearby days, Our words failure, keyboard, Collections cache)
      T19 Zero network requests, no page errors
 
    Usage: node tests/e2e/memories.mjs     (exit 1 on any failure)
@@ -375,6 +378,85 @@ console.log('\nT17  combined exports');
   const ce = c.errors.slice(), cn = c.net.slice();
   await c.browser.close();
   check('T17 no errors or requests', ce.length === 0 && cn.length === 0, ce.concat(cn).join(' | '));
+}
+
+/* ------------------------------------------- review of Phase 4 (MR1–MR8) */
+console.log('\nMR  regression scenarios from the independent review');
+{
+  // MR1 a chosen theme survives a reload (Clean and the panda/pig themes).
+  for (const th of ['clean', 'sakura']) {
+    await page.evaluate(th => { settings.theme = th; applySettings(settings); saveSettings(settings); }, th);
+    await page.reload();
+    const r = await page.evaluate(() => ({ s: settings.theme, cls: document.body.className }));
+    check(`MR1 theme "${th}" survives a reload`, r.s === th && r.cls.includes('theme-' + th), JSON.stringify(r));
+  }
+  await page.evaluate(() => { settings.theme = 'bamboo'; applySettings(settings); saveSettings(settings); });
+  await page.clock.setFixedTime(new Date(2026, 9, 11, 10, 0, 0));
+  await open(page);
+  // MR2 the keepsake page offers no ♥ (a click there must not delete a note);
+  //     un-keeping a bookmark that has a note asks first and offers Undo.
+  await memOpen(page, 'keepsake');
+  const hearts = await page.evaluate(() => document.querySelectorAll('#an-body .mem-book .mem-keep').length);
+  check('MR2 no ♥ inside the keepsake book', hearts === 0, String(hearts));
+  await memOpen(page, 'today');
+  const kept = await page.evaluate(() => { const b = document.querySelector('.mem-keep.on'); return b ? parseInt(b.dataset.memKeep, 10) : -1; });
+  if (kept >= 0) {
+    await page.evaluate(i => { state.chatMeta.bookmarks[i].note = 'my precious note'; }, kept);
+    let asked = 0;
+    page.once('dialog', d => { asked++; d.dismiss(); });
+    await page.click(`.mem-keep[data-mem-keep="${kept}"] >> nth=0`);
+    await page.waitForTimeout(300);
+    const still = await page.evaluate(i => !!state.chatMeta.bookmarks[i], kept);
+    check('MR2 un-keeping a bookmark with a note asks; "Cancel" keeps it', asked === 1 && still);
+  } else check('MR2 a kept memory to test with', false, 'none found');
+  // MR3 typing the title then moving to the dedication keeps focus and text.
+  await memOpen(page, 'keepsake');
+  await page.fill('#mem-keep-title', 'A new title');
+  await page.click('#mem-keep-ded');
+  await page.keyboard.type('For you');
+  await page.waitForTimeout(300);
+  const f = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, val: document.getElementById('mem-keep-ded').value, title: document.querySelector('.mem-book-title').textContent }));
+  check('MR3 the dedication keeps focus and what was typed; the book updates', f.active === 'mem-keep-ded' && f.val === 'For you' && f.title === 'A new title', JSON.stringify(f));
+  // MR4 hiding the first message hides its card — the next one is not promoted.
+  const first = await page.evaluate(() => memModel().firsts.find(x => x.key === 'message').idx);
+  await page.evaluate(i => setRewindHidden(i, true), first);
+  await page.waitForFunction(i => isRewindHidden(i), first);
+  const after = await page.evaluate(() => memModel().firsts.map(x => x.key));
+  check('MR4 a hidden "first message" is left out, not replaced', !after.includes('message'), after.join(','));
+  await page.evaluate(i => setRewindHidden(i, false), first);
+  // MR5 ✕ on a card that fell back to a nearby day: no other nearby day appears.
+  await memOpen(page, 'today');
+  const before = await page.evaluate(() => document.querySelectorAll('.mem-otd').length);
+  await page.click('.mem-otd >> nth=1 >> [data-mem-hide-day]');          // the 2024 card ("2 days later")
+  await page.waitForFunction(n => document.querySelectorAll('.mem-otd').length === n - 1, before, { timeout: 15000 }).catch(() => {});
+  const otd = await page.evaluate(() => [...document.querySelectorAll('.mem-otd-when')].map(e => e.textContent));
+  check('MR5 hiding a nearby day does not bring another nearby day', otd.length === before - 1 && !otd.some(x => /2024/.test(x)), otd.join(' | '));
+  await page.evaluate(() => changeCorrections(c => { c.days = Object.create(null); }));
+  // MR6 if Our words fails, the page says so and can try again.
+  await page.evaluate(() => { window.__realBuild = _memBuildWords; _memBuildWords = async () => { throw new Error('test'); }; _mem.words = null; _mem.wordsGen = -1; _mem.job = null; });
+  await page.evaluate(() => { console.error = () => {}; });
+  await page.evaluate(() => changeCorrections(c => { c.words.zzzz = Date.now(); }));
+  await memOpen(page, 'words').catch(() => {});
+  await page.waitForSelector('[data-mem-retry]', { timeout: 15000 }).catch(() => {});
+  const failed = await page.evaluate(() => !!document.querySelector('[data-mem-retry]'));
+  await page.evaluate(() => { _memBuildWords = window.__realBuild; });
+  if (failed) { await page.click('[data-mem-retry]'); await page.waitForSelector('.mem-words', { timeout: 60000 }).catch(() => {}); }
+  const back = await page.evaluate(() => !!document.querySelector('.mem-words'));
+  check('MR6 a failure shows "try again", and trying again works', failed && back, JSON.stringify({ failed, back }));
+  await page.evaluate(() => changeCorrections(c => { delete c.words.zzzz; }));
+  // MR7 the keyboard reaches a memory: Enter on a bubble opens the chat there.
+  await memOpen(page, 'today');
+  await page.focus('.mem-otd .mem-b');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !document.getElementById('analytics').classList.contains('open'), null, { timeout: 15000 }).catch(() => {});
+  check('MR7 Enter on a memory opens it in the chat', await page.evaluate(() => !document.getElementById('analytics').classList.contains('open')));
+  // MR8 Collections is scanned once, not on every click.
+  await memOpen(page, 'collections');
+  const g1 = await page.evaluate(() => _mem.col && _mem.col.gen);
+  await page.click('[data-mem-tab="col:links"]');
+  const same = await page.evaluate(g => _mem.col.gen === g && !!document.querySelector('.mem-host, .mem-empty'), g1);
+  check('MR8 Collections keeps its lists between tabs', same);
+  await page.evaluate(() => closeAnalytics());
 }
 
 /* ---------------------------------------------------------------- T19 */

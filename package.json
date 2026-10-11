@@ -5,9 +5,14 @@
   "description": "Offline, single-file WhatsApp chat export viewer. The product is whatsapp_viewer.html; everything else is tooling.",
   "license": "UNLICENSED",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "check": "node tests/static-checks.mjs whatsapp_viewer.html",
+    "lint": "node tests/lint.mjs",
+    "test:props": "node tests/props.mjs",
+    "test:a11y": "node tests/e2e/a11y.mjs",
     "fixture": "node tests/gen-fixture.mjs",
     "test:smoke": "node tests/e2e/smoke.mjs",
     "test:scrub": "node tests/e2e/scrubber.mjs",
@@ -17,11 +22,22 @@
     "test:corrections": "node tests/e2e/corrections.mjs",
     "test:combine": "node tests/e2e/combine.mjs",
     "test:memories": "node tests/e2e/memories.mjs",
+    "test:app": "node tests/e2e/app.mjs",
+    "test:phone": "node tests/e2e/phone.mjs",
     "test:corpus": "node tests/e2e/corpus.mjs",
-    "test": "npm run check && npm run test:smoke && npm run test:zip && npm run test:parser && npm run test:chars && npm run test:corrections && npm run test:combine && npm run test:memories && npm run test:scrub && npm run test:corpus -- --strict",
+    "test": "npm run check && npm run lint && npm run test:smoke && npm run test:zip && npm run test:parser && npm run test:chars && npm run test:corrections && npm run test:combine && npm run test:memories && npm run test:app && npm run test:phone && npm run test:a11y && npm run test:props && npm run test:scrub && npm run test:corpus -- --strict",
     "bench": "node tests/e2e/bench.mjs",
     "coverage": "node tests/coverage-report.mjs",
     "screenshots": "node tools/screenshots.mjs",
+    "app:icons": "node tools/app-icons.mjs",
+    "app:build": "node tools/build-app.mjs",
+    "test:stress": "node tests/e2e/stress.mjs",
     "lexicon:embed": "node tools/lexicon/embed.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.11.0",
+    "eslint": "^10.12.0",
+    "fast-check": "^4.3.0",
+    "globals": "^16.5.0"
   }
 }

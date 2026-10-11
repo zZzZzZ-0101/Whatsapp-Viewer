@@ -1,0 +1,25 @@
+{
+  "name": "WhatsApp Viewer-Zzz",
+  "short_name": "Viewer-Zzz",
+  "description": "Bring a lost WhatsApp conversation back — privately, on your own device. Works offline; nothing is uploaded.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF3EA",
+  "theme_color": "#4F8A66",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "export", "accept": [".zip", "application/zip", "application/x-zip-compressed", ".txt", "text/plain"] }] }
+  },
+  "file_handlers": [
+    { "action": "./", "accept": { "application/zip": [".zip"], "text/plain": [".txt"] } }
+  ]
+}

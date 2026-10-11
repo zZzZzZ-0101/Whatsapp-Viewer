@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+/* ============================================================
+   Accessibility audit with axe-core (open-source, MPL-2.0; dev only —
+   injected into the page by the test, never part of the viewer).
+
+   WCAG 2.0 / 2.1 A and AA rules on every main screen, in four themes
+   (Bright, Bamboo, Sakura, Dark): the landing page, a group chat, each
+   Memories page, Settings, the gallery, the bookmarks and My corrections.
+
+     A1  no "critical" or "serious" violation anywhere
+         (contrast, missing names on buttons/inputs, bad ARIA, …)
+     A2  "moderate" / "minor" ones are listed (not failing) so they can be
+         worked down
+   Report: tests/out/a11y-report.json
+
+   Usage: node tests/e2e/a11y.mjs     (exit 1 on any critical/serious)
+   ============================================================ */
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { openViewer, loadFixture, settle, makeChecker } from './harness.mjs';
+
+const require = createRequire(import.meta.url);
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const { results, check } = makeChecker();
+const FX = 'tests/out/fx-phone-group';
+if (!fs.existsSync(FX + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FX, '--messages', '1500', '--group', '--media', '40'], { stdio: 'ignore' });
+
+const { browser, page, net, errors } = await openViewer();
+await page.addScriptTag({ content: AXE });
+const audit = async label => {
+  const r = await page.evaluate(async () => {
+    const res = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
+    return res.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length, targets: v.nodes.slice(0, 4).map(n => n.target.join(' ')) }));
+  });
+  return r.map(v => ({ ...v, where: label }));
+};
+const found = [];
+const run = async label => { found.push(...await audit(label)); };
+
+for (const theme of ['bright', 'bamboo', 'sakura', 'dark']) {
+  await page.evaluate(th => { settings.theme = th; applySettings(settings); }, theme);
+  await page.waitForTimeout(150);
+  await run(`${theme} · landing`);
+}
+await page.evaluate(() => { settings.theme = 'bamboo'; applySettings(settings); });
+await loadFixture(page, FX);
+await page.addScriptTag({ content: AXE });
+await page.evaluate(() => { const b = document.querySelector('.who-note .who-btn'); if (b) b.click(); });
+await settle(page, 600);
+for (const theme of ['bamboo', 'sakura', 'dark', 'bright']) {
+  await page.evaluate(th => { settings.theme = th; applySettings(settings); }, theme);
+  await page.waitForTimeout(200);
+  await run(`${theme} · group chat`);
+}
+await page.evaluate(() => { settings.theme = 'bamboo'; applySettings(settings); });
+for (const p of ['today', 'story', 'words', 'days', 'collections', 'people', 'numbers', 'keepsake']) {
+  await page.evaluate(p => openAnalytics(p), p);
+  await page.waitForFunction(p => document.getElementById('an-body').dataset.page === p && !document.getElementById('mem-progress'), p, { timeout: 60000 });
+  await settle(page, 200);
+  await run(`memories · ${p}`);
+}
+await page.keyboard.press('Escape');
+for (const [label, open] of [['settings', '#settings-btn'], ['gallery', '#gallery-btn'], ['bookmarks', '#bookmarks-btn']]) {
+  await page.click(open); await page.waitForTimeout(500);
+  await run(label);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+}
+await page.evaluate(() => openCorrModal()); await page.waitForTimeout(300);
+await run('my corrections');
+
+// Group by rule.
+const byRule = new Map();
+for (const v of found) {
+  const k = v.id;
+  if (!byRule.has(k)) byRule.set(k, { id: v.id, impact: v.impact, help: v.help, n: 0, where: new Set(), targets: new Set() });
+  const e = byRule.get(k); e.n += v.n; e.where.add(v.where); v.targets.forEach(t => e.targets.size < 6 && e.targets.add(t));
+}
+const rows = [...byRule.values()].sort((a, b) => ['critical', 'serious', 'moderate', 'minor'].indexOf(a.impact) - ['critical', 'serious', 'moderate', 'minor'].indexOf(b.impact));
+for (const r of rows) console.log(`  [${r.impact}] ${r.id} ×${r.n} — ${r.help}\n      in: ${[...r.where].slice(0, 5).join(', ')}${r.where.size > 5 ? ' …' : ''}\n      e.g. ${[...r.targets].slice(0, 3).join(' | ')}`);
+fs.writeFileSync('tests/out/a11y-report.json', JSON.stringify(rows.map(r => ({ ...r, where: [...r.where], targets: [...r.targets] })), null, 1));
+const bad = rows.filter(r => r.impact === 'critical' || r.impact === 'serious');
+check('A1 no critical or serious accessibility violations', bad.length === 0, bad.map(r => `${r.id}×${r.n}`).join(', '));
+check('A2 moderate/minor listed (informational)', true, rows.filter(r => !bad.includes(r)).map(r => `${r.id}×${r.n}`).join(', ') || 'none');
+check('A zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
+await browser.close();
+const failed = results.filter(r => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} passed  (report: tests/out/a11y-report.json)`);
+process.exit(failed.length ? 1 : 0);

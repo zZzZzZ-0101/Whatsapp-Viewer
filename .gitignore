@@ -3,3 +3,4 @@ tests/out/
 # Real exports for manual checks — never commit (CLAUDE.md rule 4)
 private/
 node_modules/
+site/

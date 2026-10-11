@@ -23,5 +23,7 @@ jobs:
       - run: npm run test:corrections
       - run: npm run test:combine
       - run: npm run test:memories
+      - run: npm run test:app
+      - run: npm run test:phone
       - run: npm run test:scrub
       - run: npm run test:corpus -- --strict
