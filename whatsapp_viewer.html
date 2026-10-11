@@ -5396,6 +5396,10 @@ const STRINGS = {
     'combine.different': 'These exports don\'t look like the same chat — their messages hardly overlap. Open them one at a time instead.',
     'combine.done': 'Combined {n} exports: {total} messages, {both} were in both.',
     'combine.offset': 'The phones were {h} h apart.',
+    'combine.paired': 'Paired: {list}.',
+    'combine.namesSection': 'Combined exports — names paired automatically',
+    'combine.unpair': 'Not the same person',
+    'combine.datesHint': 'Combined chat: each export keeps its own date order (correct it with that export open alone).',
     'combine.button': 'These are the same chat — combine all {n}',
     'combine.buttonSub': 'e.g. a friend\'s export + your own: one timeline, no duplicates',
     'combine.add': '＋  Add another export of this chat',
@@ -5835,6 +5839,10 @@ const STRINGS = {
     'combine.different': '这几份导出看起来不是同一个聊天——它们的消息几乎没有重叠。请分别打开。',
     'combine.done': '已合并 {n} 份导出：共 {total} 条消息，其中 {both} 条两边都有。',
     'combine.offset': '两部手机相差 {h} 小时。',
+    'combine.paired': '已配对：{list}。',
+    'combine.namesSection': '合并的导出——自动配对的名字',
+    'combine.unpair': '不是同一个人',
+    'combine.datesHint': '合并的聊天：每份导出保留自己的日期写法（单独打开那份导出时可以更正）。',
     'combine.button': '这是同一个聊天——把这 {n} 份合并',
     'combine.buttonSub': '例如朋友导出的 + 你自己导出的：合成一条时间线，不重复',
     'combine.add': '＋  添加这个聊天的另一份导出',
@@ -6512,15 +6520,61 @@ async function dbGet(chatId) {
     });
   } catch (e) { return null; }
 }
+/* Returns true when saved, false when the browser refused (quota, private
+   mode…) — callers that tell the user "saved" check it. The open chat's
+   bookmarks are stored by message fingerprint (see bookmarksFromStore). */
 async function dbPut(meta) {
   try {
+    const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
-    return await new Promise((resolve, reject) => {
-      const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(meta);
+    await new Promise((resolve, reject) => {
+      const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(rec);
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
-  } catch (e) { console.warn('dbPut failed', e); }
+    return true;
+  } catch (e) { console.warn('dbPut failed', e); return false; }
+}
+
+/* ---- Bookmarks by fingerprint (L-25) ----
+   In memory the code keeps chatMeta.bookmarks keyed by the message's index
+   in the list on screen (every bookmark feature reads it that way). On disk
+   they are keyed "f<fingerprint>", so they follow their message into a
+   combined chat, a newer export, or back. Index keys from older versions are
+   migrated on load (in a combined chat they are the earliest export's
+   indices). Bookmarks on messages this export doesn't contain are kept aside
+   and written back unchanged — never dropped. O(N) per load, O(B) per save. */
+let _bmOrphans = {};
+function bookmarksFromStore(raw) {
+  _bmOrphans = {};
+  if (!raw || !state.fps) return raw;
+  const view = {};
+  let byFp = null, byOrig = null;
+  for (const [k, b] of Object.entries(raw)) {
+    let i = -1;
+    if (k[0] === 'f') {
+      if (!byFp) { byFp = new Map(); for (let j = 0; j < state.fps.length; j++) if (!byFp.has(state.fps[j])) byFp.set(state.fps[j], j); }
+      const j = byFp.get(parseInt(k.slice(1), 36));
+      if (j != null) i = j;
+    } else if (/^\d+$/.test(k)) {
+      const n = parseInt(k, 10);
+      if (state.combineReport) {
+        if (!byOrig) { byOrig = new Map(); state.messages.forEach((m, j) => { if (m._src === 0 && m._oi != null) byOrig.set(m._oi, j); }); }
+        if (byOrig.has(n)) i = byOrig.get(n);
+      } else if (n < state.messages.length) i = n;
+    }
+    if (i >= 0) view[i] = b; else _bmOrphans[k] = b;
+  }
+  return view;
+}
+function bookmarksToStore(view) {
+  if (!state.fps) return view;
+  const out = { ..._bmOrphans };
+  for (const [k, b] of Object.entries(view)) {
+    const i = parseInt(k, 10);
+    if (i >= 0 && i < state.fps.length) out['f' + state.fps[i].toString(36)] = b;
+  }
+  return out;
 }
 async function dbGetAll() {
   try {
@@ -6874,13 +6928,16 @@ function switchActiveUser(newMeName) {
   // paths happy.
   state.theirName = state.senders.find(s => s !== newMeName) || state.senders[0];
   // Re-tag every rendered message row. Cheap — only touches DOM elements
-  // currently in the window, which is bounded by MAX_RENDERED.
-  forEachRenderedRow((el, m) => {
-    if (m.isSystem) return;
-    const isMe = m.sender === state.myName;
-    el.classList.toggle('me', isMe);
-    el.classList.toggle('them', !isMe);
-  });
+  // currently in the window, which is bounded by MAX_RENDERED. Through the
+  // DOM queue, so it never lands between a window build and its swap.
+  enqueueDomOp(async () => {
+    forEachRenderedRow((el, m) => {
+      if (m.isSystem) return;
+      const isMe = m.sender === state.myName;
+      el.classList.toggle('me', isMe);
+      el.classList.toggle('them', !isMe);
+    });
+  }, { mustRun: true });
   // Header: in groups the collage may need to drop the new "me" from
   // its featured set (we exclude "me" from the collage).
   updateContactDisplayInHeader();
@@ -8235,9 +8292,10 @@ async function _galDownloadSelectedAsZip() {
       }
       if (!blob) continue;
       // Ensure unique names by suffixing a number on collision.
-      let outName = filename;
-      const c = (nameCounts.get(filename) || 0) + 1;
-      nameCounts.set(filename, c);
+      const shown = displayFileName(filename);
+      let outName = shown;
+      const c = (nameCounts.get(shown) || 0) + 1;
+      nameCounts.set(shown, c);
       if (c > 1) {
         const dot = filename.lastIndexOf('.');
         outName = dot > 0
@@ -8293,7 +8351,7 @@ $('gal-body').addEventListener('click', e => {
     getMediaUrlAsync(msg.attachment).then(url => {
       if (!url) return;
       const a = document.createElement('a');
-      a.href = url; a.download = msg.attachment;
+      a.href = url; a.download = displayFileName(msg.attachment);
       document.body.appendChild(a); a.click(); a.remove();
     });
   } else if (type === 'video' || type === 'audio') {
@@ -9178,7 +9236,7 @@ function openBookmarks() {
     } else if (b.text) {
       textLine.textContent = truncateText(b.text, 280);
     } else if (attachmentName) {
-      textLine.textContent = attachmentName;
+      textLine.textContent = displayFileName(attachmentName);
       textLine.style.color = 'var(--text-dim)';
       textLine.style.fontSize = '12px';
     } else {
@@ -11972,7 +12030,7 @@ function attachByLabel(body) {
   // O(1) pre-check (this runs for every line): the label closes with a
   // bracket in 56 of 58 languages; Tamil and Persian are checked by word.
   let e = body.length - 1;
-  while (e >= 0 && body.charCodeAt(e) <= 32) e--;
+  while (e >= 0 && (body.charCodeAt(e) <= 32 || body[e] === '\u200e' || body[e] === '\u200f')) e--;
   const last = body[e];
   if (last !== ')' && last !== '）' && !/இணைக்கப்பட்டது|فایل پیوست شد/.test(body.slice(-40) + body.slice(0, 20))) return null;
   const s = _normParens(String(body).replace(/[\u200e\u200f]/g, '').trim());
@@ -11981,7 +12039,8 @@ function attachByLabel(body) {
   for (const [pre, suf] of _attachLabels) {
     if (!low.startsWith(pre) || !low.endsWith(suf) || low.length <= pre.length + suf.length) continue;
     const name = s.slice(pre.length, s.length - suf.length).trim();
-    if (_ATT_EXT_RE.test(name) && !/[\n<>]/.test(name)) return name;
+    // WhatsApp's own wording is the evidence; any short extension will do.
+    if ((_ATT_EXT_RE.test(name) || /\.[A-Za-z0-9]{1,6}$/.test(name)) && !/[\n<>]/.test(name)) return name;
   }
   return null;
 }
@@ -12283,7 +12342,7 @@ function deriveChatModel() {
 async function commitCorrections() {
   const gen = state.loadGen;
   let saved = true;
-  try { await dbPut(state.chatMeta); } catch (e) { saved = false; console.warn('[corrections] save failed', e); }
+  try { saved = (await dbPut(state.chatMeta)) !== false; } catch (e) { saved = false; console.warn('[corrections] save failed', e); }
   if (gen !== state.loadGen || !state.chatArea) return saved;   // another chat opened meanwhile — it applies its own
   state.derivedGen = (state.derivedGen | 0) + 1;
   applyCorrections();
@@ -12333,7 +12392,7 @@ function sanitizeCorrections(raw, bad) {
   // line reading "constructor" or "__proto__" can never hit an inherited
   // property; "__proto__" keys are refused outright.
   const map = () => Object.create(null);
-  const out = { v: 1, msgs: map(), rules: map(), aliases: map(), chat: map(), words: map(), periods: [] };
+  const out = { v: 1, msgs: map(), rules: map(), aliases: map(), chat: map(), words: map(), periods: [], unpair: map() };
   const okKey = k => k !== '__proto__';
   if (plain(raw.msgs)) for (const [fp, r] of Object.entries(raw.msgs)) {
     if (!FP.test(fp) || !plain(r)) { bad(); continue; }
@@ -12365,6 +12424,7 @@ function sanitizeCorrections(raw, bad) {
     if (d !== undefined) { if (plain(d) && ['dmy', 'mdy', 'ymd'].includes(d.v)) out.chat.dateOrder = { v: d.v, at: at(d.at) }; else bad(); }
   }
   if (plain(raw.words)) for (const [w, a] of Object.entries(raw.words)) { if (okKey(w) && str(w, 60)) out.words[w] = at(a); else bad(); }
+  if (plain(raw.unpair)) for (const [bn, an] of Object.entries(raw.unpair)) { if (okKey(bn) && str(bn) && str(an) && an !== '__proto__') out.unpair[bn] = an; else bad(); }
   if (Array.isArray(raw.periods)) for (const p of raw.periods.slice(0, 200)) {
     const D = /^\d{4}-\d{2}-\d{2}$/;
     if (plain(p) && D.test(p.from) && D.test(p.to) && p.from <= p.to) out.periods.push({ from: p.from, to: p.to, at: at(p.at) }); else bad();
@@ -12478,7 +12538,7 @@ function openMsgMenu(idx, x, y) {
     // The browser's own "save image" is not reachable on a long press here.
     const url = getMediaUrl(m.attachment) || await getMediaUrlAsync(m.attachment);
     if (!url) return;
-    const a = _corrEl('a'); a.href = url; a.download = m.attachment; document.body.appendChild(a); a.click(); a.remove();
+    const a = _corrEl('a'); a.href = url; a.download = displayFileName(m.attachment); document.body.appendChild(a); a.click(); a.remove();
   } });
   items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
   if (!m.isSystem) {
@@ -12803,7 +12863,7 @@ function renderCorrModal() {
   const inner = $('corr-modal-inner');
   const keepScroll = inner.scrollTop;
   inner.replaceChildren();
-  const c = corrStore(false) || { msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [] };
+  const c = corrStore(false) || { msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [], unpair: {} };
   const head = _corrEl('div', 'corr-head');
   head.appendChild(_corrEl('h3', 'corr-title', t('corr.modalTitle')));
   const close = _corrEl('button', 'icon-btn', '✕');
@@ -12836,9 +12896,32 @@ function renderCorrModal() {
   row(t('corr.bizLabel'), 'corr-business', [['auto', t('corr.auto', { v: t(bizDetected ? 'corr.yes' : 'corr.no') })], ['yes', t('corr.yes')], ['no', t('corr.no')]],
     c.chat.business ? (c.chat.business.v ? 'yes' : 'no') : 'auto', v => setChat('business', v === 'auto' ? 'auto' : v === 'yes'));
   const ORD = { dmy: 'corr.dmy', mdy: 'corr.mdy', ymd: 'corr.ymd' };
-  row(t('corr.datesLabel'), 'corr-dates', [['auto', t('corr.auto', { v: t(ORD[state.inferredDateOrder]) })], ['dmy', t('corr.dmy')], ['mdy', t('corr.mdy')], ['ymd', t('corr.ymd')]],
+  if (!state.combineReport) row(t('corr.datesLabel'), 'corr-dates', [['auto', t('corr.auto', { v: t(ORD[state.inferredDateOrder]) })], ['dmy', t('corr.dmy')], ['mdy', t('corr.mdy')], ['ymd', t('corr.ymd')]],
     c.chat.dateOrder ? c.chat.dateOrder.v : 'auto', v => setChat('dateOrder', v));
+  if (state.combineReport) sec.appendChild(_corrEl('div', 'corr-hint', t('combine.datesHint')));
   inner.appendChild(sec);
+
+  // Combined exports: the names the merge paired on its own.
+  if (state.combineReport && state.combineReport.names.length) {
+    const cs = _corrEl('div', 'corr-sec');
+    cs.appendChild(_corrEl('h4', null, t('combine.namesSection')));
+    for (const [bn, an] of state.combineReport.names) {
+      const r = _corrEl('div', 'corr-item');
+      r.appendChild(_corrEl('span', 'corr-item-label', `“${bn}” = “${an}”`));
+      const u = _corrEl('button', 'pm-btn corr-unpair', t('combine.unpair'));
+      u.type = 'button';
+      u.addEventListener('click', async () => {
+        corrStore(true).unpair[bn] = an;
+        await dbPut(state.chatMeta);
+        closeCorrModal();
+        markLoadStart();
+        await openCombinedSources(currentSources());
+      });
+      r.appendChild(u);
+      cs.appendChild(r);
+    }
+    inner.appendChild(cs);
+  }
 
   // Same person, two names.
   const people = state.senders.slice();
@@ -13027,10 +13110,12 @@ function timeOfDayMs(t) {
   if (!m) return 0;
   let h = parseInt(m[1], 10), mi = parseInt(m[2], 10), sec = parseInt(m[3] || '0', 10);
   const low = s.toLowerCase();
-  const pm = /p\.?\s?m\.?|下午|晚上|傍晚|中午|午後|夜/.test(low) && !/凌晨/.test(low);
-  const am = /a\.?\s?m\.?|上午|早上|凌晨|午前/.test(low);
-  if (pm && h < 12 && !(/中午/.test(low) && h >= 11)) h += 12;
-  else if (am && h === 12) h = 0;
+  if (/半夜|午夜|深夜|夜里|夜裡|夜間|夜间/.test(low)) {           // night: 9–11 pm, 12–5 am
+    if (h === 12) h = 0; else if (h >= 9 && h < 12) h += 12;
+  } else if (/中午|正午/.test(low)) {                              // around noon: 11, 12, 1–2
+    if (h < 11) h += 12;
+  } else if (/p\.?\s?m\.?|下午|晚上|傍晚|午後/.test(low)) { if (h < 12) h += 12; }
+  else if (/a\.?\s?m\.?|上午|早上|凌晨|午前/.test(low) && h === 12) h = 0;
   return ((h * 60 + mi) * 60 + sec) * 1000;
 }
 /* Wall-clock time of a parsed line as if it were UTC (no DST surprises). */
@@ -13046,13 +13131,17 @@ function wallMs(m, order) {
 }
 function _ymd(ms) { const d = new Date(ms); return `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}`; }
 function _hm(ms) { const d = new Date(ms); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; }
+/* A file whose name collides between two exports is kept under "<n>~name";
+   people only ever see (and save as) the real name. */
+function displayFileName(name) { return String(name || '').replace(/^\d+~/, ''); }
 function _cmbText(m) { return normLine(m.attachment ? 'att:' + getMediaType(m.attachment) + ' ' + (m.text || '') : (m.text || m.raw || '')); }
 function _isPlaceholder(m) { return !!(m.isDeleted || m.attachmentMissing || m.kind === 'pending' || m.kind === 'view-once' || m.kind === 'deleted'); }
 
 /* parsed: [{ messages, dateOrder, fps, src, media }] (earliest export first).
    Returns { messages, mediaCount, fileMap, report } or null when the
    exports don't look like the same chat. */
-function combineParsed(parsed) {
+function combineParsed(parsed, opts = {}) {
+  const veto = opts.unpair || Object.create(null);   // "not the same person" (My corrections)
   const fileMap = new Map(parsed[0].media);
   let A = parsed[0].messages.map((m, i) => Object.assign(m, { _ts: wallMs(m, parsed[0].dateOrder), _src: 0, _fp: parsed[0].fps[i], _oi: i }));
   // Reply targets as message objects, so they survive re-indexing.
@@ -13060,7 +13149,11 @@ function combineParsed(parsed) {
   linkQuotes(A);
   const report = { exports: parsed.length, both: 0, added: 0, offsets: [], names: [] };
   // The time each export covers (merged lines count for their own export).
-  const span = list => list.reduce((r, m) => (m._isReactionRecord ? r : [Math.min(r[0], m._ts), Math.max(r[1], m._ts)]), [Infinity, -Infinity]);
+  const span = list => {
+    let lo = Infinity, hi = -Infinity;
+    for (const m of list) if (!m._isReactionRecord) { if (m._ts < lo) lo = m._ts; if (m._ts > hi) hi = m._ts; }
+    return [lo, hi];
+  };
   const covers = [span(A)];
   for (let s = 1; s < parsed.length; s++) {
     const P = parsed[s];
@@ -13096,12 +13189,20 @@ function combineParsed(parsed) {
     }
     let offset = 0, best = 0;
     for (const [d, n] of votes) if (n > best || (n === best && Math.abs(d) < Math.abs(offset))) { best = n; offset = d; }
-    // Same chat? Enough anchors must agree; an export with no overlapping
-    // stretch (e.g. one ends before the other starts) needs shared people.
-    const aFirst = A.length ? A[0]._ts : 0, aLast = A.length ? A[A.length - 1]._ts : 0;
-    const overlapB = B.filter(m => !m.isSystem && m._ts + offset >= aFirst && m._ts + offset <= aLast).length;
-    if (pairs.length < 3 && overlapB > 20) return null;
-    if (pairs.length >= 3 && best < Math.max(3, pairs.length * 0.5)) return null;
+    // Same chat? Enough anchors must agree. With (almost) no anchors, the
+    // exports may only continue each other: then they must not overlap in
+    // time and must share a person. O(n + m).
+    const [aFirst, aLast] = span(A), [bFirst, bLast] = span(B);
+    if (pairs.length >= 3) {
+      if (best < Math.max(3, pairs.length * 0.5)) return null;
+    } else {
+      const peopleA = new Set();
+      for (const m of A) if (m.sender) peopleA.add(m.sender);
+      let shared = false;
+      for (const m of B) if (m.sender && peopleA.has(m.sender)) { shared = true; break; }
+      const apart = bFirst + offset > aLast || bLast + offset < aFirst;
+      if (!shared || !apart) return null;
+    }
     report.offsets.push(offset);
 
     // 4. Names: votes from anchor pairs that agree with the offset.
@@ -13115,10 +13216,10 @@ function combineParsed(parsed) {
     for (const [key, n] of [...nv].sort((x, y) => y[1] - x[1])) {
       const [bn, an] = key.split('\u0001');
       if (map.has(bn) || usedA.has(an)) continue;
+      if (bn !== an && veto[bn] === an) continue;      // the reader said: not the same person
       map.set(bn, an); usedA.add(an);
       if (bn !== an) report.names.push([bn, an, n]);
     }
-    if (!pairs.length) for (const m of B) if (m.sender && A.some(a => a.sender === m.sender)) map.set(m.sender, m.sender);
     const who = m => (m.sender ? map.get(m.sender) || m.sender : null);
 
     // 5. Match B into A (±2 min buckets), then merge by time.
@@ -13129,28 +13230,45 @@ function combineParsed(parsed) {
     }
     const taken = new Uint8Array(A.length);
     const extra = [];
+    const mapName = n => (n && map.has(n) ? map.get(n) : n);
+    const live = [];
     for (const b of B) {
       if (b._isReactionRecord) continue;
       b._ts += offset;
       if (b.sender) b.sender = who(b);
-      if (b.actor) b.actor = map.get(b.actor) || b.actor;
-      if (b.quotedSender) b.quotedSender = map.get(b.quotedSender) || b.quotedSender;
+      for (const f of ['actor', 'quotedSender', 'deletedBy', '_wasSender']) if (b[f]) b[f] = mapName(b[f]);
       if (Array.isArray(b.reactions)) b.reactions = b.reactions.map(r => (r.by && map.has(r.by) ? { ...r, by: map.get(r.by) } : r));
-      const mk = Math.floor(b._ts / 60000), kb = _cmbText(b);
-      let strong = -1, weak = -1;
-      for (let d = -_COMBINE_WINDOW_MIN; d <= _COMBINE_WINDOW_MIN && strong < 0; d++) {
+      live.push(b);
+    }
+    // Pass 1 takes every exact match, pass 2 pairs the leftovers — so a
+    // placeholder can never take the line that matches another one exactly.
+    const hitOf = new Map();
+    const scan = (b, exact) => {
+      const mk = Math.floor(b._ts / 60000), kb = exact ? _cmbText(b) : null;
+      for (let d = -_COMBINE_WINDOW_MIN; d <= _COMBINE_WINDOW_MIN; d++) {
         for (const i of buckets.get(mk + d) || []) {
           if (taken[i]) continue;
           const a = A[i];
           if (!!a.isSystem !== !!b.isSystem || (a.sender || null) !== (b.sender || null)) continue;
-          if (_cmbText(a) === kb) { strong = i; break; }
-          if (weak < 0 && !a.isSystem && (_isPlaceholder(a) || _isPlaceholder(b) || a.edited || b.edited ||
-              (a.attachment && b.attachment && getMediaType(a.attachment) === getMediaType(b.attachment)))) weak = i;
+          if (exact) { if (_cmbText(a) === kb) return i; continue; }
+          if (a.isSystem) {
+            // The same event worded by each phone ("You added Bea" / "Ann added
+            // Bea"): same kind, the same minute.
+            if (a.kind === b.kind && Math.abs(d) <= 1) return i;
+            continue;
+          }
+          if (_isPlaceholder(a) || _isPlaceholder(b) || a.edited || b.edited ||
+              (a.kind === b.kind && a.kind !== 'text') ||
+              (a.attachment && b.attachment && getMediaType(a.attachment) === getMediaType(b.attachment))) return i;
         }
       }
-      const hit = strong >= 0 ? strong : weak;
+      return -1;
+    };
+    for (const b of live) { const i = scan(b, true); if (i >= 0) { taken[i] = 1; hitOf.set(b, i); } }
+    for (const b of live) { if (hitOf.has(b)) continue; const i = scan(b, false); if (i >= 0) { taken[i] = 1; hitOf.set(b, i); } }
+    for (const b of live) {
+      const hit = hitOf.has(b) ? hitOf.get(b) : -1;
       if (hit < 0) { if (offset) { b.date = _ymd(b._ts); b.time = _hm(b._ts); } extra.push(b); continue; }
-      taken[hit] = 1;
       report.both++;
       const a = A[hit];
       b._mergedInto = a;
@@ -13191,7 +13309,7 @@ function combineParsed(parsed) {
     let at = A.findIndex(m => (sm.before ? m._ts >= sm.ts : m._ts > sm.ts));
     if (at < 0) at = A.length;
     A.splice(at, 0, { date: _ymd(sm.ts), time: _hm(sm.ts), sender: null, text: '', attachment: null, isSystem: true,
-      kind: 'system', meta: { seam: sm.which, label: sm.label }, _ts: sm.ts, _fp: cyrb53('seam\u0001' + sm.which + '\u0001' + sm.label) });
+      kind: 'system', meta: { seam: sm.which, label: sm.label }, _ts: sm.ts, _fp: cyrb53('seam\u0001' + sm.which + '\u0001' + sm.label + '\u0001' + sm.ts) });
   }
 
   // Dates in one format for every export (year first: no order to guess),
@@ -13242,11 +13360,16 @@ async function openCombinedSources(srcs) {
       const people = new Set();
       for (const m of p.messages) if (!m.isSystem && m.sender && !m._isReactionRecord) people.add(m.sender);
       p.chatId = computeChatId([...people], p.messages[0] ? p.messages[0].date : '');
+      // That export's own date-order correction (made when it was open alone).
+      p.meta = sanitizeChatMeta(await dbGet(p.chatId));
+      const ord = p.meta && p.meta.corrections && p.meta.corrections.chat.dateOrder;
+      if (ord) p.dateOrder = ord.v;
       p.first = p.messages.length ? wallMs(p.messages[0], p.dateOrder) : Infinity;
       parsed.push(p);
     }
     parsed.sort((a, b) => a.first - b.first);
-    const res = parsed.every(p => p.messages.length) ? combineParsed(parsed) : null;
+    const c0 = parsed[0].meta && parsed[0].meta.corrections;
+    const res = parsed.every(p => p.messages.length) ? combineParsed(parsed, { unpair: c0 ? c0.unpair : undefined }) : null;
     if (!res) {
       if (before.length) {
         await (before.length > 1 ? openCombinedSources(before) : openChatSource(before[0]));
@@ -13259,14 +13382,22 @@ async function openCombinedSources(srcs) {
     _parseDateMsCache.clear(); _formatDateCache.clear();
     state.fps = res.fps;
     state.combineReport = res.report;
-    await renderParsedChat(res.messages, res.mediaCount, parsed[0].text, parsed[0].src.textName, { chatId: parsed[0].chatId });
+    await renderParsedChat(res.messages, res.mediaCount, parsed[0].text, parsed[0].src.textName, { chatId: parsed[0].chatId, combined: true });
     const r = res.report;
     const offH = r.offsets.find(o => o) || 0;
+    // Everything the merge decided on its own is said out loud (and the
+    // name pairing can be undone in My corrections).
     showCorrToast(t('combine.done', { n: r.exports, total: state.messages.length.toLocaleString(), both: r.both.toLocaleString() }) +
-      (offH ? ' ' + t('combine.offset', { h: (offH > 0 ? '+' : '') + (offH / 3600000) }) : ''));
+      (offH ? ' ' + t('combine.offset', { h: Math.abs(offH / 3600000) }) : '') +
+      (r.names.length ? ' ' + t('combine.paired', { list: r.names.map(([bn, an]) => `“${bn}” = “${an}”`).join(', ') }) : ''));
   } catch (e) {
     (e instanceof ZipError ? console.warn : console.error)(e);
-    showError(zipErrorMessage(e));
+    // An export that can't be read must not cost the reader the chat they had open.
+    const same = before.length === srcs.length && before.every(x => srcs.includes(x));
+    if (before.length && !same) {
+      await (before.length > 1 ? openCombinedSources(before) : openChatSource(before[0]));
+      showCorrToast(zipErrorMessage(e));
+    } else showError(zipErrorMessage(e));
   }
 }
 /* The exports behind the open chat (one source or a combined set). */
@@ -13278,9 +13409,11 @@ function currentSources() {
 async function addExportToCurrent(files) {
   const nodes = [...files].map(f => ({ path: f.webkitRelativePath || f.name, ref: f }));
   let found;
+  // Nothing has been replaced yet: a file that can't be read leaves the open
+  // chat as it is, with a notice.
   try { found = await discoverChatSources(nodes); }
-  catch (e) { showError(zipErrorMessage(e)); return; }
-  if (!found.length) { showError(t('load.noChat', { n: nodes.length.toLocaleString() })); return; }
+  catch (e) { showCorrToast(zipErrorMessage(e)); return; }
+  if (!found.length) { showCorrToast(t('load.noChat', { n: nodes.length.toLocaleString() })); return; }
   const srcs = currentSources().concat(found);
   chatSources.list = Array.from(new Set(chatSources.list.concat(found)));
   markLoadStart();
@@ -13306,7 +13439,7 @@ function showWhoNote() {
   note.id = 'who-note';
   note.setAttribute('role', 'group');
   note.appendChild(_corrEl('span', 'who-q', t('who.question')));
-  const people = state.senders.slice(0, 12).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+  const people = state.senders.slice().sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0)).slice(0, 12);
   for (const p of people) {
     const b = _corrEl('button', 'pm-btn who-btn');
     b.type = 'button';
@@ -13337,7 +13470,9 @@ async function setWhoAmI(name) {
     state.myName = 'Me';
     state.chatMeta.myName = 'Me';
     state.theirName = state.senders[0];
-    forEachRenderedRow((el, m) => { if (!m.isSystem) { el.classList.remove('me'); el.classList.add('them'); } });
+    await enqueueDomOp(async () => {
+      forEachRenderedRow((el, m) => { if (!m.isSystem) { el.classList.remove('me'); el.classList.add('them'); } });
+    }, { mustRun: true });
     updateContactDisplayInHeader();
     await dbPut(state.chatMeta);
   }
@@ -13805,6 +13940,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   state.chatId = opts.chatId || computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
   // Re-checked on every load: older versions stored imports unvalidated (L-11).
   state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
   invalidateNameAvatarCache();
 
   // Apply per-chat custom background (from chatMeta.customBg) now that
@@ -13877,11 +14013,13 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     avatars: {},
   };
   metaToSave.chatId = state.chatId;
-  metaToSave.senders = state.senders;
+  if (!opts.combined) metaToSave.senders = state.senders;
   metaToSave.myName = state.myName;
-  metaToSave.messageCount = state.messages.length;
-  metaToSave.firstDate = state.messages[0] && state.messages[0].date;
-  metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
+  if (!opts.combined) {      // a combined chat must not rewrite its earliest export's own summary
+    metaToSave.messageCount = state.messages.length;
+    metaToSave.firstDate = state.messages[0] && state.messages[0].date;
+    metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
+  }
   metaToSave.lastOpenedAt = Date.now();
   metaToSave.hiddenFromRecents = false;
   // Group chats: persist the auto-detected group name so the Recent
@@ -14321,7 +14459,7 @@ function buildResultCard(matchIdx, query) {
   } else if (msg.text) {
     textHTML = buildResultSnippetHTML(msg.text, query);
   } else if (msg.attachment) {
-    textHTML = `<span class="sp-result-attach">📎 ${escapeHtml(msg.attachment)}</span>`;
+    textHTML = `<span class="sp-result-attach">📎 ${escapeHtml(displayFileName(msg.attachment))}</span>`;
   }
 
   const isCurrent = (state.matches[state.currentMatch] === matchIdx);
@@ -16839,7 +16977,7 @@ async function mountMedia(wrap) {
     el.className = /STICKER/i.test(filename) ? 'sticker' : 'media-img';
     el.addEventListener('click', () => openLightboxFor(filename));
     el.addEventListener('error', () => {
-      wrap.innerHTML = `<div class="media-missing">📎 ${escapeHtml(filename)} ${escapeHtml(t('media.failed'))}</div>`;
+      wrap.innerHTML = `<div class="media-missing">📎 ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`;
     });
   } else if (isVideoExt(filename)) {
     el = document.createElement('video');
@@ -16858,12 +16996,12 @@ async function mountMedia(wrap) {
     el = document.createElement('a');
     el.className = 'media-file';
     el.href = url;
-    el.download = filename;
+    el.download = displayFileName(filename);
     el.target = '_blank';
     el.innerHTML = `
       <div class="file-icon">📄</div>
       <div class="file-meta">
-        <div class="file-name">${escapeHtml(filename)}</div>
+        <div class="file-name">${escapeHtml(displayFileName(filename))}</div>
         <div class="file-size">${escapeHtml(t('media.openDownload'))}</div>
       </div>`;
   }
@@ -16989,7 +17127,7 @@ async function saveBlobAs(blob, suggestedName) {
   try {
     const a = document.createElement('a');
     a.href = objUrl;
-    a.download = suggestedName;
+    a.download = displayFileName(suggestedName);
     a.rel = 'noopener';
     a.style.display = 'none';
     document.body.appendChild(a);
@@ -17056,15 +17194,15 @@ async function showLightboxAt(idx) {
 
   const img = document.createElement('img');
   img.src = url;
-  img.alt = item.filename;
+  img.alt = displayFileName(item.filename);
   lbContent.appendChild(img);
 
   const msg = state.messages[item.msgIdx];
-  lbTitle.textContent = msg ? `${msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : item.filename;
+  lbTitle.textContent = msg ? `${msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
   lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
-  lbInfo.textContent = item.filename;
+  lbInfo.textContent = displayFileName(item.filename);
   lbDownload.href = url;
-  lbDownload.download = item.filename;
+  lbDownload.download = displayFileName(item.filename);
 
   lbPrev.disabled = idx === 0;
   lbNext.disabled = idx === state.imageList.length - 1;
@@ -17172,7 +17310,7 @@ async function openMediaPlayer(msgIdx) {
     card.className = 'mp-audio-card';
     card.innerHTML = `
       <div class="mp-audio-icon">🎵</div>
-      <div class="mp-audio-name">${escapeHtml(msg.attachment)}</div>
+      <div class="mp-audio-name">${escapeHtml(displayFileName(msg.attachment))}</div>
     `;
     const a = document.createElement('audio');
     a.src = url;
@@ -17185,9 +17323,9 @@ async function openMediaPlayer(msgIdx) {
   // Header meta — same shape as the lightbox so visual rhythm matches.
   const senderName = getResolvedDisplayName(msg.sender) || msg.sender || 'System';
   $('mp-title').textContent = `${senderName} · ${formatDate(msg.date)} ${formatTime(msg.time)}`;
-  $('mp-sub').textContent = msg.attachment;
+  $('mp-sub').textContent = displayFileName(msg.attachment);
   $('mp-download').href = url;
-  $('mp-download').download = msg.attachment;
+  $('mp-download').download = displayFileName(msg.attachment);
 
   $('media-player').classList.add('open');
 }
@@ -17383,10 +17521,12 @@ function graphemeCeil(s, i) {
    snake_case, 2*3*4 and lone stars stay as typed. Nesting (*bold _it_*) is
    recursive. Built from text nodes only: user text never becomes HTML.
    O(length) per segment. */
-const _WA_FMT_RE = /```([\s\S]+?)```|(^|[^\p{L}\p{N}*_~`])([*_~])(?=[^\s*_~])([^\n]*?[^\s])\3(?=$|[^\p{L}\p{N}*_~`])/gu;
+const _WA_FMT_RE = /```([\s\S]+?)```|(^|[^\p{L}\p{N}*_~`])([*_~])(?!\s)(?!\3)([^\n]*?[^\s])\3(?=$|[^\p{L}\p{N}*_~`])/gu;
+const _WA_FMT_MAX = 4000;   // an unclosed marker scans to the end of its line (O(n²) worst case): very long texts stay plain
 const _WA_FMT_TAG = { '*': 'strong', _: 'em', '~': 's' };
 function appendWaFormatted(parent, text, depth = 0) {
   if (!text) return;
+  if (text.length > _WA_FMT_MAX || !/[*_~`]/.test(text)) { parent.appendChild(document.createTextNode(text)); return; }
   const re = new RegExp(_WA_FMT_RE.source, 'gu');
   let last = 0, m;
   while ((m = re.exec(text))) {

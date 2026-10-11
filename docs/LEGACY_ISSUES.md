@@ -257,7 +257,14 @@ Times show seconds ("19:02:00"; WhatsApp shows 19:02). On a 390 px phone the
 header has no chat name and is crowded; the ↓ button covers a jumbo emoji.
 Screenshots: `docs/images/` (`npm run screenshots`).
 
-## L-25 Bookmarks are keyed by message index — **OPEN (later)**
+## L-25 Bookmarks are keyed by message index — **FIXED 2026-10-11**
+
+Became urgent with combined chats (review of Phase 3.5): positions shift, so
+bookmarks showed on the wrong messages and starring in a combined chat wrote
+combined positions into the friend's export. Now stored as "f<fingerprint>"
+(translated to positions on load, back on save; index keys from older
+versions migrated; bookmarks on messages an export lacks kept aside).
+**Evidence:** combine RC1. Original note:
 
 Found while building corrections. `chatMeta.bookmarks[msgIdx]` breaks when a
 newer export of the same chat has more or fewer lines before the bookmarked

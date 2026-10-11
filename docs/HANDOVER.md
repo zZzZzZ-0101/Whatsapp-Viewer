@@ -43,9 +43,26 @@ NOT the person who exported.
   times, the same export twice, 123k + 24k merge in ~0.5 s); parser A11,
   A12, B6.
 
+- **Independent review** of this phase: 2 must-fix + 11 should-fix, each
+  reproduced first (combine RC1–RC12, corpus folder android-zh-documents),
+  then fixed: bookmarks were keyed by list position, so a combined chat
+  showed them on the wrong messages and wrote positions into the friend's
+  export (now stored by fingerprint, L-25 fixed, old ones migrated, ones on
+  messages this export lacks kept aside); different chats with no overlap
+  were merged and a 60k × 12k case froze the page 9.7 s (now refused in
+  0.17 s); a placeholder could steal an exact match (two-pass matching);
+  the same event worded by each phone showed twice; an export's own
+  date-order correction was ignored; 半夜/夜里/午夜 times; a 65k-character
+  line took 3.3 s to format; "<n>~" file-name prefixes reached downloads;
+  an unreadable export lost the open chat; deletions kept the other phone's
+  name; the automatic name pairing was silent (now shown, and "Not the same
+  person" in My corrections); "just reading" and ⇄ re-tagged rows outside
+  the DOM queue. Also found: `dbPut` swallowed every error, so "couldn't
+  save" could never show — it now returns whether it saved.
+
 **Gates (cloud VM, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
-parser 35/35 · chars 7/7 · corrections 49/49 · **combine 23/23** · scrub
-38/38 · corpus `--strict` 92/92.
+parser 35/35 · chars 7/7 · corrections 49/49 · **combine 43/43** · scrub
+38/38 · corpus `--strict` 101/101.
 
 **Measured:** bench "phase-3.5": load 1,755 ms (target < 3,000), rows 800,
 heap 74.6 MB. That run looked like a +22 % regression; the new attachment-

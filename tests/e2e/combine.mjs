@@ -25,6 +25,20 @@
      M14 render-window invariant, no network, no page errors
      E1  your export in Chinese 12-hour time (2026/5/18 下午3:23) still lines up
      E2  the same export dropped twice adds nothing
+   Regression scenarios from the independent review (2026-10-11):
+     RC1 bookmarks follow their message in the combined chat, in the
+         friend's export alone, and old index-keyed bookmarks still work
+     RC2 two different chats (no overlap, no shared people) are refused,
+         fast, even at 60k × 12k
+     RC3 an exact match is never stolen by a weak one (no duplicate)
+     RC4 the same event worded differently on each phone pairs up
+     RC5 a date-order correction of an export is used when combining
+     RC6 半夜 / 夜里 / 午夜 times; RC7 formatting on a 65k-character line
+     RC8 colliding file names show without their internal prefix
+     RC9 an export that can't be read leaves the open chat open
+     RC10 your own deletion in your export reads "You deleted…"
+     RC11 the name pairing is shown and can be undone
+     RC12 "just reading" re-renders through the DOM queue
      F1  123k + 60k messages: the merge itself in < 1.5 s
 
    Usage: node tests/e2e/combine.mjs      (exit 1 on any failure)
@@ -173,6 +187,216 @@ console.log('\nE1/E2  Chinese 12-hour times; the same export twice');
   check('E1 下午/晚上/凌晨 times line up (offset 0, every message once)', e.rep.offsets[0] === 0 && e.said === tz.messages && e.dupes === 0, JSON.stringify({ said: e.said, of: tz.messages, offsets: e.rep.offsets }));
   check('E2 the same export dropped twice adds nothing', e.rep.exports === 3 && e.said === tz.messages && e.senders === 2, JSON.stringify(e.rep));
   check('E1/E2 no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
+  await b.close();
+}
+
+
+/* ---------------------------------------------------------------- RC helpers */
+const writeExport = (dir, name, lines, files = {}) => {
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(`${dir}/${name}`, lines.join('\n') + '\n');
+  for (const [f, data] of Object.entries(files)) fs.writeFileSync(`${dir}/${f}`, data);
+  fs.writeFileSync(`${dir}.zip`, zipDir(dir, { prefix: dir.split('/').pop() + '/' }));
+  return `${dir}.zip`;
+};
+const combineZips = async (p, zips) => {
+  await loadZip(p, zips, { waitChat: false });
+  await p.waitForSelector('#chat-chooser.open .cc-combine', { timeout: 30000 });
+  await p.click('#chat-chooser .cc-combine');
+};
+
+/* ---------------------------------------------------------------- RC1 */
+console.log('\nRC1  bookmarks');
+{
+  const { browser: b, page: p, errors: errs } = await openViewer();
+  await loadZip(p, [`${DIR}/A.zip`, `${DIR}/B.zip`], { waitChat: false });
+  await p.waitForSelector('#chat-chooser.open .cc-item');
+  await p.click('#chat-chooser .cc-item:not(.cc-combine) >> nth=0');          // the friend's export alone
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const alone0 = await p.evaluate(() => state.messages.length);
+  const T1 = await p.evaluate(() => state.messages.find(m => /#1\d\d$/.test(m.text || '')).text);
+  const T3 = await p.evaluate(() => state.messages.find(m => /#3\d\d$/.test(m.text || '')).text);
+  await p.evaluate(async t1 => { const i = state.messages.findIndex(m => m.text === t1); await toggleBookmark(i); }, T1);
+  // An old-style bookmark keyed by index (as saved before this change).
+  await p.evaluate(async t3 => { const i = state.messages.findIndex(m => m.text === t3); const all = await dbGetAll(); const rec = all.find(r => r.chatId === state.chatId); rec.bookmarks = { ...rec.bookmarks, [i]: { added: 1, note: 'old style' } }; await new Promise(r => { const q = indexedDB.open(DB_NAME); q.onsuccess = () => { const tx = q.result.transaction(DB_STORE, 'readwrite'); tx.objectStore(DB_STORE).put(rec); tx.oncomplete = r; }; }); }, T3);
+  await p.evaluate(() => openChatChooser());
+  await p.click('#chat-chooser .cc-combine');
+  await waitForChat(p, { timeout: 60000 }); await settle(p, 300);
+  const comb = await p.evaluate(([t, t1, t3]) => {
+    const bm = state.chatMeta.bookmarks || {};
+    const has = x => Object.keys(bm).some(k => (state.messages[+k] || {}).text === x);
+    return { b100: has(t1), b300: has(t3), onlyB: state.messages.findIndex(m => m.text === t.onlyInB) };
+  }, [truth, T1, T3]);
+  await p.evaluate(async i => { await toggleBookmark(i); }, comb.onlyB);                // a line only in your export
+  await p.evaluate(() => openChatChooser());
+  await p.click('#chat-chooser .cc-item:not(.cc-combine) >> nth=0');
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const alone = await p.evaluate(() => { const bm = state.chatMeta.bookmarks || {}; return Object.keys(bm).map(k => (state.messages[+k] || {}).text); });
+  await p.evaluate(() => openChatChooser());
+  await p.click('#chat-chooser .cc-combine');
+  await waitForChat(p, { timeout: 60000 }); await settle(p, 300);
+  const comb2 = await p.evaluate(() => { const bm = state.chatMeta.bookmarks || {}; return Object.keys(bm).map(k => (state.messages[+k] || {}).text); });
+  check('RC1 bookmarks made alone (new and old style) show on the right messages when combined', comb.b100 && comb.b300, JSON.stringify(comb));
+  check('RC1 the friend\'s export alone still shows exactly its own bookmarks', alone.length === 2 && alone.includes(T1) && alone.includes(T3), JSON.stringify(alone));
+  check('RC1 a bookmark on a line only your export has is kept, not lost', comb2.includes(truth.onlyInB) && comb2.length === 3, JSON.stringify(comb2));
+  check('RC1 no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
+  void alone0;
+  await b.close();
+}
+
+/* ---------------------------------------------------------------- RC2 */
+console.log('\nRC2  different chats are refused');
+{
+  const X = writeExport('tests/out/fx-rc/x', '_chat.txt', Array.from({ length: 30 }, (_, k) => `[0${1 + k % 9}/03/2019, 10:${String(k).padStart(2, '0')}:00] ${k % 2 ? 'Ana' : 'Ben'}: old chat line ${k}`));
+  const Y = writeExport('tests/out/fx-rc/y', '_chat.txt', Array.from({ length: 30 }, (_, k) => `[0${1 + k % 9}/06/2025, 11:${String(k).padStart(2, '0')}:00] ${k % 2 ? 'Cleo' : 'Dan'}: new chat line ${k}`));
+  const { browser: b, page: p } = await openViewer();
+  await combineZips(p, [X, Y]);
+  await p.waitForSelector('.load-error', { timeout: 30000 }).catch(() => {});
+  const refused = await p.evaluate(() => (document.querySelector('.load-error') || {}).textContent === t('combine.different') && !state.combineReport);
+  check('RC2 no overlap and no shared people → refused', refused);
+  // 60k × 12k with nobody in common: refused quickly (the old check was O(n·m)).
+  const BIG = 'tests/out/fx-two-big';
+  const ms = await p.evaluate(async files => {
+    await lexiconReady;
+    const parsed = [];
+    for (const f of files) {
+      const q = await parseChatText(f.text);
+      q.fps = assignFingerprints(q.messages); q.media = new Map(); q.src = { label: f.name };
+      q.first = q.messages.length ? wallMs(q.messages[0], q.dateOrder) : Infinity;
+      parsed.push(q);
+    }
+    parsed.sort((a, c) => a.first - c.first);
+    const t0 = performance.now();
+    const out = combineParsed(parsed);
+    return { ms: Math.round(performance.now() - t0), refused: !out };
+  }, [{ name: 'a', text: fs.readFileSync(`${BIG}/A/_chat.txt`, 'utf8').split('\n').slice(0, 60000).join('\n') },
+      { name: 'b', text: fs.readFileSync(`${BIG}/A/_chat.txt`, 'utf8').split('\n').slice(60000, 72000).map(l => l.replace(/\] (Li Lai|Chung Chen):/, '] Someone Else:').replace(/\/2026,/, '/2016,').replace(/\/2025,/, '/2015,').replace(/\/2024,/, '/2014,').replace('#', '@')).join('\n') }]);
+  check('RC2 60k × 12k strangers: refused in < 1.5 s', ms.refused && ms.ms < 1500, JSON.stringify(ms));
+  await b.close();
+}
+
+/* ---------------------------------------------------------------- RC3 RC4 RC10 */
+console.log('\nRC3/RC4/RC10  matching details');
+{
+  const A2 = writeExport('tests/out/fx-rc/a2', '_chat.txt', [
+    '[01/06/2026, 10:00:00] Ann: hello there friend',
+    '[01/06/2026, 10:05:10] Ann: the long message about the trip',
+    '[01/06/2026, 10:05:20] Ann: ‎<attached: 00000001-PHOTO-2026-06-01-10-05-20.jpg>',
+    '[01/06/2026, 10:10:00] Ann: ‎You added Bea',
+    '[01/06/2026, 11:00:00] Ann: anchor one for the clock',
+    '[01/06/2026, 11:01:00] Bob: anchor two for the clock',
+    '[01/06/2026, 11:02:00] Ann: anchor three for the clock',
+    '[01/06/2026, 11:03:00] Bob: anchor four for the clock'], { '00000001-PHOTO-2026-06-01-10-05-20.jpg': Buffer.from('x') });
+  const B2 = writeExport('tests/out/fx-rc/b2', 'WhatsApp Chat with Ann.txt', [
+    '01/06/2026, 10:00 - Ann: hello there friend',
+    '01/06/2026, 10:05 - Ann: <Media omitted>',
+    '01/06/2026, 10:05 - Ann: the long message about the trip',
+    '01/06/2026, 10:10 - Ann added Bea',
+    '01/06/2026, 11:00 - Ann: anchor one for the clock',
+    '01/06/2026, 11:01 - Bob: anchor two for the clock',
+    '01/06/2026, 11:02 - Ann: anchor three for the clock',
+    '01/06/2026, 11:03 - Bob: anchor four for the clock',
+    '01/06/2026, 11:04 - Bob: You deleted this message']);
+  const { browser: b, page: p, errors: errs } = await openViewer();
+  await combineZips(p, [A2, B2]);
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const r = await p.evaluate(() => ({
+    trip: state.messages.filter(m => m.text === 'the long message about the trip').length,
+    photos: state.messages.filter(m => m.attachment || m.attachmentMissing).length,
+    added: state.messages.filter(m => m.isSystem && /added Bea/.test(m.text || '')).length,
+    del: (() => { const m = state.messages.find(x => x.kind === 'deleted'); return m ? { by: m.deletedBy, sender: m.sender } : null; })(),
+  }));
+  check('RC3 an exact match is never stolen by a placeholder (no duplicate)', r.trip === 1 && r.photos === 1, JSON.stringify(r));
+  check('RC4 "You added Bea" / "Ann added Bea" in the same minute are one line', r.added === 1, JSON.stringify(r));
+  check('RC10 a deletion keeps its person through the name pairing', !r.del || r.del.by === r.del.sender, JSON.stringify(r.del));
+  check('RC3/4 no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
+  await b.close();
+}
+
+/* ---------------------------------------------------------------- RC5 */
+console.log('\nRC5  date-order correction is used when combining');
+{
+  // A: month-first dates that LOOK day-first (every day ≤ 12); B: year-first.
+  const linesA = [], linesB = [];
+  for (let k = 0; k < 24; k++) {
+    const mo = 1 + (k % 6), da = 2 + (k % 9), h = 9 + (k % 8);
+    linesA.push(`[${String(mo).padStart(2, '0')}/${String(da).padStart(2, '0')}/2026, ${h}:00:00] ${k % 2 ? 'Eve' : 'Fay'}: unique line number ${k} here`);
+    linesB.push(`2026/${mo}/${da} ${h}:00 - ${k % 2 ? 'Eve' : 'Fay'}: unique line number ${k} here`);
+  }
+  const A5 = writeExport('tests/out/fx-rc/a5', '_chat.txt', linesA), B5 = writeExport('tests/out/fx-rc/b5', 'B.txt', linesB);
+  const { browser: b, page: p } = await openViewer();
+  await loadZip(p, [A5, B5], { waitChat: false });
+  await p.waitForSelector('#chat-chooser.open .cc-item');
+  await p.click('#chat-chooser .cc-item:not(.cc-combine) >> nth=0');
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  await p.evaluate(() => changeCorrections(c => { c.chat.dateOrder = { v: 'mdy', at: 1 }; }));
+  await p.evaluate(() => openChatChooser());
+  await p.click('#chat-chooser .cc-combine');
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const r5 = await p.evaluate(() => ({ rep: state.combineReport, said: state.messages.filter(m => !m.isSystem).length }));
+  check('RC5 the export\'s own date-order correction lines the two up', r5.rep && r5.rep.both === 24 && r5.said === 24, JSON.stringify(r5));
+  await b.close();
+}
+
+/* ---------------------------------------------------------------- RC6 RC7 */
+console.log('\nRC6/RC7  times and formatting');
+{
+  const { browser: b, page: p } = await openViewer();
+  const r = await p.evaluate(() => {
+    const H = s => timeOfDayMs(s) / 3600000;
+    const cases = [['半夜1:00', 1], ['半夜12:30', 0.5], ['午夜12:05', 5 / 60], ['夜里11:00', 23], ['夜里2:00', 2], ['晚上9:30', 21.5], ['凌晨12:30', 0.5],
+      ['中午12:30', 12.5], ['中午1:00', 13], ['中午11:50', 11 + 50 / 60], ['12:00 am', 0], ['12:00 pm', 12], ['3:05 p. m.', 15 + 5 / 60], ['9:41 PM', 21 + 41 / 60], ['上午12:10', 10 / 60], ['下午12:10', 12 + 10 / 60]];
+    const bad = cases.filter(([s, h]) => Math.abs(H(s) - h) > 1e-9).map(([s, h]) => `${s}→${H(s)} (want ${h})`);
+    const line = ' *a'.repeat(22000);
+    const t0 = performance.now(); const d = document.createElement('div'); renderRichText(d, line); const ms = performance.now() - t0;
+    const bi = (() => { const e = document.createElement('div'); renderRichText(e, '_*both*_'); return e.innerHTML; })();
+    return { bad, ms: Math.round(ms), bi };
+  });
+  check('RC6 night/noon/12-o\'clock times (16 cases)', r.bad.length === 0, r.bad.join(' | '));
+  check('RC7 a 65k-character line formats in < 100 ms', r.ms < 100, `${r.ms} ms`);
+  check('RC7 _*bold italic*_', r.bi === '<em><strong>both</strong></em>', r.bi);
+  await b.close();
+}
+
+/* ---------------------------------------------------------------- RC8 RC9 RC11 RC12 */
+console.log('\nRC8/RC9/RC11/RC12');
+{
+  const shared = 'IMG-20260601-WA0001.jpg';
+  const A8 = writeExport('tests/out/fx-rc/a8', '_chat.txt', [
+    `[01/06/2026, 10:00:00] Gil: ‎<attached: ${shared}>`, '[01/06/2026, 11:00:00] Gil: first clock anchor line', '[01/06/2026, 11:01:00] Hal: second clock anchor line', '[01/06/2026, 11:02:00] Gil: third clock anchor line'],
+    { [shared]: Buffer.from('photo from the friend') });
+  const B8 = writeExport('tests/out/fx-rc/b8', 'B.txt', [
+    '01/06/2026, 11:00 - Gil: first clock anchor line', '01/06/2026, 11:01 - Hal Me: second clock anchor line', '01/06/2026, 11:02 - Gil: third clock anchor line',
+    `01/06/2026, 12:00 - Hal Me: ${shared} (file attached)`], { [shared]: Buffer.from('a different photo of mine') });
+  const { browser: b, page: p, errors: errs } = await openViewer();
+  await combineZips(p, [A8, B8]);
+  await waitForChat(p, { timeout: 30000 }); await settle(p, 300);
+  const r8 = await p.evaluate(() => {
+    const ms = state.messages.filter(m => m.attachment);
+    return { names: ms.map(m => displayFileName(m.attachment)), raw: ms.map(m => m.attachment), toast: $('corr-toast').textContent };
+  });
+  check('RC8 colliding names stay two files, shown without the internal prefix', r8.raw.length === 2 && new Set(r8.raw).size === 2 && r8.names.every(n => n === shared), JSON.stringify(r8.raw));
+  check('RC11 the name pairing is shown', /Hal Me/.test(r8.toast) && /Hal/.test(r8.toast), r8.toast);
+  // RC11: undo the pairing from "My corrections".
+  await p.evaluate(() => openCorrModal());
+  await p.click('#corr-modal .corr-unpair');
+  await p.waitForFunction(() => state.senders.includes('Hal Me'), null, { timeout: 30000 });
+  check('RC11 "not the same person" keeps the two names apart', await p.evaluate(() => state.senders.length === 3));
+  await p.evaluate(() => closeCorrModal());
+  // RC12: "just reading" through the queue.
+  await p.evaluate(() => { const n = document.getElementById('who-note'); if (!n) { state.chatMeta.meConfirmed = false; showWhoNote(); } });
+  const before = await p.evaluate(() => { window.__q = 0; const orig = enqueueDomOp; enqueueDomOp = (fn, o) => { window.__q++; return orig(fn, o); }; return 1; });
+  await p.click('#who-note .who-none');
+  await settle(p, 300);
+  const r12 = await p.evaluate(() => ({ q: window.__q, mine: document.querySelectorAll('#chat-area .msg-row.me').length, me: state.myName }));
+  check('RC12 "just reading": everyone on the left, through the DOM queue', before && r12.q >= 1 && r12.mine === 0 && r12.me === 'Me', JSON.stringify(r12));
+  // RC9: an unreadable export leaves the open chat open.
+  fs.writeFileSync('tests/out/fx-rc/broken.zip', Buffer.concat([fs.readFileSync(B8).subarray(0, 60), Buffer.from('garbage')]));
+  await p.setInputFiles('#pm-add-export-input', 'tests/out/fx-rc/broken.zip');
+  await p.waitForTimeout(1500);
+  const r9 = await p.evaluate(() => ({ n: state.messages.length, toast: $('corr-toast').classList.contains('open') }));
+  check('RC9 an export that can\'t be read leaves the open chat open', r9.n > 0, JSON.stringify(r9));
+  check('RC8–12 no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
   await b.close();
 }
 

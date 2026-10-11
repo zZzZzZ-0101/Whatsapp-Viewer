@@ -83,12 +83,15 @@ for (const s of ['A', 'B']) fs.mkdirSync(path.join(OUT, s), { recursive: true })
 const A = [`${fmtA(START - 60000)} ${FRIEND}: ‎Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them.`];
 const B = [`${fmtB(REINSTALL + OFFSET_MIN * 60000)} - 消息和通话已进行端到端加密。只有此聊天中的成员可以查看、收听或分享。*了解更多*`];
 let seqA = 0, seqB = 0;
-const truth = { messages: msgs.length, sinceReinstall: 0, photosSinceReinstall: 0, photosWithFileInA: 0, offsetMin: OFFSET_MIN, deleted: del.text, quoted: quoted.text, reply: reply.text };
+const onlyB = msgs.find(m => m.ts > REINSTALL + 3 * 86400000 && m.kind === 'text' && m.text !== 'ok' && m !== del && m !== quoted && m !== reply);
+onlyB.onlyInB = true;
+const truth = { onlyInB: onlyB.text, messages: msgs.length, sinceReinstall: 0, photosSinceReinstall: 0, photosWithFileInA: 0, offsetMin: OFFSET_MIN, deleted: del.text, quoted: quoted.text, reply: reply.text };
 for (const m of msgs) {
   const nameA = m.who === 'F' ? FRIEND : ME_IN_A, nameB = m.who === 'F' ? FRIEND : ME_IN_B;
   const quoteLine = m.quote ? `> ${m.quote}\n` : '';
   // A (iOS, English)
-  if (m.kind === 'photo') {
+  if (m.onlyInB) { /* removed from the friend's phone ("delete for me") */ }
+  else if (m.kind === 'photo') {
     if (m.ts >= capFrom) {
       const f = `${String(++seqA).padStart(8, '0')}-PHOTO-${d(m.ts).toISOString().slice(0, 10)}-${pad(d(m.ts).getUTCHours())}-${pad(d(m.ts).getUTCMinutes())}-${pad(d(m.ts).getUTCSeconds())}.jpg`;
       fs.writeFileSync(path.join(OUT, 'A', f), PNG);
