@@ -240,31 +240,45 @@ Algorithm + Big-O for the overlay lookup. Plan first and wait for approval.
 ## 阶段 4 · 回忆（整整一个阶段只做这个）
 
 **目标**：这个文件除了离线和安全，最重要的是**回看**——给失去机会的人、给 WhatsApp 将来不在了也想留住聊天的人。
-统计页和 Rewind 变成一个真正的"回忆"空间。
+统计页和 Rewind 变成一个真正的"回忆"空间。它建立在阶段 3 和 3.5 之上：你的更正、合并后的时间线、
+"你是哪一位"、你隐藏的时段/词/回忆，都要在每一个回忆页面里生效。
 
-提示词：
+提示词（2026-10-11 按阶段 3 / 3.5 的结果更新）：
 
 ```
 Phase 4 of docs/ROADMAP.md: Memories — reminiscence and analytics, the whole session.
-Read CLAUDE.md, docs/MARKET.md and the analytics/Rewind code first. Everything offline,
-everything respects the user's corrections (Phase 3), gentle by default (people may be
-grieving: nothing painful pushed, any period can be hidden).
+Read CLAUDE.md, docs/MARKET.md, docs/DECISIONS.md and the analytics, Rewind, gallery,
+bookmark and corrections code first. Everything offline.
+Built on Phases 3 and 3.5:
+- Every page reads the corrected model (kinds, aliases, "me", hidden periods, hidden
+  words, hidden Rewind memories) and refreshes after a correction, like analytics does.
+- Works the same on a chat combined from several exports; the "where an export starts"
+  dividers are not memories; "me" may be unknown ("just reading").
+- Anything the viewer picks for you (a highlight, an important day, "our words") can
+  be hidden by the user, stored as their own correction — never by changing the export.
+- Memories are stored by message fingerprint, never by list position.
+Gentle by default — the reader may be grieving: nothing pops up unasked, no "last
+message" or "longest silence" headline, no mood scoring of a person, every card has
+"hide this" and any period can be hidden everywhere at once.
 Propose a design (with mock screenshots from a synthetic chat) for:
-1. On this day — what was said on this date in earlier years.
+1. On this day — what was said on this date in earlier years (and nearby days).
 2. Story view — the chat as chapters by year and month, with highlights.
 3. Firsts and milestones — first message, photo, call, voice note; 1,000th message…
-4. "Our words" — phrases distinctive to this chat (log-likelihood / TF-IDF against the
-   chat's own baseline, n-grams, EN + ZH segmentation), not plain counts.
+4. "Our words" — phrases distinctive to this chat, a year, a person (log-likelihood
+   against the chat's own baseline, n-grams, EN + ZH segmentation), not plain counts.
 5. Important days — automatic burst detection (e.g. Kleinberg) over daily activity.
 6. Calendar heatmap — every day of the chat; click to jump.
 7. Collections — photo wall by month, all voice notes, places shared, links.
 8. People — one page per person in group chats (L-17 ties in).
 9. Keepsake book — chosen memories, photos and notes, print → Save as PDF.
-Algorithm + Big-O for each; heavy work in idle time or a Worker; 123k-message bench.
-Plan first and wait for approval.
+Algorithm + Big-O for each; heavy work in idle time, cached per chat and rebuilt after
+a correction; 123k-message bench (load must not regress; add the Memories timings).
+Tests: a synthetic chat with planted facts (a burst day, a recurring phrase, known
+firsts, a fixed "today"), corrections and hidden periods flowing through, EN + ZH,
+zero requests, whole characters. Plan first and wait for approval.
 ```
 
-**你要亲自检查**：在你的 12 万条聊天上打开每个回忆页面；挑一段做成纪念册 PDF。
+**你要亲自检查**：在你的 12 万条聊天上打开每个回忆页面；在合并后的那条聊天上也打开一次；挑一段做成纪念册 PDF。
 
 ---
 
