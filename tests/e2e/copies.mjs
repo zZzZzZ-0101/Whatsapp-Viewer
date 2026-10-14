@@ -146,6 +146,9 @@ check(`P1 the ${N} copies are found (HD copies, a textured big/small pair, a dou
   asked && JSON.stringify(found) === JSON.stringify(COPIES) && keepOf.length === N && allSure,
   `asked=${asked} sure=${allSure} found=${JSON.stringify(found)}`);
 // The note appears whenever the scan ends — maybe while someone is reading.
+// (The chat's own opening animation — the newest rows slide up 15 px for
+// ~0.85 s — is let finish first: it moved the rows, not the note.)
+await page.waitForFunction(() => state.chatArea.getAnimations({ subtree: true }).length === 0, null, { timeout: 10000 }).catch(() => {});
 const moved = await page.evaluate(async () => {
   const ca = state.chatArea, r = ca.getBoundingClientRect(), y = r.top + r.height / 2;
   const row = [...ca.querySelectorAll('.msg-row[data-msg-idx]')].find(x => { const b = x.getBoundingClientRect(); return b.height && b.top <= y && b.bottom >= y; });
@@ -156,8 +159,8 @@ const moved = await page.evaluate(async () => {
   await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
   return row.getBoundingClientRect().top - top;
 });
-// (A note in the page flow moved it by its own height, ~60 px; under 2 px is scroll rounding.)
-check('P1 the note appearing late does not move the chat', Math.abs(moved) < 2, `moved ${moved} px`);
+// (A note in the page flow moved it by its own height, ~60 px.)
+check('P1 the note appearing late does not move the chat', Math.abs(moved) < 1, `moved ${moved} px`);
 
 // P2 — "Show each once".
 const before = await counts();
