@@ -13,7 +13,7 @@
    photo and video in RAM. Each media item costs O(its size) once.
    Names: bit 11 → UTF-8; else Info-ZIP Unicode-path extra (0x7075); else
    strict UTF-8 (macOS Archive Utility omits the flag); else CP437. */
-const zipStats = { archives: 0, entries: 0, extracted: 0 };
+const zipStats = { archives: 0, entries: 0, extracted: 0, peeked: 0 };
 
 class ZipError extends Error {
   constructor(code, detail) { super(detail ? `${code}: ${detail}` : code); this.code = code; }
@@ -121,29 +121,35 @@ function deflateRawSupported() {
 }
 
 /* Materialise one entry as a Blob (typed by file extension). Cached, and
-   concurrent callers share one in-flight read. O(entry size), once. */
-function zipEntryBlob(e) {
+   concurrent callers share one in-flight read. O(entry size), once.
+   `keep: false` (a background look, e.g. comparing photos): read it without
+   caching it on the entry, so it is freed as soon as the caller is done. */
+function zipEntryBlob(e, { keep = true } = {}) {
   if (e._blob) return Promise.resolve(e._blob);
   if (e._pending) return e._pending;
+  if (!keep) { zipStats.peeked++; return _zipInflate(e); }
   e._pending = (async () => {
-    if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
-    if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
-    const h = new DataView(await e.zip.slice(e.offset, e.offset + 30).arrayBuffer());
-    if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw new ZipError('corrupt', 'local header');
-    const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
-    const raw = e.zip.slice(start, start + e.csize);
-    let data = raw;
-    if (e.method === 8) {
-      if (!deflateRawSupported()) throw new ZipError('noInflate');
-      data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
-    }
-    const base = e.name.split('/').pop();
-    e._blob = new Blob([data], { type: _mimeForFilename(base) });   // wraps, no copy
+    e._blob = await _zipInflate(e);   // wraps, no copy
     zipStats.extracted++;
     return e._blob;
   })();
   e._pending.then(() => { e._pending = null; }, () => { e._pending = null; });
   return e._pending;
+}
+async function _zipInflate(e) {
+  if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
+  if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
+  const h = new DataView(await e.zip.slice(e.offset, e.offset + 30).arrayBuffer());
+  if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw new ZipError('corrupt', 'local header');
+  const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+  const raw = e.zip.slice(start, start + e.csize);
+  let data = raw;
+  if (e.method === 8) {
+    if (!deflateRawSupported()) throw new ZipError('noInflate');
+    data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  }
+  const base = e.name.split('/').pop();
+  return new Blob([data], { type: _mimeForFilename(base) });
 }
 
 /* CRC-32 (IEEE), table-driven: O(bytes). Used to verify the chat text read

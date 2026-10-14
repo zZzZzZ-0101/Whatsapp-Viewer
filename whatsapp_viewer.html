@@ -3414,6 +3414,12 @@
     flex-shrink: 0;
   }
   .media-note span { flex: 1; min-width: 200px; }
+  /* Floats over the bottom of the chat: appearing late, it moves nothing. */
+  .media-note.copy-note {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    width: max-content; max-width: min(620px, calc(100% - 24px)); margin: 0;
+    z-index: var(--z-chat-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
   code.wa-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; white-space: pre-wrap; }
   .who-note .who-q { flex-basis: 100%; font-weight: 600; }
   .who-note .who-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
@@ -4081,6 +4087,11 @@
   .corr-item-label { flex: 1; min-width: 0; word-break: break-word; }
   .corr-item-missing { color: var(--text-faint); }
   .corr-item .pm-btn { padding: 5px 10px; font-size: 12.5px; }
+  /* Photos the export contains twice: each pair side by side, with a tick */
+  .copy-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+  .copy-pair { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--panel-2); cursor: pointer; }
+  .copy-pair .corr-hint { grid-column: 1 / -1; margin: 0; }
+  .copy-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--border); }
   .corr-toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
     z-index: calc(var(--z-modal) + 3); display: flex; align-items: center; gap: 14px;
@@ -5849,6 +5860,28 @@ const STRINGS = {
     'corr.ch.quote': 'quote fixed',
     'corr.ch.album': 'album split',
     'corr.ch.rewind': 'hidden from Memories',
+    'corr.ch.copy': 'hidden as a second copy',
+    'corr.menu.hideCopy': 'Hide this copy',
+    'copies.found': 'This export seems to hold {n} photos twice — the same picture, seconds apart.',
+    'copies.foundOne': 'This export seems to hold one photo twice — the same picture, seconds apart.',
+    'copies.maybe': '{n} photos look almost the same as the one sent just before. Have a look?',
+    'copies.maybeOne': 'One photo looks almost the same as the one sent just before. Have a look?',
+    'copies.lookAlike': 'looks alike — please check',
+    'copies.hiddenOne': 'One second copy hidden — undo any time in My corrections',
+    'copies.hiddenNOne': '1 copy hidden',
+    'copies.showOnce': 'Show each once',
+    'copies.review': 'Let me check',
+    'copies.notNow': 'Not now',
+    'copies.hidden': '{n} second copies hidden — undo any time in My corrections',
+    'copies.section': 'Photos the export contains twice',
+    'copies.hint': 'Some exports hold the same photo twice, a few seconds apart. Hiding the second copy never changes the export — it is your own correction.',
+    'copies.hiddenN': '{n} copies hidden',
+    'copies.showAll': 'Show them all again',
+    'copies.find': 'Find photos sent twice',
+    'copies.looking': 'Looking… {pct}%',
+    'copies.noneFound': 'No photo appears twice.',
+    'copies.pairLabel': 'Hide the second copy ({date} {time})',
+    'copies.hideTicked': 'Hide the ticked copies',
     'corr.hideWord': 'Hide “{w}” from the word cloud',
     'corr.searchWord': 'Search for “{w}”',
     'corr.wordHint': 'Right-click or long-press a word to hide it.',
@@ -6438,6 +6471,28 @@ const STRINGS = {
     'corr.ch.quote': '已修正引用',
     'corr.ch.album': '相册已拆开',
     'corr.ch.rewind': '不在回忆中显示',
+    'corr.ch.copy': '作为重复的第二份隐藏',
+    'corr.menu.hideCopy': '隐藏这份重复照片',
+    'copies.found': '这份导出似乎有 {n} 张照片出现了两次——同一张图，相隔几秒。',
+    'copies.foundOne': '这份导出似乎有一张照片出现了两次——同一张图，相隔几秒。',
+    'copies.maybe': '有 {n} 张照片和前一张几乎一样。要看看吗？',
+    'copies.maybeOne': '有一张照片和前一张几乎一样。要看看吗？',
+    'copies.lookAlike': '很像——请确认',
+    'copies.hiddenOne': '已隐藏一份重复照片——随时可在“我的更正”中撤销',
+    'copies.hiddenNOne': '已隐藏 1 份',
+    'copies.showOnce': '每张只显示一次',
+    'copies.review': '让我看看',
+    'copies.notNow': '以后再说',
+    'copies.hidden': '已隐藏 {n} 份重复照片——随时可在“我的更正”中撤销',
+    'copies.section': '导出中出现两次的照片',
+    'copies.hint': '有些导出会把同一张照片存两次，相隔几秒。隐藏第二份不会修改导出文件——这是你自己的更正。',
+    'copies.hiddenN': '已隐藏 {n} 份',
+    'copies.showAll': '全部重新显示',
+    'copies.find': '查找发了两次的照片',
+    'copies.looking': '正在查找… {pct}%',
+    'copies.noneFound': '没有出现两次的照片。',
+    'copies.pairLabel': '隐藏第二份（{date} {time}）',
+    'copies.hideTicked': '隐藏勾选的重复照片',
     'corr.hideWord': '在词云中隐藏“{w}”',
     'corr.searchWord': '搜索“{w}”',
     'corr.wordHint': '右键或长按一个词可以隐藏它。',
@@ -9543,6 +9598,7 @@ function sanitizeChatMeta(raw, report) {
     const c = sanitizeCorrections(out.corrections, bad);
     if (c) out.corrections = c; else delete out.corrections;
   }
+  if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
   if (out.keepsake !== undefined) {
     const k = out.keepsake;
     if (plain(k) && (k.title === undefined || (typeof k.title === 'string' && k.title.length <= 120)) && (k.note === undefined || (typeof k.note === 'string' && k.note.length <= 1000))) {
@@ -10471,7 +10527,9 @@ function openBundleGallery(bundle) {
   $('bg-meta').textContent = t('album.photos', { n: bundle.count }) + ' · ' + formatDate(first.date);
   const grid = document.createElement('div');
   grid.className = 'bg-grid';
-  for (let i = bundle.firstIdx; i <= bundle.lastIdx; i++) {
+  const shown = bundle.members || [];
+  for (let n = 0; n < shown.length; n++) {
+    const i = shown[n];
     const m = state.messages[i];
     if (!m || !m.attachment) continue;
     const tile = document.createElement('div');
@@ -10489,7 +10547,7 @@ function openBundleGallery(bundle) {
     // Number badge in the corner
     const num = document.createElement('div');
     num.className = 'bg-tile-num';
-    num.textContent = `${i - bundle.firstIdx + 1} / ${bundle.count}`;
+    num.textContent = `${n + 1} / ${bundle.count}`;
     tile.appendChild(num);
     tile.addEventListener('click', () => {
       // Hide the album view; closeLightbox will reopen this exact bundle
@@ -10563,7 +10621,7 @@ function renderAnalytics() {
 
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || isEventKind(m)) continue;   // calls, pins, notices: not "said"
+    if (m.isSystem || isEventKind(m) || m.hiddenCopy) continue;   // calls, pins, notices: not "said"; a hidden copy: said once
     if (periods && inHiddenPeriod(m, periods)) continue;
     const sender = m.sender || '?';
     senders[sender] = (senders[sender] || 0) + 1;
@@ -11220,7 +11278,7 @@ function pickRewindMessages(n) {
       && state.rewindCache.every(p => state.messages[p.idx] === p.msg)) {
     // A memory the user just hid (or a corrected message that is no longer
     // something someone said) is replaced; the others stay where they were.
-    keep = state.rewindCache.filter(p => !p.msg.isSystem && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
+    keep = state.rewindCache.filter(p => !p.msg.isSystem && !p.msg.hiddenCopy && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
     if (keep.length === state.rewindCache.length) return state.rewindCache;
   }
   const kept = new Set(keep.map(p => p.idx));
@@ -11228,7 +11286,7 @@ function pickRewindMessages(n) {
   const pool = [];
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted || isEventKind(m)) continue;
+    if (m.isSystem || m.isDeleted || m.hiddenCopy || isEventKind(m)) continue;
     if (kept.has(i) || (hid.size && hid.has(state.fps[i])) || (periods && inHiddenPeriod(m, periods))) continue;   // the user's choice
     if (!m.text && !m.attachment) continue;
     pool.push(i);
@@ -11401,7 +11459,7 @@ function memMonthLabel(y, mo, long) {
   return new Intl.DateTimeFormat(_memLocale(), long ? { year: 'numeric', month: 'long' } : { month: 'short' }).format(new Date(y, mo, 1));
 }
 /* Something someone said (not a call, notice, divider or reaction line). */
-function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord; }
+function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy; }   // a hidden second copy was not "said" twice
 /* photo / video / audio / sticker / document / null — also for "omitted". */
 function memMediaType(m) {
   if (m.attachment) return getMediaType(m.attachment);
@@ -12554,7 +12612,7 @@ function memPageKeepsake() {
     if (bi !== undefined && bi >= 0 && state.bundles[bi]) {
       const bu = state.bundles[bi];
       h += '<div class="mem-book-photos">';
-      for (let j = bu.firstIdx; j <= bu.lastIdx && j < bu.firstIdx + 12; j++) {
+      for (const j of bu.members.slice(0, 12)) {   // the photos it shows (not a hidden copy)
         const f = state.messages[j].attachment;
         if (f && hasMedia(f)) h += `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
       }
@@ -13248,7 +13306,7 @@ async function readTextWithEncoding(file) {
    photo and video in RAM. Each media item costs O(its size) once.
    Names: bit 11 → UTF-8; else Info-ZIP Unicode-path extra (0x7075); else
    strict UTF-8 (macOS Archive Utility omits the flag); else CP437. */
-const zipStats = { archives: 0, entries: 0, extracted: 0 };
+const zipStats = { archives: 0, entries: 0, extracted: 0, peeked: 0 };
 
 class ZipError extends Error {
   constructor(code, detail) { super(detail ? `${code}: ${detail}` : code); this.code = code; }
@@ -13356,29 +13414,35 @@ function deflateRawSupported() {
 }
 
 /* Materialise one entry as a Blob (typed by file extension). Cached, and
-   concurrent callers share one in-flight read. O(entry size), once. */
-function zipEntryBlob(e) {
+   concurrent callers share one in-flight read. O(entry size), once.
+   `keep: false` (a background look, e.g. comparing photos): read it without
+   caching it on the entry, so it is freed as soon as the caller is done. */
+function zipEntryBlob(e, { keep = true } = {}) {
   if (e._blob) return Promise.resolve(e._blob);
   if (e._pending) return e._pending;
+  if (!keep) { zipStats.peeked++; return _zipInflate(e); }
   e._pending = (async () => {
-    if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
-    if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
-    const h = new DataView(await e.zip.slice(e.offset, e.offset + 30).arrayBuffer());
-    if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw new ZipError('corrupt', 'local header');
-    const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
-    const raw = e.zip.slice(start, start + e.csize);
-    let data = raw;
-    if (e.method === 8) {
-      if (!deflateRawSupported()) throw new ZipError('noInflate');
-      data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
-    }
-    const base = e.name.split('/').pop();
-    e._blob = new Blob([data], { type: _mimeForFilename(base) });   // wraps, no copy
+    e._blob = await _zipInflate(e);   // wraps, no copy
     zipStats.extracted++;
     return e._blob;
   })();
   e._pending.then(() => { e._pending = null; }, () => { e._pending = null; });
   return e._pending;
+}
+async function _zipInflate(e) {
+  if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
+  if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
+  const h = new DataView(await e.zip.slice(e.offset, e.offset + 30).arrayBuffer());
+  if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw new ZipError('corrupt', 'local header');
+  const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+  const raw = e.zip.slice(start, start + e.csize);
+  let data = raw;
+  if (e.method === 8) {
+    if (!deflateRawSupported()) throw new ZipError('noInflate');
+    data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  }
+  const base = e.name.split('/').pop();
+  return new Blob([data], { type: _mimeForFilename(base) });
 }
 
 /* CRC-32 (IEEE), table-driven: O(bytes). Used to verify the chat text read
@@ -14236,7 +14300,7 @@ function attachByLabel(body) {
 const CORR_KINDS = ['text', 'call', 'notice', 'deleted', 'omitted'];
 const RULE_KEY_MAX = 4000;   // first lines longer than this get no "same wording" rule
 const _CORR_FIELDS = ['kind', 'meta', 'isSystem', 'sender', 'actor', 'isDeleted', 'deletedBy', 'text', 'raw',
-  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions', '_wasSender'];
+  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions', '_wasSender', 'hiddenCopy'];
 
 /* Data generation: bumps on a new chat AND when corrections rebuild the
    derived model, so idle index builders never commit stale results. */
@@ -14434,7 +14498,10 @@ function applyCorrections() {
       const i = want.get(parseInt(fp, 36));
       if (i == null || i < 0) continue;              // not in this export
       const m = msgs[i];
-      if (r.sender || r.kind || r.quote !== undefined) _touch(i);
+      if (r.sender || r.kind || r.quote !== undefined || r.copy) _touch(i);
+      // A second copy of a photo the export contains twice: kept in the
+      // export, not shown (Lai, 2026-10-14 — see 25-photo-copies.js).
+      if (r.copy === 'hidden' && m.attachment) m.hiddenCopy = true;
       const who = r.sender ? resolveAlias(r.sender, c) : null;
       if (r.kind) _setKind(m, r.kind, who);
       else if (who && !m.isSystem) m.sender = who;
@@ -14473,8 +14540,8 @@ function deriveChatModel() {
   let said = 0;
   let media = 0;
   for (const m of msgs) {
-    if (m.attachment || m.attachmentMissing) media++;
-    if (m.isSystem || m._isReactionRecord) continue;
+    if ((m.attachment || m.attachmentMissing) && !m.hiddenCopy) media++;
+    if (m.isSystem || m._isReactionRecord || m.hiddenCopy) continue;   // a hidden second copy is not said twice
     if (m.sender && !removed.has(m.sender) && !seen.has(m.sender)) { seen.add(m.sender); order.push(m.sender); }
     if (!isEventKind(m)) said++;
   }
@@ -14515,6 +14582,7 @@ async function commitCorrections() {
   state.derivedGen = (state.derivedGen | 0) + 1;
   applyCorrections();
   computeBundles();
+  buildImageList();
   await buildIndices({ keepRows: true });
   if (gen !== state.loadGen) return saved;
   setDatePickerBounds();
@@ -14570,6 +14638,7 @@ function sanitizeCorrections(raw, bad) {
     if (r.quote !== undefined) { if (r.quote === '' || (typeof r.quote === 'string' && FP.test(r.quote))) o.quote = r.quote; else bad(); }
     if (r.album !== undefined) { if (r.album === 'split') o.album = 'split'; else bad(); }
     if (r.rewind !== undefined) { if (r.rewind === 'hidden') o.rewind = 'hidden'; else bad(); }
+    if (r.copy !== undefined) { if (r.copy === 'hidden') o.copy = 'hidden'; else bad(); }
     if (r.snippet !== undefined) { if (typeof r.snippet === 'string' && r.snippet.length <= 200) o.snippet = r.snippet; else bad(); }
     if (Object.keys(o).length > 1) out.msgs[fp] = o;
   }
@@ -14698,9 +14767,14 @@ function openMiniMenu(items, x, y) {
   if (first) first.focus({ preventScroll: true });
 }
 function closeMsgMenu() { $('msg-menu').classList.remove('open'); }
-function openMsgMenu(idx, x, y) {
+function openMsgMenu(idx, x, y, photoIdx) {
   const m = state.messages[idx];
   if (!m || !state.fps) return;
+  // "Hide this copy" acts on one photo: on an album, only the tile under the
+  // pointer (the time or the bubble's edge name no photo).
+  const inAlbum = !!(state.bundleByMsgIdx && state.bundleByMsgIdx[idx] >= 0);
+  if (photoIdx == null) photoIdx = inAlbum ? -1 : idx;
+  const photo = photoIdx >= 0 ? state.messages[photoIdx] : null;
   const bm = !!(state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[idx]);
   const items = [];
   if (!m.isSystem) items.push({ label: t(bm ? 'corr.menu.unbookmark' : 'corr.menu.bookmark'), run: () => toggleBookmark(idx) });
@@ -14712,6 +14786,8 @@ function openMsgMenu(idx, x, y) {
     const a = _corrEl('a'); a.href = url; a.download = displayFileName(m.attachment); document.body.appendChild(a); a.click(); a.remove();
   } });
   items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
+  // A photo the export contains twice: hide this copy (undoable in My corrections).
+  if (isCopyablePhoto(photo)) items.push({ label: t('corr.menu.hideCopy'), run: () => setCopyHidden(photoIdx, true) });
   if (!m.isSystem) {
     const hidden = isRewindHidden(idx);
     items.push({ label: t(hidden ? 'corr.menu.showRewind' : 'corr.menu.hideRewind'), run: () => setRewindHidden(idx, !hidden) });
@@ -14739,7 +14815,7 @@ function setRewindHidden(idx, hide) {
 }
 function _pruneMsgRecord(c, fp) {
   const r = c.msgs[fp];
-  if (r && !r.kind && !r.sender && r.quote === undefined && !r.album && !r.rewind) delete c.msgs[fp];
+  if (r && !r.kind && !r.sender && r.quote === undefined && !r.album && !r.rewind && !r.copy) delete c.msgs[fp];
 }
 
 /* Right-click / long-press wiring — once, delegated, so it covers every
@@ -14748,7 +14824,9 @@ function _pruneMsgRecord(c, fp) {
   let lp = null, swallowUntil = 0;
   const rowOf = el => (el && el.closest ? el.closest('#chat-area .msg-row[data-msg-idx]') : null);
   const wordOf = el => (el && el.closest ? el.closest('#an-body .wc-word') : null);
-  const open = (row, word, x, y) => { if (row) openMsgMenu(parseInt(row.dataset.msgIdx, 10), x, y); else if (word) openWordMenu(word.textContent, x, y); };
+  // On an album, the photo under the finger is the one "Hide this copy" acts on.
+  const photoOf = (el, row) => { const tile = el && el.closest ? el.closest('.album-tile[data-photo-idx]') : null; return tile && row.contains(tile) ? parseInt(tile.dataset.photoIdx, 10) : undefined; };
+  const open = (row, word, x, y, el) => { if (row) openMsgMenu(parseInt(row.dataset.msgIdx, 10), x, y, photoOf(el, row)); else if (word) openWordMenu(word.textContent, x, y); };
   document.addEventListener('contextmenu', e => {
     // Links and selected text keep the browser's own menu (copy link, copy).
     if (e.target.closest && e.target.closest('a[href]')) return;
@@ -14758,16 +14836,16 @@ function _pruneMsgRecord(c, fp) {
     if (!row && !word) return;
     e.preventDefault();
     if (lp) { clearTimeout(lp.t); lp.fired = true; }
-    open(row, word, e.clientX, e.clientY);
+    open(row, word, e.clientX, e.clientY, e.target);
   });
   document.addEventListener('pointerdown', e => {
     if ($('msg-menu').classList.contains('open') && !e.target.closest('#msg-menu')) closeMsgMenu();
     if (e.pointerType === 'mouse') return;
     const row = rowOf(e.target), word = !row && wordOf(e.target);
     if (!row && !word) return;
-    const x = e.clientX, y = e.clientY;
+    const x = e.clientX, y = e.clientY, el = e.target;
     if (lp) clearTimeout(lp.t);
-    lp = { x, y, fired: false, t: setTimeout(() => { lp.fired = true; open(row, word, x, y); }, 500) };
+    lp = { x, y, fired: false, t: setTimeout(() => { lp.fired = true; open(row, word, x, y, el); }, 500) };
   }, { passive: true });
   const cancel = e => {
     if (!lp || lp.fired) return;
@@ -14920,7 +14998,7 @@ function openCorrSheet(idx) {
   // Album
   let bundleFirst = -1, bundleCount = 0;
   if (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] >= 0) { const b = state.bundles[state.bundleByMsgIdx[idx]]; bundleFirst = b.firstIdx; bundleCount = b.count; }
-  else if (isAlbumSplit(idx)) { bundleFirst = idx; let j = idx; while (j + 1 < state.messages.length && isBundleable(state.messages[j + 1]) && state.messages[j + 1].sender === m.sender && state.messages[j + 1].date === m.date) j++; bundleCount = j - idx + 1; }
+  else if (isAlbumSplit(idx)) { bundleFirst = idx; let j = idx; bundleCount = 1; while (j + 1 < state.messages.length && isBundleable(state.messages[j + 1]) && state.messages[j + 1].sender === m.sender && state.messages[j + 1].date === m.date) { j++; if (!state.messages[j].hiddenCopy) bundleCount++; } }
   if (bundleFirst >= 0) {
     const sec = _corrEl('fieldset', 'corr-sec');
     const lab = _corrEl('label', 'corr-opt');
@@ -15187,6 +15265,9 @@ function renderCorrModal() {
     inner.appendChild(ds);
   }
 
+  // Photos the export contains twice.
+  if (hiddenCopyCount() || state.messages.some(_copyCandidate)) renderCopiesSection(inner);
+
   // Every message correction and wording rule.
   const ls = _corrEl('div', 'corr-sec');
   ls.appendChild(_corrEl('h4', null, t('corr.msgsSection')));
@@ -15209,6 +15290,7 @@ function renderCorrModal() {
     if (r.quote !== undefined) what.push(t('corr.ch.quote'));
     if (r.album) what.push(t('corr.ch.album'));
     if (r.rewind) what.push(t('corr.ch.rewind'));
+    if (r.copy) what.push(t('corr.ch.copy'));
     const label = (m ? `${formatDate(m.date)} ${formatTime(m.time)} · ` : '') + `“${r.snippet || ''}” — ${what.join(', ')}`;
     ls.appendChild(_corrListRow(label, m ? i : null, () => changeCorrections(cc => { delete cc.msgs[fp]; }).then(renderCorrModal), !m));
   }
@@ -16230,6 +16312,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
+  // Photos the export contains twice: looked for once per chat, when idle.
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
+  else setTimeout(scanPhotoCopiesOnce, 1500);
 }
 
 /* ---------- Index building ---------- */
@@ -16252,7 +16337,7 @@ async function buildIndices(opts = {}) {
   const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
     const m = state.messages[i];
-    if (m.attachment) {
+    if (m.attachment && !m.hiddenCopy) {
       galleryState.items.push({
         msgIdx: i,
         filename: m.attachment,
@@ -16300,7 +16385,7 @@ async function buildIndices(opts = {}) {
 function isSearchable(m) {
   // Calls, notices, pins and other events are not "said" — WhatsApp's own
   // search doesn't find them either (Lai, Phase 2 decision 4).
-  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord;
+  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy;   // a hidden copy is found once, as the photo kept
 }
 function _tgKey(s, p) {
   return s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
@@ -16826,20 +16911,25 @@ function computeBundles() {
   let i = 0;
   while (i < state.messages.length) {
     const m = state.messages[i];
-    if (isBundleable(m)) {
+    if (isBundleable(m) && !m.hiddenCopy) {
+      // A hidden second copy inside a run neither breaks the album nor
+      // counts in it: `members` lists the photos the album shows.
       let end = i;
+      const members = [i];
       while (end + 1 < state.messages.length) {
         const next = state.messages[end + 1];
         if (!isBundleable(next)) break;
         if (next.sender !== m.sender) break;
         if (next.date !== m.date) break;
         end++;
+        if (!next.hiddenCopy) members.push(end);
       }
-      const count = end - i + 1;
+      while (end > i && state.messages[end].hiddenCopy) end--;   // the album ends on a photo it shows
+      const count = members.length;
       if (count >= 3 && isAlbumSplit(i)) { i = end + 1; continue; }   // the user split it
       if (count >= 3) {
         const bundleIdx = state.bundles.length;
-        state.bundles.push({ firstIdx: i, lastIdx: end, count });
+        state.bundles.push({ firstIdx: i, lastIdx: end, count, members });
         for (let j = i; j <= end; j++) {
           state.bundleByMsgIdx[j] = bundleIdx;
         }
@@ -16854,6 +16944,11 @@ function computeBundles() {
 /* Given any message index, return the index that will actually be rendered
    visibly. For bundle members (non-first), that's the bundle's first index. */
 function getDisplayableIdx(idx) {
+  // A hidden second copy shows nothing: the nearest shown message before it.
+  const hiddenAt = i => state.messages[i] && state.messages[i].hiddenCopy && !(state.bundleByMsgIdx && state.bundleByMsgIdx[i] >= 0);
+  const from = idx;
+  while (idx > 0 && hiddenAt(idx)) idx--;
+  if (hiddenAt(idx)) { idx = from; while (idx < state.messages.length - 1 && hiddenAt(idx)) idx++; }   // hidden from the very first message: the next one shown
   if (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) {
     return state.bundles[state.bundleByMsgIdx[idx]].firstIdx;
   }
@@ -17865,6 +17960,24 @@ const TRIM_THRESHOLD  = 5500;   // trim once we exceed this
 const NEAR_EDGE_PX    = 1200;   // load more when within this many px of an edge
 let isLoadingBackward = false;
 
+/* The full-screen viewer's list of pictures, in chat order. Rebuilt on load
+   and after every correction (a hidden copy leaves it, a shown one returns).
+   O(N). */
+function buildImageList() {
+  state.imageList = [];
+  for (let i = 0; i < state.messages.length; i++) {
+    const m = state.messages[i];
+    if (m.attachment && isImageExt(m.attachment) && !m.hiddenCopy) {
+      state.imageList.push({ filename: m.attachment, msgIdx: i });
+    }
+  }
+}
+/* A neighbour as the reader sees it: hidden second copies are stepped over. */
+function shownNeighbour(idx, dir) {
+  let j = idx + dir;
+  while (j >= 0 && j < state.messages.length && state.messages[j].hiddenCopy) j += dir;
+  return j;
+}
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -17873,13 +17986,7 @@ async function renderAllMessages() {
   state.highlightedMsgs = new Set();
   isLoadingBackward = false;
 
-  // Pre-collect image list for lightbox
-  for (let i = 0; i < state.messages.length; i++) {
-    const m = state.messages[i];
-    if (m.attachment && isImageExt(m.attachment)) {
-      state.imageList.push({ filename: m.attachment, msgIdx: i });
-    }
-  }
+  buildImageList();
 
   const chatArea = document.createElement('div');
   chatArea.id = 'chat-area';
@@ -18569,18 +18676,28 @@ function buildMessageEl(msg, idx) {
     return ghost;
   }
 
+  // A second copy the reader chose not to see: kept in the DOM (the render
+  // window's indexing stays valid) but takes no space, like an album ghost.
+  if (msg.hiddenCopy) {
+    const ghost = document.createElement('div');
+    ghost.className = 'msg-row bundle-ghost copy-ghost';
+    ghost.style.display = 'none';
+    return ghost;
+  }
+
   const isMe = msg.sender === state.myName;
   // First/last message of a consecutive run from the same sender on the same
   // date? Tail (pointed corner) uses first-of-run, avatar uses last-of-run
   // (this matches how real WhatsApp positions them).
   let isFirstOfRun = true;
-  if (typeof idx === 'number' && idx > 0) {
-    const prev = state.messages[idx - 1];
+  const prevIdx = typeof idx === 'number' ? shownNeighbour(idx, -1) : -1;
+  if (prevIdx >= 0) {
+    const prev = state.messages[prevIdx];
     if (prev && prev.sender === msg.sender && prev.date === msg.date &&
         !!prev.isSystem === !!msg.isSystem) {
       // Bundle boundary: if the previous message was part of a different bundle
       // (or no bundle vs bundle), treat current as first-of-run.
-      const prevBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx - 1] !== undefined && state.bundleByMsgIdx[idx - 1] !== -1) ? state.bundleByMsgIdx[idx - 1] : undefined;
+      const prevBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[prevIdx] !== undefined && state.bundleByMsgIdx[prevIdx] !== -1) ? state.bundleByMsgIdx[prevIdx] : undefined;
       const curBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) ? state.bundleByMsgIdx[idx] : undefined;
       if (prevBundle === curBundle) {
         isFirstOfRun = false;
@@ -18588,12 +18705,13 @@ function buildMessageEl(msg, idx) {
     }
   }
   let isLastOfRun = true;
-  if (typeof idx === 'number' && idx < state.messages.length - 1) {
-    const next = state.messages[idx + 1];
+  const nextIdx = typeof idx === 'number' ? shownNeighbour(idx, 1) : state.messages.length;
+  if (nextIdx < state.messages.length) {
+    const next = state.messages[nextIdx];
     if (next && next.sender === msg.sender && next.date === msg.date &&
         !!next.isSystem === !!msg.isSystem) {
       const curBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) ? state.bundleByMsgIdx[idx] : undefined;
-      const nextBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx + 1] !== undefined && state.bundleByMsgIdx[idx + 1] !== -1) ? state.bundleByMsgIdx[idx + 1] : undefined;
+      const nextBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[nextIdx] !== undefined && state.bundleByMsgIdx[nextIdx] !== -1) ? state.bundleByMsgIdx[nextIdx] : undefined;
       if (curBundle === nextBundle) {
         isLastOfRun = false;
       }
@@ -19029,7 +19147,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   // from the same sender immediately follows.
   let albumIsFirst = true;
   if (bundle.firstIdx > 0) {
-    const prev = state.messages[bundle.firstIdx - 1];
+    const prev = state.messages[shownNeighbour(bundle.firstIdx, -1)];
     if (prev && prev.sender === firstMsg.sender && prev.date === firstMsg.date &&
         !prev.isSystem) {
       albumIsFirst = false;
@@ -19037,7 +19155,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   }
   let albumIsLast = true;
   if (bundle.lastIdx < state.messages.length - 1) {
-    const next = state.messages[bundle.lastIdx + 1];
+    const next = state.messages[shownNeighbour(bundle.lastIdx, 1)];
     if (next && next.sender === firstMsg.sender && next.date === firstMsg.date &&
         !next.isSystem) {
       albumIsLast = false;
@@ -19089,11 +19207,12 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
 
   const maxTiles = Math.min(bundle.count === 3 ? 3 : 4, bundle.count);
   for (let i = 0; i < maxTiles; i++) {
-    const msgIdx = bundle.firstIdx + i;
+    const msgIdx = bundle.members[i];   // the photos it shows (a hidden second copy is skipped)
     const m = state.messages[msgIdx];
     const tile = document.createElement('div');
     tile.className = 'album-tile';
     tile.dataset.fname = m.attachment;
+    tile.dataset.photoIdx = msgIdx;   // the right-click / long-press menu acts on this photo
     // Use the existing observer-based lazy load for the image
     const img = document.createElement('img');
     img.loading = 'lazy';
@@ -19146,13 +19265,12 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
 
   // Reactions cluster — if any message in the bundle has reactions, surface
   // them on the album bubble too (collapsing across the bundle).
-  // Bundles are stored as {firstIdx, lastIdx, count} — there is no `members`
-  // array. Iterating the old `bundle.members` threw for EVERY album, which
-  // (a) hid all photo albums and (b) aborted any jump whose window contained
-  // an album once its cached row had been trimmed — the long-standing
-  // "can't jump back after a few rounds" scrubber/search bug. Fixed 2026-10-10.
+  // Bundles are {firstIdx, lastIdx, count, members} — `members` (the photos
+  // shown) exists since 2026-10-14 and computeBundles always sets it. (An
+  // older code path iterated a `members` that did not exist then, which hid
+  // every album and aborted jumps — the "can't jump back" bug of 2026-10-10.)
   const bundleReactions = [];
-  for (let mi = bundle.firstIdx; mi <= bundle.lastIdx; mi++) {
+  for (const mi of bundle.members) {
     const bm2 = state.messages[mi];
     if (bm2 && Array.isArray(bm2.reactions)) bundleReactions.push(...bm2.reactions);
   }
@@ -19318,7 +19436,8 @@ async function mountMedia(wrap) {
                                zip entry not yet extracted)
      getMediaUrlAsync(name)  — always resolves (extracting if needed);
                                null if missing or unreadable
-     getMediaBlob(name)      — the Blob itself (downloads, gallery zip) */
+     getMediaBlob(name)      — the Blob itself (downloads, gallery zip);
+                               { keep: false }: not cached (a background look) */
 function hasMedia(filename) {
   return !!filename && state.fileMap.has(filename.toLowerCase());
 }
@@ -19332,11 +19451,11 @@ function getMediaUrl(filename) {
   state.urlCache.set(key, url);
   return url;
 }
-async function getMediaBlob(filename) {
+async function getMediaBlob(filename, opts) {
   const v = filename ? state.fileMap.get(filename.toLowerCase()) : null;
   if (!v) return null;
   if (v instanceof Blob) return v;
-  try { return await zipEntryBlob(v); }
+  try { return await zipEntryBlob(v, opts); }
   catch (e) { console.warn('[media] could not extract', filename, e); return null; }
 }
 async function getMediaUrlAsync(filename) {
@@ -19912,6 +20031,279 @@ function formatTime(t) {
 }
 
 
+/* ============================================================
+   PHOTOS THE EXPORT CONTAINS TWICE (Lai, 2026-10-14)
+
+   Some exports hold the same picture twice: two files, two lines, a few
+   seconds apart ("…-PHOTO-…-07-17-39.jpg" and "…-07-17-41.jpg"), although it
+   was sent once (sending in HD is one likely cause). The viewer shows what
+   the export says — so it finds these pairs and ASKS before hiding the
+   second copy (Lai chose "find and ask once"). A hidden copy is the user's
+   own correction (`copy: 'hidden'`): kept in the export, listed and undoable
+   in My corrections, carried in backups; it becomes an invisible row like an
+   album member, and albums, gallery, search, counts, Numbers, the
+   full-screen list and Memories skip it.
+
+   Finding: candidate pairs are photos from the same person at most
+   COPY_WINDOW_S seconds apart with at most COPY_LOOKAHEAD messages between
+   them — O(N). The later one must carry nothing of its own (no caption, no
+   reactions), so hiding it never hides words. Each candidate picture is
+   decoded once at 128 px wide and averaged down to a 16×16 grey thumbnail,
+   plus its aspect ratio. Two pictures are compared cell by cell:
+     sure   mean difference < 3 and no cell differs by 30 or more
+     maybe  mean difference < 6 and no cell differs by 60 or more
+   (out of 255). An HD and a normal copy of one photo differ by ~0–1 on
+   average; two burst shots by far more — and a still scene where one thing
+   moved has a low mean but a few very different cells, which the per-cell
+   cap catches. "Show each once" hides only the sure pairs; the maybe pairs
+   are listed, unticked, for the reader to look at. Pairs chain (a picture
+   three times: the first is kept). Cost: one small decode per candidate
+   picture, in the background, never kept in memory.
+   ============================================================ */
+const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6;
+const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
+const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), ar } | null — for one chat
+let _copyThumbsGen = -1;
+
+/* A picture someone sent (not a sticker), the kind that can be a copy. */
+function isCopyablePhoto(m) {
+  return !!m && !m.isSystem && !m.isDeleted && !!m.attachment &&
+    isImageExt(m.attachment) && !/STICKER|\.webp$/i.test(m.attachment);
+}
+function _copyCandidate(m) {
+  return isCopyablePhoto(m) && !m.hiddenCopy && hasMedia(m.attachment);
+}
+/* Hiding it would hide nothing but the picture. */
+function _copyBare(m) {
+  return !(m.text && m.text.trim()) && !(m.reactions && m.reactions.length);
+}
+function _copyTime(m) { return parseDateMs(m.date) + timeOfDayMs(m.time); }
+
+async function _copyThumb(name) {
+  if (_copyThumbsGen !== state.loadGen) { _copyThumbs.clear(); _copyThumbsGen = state.loadGen; }
+  const key = name.toLowerCase();
+  if (_copyThumbs.has(key)) return _copyThumbs.get(key);
+  let out = null;
+  try {
+    const blob = await getMediaBlob(name, { keep: false });   // not kept in memory after this
+    if (blob) {
+      // Decoded small (128 px wide, height in proportion), then averaged
+      // ('high', not sampled at 16×16 points: a fine-textured 3000 px photo
+      // and its 1200 px copy then agree).
+      const mid = await createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' });
+      const small = await createImageBitmap(mid, { resizeWidth: 16, resizeHeight: 16, resizeQuality: 'high' });
+      const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(16, 16) : Object.assign(document.createElement('canvas'), { width: 16, height: 16 });
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(small, 0, 0);
+      const d = ctx.getImageData(0, 0, 16, 16).data;
+      const g = new Uint8Array(256);
+      for (let p = 0; p < 256; p++) g[p] = (d[p * 4] * 299 + d[p * 4 + 1] * 587 + d[p * 4 + 2] * 114) / 1000;
+      out = { g, ar: mid.width / Math.max(1, mid.height) };
+      if (mid.close) mid.close();
+      if (small.close) small.close();
+    }
+  } catch (_) { out = null; }       // not a decodable picture: never a copy
+  _copyThumbs.set(key, out);
+  return out;
+}
+/* → 'sure' | 'maybe' | null */
+function _copyMatch(a, b) {
+  if (!a || !b || Math.abs(a.ar / b.ar - 1) > 0.03) return null;
+  let sum = 0, cell = 0;
+  for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - b.g[p]); sum += d; if (d > cell) cell = d; }
+  const mean = sum / 256;
+  if (mean < COPY_SURE.mean && cell < COPY_SURE.cell) return 'sure';
+  if (mean < COPY_MAYBE.mean && cell < COPY_MAYBE.cell) return 'maybe';
+  return null;
+}
+
+/* → [{ keep, copy, sure }] message indices in chat order, or null when
+   another chat was opened meanwhile. `onProgress(done, of)`. */
+async function findPhotoCopies(onProgress) {
+  const msgs = state.messages, gen = state.loadGen;
+  const pairs = [];
+  for (let i = 0; i < msgs.length; i++) {
+    if (!_copyCandidate(msgs[i])) continue;
+    const ti = _copyTime(msgs[i]);
+    for (let j = i + 1; j < msgs.length && j <= i + COPY_LOOKAHEAD; j++) {
+      const n = msgs[j];
+      if (_copyTime(n) - ti > COPY_WINDOW_S * 1000) break;
+      if (_copyCandidate(n) && _copyBare(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
+    }
+  }
+  const copyOf = new Map();          // copy index → { keep, sure }
+  let done = 0, last = performance.now();
+  for (const [i, j] of pairs) {
+    if (gen !== state.loadGen) return null;
+    if (copyOf.has(j)) continue;
+    const match = _copyMatch(await _copyThumb(msgs[i].attachment), await _copyThumb(msgs[j].attachment));
+    if (match) {
+      const via = copyOf.get(i);
+      copyOf.set(j, { keep: via ? via.keep : i, sure: match === 'sure' && (!via || via.sure) });
+    }
+    done++;
+    if (performance.now() - last > 120) { if (onProgress) onProgress(done, pairs.length); last = performance.now(); await new Promise(r => setTimeout(r, 0)); }
+  }
+  if (gen !== state.loadGen) return null;
+  return [...copyOf].map(([copy, v]) => ({ copy, keep: v.keep, sure: v.sure })).sort((a, b) => a.copy - b.copy);
+}
+
+function hidePhotoCopies(list) {
+  if (!list.length) return Promise.resolve();
+  return changeCorrections(c => {
+    for (const { copy } of list) {
+      const fp = fpOf(copy);
+      const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
+      r.copy = 'hidden'; r.at = Date.now();
+    }
+  }, t(list.length === 1 ? 'copies.hiddenOne' : 'copies.hidden', { n: list.length.toLocaleString() }));
+}
+function setCopyHidden(idx, hide) {
+  const fp = fpOf(idx);
+  return changeCorrections(c => {
+    const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[idx]) });
+    if (hide) r.copy = 'hidden'; else delete r.copy;
+    r.at = Date.now();
+    _pruneMsgRecord(c, fp);
+  });
+}
+function hiddenCopyCount() {
+  let n = 0;
+  for (const m of state.messages) if (m.hiddenCopy) n++;
+  return n;
+}
+
+/* Once per chat, after it is on screen: look in the background, then ask. */
+let _copyFound = null, _copyFoundGen = -1;   // last finding: [{keep, copy, sure}], and for which chat
+let _copyScanGen = -1;                       // a scan is running (or ran) for this chat
+async function scanPhotoCopiesOnce() {
+  const meta = state.chatMeta, gen = state.loadGen;
+  if (!meta || meta.copyScan || _copyScanGen === gen || !state.messages.some(_copyCandidate)) return;
+  _copyScanGen = gen;
+  const list = await findPhotoCopies();
+  if (!list || gen !== state.loadGen || state.chatMeta !== meta) return;
+  _copyFound = list; _copyFoundGen = gen;
+  meta.copyScan = { at: Date.now(), n: list.length };
+  try { await dbPut(meta); } catch (_) { /* asked again next time */ }
+  if (list.length) showCopyNote(list);
+}
+/* A note floating over the bottom of the chat — it takes no room, so the
+   messages being read don't move when it appears, however late the scan
+   finishes. It lives in #main-stage, which a new chat clears. */
+function showCopyNote(list) {
+  const old = document.getElementById('copy-note');
+  if (old) old.remove();
+  if (!list.length) return;
+  const sure = list.filter(p => p.sure);
+  const gen = state.loadGen;
+  const note = _corrEl('div', 'media-note copy-note');
+  note.id = 'copy-note';
+  note.setAttribute('role', 'group');
+  note.setAttribute('aria-label', t('copies.section'));
+  const n = sure.length || list.length;
+  const key = sure.length ? (n === 1 ? 'copies.foundOne' : 'copies.found') : (n === 1 ? 'copies.maybeOne' : 'copies.maybe');
+  note.appendChild(_corrEl('span', 'who-q', t(key, { n: n.toLocaleString() })));
+  const btn = (k, run) => {
+    const b = _corrEl('button', 'pm-btn', t(k));
+    b.type = 'button';
+    b.addEventListener('click', () => { note.remove(); if (state.loadGen === gen) run(); });
+    note.appendChild(b);
+  };
+  if (sure.length) btn('copies.showOnce', () => hidePhotoCopies(sure));
+  btn('copies.review', () => { openCorrModal(); requestAnimationFrame(() => { const s = $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); }); });
+  btn('copies.notNow', () => {});
+  mainStage.appendChild(note);
+}
+
+/* A pair's two pictures, loaded only when they scroll into view and never
+   kept: the blob URL is let go once the picture is on screen. */
+let _copyPairObserver = null;
+function _copyPairImg(name) {
+  const img = _corrEl('img', 'copy-thumb');
+  img.alt = '';
+  img.dataset.copyName = name;
+  if (!_copyPairObserver) {
+    _copyPairObserver = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const el = e.target;
+        _copyPairObserver.unobserve(el);
+        const gen = state.loadGen;
+        getMediaBlob(el.dataset.copyName, { keep: false }).then(b => {
+          if (!b || gen !== state.loadGen || !el.isConnected) return;
+          const u = URL.createObjectURL(b);
+          el.addEventListener('load', () => URL.revokeObjectURL(u), { once: true });
+          el.addEventListener('error', () => URL.revokeObjectURL(u), { once: true });
+          el.src = u;
+        });
+      }
+    }, { rootMargin: '200px' });
+  }
+  _copyPairObserver.observe(img);
+  return img;
+}
+
+/* The "Photos the export contains twice" section of My corrections: what is
+   hidden (undo all), and — after a search — every pair found, side by side,
+   each with a tick (sure pairs ticked, look-alikes not), to hide only the
+   ones that really are the same photo. */
+function renderCopiesSection(inner) {
+  const sec = _corrEl('div', 'corr-sec');
+  sec.id = 'corr-copies';
+  sec.appendChild(_corrEl('h4', null, t('copies.section')));
+  sec.appendChild(_corrEl('div', 'corr-hint', t('copies.hint')));
+  const hidden = hiddenCopyCount();
+  const row = _corrEl('div', 'corr-row');
+  if (hidden) {
+    row.appendChild(_corrEl('span', null, t(hidden === 1 ? 'copies.hiddenNOne' : 'copies.hiddenN', { n: hidden.toLocaleString() })));
+    const all = _corrEl('button', 'pm-btn', t('copies.showAll'));
+    all.type = 'button';
+    all.addEventListener('click', () => changeCorrections(c => {
+      for (const [fp, r] of Object.entries(c.msgs)) if (r.copy) { delete r.copy; _pruneMsgRecord(c, fp); }
+    }).then(renderCorrModal));
+    row.appendChild(all);
+  }
+  const find = _corrEl('button', 'pm-btn', t('copies.find'));
+  find.type = 'button';
+  find.addEventListener('click', async () => {
+    find.disabled = true;
+    const status = _corrEl('span', 'corr-hint', t('copies.looking', { pct: 0 }));
+    row.appendChild(status);
+    const gen = state.loadGen;
+    const list = await findPhotoCopies((d, n) => { status.textContent = t('copies.looking', { pct: Math.round(100 * d / Math.max(1, n)) }); });
+    status.remove();
+    find.disabled = false;
+    if (!list || gen !== state.loadGen) return;        // another chat opened meanwhile
+    _copyFound = list; _copyFoundGen = gen;
+    if ($('corr-modal').classList.contains('open')) renderCorrModal();
+  });
+  row.appendChild(find);
+  sec.appendChild(row);
+  const last = _copyFoundGen === state.loadGen ? _copyFound : null;
+  const found = (last || []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
+  if (last && !found.length) sec.appendChild(_corrEl('div', 'corr-hint', t('copies.noneFound')));
+  if (found.length) {
+    const grid = _corrEl('div', 'copy-pairs');
+    const ticks = [];
+    for (const p of found) {
+      const item = _corrEl('label', 'copy-pair');
+      const cb = _corrEl('input');
+      cb.type = 'checkbox'; cb.checked = p.sure; cb.name = 'copy-pair';
+      cb.setAttribute('aria-label', t('copies.pairLabel', { date: formatDate(state.messages[p.copy].date), time: formatTime(state.messages[p.copy].time) }));
+      ticks.push([cb, p]);
+      item.appendChild(cb);
+      for (const k of [p.keep, p.copy]) item.appendChild(_copyPairImg(state.messages[k].attachment));
+      item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(state.messages[p.copy].date)} ${formatTime(state.messages[p.keep].time)} · ${formatTime(state.messages[p.copy].time)}` + (p.sure ? '' : ' · ' + t('copies.lookAlike'))));
+      grid.appendChild(item);
+    }
+    sec.appendChild(grid);
+    const go = _corrEl('button', 'pm-btn primary', t('copies.hideTicked'));
+    go.type = 'button';
+    go.addEventListener('click', () => hidePhotoCopies(ticks.filter(([cb]) => cb.checked).map(([, p]) => p)).then(renderCorrModal));
+    sec.appendChild(go);
+  }
+  inner.appendChild(sec);
+}
 </script>
 </body>
 </html>

@@ -554,5 +554,8 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
+  // Photos the export contains twice: looked for once per chat, when idle.
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
+  else setTimeout(scanPhotoCopiesOnce, 1500);
 }
 

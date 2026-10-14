@@ -348,7 +348,7 @@ before the fix), `tests/e2e/app.mjs` P4.
 Hard-coded string in the result card; now the same `msg.deleted*` wording
 as the chat, in both languages.
 
-## L-36 "The same photo is shown twice" (Lai, 2026-10-14) — **INVESTIGATED, waiting on Lai**
+## L-36 "The same photo is shown twice" (Lai, 2026-10-14) — **ANSWERED: the export has them twice; handled in L-42**
 
 Could not be reproduced as a viewer bug. `tests/e2e/media-once.mjs` (21
 checks) builds iPhone and Android exports of one chat (captions on the same
@@ -451,6 +451,51 @@ the row lies wholly above the middle of the chat. **Evidence:**
 `test:steady`: 0 jumps up and down at 120 and 400 px per wheel step.
 **Open:** at 800 px per step (~50 screens a second, beyond a real flick) 2
 jumps in ~180 frames remain.
+
+## L-42 Photos the export contains twice — **HANDLED 2026-10-14 (find, ask once, hide as a correction)**
+
+Lai's own unzipped export (L-36) holds two files per photo, ~2 s apart,
+although the photo was sent once (sending in HD is a likely cause — not
+proven). The viewer showed what the export says. Lai chose "find and ask
+once", plus a manual way. **Done:** `25-photo-copies.js`. Once per chat, when
+idle, photos from the same person ≤ 60 s and ≤ 6 messages apart — the later
+one with no caption or reactions of its own — are compared as 16×16 grey
+thumbnails (decoded 128 px wide, area-averaged) plus the aspect ratio:
+**sure** = mean difference < 3 and no cell ≥ 30; **maybe** = mean < 6 and no
+cell ≥ 60. A note floating over the chat (it moves nothing) asks "Show each
+once" (sure pairs only) / "Let me check" / "Not now"; My corrections finds
+pairs again (side by side, sure ones ticked, look-alikes not) and shows all
+again; every photo's menu has "Hide this copy" (on an album only the tile
+under the pointer). A hidden copy is the user's correction `copy: 'hidden'` —
+the export is untouched, backups carry it, undo works; it is a ghost row like
+an album member, and albums, gallery, search, counts, Numbers, Rewind, the
+full-screen list, the keepsake and Memories skip it; neighbours' avatars and
+tails step over it. Photos read for comparing are never kept (`zipEntryBlob
+(…, { keep: false })`).
+**Measured (synthetic):** HD copy mean 0.4 / cell 1; textured 3000 px vs
+1200 px copy 0.7 / 2 (sampling 16×16 points instead of averaging: 9.8 —
+missed); burst of a moving scene 27.8 / 57; **a still scene where one thing
+moved: mean 2.3 but one cell 79** — a mean-only rule would have hidden a real,
+different photo; the per-cell cap rejects it.
+**Independent review** (3 must-fix, 10 should-fix, all fixed): the
+full-screen list was not rebuilt after a correction; the note pushed the chat
+down when the scan ended late; "Find" could store one chat's pairs for
+another; search, Numbers, Rewind and the keepsake still showed copies; the
+kept photo lost its avatar/tail; a copy's caption or reactions could be
+hidden; mean-only matching; a correction aborted the scan; a hidden first
+message could be jumped to; the menu could hide the wrong album photo or a
+sticker; the pairs list extracted every picture at once.
+**Evidence:** `test:copies` 9/9 (5 copies found, all sure; negatives: burst,
+still scene, captioned copy, other sender, 5 min apart; the note moves the
+chat < 2 px; gallery/count/lightbox/search drop the copies; kept photo ends
+its run; reopen not asked again; show all; tick/untick; menu on a tile and
+off a tile; the same from a .zip with nothing kept extracted).
+**Open:** JPEG re-encoding was not measured on real HD/normal pairs
+(synthetic PNGs only) — if Lai's real pairs come out "maybe", the thresholds
+can move with evidence. Hiding an album's first photo by hand moves the
+album's first message (a split or bookmark keyed to it then refers to the
+hidden copy); a day whose only message is a hidden copy still shows its date
+divider.
 
 ## Retracted — do not redo without new evidence
 

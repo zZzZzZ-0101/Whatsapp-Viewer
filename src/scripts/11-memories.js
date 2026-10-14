@@ -33,7 +33,7 @@ function memMonthLabel(y, mo, long) {
   return new Intl.DateTimeFormat(_memLocale(), long ? { year: 'numeric', month: 'long' } : { month: 'short' }).format(new Date(y, mo, 1));
 }
 /* Something someone said (not a call, notice, divider or reaction line). */
-function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord; }
+function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy; }   // a hidden second copy was not "said" twice
 /* photo / video / audio / sticker / document / null — also for "omitted". */
 function memMediaType(m) {
   if (m.attachment) return getMediaType(m.attachment);
@@ -1186,7 +1186,7 @@ function memPageKeepsake() {
     if (bi !== undefined && bi >= 0 && state.bundles[bi]) {
       const bu = state.bundles[bi];
       h += '<div class="mem-book-photos">';
-      for (let j = bu.firstIdx; j <= bu.lastIdx && j < bu.firstIdx + 12; j++) {
+      for (const j of bu.members.slice(0, 12)) {   // the photos it shows (not a hidden copy)
         const f = state.messages[j].attachment;
         if (f && hasMedia(f)) h += `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
       }

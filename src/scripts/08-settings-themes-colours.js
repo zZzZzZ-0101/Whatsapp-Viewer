@@ -221,6 +221,7 @@ function sanitizeChatMeta(raw, report) {
     const c = sanitizeCorrections(out.corrections, bad);
     if (c) out.corrections = c; else delete out.corrections;
   }
+  if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
   if (out.keepsake !== undefined) {
     const k = out.keepsake;
     if (plain(k) && (k.title === undefined || (typeof k.title === 'string' && k.title.length <= 120)) && (k.note === undefined || (typeof k.note === 'string' && k.note.length <= 1000))) {

@@ -149,6 +149,9 @@ npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, wit
                      #   keeping up, no twitch on release (--messages 500000)  (~5 min)
 npm run test:steady  # scrolling with the real wheel through photos of real shapes:
                      #   the chat never jumps under the reader (120 & 400 px) (~2 min)
+npm run test:copies  # photos the export holds twice: found (sure / look-alike),
+                     #   asked once, hidden as a correction everywhere, undo,
+                     #   menu, .zip without keeping photos                   (~1 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

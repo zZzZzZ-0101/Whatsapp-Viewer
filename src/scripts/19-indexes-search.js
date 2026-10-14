@@ -18,7 +18,7 @@ async function buildIndices(opts = {}) {
   const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
     const m = state.messages[i];
-    if (m.attachment) {
+    if (m.attachment && !m.hiddenCopy) {
       galleryState.items.push({
         msgIdx: i,
         filename: m.attachment,
@@ -66,7 +66,7 @@ async function buildIndices(opts = {}) {
 function isSearchable(m) {
   // Calls, notices, pins and other events are not "said" — WhatsApp's own
   // search doesn't find them either (Lai, Phase 2 decision 4).
-  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord;
+  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy;   // a hidden copy is found once, as the photo kept
 }
 function _tgKey(s, p) {
   return s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
@@ -592,20 +592,25 @@ function computeBundles() {
   let i = 0;
   while (i < state.messages.length) {
     const m = state.messages[i];
-    if (isBundleable(m)) {
+    if (isBundleable(m) && !m.hiddenCopy) {
+      // A hidden second copy inside a run neither breaks the album nor
+      // counts in it: `members` lists the photos the album shows.
       let end = i;
+      const members = [i];
       while (end + 1 < state.messages.length) {
         const next = state.messages[end + 1];
         if (!isBundleable(next)) break;
         if (next.sender !== m.sender) break;
         if (next.date !== m.date) break;
         end++;
+        if (!next.hiddenCopy) members.push(end);
       }
-      const count = end - i + 1;
+      while (end > i && state.messages[end].hiddenCopy) end--;   // the album ends on a photo it shows
+      const count = members.length;
       if (count >= 3 && isAlbumSplit(i)) { i = end + 1; continue; }   // the user split it
       if (count >= 3) {
         const bundleIdx = state.bundles.length;
-        state.bundles.push({ firstIdx: i, lastIdx: end, count });
+        state.bundles.push({ firstIdx: i, lastIdx: end, count, members });
         for (let j = i; j <= end; j++) {
           state.bundleByMsgIdx[j] = bundleIdx;
         }
@@ -620,6 +625,11 @@ function computeBundles() {
 /* Given any message index, return the index that will actually be rendered
    visibly. For bundle members (non-first), that's the bundle's first index. */
 function getDisplayableIdx(idx) {
+  // A hidden second copy shows nothing: the nearest shown message before it.
+  const hiddenAt = i => state.messages[i] && state.messages[i].hiddenCopy && !(state.bundleByMsgIdx && state.bundleByMsgIdx[i] >= 0);
+  const from = idx;
+  while (idx > 0 && hiddenAt(idx)) idx--;
+  if (hiddenAt(idx)) { idx = from; while (idx < state.messages.length - 1 && hiddenAt(idx)) idx++; }   // hidden from the very first message: the next one shown
   if (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) {
     return state.bundles[state.bundleByMsgIdx[idx]].firstIdx;
   }

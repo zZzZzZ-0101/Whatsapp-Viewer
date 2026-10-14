@@ -52,7 +52,9 @@ function openBundleGallery(bundle) {
   $('bg-meta').textContent = t('album.photos', { n: bundle.count }) + ' · ' + formatDate(first.date);
   const grid = document.createElement('div');
   grid.className = 'bg-grid';
-  for (let i = bundle.firstIdx; i <= bundle.lastIdx; i++) {
+  const shown = bundle.members || [];
+  for (let n = 0; n < shown.length; n++) {
+    const i = shown[n];
     const m = state.messages[i];
     if (!m || !m.attachment) continue;
     const tile = document.createElement('div');
@@ -70,7 +72,7 @@ function openBundleGallery(bundle) {
     // Number badge in the corner
     const num = document.createElement('div');
     num.className = 'bg-tile-num';
-    num.textContent = `${i - bundle.firstIdx + 1} / ${bundle.count}`;
+    num.textContent = `${n + 1} / ${bundle.count}`;
     tile.appendChild(num);
     tile.addEventListener('click', () => {
       // Hide the album view; closeLightbox will reopen this exact bundle
@@ -144,7 +146,7 @@ function renderAnalytics() {
 
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || isEventKind(m)) continue;   // calls, pins, notices: not "said"
+    if (m.isSystem || isEventKind(m) || m.hiddenCopy) continue;   // calls, pins, notices: not "said"; a hidden copy: said once
     if (periods && inHiddenPeriod(m, periods)) continue;
     const sender = m.sender || '?';
     senders[sender] = (senders[sender] || 0) + 1;
@@ -801,7 +803,7 @@ function pickRewindMessages(n) {
       && state.rewindCache.every(p => state.messages[p.idx] === p.msg)) {
     // A memory the user just hid (or a corrected message that is no longer
     // something someone said) is replaced; the others stay where they were.
-    keep = state.rewindCache.filter(p => !p.msg.isSystem && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
+    keep = state.rewindCache.filter(p => !p.msg.isSystem && !p.msg.hiddenCopy && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
     if (keep.length === state.rewindCache.length) return state.rewindCache;
   }
   const kept = new Set(keep.map(p => p.idx));
@@ -809,7 +811,7 @@ function pickRewindMessages(n) {
   const pool = [];
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted || isEventKind(m)) continue;
+    if (m.isSystem || m.isDeleted || m.hiddenCopy || isEventKind(m)) continue;
     if (kept.has(i) || (hid.size && hid.has(state.fps[i])) || (periods && inHiddenPeriod(m, periods))) continue;   // the user's choice
     if (!m.text && !m.attachment) continue;
     pool.push(i);

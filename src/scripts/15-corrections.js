@@ -21,7 +21,7 @@
 const CORR_KINDS = ['text', 'call', 'notice', 'deleted', 'omitted'];
 const RULE_KEY_MAX = 4000;   // first lines longer than this get no "same wording" rule
 const _CORR_FIELDS = ['kind', 'meta', 'isSystem', 'sender', 'actor', 'isDeleted', 'deletedBy', 'text', 'raw',
-  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions', '_wasSender'];
+  'attachmentMissing', 'quotedIdx', 'quotedSender', 'reactions', '_wasSender', 'hiddenCopy'];
 
 /* Data generation: bumps on a new chat AND when corrections rebuild the
    derived model, so idle index builders never commit stale results. */
@@ -219,7 +219,10 @@ function applyCorrections() {
       const i = want.get(parseInt(fp, 36));
       if (i == null || i < 0) continue;              // not in this export
       const m = msgs[i];
-      if (r.sender || r.kind || r.quote !== undefined) _touch(i);
+      if (r.sender || r.kind || r.quote !== undefined || r.copy) _touch(i);
+      // A second copy of a photo the export contains twice: kept in the
+      // export, not shown (Lai, 2026-10-14 — see 25-photo-copies.js).
+      if (r.copy === 'hidden' && m.attachment) m.hiddenCopy = true;
       const who = r.sender ? resolveAlias(r.sender, c) : null;
       if (r.kind) _setKind(m, r.kind, who);
       else if (who && !m.isSystem) m.sender = who;
@@ -258,8 +261,8 @@ function deriveChatModel() {
   let said = 0;
   let media = 0;
   for (const m of msgs) {
-    if (m.attachment || m.attachmentMissing) media++;
-    if (m.isSystem || m._isReactionRecord) continue;
+    if ((m.attachment || m.attachmentMissing) && !m.hiddenCopy) media++;
+    if (m.isSystem || m._isReactionRecord || m.hiddenCopy) continue;   // a hidden second copy is not said twice
     if (m.sender && !removed.has(m.sender) && !seen.has(m.sender)) { seen.add(m.sender); order.push(m.sender); }
     if (!isEventKind(m)) said++;
   }
@@ -300,6 +303,7 @@ async function commitCorrections() {
   state.derivedGen = (state.derivedGen | 0) + 1;
   applyCorrections();
   computeBundles();
+  buildImageList();
   await buildIndices({ keepRows: true });
   if (gen !== state.loadGen) return saved;
   setDatePickerBounds();
@@ -355,6 +359,7 @@ function sanitizeCorrections(raw, bad) {
     if (r.quote !== undefined) { if (r.quote === '' || (typeof r.quote === 'string' && FP.test(r.quote))) o.quote = r.quote; else bad(); }
     if (r.album !== undefined) { if (r.album === 'split') o.album = 'split'; else bad(); }
     if (r.rewind !== undefined) { if (r.rewind === 'hidden') o.rewind = 'hidden'; else bad(); }
+    if (r.copy !== undefined) { if (r.copy === 'hidden') o.copy = 'hidden'; else bad(); }
     if (r.snippet !== undefined) { if (typeof r.snippet === 'string' && r.snippet.length <= 200) o.snippet = r.snippet; else bad(); }
     if (Object.keys(o).length > 1) out.msgs[fp] = o;
   }
@@ -483,9 +488,14 @@ function openMiniMenu(items, x, y) {
   if (first) first.focus({ preventScroll: true });
 }
 function closeMsgMenu() { $('msg-menu').classList.remove('open'); }
-function openMsgMenu(idx, x, y) {
+function openMsgMenu(idx, x, y, photoIdx) {
   const m = state.messages[idx];
   if (!m || !state.fps) return;
+  // "Hide this copy" acts on one photo: on an album, only the tile under the
+  // pointer (the time or the bubble's edge name no photo).
+  const inAlbum = !!(state.bundleByMsgIdx && state.bundleByMsgIdx[idx] >= 0);
+  if (photoIdx == null) photoIdx = inAlbum ? -1 : idx;
+  const photo = photoIdx >= 0 ? state.messages[photoIdx] : null;
   const bm = !!(state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[idx]);
   const items = [];
   if (!m.isSystem) items.push({ label: t(bm ? 'corr.menu.unbookmark' : 'corr.menu.bookmark'), run: () => toggleBookmark(idx) });
@@ -497,6 +507,8 @@ function openMsgMenu(idx, x, y) {
     const a = _corrEl('a'); a.href = url; a.download = displayFileName(m.attachment); document.body.appendChild(a); a.click(); a.remove();
   } });
   items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
+  // A photo the export contains twice: hide this copy (undoable in My corrections).
+  if (isCopyablePhoto(photo)) items.push({ label: t('corr.menu.hideCopy'), run: () => setCopyHidden(photoIdx, true) });
   if (!m.isSystem) {
     const hidden = isRewindHidden(idx);
     items.push({ label: t(hidden ? 'corr.menu.showRewind' : 'corr.menu.hideRewind'), run: () => setRewindHidden(idx, !hidden) });
@@ -524,7 +536,7 @@ function setRewindHidden(idx, hide) {
 }
 function _pruneMsgRecord(c, fp) {
   const r = c.msgs[fp];
-  if (r && !r.kind && !r.sender && r.quote === undefined && !r.album && !r.rewind) delete c.msgs[fp];
+  if (r && !r.kind && !r.sender && r.quote === undefined && !r.album && !r.rewind && !r.copy) delete c.msgs[fp];
 }
 
 /* Right-click / long-press wiring — once, delegated, so it covers every
@@ -533,7 +545,9 @@ function _pruneMsgRecord(c, fp) {
   let lp = null, swallowUntil = 0;
   const rowOf = el => (el && el.closest ? el.closest('#chat-area .msg-row[data-msg-idx]') : null);
   const wordOf = el => (el && el.closest ? el.closest('#an-body .wc-word') : null);
-  const open = (row, word, x, y) => { if (row) openMsgMenu(parseInt(row.dataset.msgIdx, 10), x, y); else if (word) openWordMenu(word.textContent, x, y); };
+  // On an album, the photo under the finger is the one "Hide this copy" acts on.
+  const photoOf = (el, row) => { const tile = el && el.closest ? el.closest('.album-tile[data-photo-idx]') : null; return tile && row.contains(tile) ? parseInt(tile.dataset.photoIdx, 10) : undefined; };
+  const open = (row, word, x, y, el) => { if (row) openMsgMenu(parseInt(row.dataset.msgIdx, 10), x, y, photoOf(el, row)); else if (word) openWordMenu(word.textContent, x, y); };
   document.addEventListener('contextmenu', e => {
     // Links and selected text keep the browser's own menu (copy link, copy).
     if (e.target.closest && e.target.closest('a[href]')) return;
@@ -543,16 +557,16 @@ function _pruneMsgRecord(c, fp) {
     if (!row && !word) return;
     e.preventDefault();
     if (lp) { clearTimeout(lp.t); lp.fired = true; }
-    open(row, word, e.clientX, e.clientY);
+    open(row, word, e.clientX, e.clientY, e.target);
   });
   document.addEventListener('pointerdown', e => {
     if ($('msg-menu').classList.contains('open') && !e.target.closest('#msg-menu')) closeMsgMenu();
     if (e.pointerType === 'mouse') return;
     const row = rowOf(e.target), word = !row && wordOf(e.target);
     if (!row && !word) return;
-    const x = e.clientX, y = e.clientY;
+    const x = e.clientX, y = e.clientY, el = e.target;
     if (lp) clearTimeout(lp.t);
-    lp = { x, y, fired: false, t: setTimeout(() => { lp.fired = true; open(row, word, x, y); }, 500) };
+    lp = { x, y, fired: false, t: setTimeout(() => { lp.fired = true; open(row, word, x, y, el); }, 500) };
   }, { passive: true });
   const cancel = e => {
     if (!lp || lp.fired) return;
@@ -705,7 +719,7 @@ function openCorrSheet(idx) {
   // Album
   let bundleFirst = -1, bundleCount = 0;
   if (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] >= 0) { const b = state.bundles[state.bundleByMsgIdx[idx]]; bundleFirst = b.firstIdx; bundleCount = b.count; }
-  else if (isAlbumSplit(idx)) { bundleFirst = idx; let j = idx; while (j + 1 < state.messages.length && isBundleable(state.messages[j + 1]) && state.messages[j + 1].sender === m.sender && state.messages[j + 1].date === m.date) j++; bundleCount = j - idx + 1; }
+  else if (isAlbumSplit(idx)) { bundleFirst = idx; let j = idx; bundleCount = 1; while (j + 1 < state.messages.length && isBundleable(state.messages[j + 1]) && state.messages[j + 1].sender === m.sender && state.messages[j + 1].date === m.date) { j++; if (!state.messages[j].hiddenCopy) bundleCount++; } }
   if (bundleFirst >= 0) {
     const sec = _corrEl('fieldset', 'corr-sec');
     const lab = _corrEl('label', 'corr-opt');
@@ -972,6 +986,9 @@ function renderCorrModal() {
     inner.appendChild(ds);
   }
 
+  // Photos the export contains twice.
+  if (hiddenCopyCount() || state.messages.some(_copyCandidate)) renderCopiesSection(inner);
+
   // Every message correction and wording rule.
   const ls = _corrEl('div', 'corr-sec');
   ls.appendChild(_corrEl('h4', null, t('corr.msgsSection')));
@@ -994,6 +1011,7 @@ function renderCorrModal() {
     if (r.quote !== undefined) what.push(t('corr.ch.quote'));
     if (r.album) what.push(t('corr.ch.album'));
     if (r.rewind) what.push(t('corr.ch.rewind'));
+    if (r.copy) what.push(t('corr.ch.copy'));
     const label = (m ? `${formatDate(m.date)} ${formatTime(m.time)} · ` : '') + `“${r.snippet || ''}” — ${what.join(', ')}`;
     ls.appendChild(_corrListRow(label, m ? i : null, () => changeCorrections(cc => { delete cc.msgs[fp]; }).then(renderCorrModal), !m));
   }

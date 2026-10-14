@@ -225,7 +225,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   // from the same sender immediately follows.
   let albumIsFirst = true;
   if (bundle.firstIdx > 0) {
-    const prev = state.messages[bundle.firstIdx - 1];
+    const prev = state.messages[shownNeighbour(bundle.firstIdx, -1)];
     if (prev && prev.sender === firstMsg.sender && prev.date === firstMsg.date &&
         !prev.isSystem) {
       albumIsFirst = false;
@@ -233,7 +233,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   }
   let albumIsLast = true;
   if (bundle.lastIdx < state.messages.length - 1) {
-    const next = state.messages[bundle.lastIdx + 1];
+    const next = state.messages[shownNeighbour(bundle.lastIdx, 1)];
     if (next && next.sender === firstMsg.sender && next.date === firstMsg.date &&
         !next.isSystem) {
       albumIsLast = false;
@@ -285,11 +285,12 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
 
   const maxTiles = Math.min(bundle.count === 3 ? 3 : 4, bundle.count);
   for (let i = 0; i < maxTiles; i++) {
-    const msgIdx = bundle.firstIdx + i;
+    const msgIdx = bundle.members[i];   // the photos it shows (a hidden second copy is skipped)
     const m = state.messages[msgIdx];
     const tile = document.createElement('div');
     tile.className = 'album-tile';
     tile.dataset.fname = m.attachment;
+    tile.dataset.photoIdx = msgIdx;   // the right-click / long-press menu acts on this photo
     // Use the existing observer-based lazy load for the image
     const img = document.createElement('img');
     img.loading = 'lazy';
@@ -342,13 +343,12 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
 
   // Reactions cluster — if any message in the bundle has reactions, surface
   // them on the album bubble too (collapsing across the bundle).
-  // Bundles are stored as {firstIdx, lastIdx, count} — there is no `members`
-  // array. Iterating the old `bundle.members` threw for EVERY album, which
-  // (a) hid all photo albums and (b) aborted any jump whose window contained
-  // an album once its cached row had been trimmed — the long-standing
-  // "can't jump back after a few rounds" scrubber/search bug. Fixed 2026-10-10.
+  // Bundles are {firstIdx, lastIdx, count, members} — `members` (the photos
+  // shown) exists since 2026-10-14 and computeBundles always sets it. (An
+  // older code path iterated a `members` that did not exist then, which hid
+  // every album and aborted jumps — the "can't jump back" bug of 2026-10-10.)
   const bundleReactions = [];
-  for (let mi = bundle.firstIdx; mi <= bundle.lastIdx; mi++) {
+  for (const mi of bundle.members) {
     const bm2 = state.messages[mi];
     if (bm2 && Array.isArray(bm2.reactions)) bundleReactions.push(...bm2.reactions);
   }

@@ -151,7 +151,8 @@ async function mountMedia(wrap) {
                                zip entry not yet extracted)
      getMediaUrlAsync(name)  — always resolves (extracting if needed);
                                null if missing or unreadable
-     getMediaBlob(name)      — the Blob itself (downloads, gallery zip) */
+     getMediaBlob(name)      — the Blob itself (downloads, gallery zip);
+                               { keep: false }: not cached (a background look) */
 function hasMedia(filename) {
   return !!filename && state.fileMap.has(filename.toLowerCase());
 }
@@ -165,11 +166,11 @@ function getMediaUrl(filename) {
   state.urlCache.set(key, url);
   return url;
 }
-async function getMediaBlob(filename) {
+async function getMediaBlob(filename, opts) {
   const v = filename ? state.fileMap.get(filename.toLowerCase()) : null;
   if (!v) return null;
   if (v instanceof Blob) return v;
-  try { return await zipEntryBlob(v); }
+  try { return await zipEntryBlob(v, opts); }
   catch (e) { console.warn('[media] could not extract', filename, e); return null; }
 }
 async function getMediaUrlAsync(filename) {
