@@ -16,7 +16,9 @@
        picture 5 minutes apart
 
      P1  once per chat, the viewer finds exactly the 5 copies, all sure,
-         and asks — with a note that floats: the chat doesn't move
+         keeps the SHARPER copy of each (the bigger file; the earlier one on
+         a tie), marks byte-identical files as identical, and asks — with a
+         note that floats: the chat doesn't move
      P2  "Show each once": gallery, media count, full-screen list, search,
          album (3 photos) and the chat drop the copies; the kept photo ends
          its run (avatar, tail); the render-window invariant holds
@@ -114,14 +116,17 @@ photo(1, '10:40:02', ALEX, picture(320, 240, 9), 'look again, the left side');  
 photo(1, '11:00:00', ALEX, picture(320, 240, 7));
 photo(1, '11:00:02', MEI, picture(320, 240, 7));                             // sent back by the other person
 text(1, '11:01:00', ALEX, 'same one haha');
-photo(2, '08:00:00', ALEX, texture(3000, 2250));
+const T1 = photo(2, '08:00:00', ALEX, texture(3000, 2250));
 const T1copy = photo(2, '08:00:03', ALEX, texture(1200, 900));               // a big photo's smaller copy
 text(2, '08:30:00', MEI, 'so green');
 photo(2, '09:00:00', MEI, picture(320, 240, 8));
 photo(2, '09:05:00', MEI, picture(320, 240, 8));                             // five minutes later: sent again
 for (let k = 0; k < 30; k++) text(2, `10:${String(k).padStart(2, '0')}:00`, k % 2 ? MEI : ALEX, `message ${k + 1}`);
 fs.writeFileSync(`${DIR}/_chat.txt`, L.join('\n') + '\n');
-const COPIES = [P1copy, T1copy, ...ALBUM2].sort();
+// The sharper copy stays: the HD P1copy (bigger) over P1, T1 (3000 px) over
+// its small copy; the album's identical files tie, so the earlier ones stay.
+const COPIES = [P1, T1copy, ...ALBUM2].sort();
+const KEEPS = [P1copy, T1, ...ALBUM].sort();
 const N = COPIES.length;
 
 const { browser, page, net, errors } = await openViewer();
@@ -142,9 +147,13 @@ const asked = await until(() => !!document.getElementById('copy-note'));
 const found = await page.evaluate(() => _copyFound && _copyFound.map(p => state.messages[p.copy].attachment).sort());
 const keepOf = await page.evaluate(() => _copyFound && _copyFound.map(p => state.messages[p.keep].attachment).sort());
 const allSure = await page.evaluate(() => _copyFound.every(p => p.sure));
+const identical = await page.evaluate(() => _copyFound.filter(p => p.same).map(p => state.messages[p.copy].attachment).sort());
 check(`P1 the ${N} copies are found (HD copies, a textured big/small pair, a doubled album), all sure, and nothing else; the reader is asked`,
-  asked && JSON.stringify(found) === JSON.stringify(COPIES) && keepOf.length === N && allSure,
+  asked && JSON.stringify(found) === JSON.stringify(COPIES) && allSure,
   `asked=${asked} sure=${allSure} found=${JSON.stringify(found)}`);
+check('P1 the sharper copy of each stays (bigger file; earlier on a tie); identical files are marked identical',
+  JSON.stringify(keepOf) === JSON.stringify(KEEPS) && JSON.stringify(identical) === JSON.stringify(ALBUM2.slice().sort()),
+  `kept=${JSON.stringify(keepOf)} identical=${JSON.stringify(identical)}`);
 // The note appears whenever the scan ends — maybe while someone is reading.
 // (The chat's own opening animation — the newest rows slide up 15 px for
 // ~0.85 s — is let finish first: it moved the rows, not the note.)
@@ -169,13 +178,14 @@ await until(n => state.messages.filter(m => m.hiddenCopy).length === n, N);
 await settle(page, 400);
 const after = await counts();
 const hid = await hiddenFiles();
-const p2 = await page.evaluate(([p1, copies]) => {
+const p2 = await page.evaluate(([t1, copies]) => {
   const at = f => state.messages.findIndex(m => m.attachment === f);
-  goToMessageByIdx(at(p1));
+  goToMessageByIdx(at(t1));
   return { searchable: copies.filter(f => isSearchable(state.messages[at(f)])).length };
-}, [P1, COPIES]);
+}, [T1, COPIES]);
 await settle(page, 400);
-const p1Last = await page.evaluate(p1 => { const i = state.messages.findIndex(m => m.attachment === p1); const r = state.chatArea.querySelector(`.msg-row[data-msg-idx="${i}"]`); return !!r && r.classList.contains('last-of-run'); }, P1);
+// T1 is followed by its hidden copy, then someone else: T1 ends its run.
+const p1Last = await page.evaluate(t1 => { const i = state.messages.findIndex(m => m.attachment === t1); const r = state.chatArea.querySelector(`.msg-row[data-msg-idx="${i}"]`); return !!r && r.classList.contains('last-of-run'); }, T1);
 check('P2 "Show each once": gallery, media count and album drop the copies; the chat shows each once',
   JSON.stringify(hid) === JSON.stringify(COPIES) && after.gallery === before.gallery - N && after.media === before.media - N &&
   JSON.stringify(before.albums) === '[6]' && JSON.stringify(after.albums) === '[3]' && after.shownRows < before.shownRows &&
@@ -219,7 +229,7 @@ await page.click(`#corr-copies .pm-btn >> text=${await page.evaluate(() => t('co
 await until(n => state.messages.filter(m => m.hiddenCopy).length === n - 1, N);
 const hid5 = await hiddenFiles();
 check(`P5 "Find photos sent twice": ${N} ticked pairs with both pictures; unticking one hides only the other ${N - 1}`,
-  pairs.length === N && pairs.every(Boolean) && thumbsShown && JSON.stringify(hid5) === JSON.stringify(COPIES.filter(f => f !== P1copy)),
+  pairs.length === N && pairs.every(Boolean) && thumbsShown && JSON.stringify(hid5) === JSON.stringify(COPIES.filter(f => f !== P1)),
   `pairs=${pairs.length} thumbs=${thumbsShown} hidden=${JSON.stringify(hid5)}`);
 await page.evaluate(() => closeCorrModal());
 

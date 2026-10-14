@@ -13,19 +13,23 @@
 
    Finding: candidate pairs are photos from the same person at most
    COPY_WINDOW_S seconds apart with at most COPY_LOOKAHEAD messages between
-   them — O(N). The later one must carry nothing of its own (no caption, no
-   reactions), so hiding it never hides words. Each candidate picture is
-   decoded once at 128 px wide and averaged down to a 16×16 grey thumbnail,
-   plus its aspect ratio. Two pictures are compared cell by cell:
+   them — O(N). Each candidate picture is decoded once at 128 px wide and
+   averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
+   size. Two pictures are compared:
+     same   the files are byte for byte identical (sizes equal, then bytes)
      sure   mean difference < 3 and no cell differs by 30 or more
      maybe  mean difference < 6 and no cell differs by 60 or more
    (out of 255). An HD and a normal copy of one photo differ by ~0–1 on
    average; two burst shots by far more — and a still scene where one thing
    moved has a low mean but a few very different cells, which the per-cell
-   cap catches. "Show each once" hides only the sure pairs; the maybe pairs
-   are listed, unticked, for the reader to look at. Pairs chain (a picture
-   three times: the first is kept). Cost: one small decode per candidate
-   picture, in the background, never kept in memory.
+   cap catches. Matches join into groups (union–find: a picture three times
+   is one group). Each group keeps its SHARPEST copy — the largest file (Lai,
+   2026-10-14: "keep the sharper one"; the HD copy is the bigger file), the
+   earlier one on a tie — and offers to hide the others, except any copy
+   with a caption or reactions of its own: hiding never hides words.
+   "Show each once" hides only sure groups; maybe groups are listed,
+   unticked, for the reader to look at. Cost: one small decode per
+   candidate picture, in the background, never kept in memory.
    ============================================================ */
 const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6;
 const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
@@ -65,13 +69,23 @@ async function _copyThumb(name) {
       const d = ctx.getImageData(0, 0, 16, 16).data;
       const g = new Uint8Array(256);
       for (let p = 0; p < 256; p++) g[p] = (d[p * 4] * 299 + d[p * 4 + 1] * 587 + d[p * 4 + 2] * 114) / 1000;
-      out = { g, ar: mid.width / Math.max(1, mid.height) };
+      out = { g, ar: mid.width / Math.max(1, mid.height), size: blob.size };
       if (mid.close) mid.close();
       if (small.close) small.close();
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
   return out;
+}
+/* Byte for byte the same file? Read again (not kept) only when the sizes
+   are equal, which for different photos almost never happens. O(size). */
+async function _copyIdentical(nameA, nameB) {
+  const [a, b] = await Promise.all([getMediaBlob(nameA, { keep: false }), getMediaBlob(nameB, { keep: false })]);
+  if (!a || !b || a.size !== b.size) return false;
+  const [x, y] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
+  const u = new Uint8Array(x), v = new Uint8Array(y);
+  for (let k = 0; k < u.length; k++) if (u[k] !== v[k]) return false;
+  return true;
 }
 /* → 'sure' | 'maybe' | null */
 function _copyMatch(a, b) {
@@ -84,8 +98,8 @@ function _copyMatch(a, b) {
   return null;
 }
 
-/* → [{ keep, copy, sure }] message indices in chat order, or null when
-   another chat was opened meanwhile. `onProgress(done, of)`. */
+/* → [{ keep, copy, sure, same }] message indices, by copy in chat order, or
+   null when another chat was opened meanwhile. `onProgress(done, of)`. */
 async function findPhotoCopies(onProgress) {
   const msgs = state.messages, gen = state.loadGen;
   const pairs = [];
@@ -95,24 +109,40 @@ async function findPhotoCopies(onProgress) {
     for (let j = i + 1; j < msgs.length && j <= i + COPY_LOOKAHEAD; j++) {
       const n = msgs[j];
       if (_copyTime(n) - ti > COPY_WINDOW_S * 1000) break;
-      if (_copyCandidate(n) && _copyBare(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
+      if (_copyCandidate(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
     }
   }
-  const copyOf = new Map();          // copy index → { keep, sure }
+  // Union–find over the matches; per group: are all links sure / identical?
+  const parent = new Map(), weak = new Set(), notSame = new Set();
+  const root = x => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
   let done = 0, last = performance.now();
   for (const [i, j] of pairs) {
     if (gen !== state.loadGen) return null;
-    if (copyOf.has(j)) continue;
-    const match = _copyMatch(await _copyThumb(msgs[i].attachment), await _copyThumb(msgs[j].attachment));
+    const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
+    const match = _copyMatch(ti, tj);
     if (match) {
-      const via = copyOf.get(i);
-      copyOf.set(j, { keep: via ? via.keep : i, sure: match === 'sure' && (!via || via.sure) });
+      const same = ti.size === tj.size && await _copyIdentical(msgs[i].attachment, msgs[j].attachment);
+      for (const x of [i, j]) if (!parent.has(x)) parent.set(x, x);
+      const a = root(i), b = root(j), r = Math.min(a, b);
+      parent.set(a, r); parent.set(b, r);
+      if ((weak.has(a) || weak.has(b)) || (match !== 'sure' && !same)) weak.add(r);
+      if (notSame.has(a) || notSame.has(b) || !same) notSame.add(r);
     }
     done++;
     if (performance.now() - last > 120) { if (onProgress) onProgress(done, pairs.length); last = performance.now(); await new Promise(r => setTimeout(r, 0)); }
   }
   if (gen !== state.loadGen) return null;
-  return [...copyOf].map(([copy, v]) => ({ copy, keep: v.keep, sure: v.sure })).sort((a, b) => a.copy - b.copy);
+  const groups = new Map();
+  for (const x of parent.keys()) { const r = root(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
+  const out = [];
+  for (const [r, members] of groups) {
+    members.sort((a, b) => a - b);
+    // The sharpest copy stays: the largest file, the earlier one on a tie.
+    let keep = members[0];
+    for (const x of members) if (_copyThumbs.get(msgs[x].attachment.toLowerCase()).size > _copyThumbs.get(msgs[keep].attachment.toLowerCase()).size) keep = x;
+    for (const x of members) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure: !weak.has(r), same: !notSame.has(r) });
+  }
+  return out.sort((a, b) => a.copy - b.copy);
 }
 
 function hidePhotoCopies(list) {
@@ -151,7 +181,13 @@ async function scanPhotoCopiesOnce() {
   if (!list || gen !== state.loadGen || state.chatMeta !== meta) return;
   _copyFound = list; _copyFoundGen = gen;
   meta.copyScan = { at: Date.now(), n: list.length };
-  try { await dbPut(meta); } catch (_) { /* asked again next time */ }
+  // Add only our mark to what is stored NOW: the scan can take a while, and
+  // writing back the record it started with would undo anything saved
+  // meanwhile (a backup import, a new name or photo).
+  try {
+    const stored = await dbGet(meta.chatId);
+    if (stored) { stored.copyScan = meta.copyScan; await dbPut(stored); }
+  } catch (_) { /* asked again next time */ }
   if (list.length) showCopyNote(list);
 }
 /* A note floating over the bottom of the chat — it takes no room, so the
@@ -260,7 +296,7 @@ function renderCopiesSection(inner) {
       ticks.push([cb, p]);
       item.appendChild(cb);
       for (const k of [p.keep, p.copy]) item.appendChild(_copyPairImg(state.messages[k].attachment));
-      item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(state.messages[p.copy].date)} ${formatTime(state.messages[p.keep].time)} · ${formatTime(state.messages[p.copy].time)}` + (p.sure ? '' : ' · ' + t('copies.lookAlike'))));
+      item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(state.messages[p.copy].date)} ${formatTime(state.messages[p.keep].time)} · ${formatTime(state.messages[p.copy].time)}` + (p.same ? ' · ' + t('copies.identical') : p.sure ? '' : ' · ' + t('copies.lookAlike'))));
       grid.appendChild(item);
     }
     sec.appendChild(grid);

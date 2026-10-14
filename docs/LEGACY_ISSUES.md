@@ -461,8 +461,11 @@ once", plus a manual way. **Done:** `25-photo-copies.js`. Once per chat, when
 idle, photos from the same person ≤ 60 s and ≤ 6 messages apart — the later
 one with no caption or reactions of its own — are compared as 16×16 grey
 thumbnails (decoded 128 px wide, area-averaged) plus the aspect ratio:
-**sure** = mean difference < 3 and no cell ≥ 30; **maybe** = mean < 6 and no
-cell ≥ 60. A note floating over the chat (it moves nothing) asks "Show each
+**identical** = byte for byte the same file; **sure** = mean difference < 3
+and no cell ≥ 30; **maybe** = mean < 6 and no cell ≥ 60. Matches form groups
+(union–find); each group keeps its **sharper copy** — the larger file, the
+earlier one on a tie (Lai's choice, 2026-10-14) — and never hides a copy
+with a caption or reactions of its own. A note floating over the chat (it moves nothing) asks "Show each
 once" (sure pairs only) / "Let me check" / "Not now"; My corrections finds
 pairs again (side by side, sure ones ticked, look-alikes not) and shows all
 again; every photo's menu has "Hide this copy" (on an album only the tile
@@ -485,11 +488,15 @@ kept photo lost its avatar/tail; a copy's caption or reactions could be
 hidden; mean-only matching; a correction aborted the scan; a hidden first
 message could be jumped to; the menu could hide the wrong album photo or a
 sticker; the pairs list extracted every picture at once.
-**Evidence:** `test:copies` 9/9 (5 copies found, all sure; negatives: burst,
+**Evidence:** `test:copies` 10/10 (kept: the HD copy over the small one,
+the 3000 px over the 1200 px; identical album files marked identical) (5 copies found, all sure; negatives: burst,
 still scene, captioned copy, other sender, 5 min apart; the note moves the
 chat < 2 px; gallery/count/lightbox/search drop the copies; kept photo ends
 its run; reopen not asked again; show all; tick/untick; menu on a tile and
 off a tile; the same from a .zip with nothing kept extracted).
+**Found by smoke R-L11:** the background scan wrote back the chat record it
+started with, undoing anything saved meanwhile (an imported backup); it now
+re-reads the stored record and adds only its mark.
 **Open:** JPEG re-encoding was not measured on real HD/normal pairs
 (synthetic PNGs only) — if Lai's real pairs come out "maybe", the thresholds
 can move with evidence. Hiding an album's first photo by hand moves the

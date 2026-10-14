@@ -6,6 +6,46 @@ years from now with a different model.
 
 ---
 
+## 2026-10-14 (late) · Steady scrolling, photos twice, docs for the next model — STOPPED EARLY (Lai: tokens)
+
+**Done and pushed (PR #3, https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/3):**
+- **L-41 steady scrolling:** decode before swap, `keepReaderPlace`, `test:steady`.
+- **L-42 photos the export contains twice:**
+  - finding: union–find groups; tiers identical / sure / maybe;
+  - the **sharper copy stays** (larger file; Lai's choice);
+  - asks once with a floating note; "Hide this copy" in the menu; undoable correction;
+  - fixed the independent review's 13 findings;
+  - fixed a scan-overwrites-backup race (smoke R-L11);
+  - `test:copies` 10/10.
+- **图像已忽略** is now parsed as omitted media.
+- Scrubber S8 measures read-back per frame.
+- New docs: `docs/FOR_THE_NEXT_MODEL.md`, `docs/AI_BRIDGE.md` (Lai approved design + Step 0 only).
+
+**Gates on the PR head before the last change:** every suite green.
+
+**After the last change (keep the sharper copy + the race fix):** only these ran:
+- smoke 39 · copies 10 · media 21 · corrections 49 · memories 60;
+- check and lint clean.
+
+**Next, in Lai's approved order:**
+1. Watch PR #3's CI.
+2. **User-type tests:** `tests/e2e/personas.mjs` and `tests/e2e/torture.mjs` are written but **never run**. Run them, reproduce each finding, fix, add to `npm test` and CI. Known findings to fix:
+   - no `navigator.storage.persist()`, so a browser may evict bookmarks and notes;
+   - the opening slide-in (`21-dom-queue-and-rows.js`, "staggered entrance") ignores `prefers-reduced-motion`.
+3. **Theme / Skin / Accent as three separate controls.** Lai approved this.
+   - The plan is in this session's chat: settings v6 with `theme`, `skin` and `accent`.
+   - Migrate the old combined themes:
+     - bamboo → light + panda + bamboo
+     - ink → light + panda + ink
+     - nightbamboo → dark + panda + bamboo
+     - sakura → light + pig + sakura
+     - peach → light + pig + peach
+     - strawberrynight → dark + pig + sakura
+   - Regression check: the old themes' computed colour tokens must equal the migrated ones. Capture them from commit 90e255f.
+4. **User manual** in English and Chinese (`docs/MANUAL.md`, `docs/使用手册.md`): boundaries, how it works, every function. Link it from the ⓘ panel.
+5. **AI Step 0:** "Copy for AI" (anonymised excerpt, no network). Spec in `docs/AI_BRIDGE.md`.
+6. **Phase 6 step 2:** emoji packs, with a side-by-side comparison of Lai's pig.
+
 ## 2026-10-14 · The timeline rebuilt (one scrub session), 500k stress, review fixes
 
 **Who/why:** Lai: "the scrubber is still working very badly and glitches every
