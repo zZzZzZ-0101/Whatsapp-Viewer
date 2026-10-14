@@ -183,8 +183,10 @@ export async function dragSlider(page, fromPct, toPct, steps = 8, stepDelay = 40
       fire('input');
       await new Promise(r => setTimeout(r, stepDelay));
     }
-    fire('change');
+    // A real browser: pointerup first, then change (the old order hid the
+    // release glitches — tests/e2e/scrub-glitch.mjs uses the real mouse).
     s.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    fire('change');
   }, { fromPct, toPct, steps, stepDelay });
 }
 

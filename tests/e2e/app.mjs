@@ -9,9 +9,10 @@
          service worker installs and caches the app shell
      P2  with the network OFF, a reload still opens the app (and a chat
          dropped in then works)
-     P3  Android "Share → Viewer-Zzz": a .zip POSTed to ./share-target is
-         taken by the service worker, the chat opens, and the local cache
-         holding it is emptied afterwards
+     P3  no "Share → app": Android delivers a share as an upload to the
+         app's address — with the worker gone it would reach the server —
+         so the manifest has no share target, and a file an older version
+         kept from a share is deleted
      P4  privacy: the server never received a POST or any chat bytes, and
          nothing was requested from anywhere but the app's own origin
      P5  opened as a local file the page still links nothing and registers
@@ -84,32 +85,21 @@ check('P2 …and opens a chat offline', (await page.evaluate(() => state.message
 await context.setOffline(false);
 
 /* P3 */
-console.log('\nP3  Share → Viewer-Zzz');
+console.log('\nP3  no "Share → app" (privacy)');
 const page2 = await context.newPage();
 page2.on('pageerror', e => errors.push(String(e.message || e)));
+// An older version kept a shared file in a local cache: plant one, reload,
+// and it must be gone.
 await page2.goto(ORIGIN + '/');
-await page2.evaluate(() => navigator.serviceWorker.ready);
-// What Android does when the user picks the app in the share sheet: it
-// NAVIGATES to the share target with a multipart POST (a fetch() would not
-// do — a fetch hides the worker's redirect from the page), so: a real form.
-await page2.evaluate(b64 => {
-  const bin = atob(b64), bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const form = document.createElement('form');
-  form.method = 'post'; form.enctype = 'multipart/form-data'; form.action = 'share-target';
-  const input = document.createElement('input');
-  input.type = 'file'; input.name = 'export';
-  const dt = new DataTransfer();
-  dt.items.add(new File([bytes], 'WhatsApp Chat - App test.zip', { type: 'application/zip' }));
-  input.files = dt.files;
-  form.appendChild(input); document.body.appendChild(form);
-  form.submit();
-}, zipBytes.toString('base64'));
-await page2.waitForURL(u => u.search.includes('shared') || u.pathname === '/', { timeout: 30000 });
-await page2.waitForFunction(() => typeof state !== 'undefined' && state.messages.length > 0, null, { timeout: 30000 });
-const after = await page2.evaluate(async () => ({ n: state.messages.length, left: (await (await caches.open('zzz-share')).keys()).length, url: location.search }));
-check('P3 the shared export opens as a chat', after.n > 300, String(after.n));
-check('P3 the shared file is removed from the local cache, the address cleaned', after.left === 0 && after.url === '', JSON.stringify(after));
+await page2.evaluate(async () => { await navigator.serviceWorker.ready; const c = await caches.open('zzz-share'); await c.put('./shared/0', new Response('PK old shared export')); });
+await page2.reload();
+await page2.waitForTimeout(500);
+const p3 = await page2.evaluate(async () => {
+  const man = await (await fetch('manifest.webmanifest')).json();
+  return { share: 'share_target' in man, left: (await caches.keys()).includes('zzz-share') };
+});
+check('P3 the manifest offers no share target (a share is an upload when the worker is gone)', !p3.share, JSON.stringify(p3));
+check('P3 a file an older version kept from a share is deleted', !p3.left, JSON.stringify(p3));
 
 /* P4 */
 const posts = seen.filter(r => r.method !== 'GET' || r.body > 0);
@@ -117,7 +107,6 @@ check('P4 the server never received a POST or any upload', posts.length === 0, J
 check('P4 the chat text never reached the server', !seen.some(r => r.url.includes('share') && r.method !== 'GET'), '');
 check('P4 nothing requested outside the app\'s own origin', foreign.length === 0, foreign.slice(0, 3).join(', '));
 check('P4 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
-void chatTxt;
 await browser.close();
 server.close();
 

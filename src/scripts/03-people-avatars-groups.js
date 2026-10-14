@@ -146,8 +146,12 @@ const _DISTINCT_ORDER = [4, 11, 1, 7, 13, 6, 9, 3, 12, 14, 2, 10, 5, 15, 0, 8];
 // An empty Map, not null: before anyone is known the key is '' as well, and
 // a chat with no participants yet must still get colours (it crashed).
 let _colorAssign = new Map(), _colorAssignKey = '';
+let _colorAssignFor = null, _colorAssignLen = -1;
 function _chatColorIndex(name) {
   const people = (state.senders || []);
+  // Same list as last time (the common case — every row build asks): O(1).
+  if (people === _colorAssignFor && people.length === _colorAssignLen) return _colorAssign.get(name);
+  _colorAssignFor = people; _colorAssignLen = people.length;
   const key = people.join('\u0001');
   if (key !== _colorAssignKey) {
     _colorAssignKey = key;
@@ -373,11 +377,14 @@ function openUserSwitcher(anchorEl) {
   // Position: directly under the anchor button, but right-aligned so
   // long names don't push the popover off-screen. Falls back to a
   // sensible default if anchor isn't passed.
+  // A hidden anchor (on a phone the swap button lives in ⋮) measures 0×0
+  // at the far left: then the ⋮ button is the anchor. Always kept on screen.
+  if (anchorEl && anchorEl.getBoundingClientRect && !anchorEl.getBoundingClientRect().width) anchorEl = $('refresh-menu-btn');
   if (anchorEl && anchorEl.getBoundingClientRect) {
     const rect = anchorEl.getBoundingClientRect();
     // Right edge of popover aligns with right edge of button + small offset
-    popover.style.top = (rect.bottom + 6) + 'px';
-    popover.style.right = (window.innerWidth - rect.right) + 'px';
+    popover.style.top = Math.max(6, rect.bottom + 6) + 'px';
+    popover.style.right = Math.max(6, Math.min(window.innerWidth - 120, window.innerWidth - rect.right)) + 'px';
     popover.style.left = '';   // clear any prior left positioning
   }
   // Build rows. Sort by message count desc so most-active participants

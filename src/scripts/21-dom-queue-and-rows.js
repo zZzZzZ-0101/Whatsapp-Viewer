@@ -48,6 +48,13 @@ const DOM_OP_SETTLE_MS = 180;
 // not updating in real-time.
 let _scrubbingActive = false;
 
+/* After a drag ends, the thumb stays exactly where the user let go until
+   they scroll to other messages (or another jump happens). Re-reading it
+   from the chat right away moved it — by half a screen, or across a silent
+   month when the drag ended in one (Lai, 2026-10-14: "glitches"). Holds the
+   top-visible message index at the moment the drag's chat landed. */
+let _thumbHold = null;
+
 function isDomBusy() {
   return domOpInflight || (Date.now() - domOpFinishedAt) < DOM_OP_SETTLE_MS;
 }
@@ -58,6 +65,7 @@ function resetDomQueueState() {
   domOpInflight = false;
   domOpFinishedAt = 0;
   domOpGen++;  // invalidate any pending tasks still waiting on the chain
+  _thumbHold = null;
 }
 
 // ============================================================
@@ -177,6 +185,13 @@ function syncTimelineSliderToScroll() {
   const slider = $('tl-slider');
   if (!slider || !state.chatArea || !state.messages.length) return;
   if (_scrubbingActive) return;
+  if (_thumbHold) {
+    // Still on the messages the drag landed on (a lazy load above or below
+    // keeps them in place): the thumb stays put.
+    const top = getTopVisibleMsgIdx();
+    if (top < 0 || top === _thumbHold.idx) return;
+    _thumbHold = null;
+  }
   const ca = state.chatArea;
   // Pin the ends: at the literal bottom of the whole chat → far right; at the
   // literal top → far left. Avoids edge rounding drifting the thumb off 0/100%.
@@ -209,14 +224,23 @@ function paintTimelineFill() {
 /* Enqueue a DOM-modifying task on the unified queue. The task receives an
    `isCurrent()` callback which it should poll between awaits — if it
    returns false, a newer op was queued and the task should return early
-   without performing UI side-effects. */
+   without performing UI side-effects.
+   opts.background (lazy loading while scrolling): takes the CURRENT
+     generation instead of a new one, so it never cancels anything queued
+     before it — it is itself skipped if a navigation is queued after it.
+     (A lazy load queued just after the scrubber's release used to cancel
+     the release's render: the chat stayed behind, the thumb snapped back.)
+   opts.scrub: the timeline's own renders (they keep the thumb as is). */
 function enqueueDomOp(taskFn, opts = {}) {
-  const myGen = ++domOpGen;
+  const myGen = opts.background ? domOpGen : ++domOpGen;
   const isCurrent = () => myGen === domOpGen;
   domOpQueue = domOpQueue.then(async () => {
     // A newer op queued — skip this stale one. `mustRun` ops (a correction's
     // re-render) are never skipped: the rows on screen would stay stale.
     if (!opts.mustRun && !isCurrent()) return;
+    // A jump from anywhere else (search, a bookmark, a day in Memories…)
+    // moves the chat on purpose: the thumb follows it again.
+    if (!opts.background && !opts.scrub) _thumbHold = null;
     domOpInflight = true;
     try {
       await taskFn(isCurrent);
@@ -457,11 +481,11 @@ async function renderAllMessages() {
         // L-14: the look-ahead grows with scroll speed (prefetchPlan).
         const plan = prefetchPlan(chatArea);
         if (plan.older) {
-          enqueueDomOp(async (isCurrent) => { _prefetchGen = -1; if (isCurrent()) await loadOlderChunk(); });
+          enqueueDomOp(async (isCurrent) => { _prefetchGen = -1; if (isCurrent()) await loadOlderChunk(); }, { background: true });
           _prefetchGen = domOpGen;
         }
         if (plan.newer) {
-          enqueueDomOp(async (isCurrent) => { _prefetchGen = -1; if (isCurrent()) await loadNewerChunk(); });
+          enqueueDomOp(async (isCurrent) => { _prefetchGen = -1; if (isCurrent()) await loadNewerChunk(); }, { background: true });
           _prefetchGen = domOpGen;
         }
       } catch (e) {
@@ -918,12 +942,16 @@ async function softRefreshChat() {
    was queued, we throw the freshly-built fragment away without touching the
    live DOM. */
 const JUMP_WINDOW = 1000;          // rows materialised on a jump (≈500 each side)
+// While the timeline is being dragged: a small window, ~15× cheaper to build
+// and lay out (a 1,000-row jump took 165–300 ms to paint on 123k, so a live
+// drag froze the page in steps). Lazy loading grows it after the release.
+const PREVIEW_WINDOW = 80;
 async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
   const chatArea = state.chatArea;
   if (!chatArea || !state.messages.length) return;
   centreIdx = Math.max(0, Math.min(state.messages.length - 1, centreIdx));
   centreIdx = getDisplayableIdx(centreIdx);
-  const half = Math.floor(JUMP_WINDOW / 2);
+  const half = Math.floor((opts.size || JUMP_WINDOW) / 2);
   let start = Math.max(0, centreIdx - half);
   let end   = Math.min(state.messages.length, centreIdx + half);
   start = getDisplayableIdx(start);
@@ -990,10 +1018,10 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
    deliberately avoid that incremental path: the old "extend the edge in a
    per-frame loop with trims" logic is what wedged when a drag landed near an
    edge, so jumps now always take the clean atomic rebuild. */
-async function ensureRendered(targetIdx, isCurrent) {
+async function ensureRendered(targetIdx, isCurrent, opts) {
   targetIdx = getDisplayableIdx(targetIdx);
   if (targetIdx >= state.renderStartIdx && targetIdx < state.renderEndIdx) return;
-  await renderWindowAround(targetIdx, isCurrent);
+  await renderWindowAround(targetIdx, isCurrent, opts);
 }
 
 /* Deterministically bring message `idx` into view inside #chat-area WITHOUT

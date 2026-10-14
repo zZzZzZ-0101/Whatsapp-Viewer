@@ -484,9 +484,10 @@ async function _memBuildWords(gen) {
      are one longer phrase, so they are merged ("我们去老地方") instead of
      shown as fragments. O(k²) for the k ≤ 15 phrases kept. */
   const pick = (list, cand) => {
-    const cw = phraseWords(cand.p), key = cw.join(',');
+    // Word ids wrapped in commas, so "12,34" never "contains" "2,3".
+    const cw = phraseWords(cand.p), key = ',' + cw.join(',') + ',';
     for (const x of list) {
-      const xk = x.ws.join(',');
+      const xk = ',' + x.ws.join(',') + ',';
       if (xk.includes(key) || key.includes(xk)) {
         if (cw.length > x.ws.length && cand.count >= 0.8 * x.count) { x.ws = cw; x.text = memJoin(cw.map(w => words[w])); }
         return false;

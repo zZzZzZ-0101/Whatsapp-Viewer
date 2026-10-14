@@ -379,6 +379,54 @@ open kept their finished animation (and a compositor layer) forever. The S8
 bar was **not** lowered. Next: a per-frame trace of both files side by side
 (input → frame latency), on a quieter machine.
 
+## L-38 The timeline glitched on fast drags, after other pages, with the search panel open — **FIXED 2026-10-14**
+
+Lai: "glitches every time I drag at high frequency, or jump from another page,
+or the search panel is open". The suites never saw it: their drag helper sent
+synthetic events with `change` BEFORE `pointerup` (a real browser does the
+opposite) and only checked the end state. Measured with the real mouse
+(`tests/e2e/scrub-glitch.mjs`) on the old file: the chat showed the thumb's
+place in only 36–45 % of frames while dragging, frames froze 233–383 ms, the
+chat was rebuilt only 6–7 times per drag (a 120 ms debounce, then a full
+1,000-row jump costing 165–300 ms to paint). Causes found in the code:
+(1) the debounce kept the chat still during a continuous drag; (2) each live
+render rebuilt 1,000 rows; (3) `pointerup` ended the drag before the release's
+render landed, so an older render finishing afterwards moved the thumb;
+(4) a lazy load queued after a jump took a newer generation and cancelled
+the jump (the release landed nowhere); (5) a jump centred its target while
+the thumb reads the top message — the thumb moved after release (by half a
+screen, or a whole silent month).
+**Fix:** one scrub session per drag: latest-position-wins renders into an
+80-row preview window; the session ends when the release's render lands; the
+thumb stays where it was let go until the user scrolls to other messages;
+lazy loads are `background` queue ops that never cancel a jump; jump targets
+go to the top. **Evidence:** `test:glitch` old file 37/47 → 47/47 at 123k
+and at 500k (100 % of frames follow the thumb; longest frame 50–83 ms at
+123k, ≤ 150 ms at 500k; 117–226 renders per drag); `test:scrub` S9 (a lazy
+load can't cancel a jump); stress 10/10 on 500k messages.
+
+## L-39 "Share → app" could upload the chat — **FIXED (removed) 2026-10-14**
+
+Found by the Phase 5 review: Android delivers a share to an installed web app
+as a POST to its address; only the service worker keeps it on the device. If
+the worker is gone (cleared site data, evicted storage) the chat .zip would
+go to the web server. Removed (manifest, worker, page); leftover files from
+old shares are deleted. **Evidence:** `test:app` P3.
+
+## L-40 Review findings, Phase 5 — **FIXED 2026-10-14**
+
+The landing icon's class read `icic-xl` (a solid black bubble in every theme);
+"Which side is me" from ⋮ on a phone opened the participant list off screen in
+groups (anchored to the hidden button), and showed when there was nobody to
+swap with; "Our words" compared comma-joined word ids as substrings ("12,34"
+contained "2,3"), dropping or relabelling phrases; sender colours joined every
+participant name on every row build. **Evidence:** `test:phone` H1 (icon) and
+H6 (popover on screen). The "Our words" fix has no scenario: the clash needs
+specific internal word ids that a synthetic chat can't target — fixed by
+reading the code, noted honestly. Not changed (noted): `installedApp()` runs
+on any https host (gating it needs a marker that would make the app file
+differ from the single file); the worker's "Offline" text is English.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

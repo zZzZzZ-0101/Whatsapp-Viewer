@@ -53,7 +53,7 @@ function wireChatChromeOnce() {
     // Phone items mirror whether their real button is available right now.
     $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => {
       const src = $(it.dataset.proxy);
-      it.hidden = !src || src.style.display === 'none';
+      it.hidden = !src || src.style.display === 'none' || (it.dataset.proxy === 'swap-btn' && state.senders.length < 2);
     });
     $('refresh-dropdown').classList.toggle('open');
   };
@@ -223,15 +223,18 @@ function wireToolbar() {
 
   // Snap the chat to a fraction of the timeline. The fraction is interpreted
   // as TIME (tMin..tMax), matching the tooltip and the scroll→thumb sync —
-  // same coordinate space in both directions, which is what kills the
-  // thumb-teleport glitch. Endpoints are special-cased so "drag to the end"
-  // pins to the newest message at the bottom of the viewport (and "drag to
-  // the start" pins to the oldest at the top).
-  async function jumpToTimelinePct(pct, isCurrent) {
+  // same coordinate space in both directions. The target goes to the TOP of
+  // the chat: the same reference the thumb and the date strip read, so the
+  // first scroll after a drag continues from where the thumb is. Endpoints
+  // pin to the newest message at the bottom / the oldest at the top.
+  // `size`: rows to build if the target is outside the window (a small
+  // preview while dragging).
+  async function jumpToTimelinePct(pct, isCurrent, size) {
     const total = state.messages.length;
     if (!total || !state.chatArea) return;
+    const opts = size ? { size } : undefined;
     if (pct >= 0.999) {
-      await ensureRendered(total - 1, isCurrent);
+      await ensureRendered(total - 1, isCurrent, opts);
       if (isCurrent && !isCurrent()) return;
       const toBottom = () => { state.chatArea.scrollTop = state.chatArea.scrollHeight; };
       toBottom();
@@ -239,7 +242,7 @@ function wireToolbar() {
       return;
     }
     if (pct <= 0.001) {
-      await ensureRendered(0, isCurrent);
+      await ensureRendered(0, isCurrent, opts);
       if (isCurrent && !isCurrent()) return;
       state.chatArea.scrollTop = 0;
       return;
@@ -249,69 +252,85 @@ function wireToolbar() {
       ? scrubIdxForTime(s.tMin + pct * s.span)
       : Math.min(total - 1, Math.max(0, Math.floor(pct * total)));
     targetIdx = getDisplayableIdx(targetIdx);
-    await ensureRendered(targetIdx, isCurrent);
+    await ensureRendered(targetIdx, isCurrent, opts);
     if (isCurrent && !isCurrent()) return;
     // Self-heal: if the row isn't present for any real-DOM reason, rebuild the
     // window once more before scrolling — never strand the user on a blank chat.
     if (!state.messageEls[targetIdx] || !state.messageEls[targetIdx].isConnected) {
-      await renderWindowAround(targetIdx, isCurrent);
+      await renderWindowAround(targetIdx, isCurrent, opts);
       if (isCurrent && !isCurrent()) return;
     }
-    // Deterministic centre. Retry next frame if the container wasn't laid out.
-    if (!scrollMsgIntoView(targetIdx, 'center')) {
-      requestAnimationFrame(() => scrollMsgIntoView(targetIdx, 'center'));
+    if (!scrollMsgIntoView(targetIdx, 'start')) {
+      requestAnimationFrame(() => scrollMsgIntoView(targetIdx, 'start'));
     }
   }
 
-  // Live-scrub debounce timer. The debounce gives the user's drag a chance
-  // to settle into a final position before we commit a render — moving the
-  // slider 20px in 100ms shouldn't trigger 5 renders, just one for the
-  // landing spot. The authoritative `change` event fires on release and
-  // also goes through the queue.
-  let scrubRenderTimer = null;
-
-  // Scrub render — funnels into the unified DOM-op queue (shared with
-  // navigateTo) so a slider drag and a search-result click can never
-  // concurrent-wipe each other's DOM rebuild. Returns the queued promise
-  // so the `change` handler can await final commit.
-  function queueScrubRender(pct) {
-    return enqueueDomOp(async (isCurrent) => {
-      if (!isCurrent()) return;
-      await jumpToTimelinePct(pct, isCurrent);
+  /* One drag (or tap, or arrow-key run) on the timeline = one scrub
+     session (rewritten 2026-10-14 — Lai: "glitches when I drag at high
+     frequency"; tests/e2e/scrub-glitch.mjs drives the real mouse).
+       - The chat follows the thumb continuously: one render at a time,
+         always of the NEWEST position. While a render runs, new positions
+         only overwrite `scrubWant`; the loop then renders the latest one
+         (no 120 ms debounce that kept the chat still during a long drag,
+         no backlog of stale positions).
+       - Renders build a small preview window (PREVIEW_WINDOW rows).
+       - The session ends when the release's render has landed — not on
+         pointerup, which used to let an older render finish afterwards
+         and snap the thumb back for a moment.
+       - Then the thumb stays where it was let go (_thumbHold). */
+  let scrubWant = null, scrubLoop = null, scrubSession = 0;
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+  function requestScrubRender(pct) {
+    scrubWant = pct;
+    if (scrubLoop) return scrubLoop;
+    scrubLoop = enqueueDomOp(async (isCurrent) => {
+      while (scrubWant !== null && isCurrent()) {
+        const p = scrubWant; scrubWant = null;
+        await jumpToTimelinePct(p, isCurrent, PREVIEW_WINDOW);
+        // Let the browser paint this position and deliver pending input.
+        if (scrubWant !== null) await nextFrame();
+      }
+    }, { scrub: true }).finally(() => {
+      scrubLoop = null;
+      // Superseded by another op while positions were still waiting.
+      if (scrubWant !== null && _scrubbingActive) requestScrubRender(scrubWant);
     });
+    return scrubLoop;
+  }
+  function beginScrub() {
+    _scrubbingActive = true;
+    _thumbHold = null;
+    scrubSession++;
+  }
+  async function finishScrub() {
+    const mine = ++scrubSession;
+    const value = slider.value;
+    requestScrubRender(parseFloat(value) / 10000);
+    while (scrubLoop) await scrubLoop;
+    if (mine !== scrubSession) return;            // a new drag already began
+    _scrubbingActive = false;
+    slider.value = value;                          // exactly where it was let go
+    paintTimelineFill();
+    const top = getTopVisibleMsgIdx();
+    _thumbHold = top >= 0 ? { idx: top } : null;
+    updateScrollDateIndicator();
   }
 
-  // Set the scrubbing flag as early as possible — pointerdown fires before
-  // the first `input`, so even a single track-click suppresses the stray
-  // sync that would otherwise yank the thumb before our render lands.
-  slider.addEventListener('pointerdown', () => { _scrubbingActive = true; });
-
+  slider.addEventListener('pointerdown', beginScrub);
   slider.addEventListener('input', e => {
-    _scrubbingActive = true;
+    if (!_scrubbingActive) beginScrub();           // keyboard / assistive tech
     const pct = parseFloat(e.target.value) / 10000;
     showTooltipFor(pct);
     paintTimelineFill();
-    // Debounced live render — pauses during dragging let the chat catch up.
-    if (scrubRenderTimer) clearTimeout(scrubRenderTimer);
-    scrubRenderTimer = setTimeout(() => queueScrubRender(pct), 120);
+    requestScrubRender(pct);
   });
-  slider.addEventListener('change', async e => {
-    // Fires on release / commit. Cancel any pending live-render timer and
-    // queue the authoritative final jump through the unified queue so it
-    // waits for any in-flight render to finish first.
-    if (scrubRenderTimer) { clearTimeout(scrubRenderTimer); scrubRenderTimer = null; }
-    const pct = parseFloat(e.target.value) / 10000;
-    await queueScrubRender(pct);
-    // Clear the flag, THEN run one authoritative sync. Because both the jump
-    // and the sync share the time space, the thumb snaps to the true
-    // top-visible time and stays put — no post-release teleport.
-    _scrubbingActive = false;
-    try { syncTimelineSliderToScroll(); } catch (_) {}
-  });
-  // Reset the flag if the gesture ends without a `change` (e.g. the pointer
-  // is released off the slider, or the drag is cancelled).
-  slider.addEventListener('pointerup',     () => { _scrubbingActive = false; });
-  slider.addEventListener('pointercancel', () => { _scrubbingActive = false; });
+  // `change` fires on release (after pointerup) and after each key press.
+  slider.addEventListener('change', () => { finishScrub(); });
+  // A press that moved nothing fires no `change`: end the session here (after
+  // the browser had its chance to fire `change` for this release).
+  const endIfStillActive = () => setTimeout(() => { if (_scrubbingActive && !scrubLoop && scrubWant === null) finishScrub(); }, 0);
+  slider.addEventListener('pointerup', endIfStillActive);
+  slider.addEventListener('pointercancel', endIfStillActive);
   slider.addEventListener('mouseenter', () => {
     if (!_scrubbingActive) showTooltipFor(parseFloat(slider.value) / 10000);
   });

@@ -81,6 +81,11 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - **Scrubber lives in time space** (`state.scrub`), both directions. Do not
   reintroduce a Fenwick/pixel-height model or `content-visibility` on rows —
   both were tried and caused regressions.
+- **One drag = one scrub session** (2026-10-14): latest-position-wins renders
+  into a small preview window; the session ends when the release's render
+  lands; the thumb then stays put (`_thumbHold`). Lazy loads are `background`
+  queue ops and must never cancel a jump. Test timeline changes with
+  `test:glitch` (real mouse) — synthetic events hid these glitches for months.
 - O(log n) on scroll-frame paths; yield to the UI every ~10k lines when parsing;
   heavy indexes (word index) in `requestIdleCallback`.
 - A builder that throws must never silently abort navigation: errors inside a
@@ -134,7 +139,11 @@ npm run test:phone   # 390 / 360 px phones: name visible, 40 px buttons, ⋮   (
 npm run test:a11y    # axe-core WCAG 2.1 AA, every theme: 0 critical/serious  (~5 min)
 npm run lint         # ESLint on the embedded script (real bugs, not style)  (~5 s)
 npm run test:props   # fast-check property tests (cutting text, parser, backups) (~1 min)
-npm run test:stress  # 500 real drags/searches/jumps on 123k: no freeze       (~30 min, not in CI)
+npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, with
+                     #   the search panel open, right after Memories / a bookmark /
+                     #   a search result, fast taps — thumb under the pointer, chat
+                     #   keeping up, no twitch on release (--messages 500000)  (~5 min)
+npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
                      #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000

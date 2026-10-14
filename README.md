@@ -47,8 +47,9 @@ after the app itself might not.
 Made for current Chrome, Edge, Safari and Firefox (the automated tests run in
 Chromium). Phones: the same file is also an installable offline app (`app/`,
 published with GitHub Pages): open it once, add it to the home screen, and it
-works with no network from then on; on Android, WhatsApp → Export chat →
-Share → Viewer-Zzz opens the chat directly. Chats are never uploaded.
+works with no network from then on. Save the export to Files, then open it
+from the app. Chats are never uploaded (there is deliberately no "Share →
+app": on Android a share is delivered as an upload, see docs/DECISIONS.md).
 
 ## Repository
 
@@ -80,12 +81,13 @@ npm run test:combine  # two exports of one chat → one timeline
 npm run test:memories # On this day, bursts, Our words, Story, keepsake
 npm run test:scrub    # timeline and navigation scenarios, render-window invariant
 npm run test:media    # every photo shown exactly as often as the export lists it
-npm run test:app      # the installable app: offline, Share → app, nothing uploaded
+npm run test:app      # the installable app: offline, nothing uploaded
 npm run test:phone    # 390 / 360 px phones
 npm run test:a11y     # axe-core accessibility audit, every theme
 npm run lint          # ESLint on the viewer's script
 npm run test:props    # fast-check property tests
-npm run test:stress   # 500 real drags / searches / jumps on 123k messages (~30 min)
+npm run test:glitch   # the timeline with the real mouse: fast drags, after other pages, search panel open
+npm run test:stress   # 500 real drags / searches / jumps on 500k messages (~1 h)
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl
 npm run coverage      # which viewer functions no test runs → tests/out/coverage.txt

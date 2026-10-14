@@ -104,6 +104,7 @@ function resetState() {
   // fire against the freshly-empty messages array.
   resetDomQueueState();
   _scrubbingActive = false;
+  _thumbHold = null;
   state.scrub = { times: null, tMin: 0, tMax: 0, span: 0 };
   // Tear down any leftover overlays / pills from the previous chat session.
   hideChatBackPill();
@@ -220,20 +221,9 @@ async function handleFileList(files) {
   link.href = 'manifest.webmanifest';
   document.head.appendChild(link);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('[app] offline cache unavailable', e));
-  const shared = new URLSearchParams(location.search).get('shared');
-  if (shared && 'caches' in window) {
-    (async () => {
-      const cache = await caches.open('zzz-share');
-      const files = [];
-      for (const req of await cache.keys()) {
-        const res = await cache.match(req);
-        files.push(new File([await res.blob()], decodeURIComponent(res.headers.get('x-name') || 'export.zip')));
-        await cache.delete(req);
-      }
-      history.replaceState(null, '', location.pathname);
-      if (files.length) { markLoadStart(); await handleFileList(files); }
-    })().catch(e => console.warn('[app] shared file could not be opened', e));
-  }
+  // An older version accepted "Share → app" and kept the file in a local
+  // cache until the page opened it: make sure nothing of that is left.
+  if ('caches' in window) caches.delete('zzz-share').catch(() => {});
   if ('launchQueue' in window) {
     window.launchQueue.setConsumer(async params => {
       if (!params.files || !params.files.length) return;

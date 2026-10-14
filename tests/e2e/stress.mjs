@@ -33,7 +33,7 @@
    longest main-thread stall; heap is compared at the start and the end.
    At the end the oldest and newest messages must both be reachable.
 
-   Usage: node tests/e2e/stress.mjs [--ops 500] [--seed 7] [--messages 123000]
+   Usage: node tests/e2e/stress.mjs [--ops 500] [--seed 7] [--messages 500000]
    Exit 1 on any failure. Takes ~10 minutes at 500 operations.
    ============================================================ */
 import fs from 'node:fs';
@@ -41,7 +41,7 @@ import { execFileSync } from 'node:child_process';
 import { openViewer, loadFixture, windowState, settle, makeChecker } from './harness.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const OPS = +arg('ops', '500'), N = arg('messages', '123000');
+const OPS = +arg('ops', '500'), N = arg('messages', '500000');
 let seed = +arg('seed', '7');
 const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
 const pick = a => a[Math.floor(rnd() * a.length)];

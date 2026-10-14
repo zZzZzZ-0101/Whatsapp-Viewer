@@ -6,6 +6,53 @@ years from now with a different model.
 
 ---
 
+## 2026-10-14 · The timeline rebuilt (one scrub session), 500k stress, review fixes
+
+**Who/why:** Lai: "the scrubber is still working very badly and glitches every
+time I drag with high frequency, or jump from another page, or the search
+panel is open … needs a very big clean up and stress test; 123k is too low".
+
+**Found** (L-38): the suites drove the slider with synthetic events in the
+wrong order and only checked the end state, so they passed while it felt
+broken. A new recorder, `tests/e2e/scrub-glitch.mjs`, drives the REAL mouse
+and samples every frame: thumb vs pointer, the message in the middle vs the
+thumb, blank frames, frame times, renders per drag, thumb after release.
+Old file: chat matched the thumb in 36–45 % of frames, frames up to 383 ms,
+6–7 renders per drag. Five causes in the code (listed in L-38).
+
+**Done**
+- One scrub session per drag (`requestScrubRender` / `beginScrub` /
+  `finishScrub` in `src/scripts/20-toolbar-search-timeline.js`): newest
+  position wins, 80-row preview window (`PREVIEW_WINDOW`), session ends when
+  the release's render lands, `_thumbHold` keeps the thumb where it was let go
+  until the user scrolls to other messages; targets go to the top.
+- `enqueueDomOp(…, { background: true })` for lazy loads: never cancels a
+  jump. `test:scrub` S9 proves it.
+- The harness's `dragSlider` now fires pointerup before change, like a browser.
+- `test:glitch` (in `npm test` and CI) and the stress test now default to
+  **500k** messages for stress. Results: glitch 47/47 at 123k and at 500k
+  (old file 37/47); stress 10/10 on 500k (longest stall 1.18 s on a
+  correction, heap 165 → 214 MB).
+- Phase 5 review: "Share → app" removed (could upload the chat if the worker
+  was gone — L-39); landing icon typo; ⋮ "which side is me" off screen;
+  "Our words" substring clash; colour lookup per row (L-40).
+
+**Gates (cloud VM, `npm test` exit 0):** check OK · lint 0 · smoke 39 · zip
+57 · parser 35 · chars 7 · corrections 49 · combine 43 · memories 60 · media
+21 · app 11 · phone 34 · a11y 3 · props 9 · scrub 41/41 (S8 read-back 2,118)
+· glitch 47/47 · corpus 101/101.
+
+**Not verified / open for Lai**
+- Please drag the timeline on your real chat, fast, with the search panel
+  open and after coming back from Memories — the recorder says it is fixed;
+  your hands are the real test.
+- "Share → app" is gone on purpose; if you want it back knowing the risk
+  (L-39), say so.
+- 500k: loading takes ~13 s and a correction re-renders for ~1 s (scales
+  with the chat); L-37 (flick read-back) unchanged.
+
+---
+
 ## 2026-10-14 · The source is split into src/ (the built file stays)
 
 **Who/why:** Lai: "in the GitHub don't put everything in a single HTML file —
