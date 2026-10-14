@@ -119,6 +119,14 @@ npm run test:combine # real Chromium: two exports of one chat → one timeline,
                      #   offsets, names, media, "which one are you?"          (~3 min)
 npm run test:memories # real Chromium: On this day, firsts, bursts, Our words,
                      #   Story, Days jump, hiding, keepsake, ZH, groups       (~3 min)
+npm run test:media   # real Chromium: every photo/file shown exactly as often as
+                     #   the export lists it (iPhone, Android, combined)      (~2 min)
+npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)
+npm run test:phone   # 390 / 360 px phones: name visible, 40 px buttons, ⋮   (~2 min)
+npm run test:a11y    # axe-core WCAG 2.1 AA, every theme: 0 critical/serious  (~5 min)
+npm run lint         # ESLint on the embedded script (real bugs, not style)  (~5 s)
+npm run test:props   # fast-check property tests (cutting text, parser, backups) (~1 min)
+npm run test:stress  # 500 real drags/searches/jumps on 123k: no freeze       (~30 min, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
                      #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000

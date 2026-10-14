@@ -9,7 +9,8 @@
      H3  every top-bar button is on screen and at least 40×40 px to tap
      H4  the timeline and search are reachable (on screen, not covered)
      H5  the ↓ button never covers the last message (L-24: jumbo emoji)
-     H6  Memories, Settings, the gallery and the search panel fit the phone
+     H6  Memories, Settings (through ⋮), the gallery and the search panel
+         fit the phone; ⋮ offers only what is available
      H7  zero network requests, no page errors
 
    Usage: node tests/e2e/phone.mjs     (exit 1 on any failure)
@@ -65,13 +66,18 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
   check(`H4 ${tag} search and timeline on screen`, head.search.shown && head.slider.shown && head.slider.w > head.w * 0.5, `search ${Math.round(head.search.w)} slider ${Math.round(head.slider.w)}`);
 
   // Memories, settings, gallery, search panel
-  for (const [name, open, close] of [
-    ['memories', () => page.click('#analytics-btn'), () => page.keyboard.press('Escape')],
-    ['settings', () => page.click('#settings-btn'), () => page.keyboard.press('Escape')],
-    ['gallery', () => page.click('#gallery-btn'), () => page.keyboard.press('Escape')],
-  ]) {
-    if (!(await page.isVisible(name === 'memories' ? '#analytics-btn' : name === 'settings' ? '#settings-btn' : '#gallery-btn'))) { check(`H6 ${tag} ${name} reachable`, false, 'button hidden'); continue; }
+  await page.click('#refresh-menu-btn');
+  await page.waitForTimeout(200);
+  await shot('more-menu');
+  const more = await page.evaluate(() => [...document.querySelectorAll('#refresh-dropdown .refresh-item')].filter(b => b.getBoundingClientRect().height > 0).map(b => b.dataset.proxy || b.id));
+  check(`H6 ${tag} ⋮ holds settings and "which side is me", not "switch chat" (one chat)`, more.includes('settings-btn') && more.includes('swap-btn') && !more.includes('switch-chat-btn'), more.join(', '));
+  await page.click('#refresh-menu-btn');
+  for (const [name, sel] of [['memories', '#analytics-btn'], ['settings', '#refresh-dropdown [data-proxy="settings-btn"]'], ['gallery', '#gallery-btn']]) {
+    const open = name === 'settings' ? async () => { await page.click('#refresh-menu-btn'); await page.waitForTimeout(150); await page.click(sel); } : () => page.click(sel);
+    const close = () => page.keyboard.press('Escape');
+    if (name !== 'settings' && !(await page.isVisible(sel))) { check(`H6 ${tag} ${name} reachable`, false, 'button hidden'); continue; }
     await open(); await page.waitForTimeout(700); await shot(name);
+    if (name === 'settings') check(`H6 ${tag} settings open from ⋮`, await page.evaluate(() => { return document.getElementById('settings-modal').classList.contains('open'); }));
     check(`H6 ${tag} ${name} fits`, (await overflow()) <= 1, `${await overflow()} px too wide`);
     await close(); await page.waitForTimeout(300);
   }
@@ -96,6 +102,10 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
     return { shown: true, overlap: !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom) };
   });
   check(`H5 ${tag} ↓ never covers the last message`, !cover.overlap, JSON.stringify(cover));
+  await page.evaluate(() => { state.chatArea.scrollTop = state.chatArea.scrollHeight - state.chatArea.clientHeight - 400; });
+  await settle(page, 400);
+  const jb = await page.evaluate(() => { const r = document.getElementById('jump-btn').getBoundingClientRect(); return { w: r.width, h: r.height, right: r.right, bottom: r.bottom }; });
+  check(`H5 ${tag} ↓ appears when scrolled up, on screen, ≥ 40 px`, jb.w >= 40 && jb.right <= vp.width && jb.bottom <= vp.height, JSON.stringify(jb));
   check(`H7 ${tag} zero network requests, no errors`, net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
   await context.close();
 }

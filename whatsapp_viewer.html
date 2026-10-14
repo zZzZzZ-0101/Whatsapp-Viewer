@@ -19,7 +19,7 @@
     --border-2: rgba(0, 0, 0, 0.05);
     --text: #111b21;
     --text-dim: #5c6c75;
-    --text-faint: #8696a0;
+    --text-faint: #616f78;
     --accent: #25D366;
     --accent-2: #128C7E;
     --bubble-me: #d9fdd3;                 /* WhatsApp pale green */
@@ -119,7 +119,7 @@
     --border-2: rgba(55, 66, 72, 0.5);
     --text: #f0f2f5;
     --text-dim: #9aa7b0;
-    --text-faint: #6e7e88;
+    --text-faint: #97a3aa;
     --bubble-me: #005c4b;
     --bubble-them: #202c33;
     --highlight: rgba(255, 214, 0, 0.45);
@@ -162,7 +162,7 @@
     --border-2: rgba(233, 237, 239, 0.5);
     --text: #111b21;
     --text-dim: #5c6c75;
-    --text-faint: #8696a0;
+    --text-faint: #616f78;
     --bubble-me: #e0f7e0;
     --bubble-them: #ffffff;
     --highlight: rgba(255, 214, 0, 0.55);
@@ -245,7 +245,7 @@
     --border-2: rgba(30, 42, 34, 0.06);
     --text: #1E2A22;
     --text-dim: #58625a;
-    --text-faint: #828a82;
+    --text-faint: #626b63;
     --bubble-me: #D9EED2;
     --bubble-them: #FFFFFF;
     --hero-bg: #4F8A66;
@@ -277,7 +277,7 @@
     --border-2: rgba(28, 27, 25, 0.06);
     --text: #1C1B19;
     --text-dim: #585754;
-    --text-faint: #83827e;
+    --text-faint: #686764;
     --bubble-me: #E6E2D8;
     --bubble-them: #FFFFFF;
     --hero-bg: #262522;
@@ -309,7 +309,7 @@
     --border-2: rgba(228, 238, 231, 0.06);
     --text: #E4EEE7;
     --text-dim: #a9b3ad;
-    --text-faint: #7f8a84;
+    --text-faint: #8b968f;
     --bubble-me: #244735;
     --bubble-them: #1D2A24;
     --hero-bg: #0C1511;
@@ -341,7 +341,7 @@
     --border-2: rgba(58, 31, 41, 0.06);
     --text: #3A1F29;
     --text-dim: #705961;
-    --text-faint: #978289;
+    --text-faint: #78626a;
     --bubble-me: #F9DCE5;
     --bubble-them: #FFFFFF;
     --hero-bg: #E07A98;
@@ -373,7 +373,7 @@
     --border-2: rgba(58, 36, 24, 0.06);
     --text: #3A2418;
     --text-dim: #715e53;
-    --text-faint: #99877d;
+    --text-faint: #79655b;
     --bubble-me: #FFE0CC;
     --bubble-them: #FFFFFF;
     --hero-bg: #F09A76;
@@ -405,7 +405,7 @@
     --border-2: rgba(246, 230, 236, 0.06);
     --text: #F6E6EC;
     --text-dim: #bbacb2;
-    --text-faint: #918288;
+    --text-faint: #9f9096;
     --bubble-me: #5A2C3E;
     --bubble-them: #33222A;
     --hero-bg: #1A0F14;
@@ -437,14 +437,14 @@
   body.theme-bright .msg-row.me .bubble,
   body.theme-bright .msg-row.me .msg-text { color: #111b21; }
   body.theme-light .msg-row.me .msg-time,
-  body.theme-bright .msg-row.me .msg-time { color: #667781; }
+  body.theme-bright .msg-row.me .msg-time { color: #54656f; }
   /* "Them" bubbles also need dark text in light/bright themes. */
   body.theme-light .msg-row.them .bubble,
   body.theme-light .msg-row.them .msg-text,
   body.theme-bright .msg-row.them .bubble,
   body.theme-bright .msg-row.them .msg-text { color: #111b21; }
   body.theme-light .msg-row.them .msg-time,
-  body.theme-bright .msg-row.them .msg-time { color: #667781; }
+  body.theme-bright .msg-row.them .msg-time { color: #54656f; }
   body.theme-light #position-strip,
   body.theme-bright #position-strip { background: rgba(240, 242, 245, 0.92); }
   body.theme-light .ps-msg,
@@ -498,6 +498,27 @@
     z-index: var(--z-popout); min-width: 180px;
   }
   .refresh-dropdown.open { display: flex; }
+  .refresh-item.phone-only, #refresh-menu-btn .ic-phone { display: none; }
+  #topbar .icon-btn, #topbar .refresh-menu-wrapper { flex-shrink: 0; }
+  /* Phones (L-24): the chat's name gets the room. The counts move out (they
+     are in Memories → Numbers), three buttons stay — gallery, Memories,
+     bookmarks — at a 40 px touch size, and the rest go into ⋮. The timeline
+     takes the whole width with its two dates underneath. */
+  @media (max-width: 600px) {
+    body #topbar { padding: 8px 4px 8px 10px; gap: 2px; }   /* (body: outranks the #topbar rules below) */
+    body #contact-info { margin-left: 8px; }
+    body #topbar .icon-btn { width: 40px; height: 40px; }
+    #stats-bar { display: none !important; }
+    body.chat-open #settings-btn, body.chat-open #swap-btn,
+    body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
+    body.chat-open .refresh-item.phone-only:not([hidden]) { display: flex; }
+    body.chat-open #refresh-menu-btn .ic-wide { display: none; }
+    body.chat-open #refresh-menu-btn .ic-phone { display: block; }
+    #timeline-bar { flex-wrap: wrap; row-gap: 0; padding: 4px 14px 6px; }
+    #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
+    #timeline-bar .tl-date { min-width: 0; }
+    #timeline-bar .tl-date.tl-end { margin-left: auto; }
+  }
   .refresh-item {
     background: transparent; border: none; padding: 10px 14px;
     text-align: left; font-size: 13.5px; color: var(--text);
@@ -505,7 +526,7 @@
     font-family: inherit; display: flex; align-items: center; gap: 10px;
     white-space: nowrap;
   }
-  .refresh-item:hover { background: var(--panel-2); color: var(--accent); }
+  .refresh-item:hover { background: var(--panel-2); color: var(--accent-ink, var(--accent)); }
 
   #topbar {
     background: var(--panel);
@@ -555,7 +576,7 @@
     align-items: center;
   }
   .stat { text-align: center; }
-  .stat-num { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+  .stat-num { font-size: 16px; font-weight: 700; color: var(--accent-ink, var(--accent)); letter-spacing: -0.3px; }
   .stat-label {
     font-size: 9px;
     color: var(--text-dim);
@@ -565,14 +586,27 @@
     font-weight: 500;
   }
 
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; vertical-align: middle; overflow: visible; }
   svg.ic.ic-xl { width: 46px; height: 46px; stroke-width: 1.5; }
+  /* Icons that took over from emoji: the size the emoji had there. */
+  .mp-audio-icon svg.ic { width: 56px; height: 56px; stroke-width: 1.4; }
+  .gal-icon svg.ic { width: 34px; height: 34px; stroke-width: 1.5; }
+  .media-file .file-icon svg.ic { width: 18px; height: 18px; color: #fff; }
+  .pp-cam svg.ic { width: 18px; height: 18px; }
+  .deleted-icon svg.ic, .sp-result-text svg.ic, .media-missing svg.ic, .an-rewind-media svg.ic,
+  .poll-label svg.ic, .contact-label svg.ic, .pending-note svg.ic, .bm-text svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+  .gal-badge svg.ic, .gal-download-btn svg.ic { width: 12px; height: 12px; vertical-align: -1px; }
+  .bm-thumb-play svg.ic { width: 22px; height: 22px; color: #fff; }
+  .bm-thumb > svg.ic { width: 26px; height: 26px; }
+  .cbp-dismiss svg.ic { width: 13px; height: 13px; }
+  .gal-download-btn svg.ic { stroke-width: 2.2; }
   svg.ic.ic-flip { transform: rotate(180deg); }
   button > svg.ic + span { margin-left: 6px; }
   .an-rewind-shuffle svg.ic { width: 15px; height: 15px; vertical-align: -3px; }
-  .drop-icon svg.ic { color: var(--brand-green-2); }
+  .drop-icon svg.ic { color: var(--accent-ink, var(--brand-green-2)); }
   .mem-nav-ic svg.ic, .mem-first-ic svg.ic { width: 20px; height: 20px; }
-  .mem-first-ic { color: var(--accent-2); }
+  .mem-first-ic { color: var(--accent-ink, var(--accent-2)); }
   .mem-keep svg.ic, .mem-x svg.ic, .an-rewind-hide svg.ic { width: 16px; height: 16px; }
   .mem-keep.on svg.ic { fill: currentColor; }
   .mem-b-media svg.ic, .mem-month-x svg.ic, .mem-person-facts svg.ic, .mem-chip svg.ic { width: 14px; height: 14px; margin-right: 2px; vertical-align: -2px; }
@@ -676,7 +710,7 @@
     font-size: 13px;
     transition: background 0.15s, color 0.15s;
   }
-  .nav-btn:hover:not(:disabled) { background: rgba(0, 168, 132, 0.15); color: var(--accent); }
+  .nav-btn:hover:not(:disabled) { background: rgba(0, 168, 132, 0.15); color: var(--accent-ink, var(--accent)); }
   .nav-btn:disabled { opacity: 0.3; cursor: default; }
 
   #search-count {
@@ -1018,7 +1052,7 @@
     font-family: inherit;
   }
   .sp-suggestion:hover {
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     color: #fff;
     border-color: var(--accent);
   }
@@ -1080,7 +1114,7 @@
     justify-content: center;
   }
   .sp-result-avatar img { width: 100%; height: 100%; object-fit: cover; }
-  .sp-result-sender { color: var(--accent); font-weight: 600; }
+  .sp-result-sender { color: var(--accent-ink, var(--accent)); font-weight: 600; }
   .sp-result-date { color: var(--text-dim); margin-left: auto; }
   .sp-result-context {
     color: var(--text-faint);
@@ -1219,7 +1253,7 @@
   #position-strip.visible { display: flex; }
   .ps-date {
     flex-shrink: 0;
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     color: #fff;
     padding: 3px 10px;
     border-radius: 10px;
@@ -1238,7 +1272,7 @@
     font-size: 12.5px;
   }
   .ps-msg-sender {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-weight: 600;
     margin-right: 6px;
   }
@@ -1316,7 +1350,7 @@
   }
 
   .opt-btn {
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     color: #fff;
     border: none;
     border-radius: 24px;
@@ -1405,7 +1439,7 @@
   #topbar .stat-label { color: var(--hero-text-dim); }
   #topbar #avatar {
     background: linear-gradient(135deg, #ffffff 0%, #E6F8EE 100%);
-    color: var(--brand-green-2);
+    color: var(--accent-ink, var(--brand-green-2));
     border: 2px solid rgba(255, 255, 255, 0.6);
   }
   #topbar .lang-btn-label { color: var(--hero-text-dim); }
@@ -1426,7 +1460,7 @@
   #toolbar .icon-btn { color: var(--card-text-dim); }
   #toolbar .icon-btn:hover {
     background: color-mix(in srgb, var(--brand-green) 10%, transparent);
-    color: var(--brand-green-2);
+    color: var(--accent-ink, var(--brand-green-2));
   }
 
   /* Date pills in the chat scroll — Chatistics-style status pill. */
@@ -1474,7 +1508,7 @@
   }
   .gal-filter button.active {
     background: var(--hero-text);
-    color: var(--brand-green-2);
+    color: var(--accent-ink, var(--brand-green-2));
     border-color: var(--hero-text);
   }
   .gal-filter button:hover,
@@ -1485,7 +1519,7 @@
   }
   .gal-select-btn.gal-download-btn {
     background: var(--hero-text);
-    color: var(--brand-green-2);
+    color: var(--accent-ink, var(--brand-green-2));
     border-color: var(--hero-text);
     font-weight: 700;
   }
@@ -1683,8 +1717,19 @@
     opacity: 1;
     color: #f5d76e;
   }
-  .msg-row.bookmarked .msg-bookmark svg.ic { fill: currentColor; }
-  .msg-bookmark svg.ic { width: 17px; height: 17px; }
+  /* The star (same shape as #i-star) is a CSS mask in the current colour:
+     every chat row has this button, and an <svg><use> per row cost ~12 %
+     of the frames during a fast flick (measured against Phase 4). */
+  .msg-bookmark::before {
+    content: ''; display: block; width: 17px; height: 17px; margin: auto;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .msg-row.bookmarked .msg-bookmark::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='%23000' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='%23000' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
 
   @media (max-width: 600px) {
     .msg-bookmark { right: 8px; top: 6px; z-index: var(--z-bubble); }
@@ -2131,15 +2176,19 @@
   .mem-otd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
   .an-card.mem-otd, .an-card.mem-first, .an-card.mem-person { position: relative; margin-bottom: 0; }
   .mem-otd-when { font-size: 12.5px; color: var(--text-dim); margin: 0 24px 8px 0; }
-  .mem-otd-when b { color: var(--accent-2); }
+  .mem-otd-when b { color: var(--accent-ink, var(--accent-2)); }
   .mem-bubbles { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
   .mem-row { display: flex; align-items: flex-end; gap: 4px; }
   .mem-row.me { flex-direction: row-reverse; }
   .mem-b { max-width: 85%; padding: 6px 9px 4px; border-radius: 8px; font-size: 13.5px; line-height: 1.4; color: var(--text); cursor: pointer;
     background: var(--bubble-them); box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); overflow-wrap: anywhere; white-space: pre-wrap; }
   .mem-row.me .mem-b { background: var(--bubble-me); }
-  .mem-b-who { font-size: 12px; font-weight: 600; }
+  .mem-b-who { font-size: 12px; font-weight: 600; color: var(--sh-label); }
+  body.theme-light .mem-b-who, body.theme-bright .mem-b-who { color: var(--sh-label-light); }
   .mem-b-time { font-size: 10.5px; color: var(--text-faint); text-align: right; white-space: nowrap; }
+  /* Same time colours as the chat's own bubbles (readable on "me" bubbles). */
+  body.theme-dark .mem-row.me .mem-b-time { color: rgba(233, 237, 239, 0.78); }
+  body.theme-light .mem-b-time, body.theme-bright .mem-b-time { color: #54656f; }
   .mem-b-media { color: var(--text-dim); font-size: 12.5px; }
   .mem-b-img { display: block; max-width: 100%; max-height: 220px; border-radius: 6px; margin: 2px 0; background: var(--panel-2); min-width: 80px; min-height: 60px; object-fit: cover; }
   .mem-keep, .mem-x { border: 0; background: none; color: var(--text-faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 4px; border-radius: 6px; flex-shrink: 0; }
@@ -2147,7 +2196,7 @@
   .mem-keep.on { color: #e0245e; }
   .mem-x { font-size: 12px; }
   .an-card > .mem-x { position: absolute; top: 8px; right: 8px; }
-  .mem-link { border: 0; background: none; color: var(--accent-2); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: none; }
+  .mem-link { border: 0; background: none; color: var(--accent-ink, var(--accent-2)); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: none; }
   .mem-link:hover { text-decoration: underline; }
   .mem-firsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
   .an-card.mem-first { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 14px; }
@@ -2166,10 +2215,10 @@
   .mem-chip b { font-weight: 600; }
   .mem-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
   .mem-tab { border: 1px solid var(--border); background: var(--panel); color: var(--text-dim); border-radius: 14px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
-  .mem-tab[aria-selected="true"] { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  .mem-tab[aria-selected="true"] { background: var(--accent-fill, var(--accent-2)); border-color: var(--accent-fill, var(--accent-2)); color: #fff; }
   .mem-year { margin-bottom: 24px; }
   .mem-year-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-  .mem-year-n { font-size: 26px; font-weight: 300; color: var(--accent-2); }
+  .mem-year-n { font-size: 26px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); }
   .mem-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
   .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); }
   .mem-month:hover { border-color: var(--accent); }
@@ -2190,7 +2239,7 @@
   .mem-wl li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-2); counter-increment: memw; }
   .mem-wl li::before { content: counter(memw); color: var(--text-faint); font-size: 11px; width: 18px; text-align: right; }
   .mem-phrase { flex: 1; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; padding: 0; overflow-wrap: anywhere; }
-  .mem-phrase:hover { color: var(--accent-2); text-decoration: underline; }
+  .mem-phrase:hover { color: var(--accent-ink, var(--accent-2)); text-decoration: underline; }
   .mem-cal-y { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
   .mem-cal-yn { width: 40px; flex-shrink: 0; font-size: 12px; color: var(--text-dim); padding-top: 16px; }
   .mem-cal-svg { flex: 1; min-width: 0; max-width: 760px; height: auto; display: block; }
@@ -2215,7 +2264,7 @@
   .mem-list { display: flex; flex-direction: column; }
   .mem-li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--border-2); font-size: 13px; flex-wrap: wrap; }
   .mem-li-main { flex: 1; min-width: 140px; color: var(--text); overflow-wrap: anywhere; }
-  .mem-url { color: var(--accent-2); text-decoration: none; }
+  .mem-url { color: var(--accent-ink, var(--accent-2)); text-decoration: none; }
   .mem-play { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent-2); color: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
   .mem-play.off { background: var(--panel-2); color: var(--text-dim); cursor: default; }
   .mem-audio { height: 32px; max-width: 220px; }
@@ -2235,7 +2284,7 @@
   .mem-book-title { font-size: 28px; font-weight: 300; color: var(--text); overflow-wrap: anywhere; }
   .mem-book-sub { color: var(--text-dim); margin-top: 8px; font-size: 13px; }
   .mem-book-ded { margin: 22px auto 0; max-width: 460px; font-style: italic; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .mem-book-year { font-size: 22px; font-weight: 300; color: var(--accent-2); margin: 22px 0 10px; }
+  .mem-book-year { font-size: 22px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); margin: 22px 0 10px; }
   .mem-book-item { padding: 12px 0 14px; border-bottom: 1px solid var(--border-2); }
   .mem-book-item.mem-out { opacity: 0.4; }
   .mem-book-date { font-size: 12px; color: var(--text-faint); margin-bottom: 6px; }
@@ -2277,7 +2326,7 @@
   .an-stat-num {
     font-size: 28px;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
   }
   .an-stat-sub { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
   .an-row {
@@ -2464,7 +2513,7 @@
   }
   body.theme-light .an-rewind-row.me .an-rewind-bubble { color: var(--text); }
   .an-rewind-sender {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-weight: 700;
     font-size: 10.5px;
     margin-bottom: 6px;
@@ -2542,7 +2591,7 @@
   .sender-name {
     font-size: 12.5px;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     margin-bottom: 2px;
   }
 
@@ -2556,15 +2605,15 @@
     display: inline-block;
     padding-top: 3px;
   }
-  .me .msg-time { color: rgba(233, 237, 239, 0.55); }
+  .me .msg-time { color: rgba(233, 237, 239, 0.78); }  /* ≥ 4.5:1 on every dark "me" bubble */
   /* "edited" label, shown to the left of the timestamp inside the time div */
   .edited-label {
     font-style: italic;
     font-size: 10.5px;
-    color: var(--text-faint);
+    color: inherit;   /* the time's colour, which each theme sets per bubble (was
+                         dark-theme white on light "me" bubbles: invisible) */
     margin-right: 6px;
   }
-  .me .edited-label { color: rgba(233, 237, 239, 0.55); }
 
   /* Deleted message — rendered as a bubble on the sender's side with muted
      italic text and a 🚫 icon, so position itself shows who deleted what.
@@ -3078,7 +3127,7 @@
   }
 
   .lb-footer .lb-download {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     text-decoration: none;
     margin: 0 8px;
   }
@@ -3086,7 +3135,7 @@
   .lb-footer .lb-action {
     background: transparent;
     border: 1px solid var(--accent);
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     padding: 3px 10px;
     border-radius: 14px;
     font-size: 11.5px;
@@ -3177,7 +3226,7 @@
   .mp-footer .mp-action {
     background: transparent;
     border: 1px solid var(--accent);
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     padding: 4px 12px;
     border-radius: 14px;
     font-size: 12px;
@@ -3187,7 +3236,7 @@
   }
   .mp-footer .mp-action:hover { background: rgba(0,168,132,0.15); }
   .mp-footer .mp-download {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     text-decoration: none;
     font-size: 12px;
     padding: 4px 12px;
@@ -3207,14 +3256,14 @@
     align-items: center;
     gap: 8px;
     padding: 8px 8px 8px 14px;
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     color: white;
     border-radius: 20px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 6px 18px rgba(0,0,0,0.28);
-    z-index: var(--z-fab);
+    z-index: var(--z-chat-sticky);   /* above the search panel (z-chat-panel): on a phone the panel covered it (stress #62) */
     border: none;
     font-family: inherit;
     user-select: none;
@@ -3271,7 +3320,7 @@
     font-weight: 600;
     margin-top: 18px;
     margin-bottom: 6px;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     text-transform: uppercase;
     letter-spacing: 0.6px;
     font-size: 11.5px;
@@ -3332,10 +3381,10 @@
       #e9efe6;
   }
   body.theme-dark .location-art { background-color: #23302a; }
-  .location-card.live .location-art { color: var(--accent); }
+  .location-card.live .location-art { color: var(--accent-ink, var(--accent)); }
   .location-title { font-weight: 600; }
   .location-coords { font-size: 12.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-  .location-link { font-size: 13px; color: var(--accent-2); text-decoration: none; }
+  .location-link { font-size: 13px; color: var(--accent-ink, var(--accent-2)); text-decoration: none; }
   .location-link:hover { text-decoration: underline; }
   body.theme-dark .location-link { color: #53bdeb; }
   .location-hint { font-size: 11px; color: var(--text-dim); }
@@ -3563,7 +3612,7 @@
     box-shadow: 0 12px 32px rgba(37, 211, 102, 0.25);
   }
   .drop-icon {
-    color: var(--brand-green-2);
+    color: var(--accent-ink, var(--brand-green-2));
     font-size: 36px;
     margin-bottom: 8px;
   }
@@ -3591,7 +3640,7 @@
   }
   .opt-btn.ghost {
     background: var(--card-bg);
-    color: var(--brand-green-2);
+    color: var(--accent-ink, var(--brand-green-2));
     border: 1.5px solid var(--brand-green);
     box-shadow: none;
   }
@@ -3698,7 +3747,7 @@
   }
   .landing-manual h3 {
     margin: 0 0 14px;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-size: 15px;
     display: flex;
     align-items: center;
@@ -3777,7 +3826,7 @@
   }
   .rc-card:hover .rc-pin { opacity: 1; }
   .rc-pin:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-  .rc-card.pinned .rc-pin { opacity: 1; color: var(--accent); }
+  .rc-card.pinned .rc-pin { opacity: 1; color: var(--accent-ink, var(--accent)); }
   .rc-card.pinned { border-color: rgba(0, 168, 132, 0.4); }
   .rc-pin-icon::before { content: '📌'; }
 
@@ -3843,7 +3892,7 @@
   .bm-add-note {
     background: transparent;
     border: none;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-size: 11.5px;
     cursor: pointer;
     padding: 6px 0 0;
@@ -4231,7 +4280,7 @@
   .pm-btn:hover { background: var(--panel); transform: scale(1.03); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   .pm-btn:active { transform: scale(0.97); }
   .pm-btn.primary {
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     border-color: var(--accent);
     color: #fff;
   }
@@ -4248,7 +4297,8 @@
   .msg-row.them.group-row .sender-name {
     color: var(--sh-label, hsl(var(--sh, 160), 70%, 65%));
   }
-  body.theme-light .msg-row.them.group-row .sender-name {
+  body.theme-light .msg-row.them.group-row .sender-name,
+  body.theme-bright .msg-row.them.group-row .sender-name {
     color: var(--sh-label-light, hsl(var(--sh, 160), 55%, 38%));
   }
   /* In group chats, give "them" avatars (when no custom photo) a tinted
@@ -4353,7 +4403,7 @@
   }
   .us-name-wrap { flex: 1; min-width: 0; }
   .us-check {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-size: 14px;
     opacity: 0;
     transition: opacity 0.1s;
@@ -4446,7 +4496,7 @@
   }
   .pp-me-toggle:hover { color: var(--text); border-color: var(--text-dim); }
   .pp-row.is-me .pp-me-toggle {
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     border-color: var(--accent);
     color: white;
   }
@@ -4606,7 +4656,7 @@
   .info-modal-inner h2 .info-i {
     width: 22px;
     height: 22px;
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     color: white;
     border-radius: 50%;
     display: flex;
@@ -4623,7 +4673,7 @@
     margin-bottom: 18px;
   }
   .info-modal-inner h3 {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-size: 11.5px;
     font-weight: 600;
     text-transform: uppercase;
@@ -4654,7 +4704,7 @@
     font-style: italic;
     text-align: right;
   }
-  .info-signoff strong { color: var(--accent); font-style: normal; }
+  .info-signoff strong { color: var(--accent-ink, var(--accent)); font-style: normal; }
 
   /* ---------- Gallery ---------- */
   #gallery {
@@ -4709,7 +4759,7 @@
   .gal-filter button:hover { color: var(--text); }
   .gal-filter button.active {
     background: rgba(0,168,132,0.18);
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     border-color: var(--accent);
   }
   .gal-sort {
@@ -4724,6 +4774,7 @@
     color-scheme: dark;
   }
 
+.gal-body:focus-visible { outline: 2px solid var(--accent-ink, var(--accent)); outline-offset: -2px; }
   .gal-body {
     flex: 1;
     overflow-y: auto;
@@ -4905,7 +4956,7 @@
     border-color: var(--accent);
   }
   .gal-select-btn.gal-download-btn {
-    background: var(--accent);
+    background: var(--accent-fill, var(--accent));
     color: #fff;
     border-color: var(--accent);
     font-weight: 600;
@@ -5104,7 +5155,7 @@
 <!-- Icon set (Phase 5): our own line icons, one style — 24-unit grid,
      1.8 stroke, round ends — drawn for this viewer. Used as
      <svg class="ic"><use href="#i-name"/></svg> (icon() in the script). -->
-<svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol></svg>
+<svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d='M12 5.5h.01M12 12h.01M12 18.5h.01' stroke-width='3.2'/></symbol></svg>
 
 <header id="topbar">
   <div id="avatar">?</div>
@@ -5126,12 +5177,17 @@
   <button class="icon-btn" id="lang-btn" data-i18n-title="btn.language" title="Switch language · 切换语言" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg><span id="lang-btn-label" class="lang-btn-label">中文</span></button>
   <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Swap which side is 'me' (or pick a participant in groups)" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg></button>
   <div class="refresh-menu-wrapper" id="refresh-menu-wrapper" style="display:none">
-    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.refreshMenu" title="Refresh"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg></button>
+    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.refreshMenu" title="Refresh"><svg class="ic ic-wide" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><svg class="ic ic-phone" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></button>
     <div class="refresh-dropdown" id="refresh-dropdown">
+      <!-- On a phone the header has room for three buttons; the rest live
+           here (each item clicks the real, hidden button). -->
+      <button class="refresh-item phone-only" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item phone-only" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
+      <button class="refresh-item phone-only" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
       <button class="refresh-item" id="soft-refresh-btn"
               data-i18n-title="btn.softRefreshTitle"
-              title="Recover from a stuck render — rarely needed">• <span data-i18n="btn.softRefresh">Refresh chat view</span></button>
-      <button class="refresh-item" id="reset-btn">• <span data-i18n="btn.reset">Load a different chat</span></button>
+              title="Recover from a stuck render — rarely needed"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="btn.softRefresh">Refresh chat view</span></button>
+      <button class="refresh-item" id="reset-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-exit"/></svg><span data-i18n="btn.reset">Load a different chat</span></button>
     </div>
   </div>
 </header>
@@ -5316,7 +5372,7 @@
 <button id="chat-back-pill" class="chat-back-pill" hidden type="button">
   <span class="cbp-arrow">←</span>
   <span class="cbp-label">Back</span>
-  <span class="cbp-dismiss" data-i18n-title="btn.dismiss" title="Dismiss" role="button">✕</span>
+  <span class="cbp-dismiss" data-i18n-title="btn.dismiss" title="Dismiss" role="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></span>
 </button>
 
 <!-- ============ Profile / contact info modal ============ -->
@@ -5356,7 +5412,7 @@
     <div id="pm-group-section" style="display:none">
       <div class="pm-group-header">
         <div class="pm-group-photo" id="pm-group-photo" data-i18n-title="profile.uploadGroupPhoto" title="Click to upload a group photo">
-          <div class="pp-cam">📷</div>
+          <div class="pp-cam"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg></div>
         </div>
         <input type="file" id="pm-group-photo-input" accept="image/*" style="display:none" />
         <div class="pm-group-name-wrap">
@@ -5404,7 +5460,7 @@
 <div class="modal-backdrop" id="chat-chooser" role="dialog" aria-modal="true" aria-labelledby="cc-title">
   <div class="modal cc-modal">
     <h2 id="cc-title" data-i18n="chooser.title">Which chat?</h2>
-    <p data-i18n="chooser.sub">This contains more than one chat. Pick one to open — you can switch with the 🗂 button until you close this page.</p>
+    <p data-i18n="chooser.sub">This contains more than one chat. Pick one to open — you can switch with the “Switch chat” button (two speech bubbles) until you close this page.</p>
     <div id="cc-list" class="cc-list"></div>
     <div class="close-row"><button class="pm-btn" id="cc-close" data-i18n="chooser.close">Close</button></div>
   </div>
@@ -5441,7 +5497,7 @@
     <p data-i18n-html="info.correct"><strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.</p>
 
     <h3 data-i18n="info.section.memories">Memories</h3>
-    <p data-i18n-html="info.memories">The <strong>📊 Memories</strong> button looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
+    <p data-i18n-html="info.memories">The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
 
     <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
     <p data-i18n-html="info.recent">Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.</p>
@@ -5477,7 +5533,7 @@
       <button data-type="audio" data-i18n="gallery.audio">Audio</button>
       <button data-type="document" data-i18n="gallery.docs">Docs</button>
     </div>
-    <select class="gal-sort" id="gal-sort">
+    <select class="gal-sort" id="gal-sort" data-i18n-aria="sort.label" aria-label="Sort">
       <option value="newest" data-i18n="gallery.sortNewest">Newest first</option>
       <option value="oldest" data-i18n="gallery.sortOldest">Oldest first</option>
       <option value="type" data-i18n="gallery.sortType">Group by type</option>
@@ -5486,10 +5542,10 @@
     <button class="gal-select-btn" id="gal-select-btn" data-i18n-title="gallery.selectTitle" title="Select multiple to download"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-i18n="gallery.select">Select</span></button>
     <button class="gal-select-btn" id="gal-select-all" data-i18n="gallery.selectAll" style="display:none">Select all</button>
     <button class="gal-select-btn" id="gal-select-clear" data-i18n="gallery.clear" style="display:none">Clear</button>
-    <button class="gal-select-btn gal-download-btn" id="gal-download-zip" style="display:none">⬇ <span id="gal-dl-label" data-i18n="gallery.downloadShort">Download</span> <span id="gal-dl-count">0</span></button>
+    <button class="gal-select-btn gal-download-btn" id="gal-download-zip" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg> <span id="gal-dl-label" data-i18n="gallery.downloadShort">Download</span> <span id="gal-dl-count">0</span></button>
     <button class="gal-select-btn" id="gal-select-cancel" data-i18n="gallery.cancel" style="display:none">Cancel</button>
   </div>
-  <div class="gal-body" id="gal-body"></div>
+  <div class="gal-body" id="gal-body" tabindex="0" role="region" data-i18n-aria="gallery.region" aria-label="Photos, videos and files"></div>
 </div>
 
 <!-- ============ Album gallery (per-bundle) ============ -->
@@ -5636,7 +5692,7 @@
     <button class="icon-btn" id="bm-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     <div class="ov-title" data-i18n="bookmarks.title">Bookmarked messages</div>
     <span id="bm-count" style="color:var(--hero-text-dim);font-size:12.5px"></span>
-    <select class="gal-sort" id="bm-sort" style="margin-left:auto">
+    <select class="gal-sort" id="bm-sort" style="margin-left:auto" data-i18n-aria="sort.label" aria-label="Sort">
       <option value="addedDesc" data-i18n="bookmarks.sortAddedDesc">Recently bookmarked</option>
       <option value="addedAsc"  data-i18n="bookmarks.sortAddedAsc">Oldest bookmarks first</option>
       <option value="chatAsc"   data-i18n="bookmarks.sortChatAsc">By chat date (oldest first)</option>
@@ -5776,6 +5832,10 @@ const STRINGS = {
     'corr.periodHint': 'The chat itself still shows everything.',
     'corr.from': 'From',
     'corr.to': 'to',
+    'corr.mergeFromLabel': 'Name to merge',
+    'corr.mergeToLabel': 'Is the same person as',
+    'corr.periodFromLabel': 'First day to hide',
+    'corr.periodToLabel': 'Last day to hide',
     'corr.hideBtn': 'Hide',
     'corr.wordsSection': 'Words and phrases hidden from the word cloud and Our words',
     'corr.wordPlaceholder': 'A word',
@@ -5879,7 +5939,7 @@ const STRINGS = {
     'info.save': '<strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you\'ve saved across all chats.',
     'info.correct': '<strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.',
     'info.section.memories': 'Memories',
-    'info.memories': 'The <strong>📊 Memories</strong> button looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.',
+    'info.memories': 'The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.',
     'info.section.recent': 'Recent chats & library',
     'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
     'info.section.backup': 'Your data, your machine',
@@ -5945,6 +6005,8 @@ const STRINGS = {
     'gallery.sortNewest': 'Newest first',
     'gallery.sortOldest': 'Oldest first',
     'gallery.sortType': 'Group by type',
+    'sort.label': 'Sort',
+    'gallery.region': 'Photos, videos and files',
     'gallery.select': 'Select',
     'gallery.selectAll': 'Select all',
     'gallery.clear': 'Clear',
@@ -5963,6 +6025,10 @@ const STRINGS = {
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
     'btn.refreshMenu': 'Refresh',
+    'btn.more': 'More',
+    'more.switchChat': 'Switch chat',
+    'more.swap': 'Which side is me',
+    'more.settings': 'Settings',
     'btn.closePanel': 'Close panel',
     'btn.about': 'About this viewer',
     'btn.dismiss': 'Dismiss',
@@ -6233,7 +6299,7 @@ const STRINGS = {
     'mem.keep.inBook': 'In the book',
     'mem.keep.empty': 'Nothing kept yet. Use ♡ on a memory or ☆ on a message, and it appears here.',
     'mem.keep.note': 'In the print dialog choose “Save as PDF”. The title and the first-page words are kept with this chat and in your backup.',
-    'msg.mediaMissing': '📎 Media not included in this export',
+    'msg.mediaMissing': 'Media not included in this export',
     'mediaNote.cap': 'Older photos and videos are not in this export: WhatsApp only includes files for about the most recent 10,000 messages, so earlier ones show as \u201cMedia not included\u201d. Every message itself is here.',
     'mediaNote.none': 'This chat was exported without media, so photos, videos and voice notes show as \u201cMedia not included\u201d. To see them, export the chat again and choose \u201cInclude media\u201d.',
     'mediaNote.ok': 'Got it',
@@ -6259,7 +6325,7 @@ const STRINGS = {
     'zip.noInflate': 'This browser cannot unpack ZIP files by itself. Unzip the export first (double-click it) and drop the folder instead — or use a current Chrome, Edge, Firefox or Safari.',
     'zip.unsupported': 'This ZIP uses encryption or a compression method the viewer cannot read. Unzip it with your system tools and drop the folder instead.',
     'chooser.title': 'Which chat?',
-    'chooser.sub': 'This contains more than one chat. Pick one to open — you can switch with the 🗂 button until you close this page.',
+    'chooser.sub': 'This contains more than one chat. Pick one to open — you can switch with the “Switch chat” button (two speech bubbles) until you close this page.',
     'chooser.media': '{n} media files',
     'chooser.untitled': 'Chat',
     'chooser.close': 'Close',
@@ -6355,6 +6421,10 @@ const STRINGS = {
     'corr.periodHint': '聊天本身仍然显示全部内容。',
     'corr.from': '从',
     'corr.to': '到',
+    'corr.mergeFromLabel': '要合并的名字',
+    'corr.mergeToLabel': '和这个人是同一个人',
+    'corr.periodFromLabel': '隐藏的第一天',
+    'corr.periodToLabel': '隐藏的最后一天',
     'corr.hideBtn': '隐藏',
     'corr.wordsSection': '在词云和“我们的话”中隐藏的词和短语',
     'corr.wordPlaceholder': '一个词',
@@ -6458,7 +6528,7 @@ const STRINGS = {
     'info.save': '<strong>悬停任意消息</strong>，点击 ☆ 即可保存。每条收藏都可以添加个人笔记 — 适合标记重要回忆、决定或随时想回顾的内容。顶部的 ★ 按钮可显示所有聊天中的全部收藏。',
     'info.correct': '<strong>显示不对？</strong>右键点一条消息（手机上长按）可以加书签、复制，或更正查看器猜错的地方——其实是消息却显示成通话、发送者不对、同一个人有两个名字、引用错了、相册、日/月顺序。更正是你在导出之上的批注（导出文件不会被修改），每一条都能在<strong>我的更正</strong>里撤销，并且会随备份一起导出。你也可以把一段难过的时间从统计和回顾中隐藏。',
     'info.section.memories': '回忆',
-    'info.memories': '<strong>📊 回忆</strong>按钮可以回看整个聊天:<strong>今天</strong>(往年的这一天你们说了什么、第一次、里程碑、几个随机的瞬间)、<strong>故事</strong>(按月份把聊天分成一章一章)、<strong>我们的话</strong>(属于你们的话)、<strong>每一天</strong>(每一天,以及重要的日子)、<strong>收藏</strong>(照片、语音、地点、链接)、群聊里的<strong>成员</strong>、<strong>数据</strong>,以及用你的收藏做成、可以打印或保存为 PDF 的<strong>纪念册</strong>。这里的内容不会自己弹出;<strong>✕</strong> 隐藏一条回忆（可在“我的更正”里撤销），<strong>♡</strong> 把一条留作收藏。',
+    'info.memories': '<strong>回忆</strong>按钮(顶部的爱心)可以回看整个聊天:<strong>今天</strong>(往年的这一天你们说了什么、第一次、里程碑、几个随机的瞬间)、<strong>故事</strong>(按月份把聊天分成一章一章)、<strong>我们的话</strong>(属于你们的话)、<strong>每一天</strong>(每一天,以及重要的日子)、<strong>收藏</strong>(照片、语音、地点、链接)、群聊里的<strong>成员</strong>、<strong>数据</strong>,以及用你的收藏做成、可以打印或保存为 PDF 的<strong>纪念册</strong>。这里的内容不会自己弹出;<strong>✕</strong> 隐藏一条回忆（可在“我的更正”里撤销），<strong>♡</strong> 把一条留作收藏。',
     'info.section.recent': '最近聊天和资料库',
     'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
     'info.section.backup': '你的数据，你的电脑',
@@ -6524,6 +6594,8 @@ const STRINGS = {
     'gallery.sortNewest': '最新优先',
     'gallery.sortOldest': '最旧优先',
     'gallery.sortType': '按类型分组',
+    'sort.label': '排序',
+    'gallery.region': '照片、视频和文件',
     'gallery.select': '选择',
     'gallery.selectAll': '全选',
     'gallery.clear': '清除',
@@ -6542,6 +6614,10 @@ const STRINGS = {
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
     'btn.refreshMenu': '刷新',
+    'btn.more': '更多',
+    'more.switchChat': '切换聊天',
+    'more.swap': '哪一方是我',
+    'more.settings': '设置',
     'btn.closePanel': '关闭面板',
     'btn.about': '关于本查看器',
     'btn.dismiss': '关闭',
@@ -6812,7 +6888,7 @@ const STRINGS = {
     'mem.keep.inBook': '放进册子',
     'mem.keep.empty': '还没有留下任何内容。在回忆上点 ♡ 或在消息上点 ☆,它就会出现在这里。',
     'mem.keep.note': '在打印对话框里选择“另存为 PDF”。标题和第一页的话会和这个聊天一起保存,也包含在备份里。',
-    'msg.mediaMissing': '📎 此次导出未包含该媒体',
+    'msg.mediaMissing': '此次导出未包含该媒体',
     'mediaNote.cap': '这份导出不包含较早的照片和视频:WhatsApp 只为最近大约 10,000 条消息附带文件，更早的会显示为\u201c此次导出未包含该媒体\u201d。所有消息本身都在这里。',
     'mediaNote.none': '这个聊天导出时没有附带媒体，所以照片、视频和语音会显示为\u201c此次导出未包含该媒体\u201d。如需查看，请重新导出并选择\u201c附带媒体\u201d。',
     'mediaNote.ok': '知道了',
@@ -6838,7 +6914,7 @@ const STRINGS = {
     'zip.noInflate': '这个浏览器无法自行解压 ZIP。请先解压导出文件(双击即可),再拖入文件夹;或使用新版 Chrome、Edge、Firefox 或 Safari。',
     'zip.unsupported': '这个 ZIP 使用了加密或查看器无法读取的压缩方式。请用系统自带工具解压,再拖入文件夹。',
     'chooser.title': '打开哪个聊天?',
-    'chooser.sub': '这里面有不止一个聊天。选择一个打开 — 在关闭此页面之前,随时可以用 🗂 按钮切换。',
+    'chooser.sub': '这里面有不止一个聊天。选择一个打开 — 在关闭此页面之前,随时可以用“切换聊天”按钮(两个对话气泡)切换。',
     'chooser.media': '{n} 个媒体文件',
     'chooser.untitled': '聊天',
     'chooser.close': '关闭',
@@ -6975,7 +7051,7 @@ function refreshTranslatedMessageBits() {
     if (!msg.deletedBy) notice = t('msg.deletedSomeone');
     else if (msg.deletedBy === state.myName) notice = t('msg.deletedYou');
     else notice = t('msg.deletedBy', { name: getResolvedDisplayName(msg.deletedBy) || msg.deletedBy });
-    el.innerHTML = '<span class="deleted-icon">🚫</span>' + escapeHtml(notice);
+    el.innerHTML = '<span class="deleted-icon">' + icon('block') + '</span>' + escapeHtml(notice);
   });
 }
 
@@ -7316,7 +7392,9 @@ function _hashColorIndex(name) {
    an order that keeps neighbours far apart on the colour wheel. Stable for
    a given set of people; O(P) once per chat. */
 const _DISTINCT_ORDER = [4, 11, 1, 7, 13, 6, 9, 3, 12, 14, 2, 10, 5, 15, 0, 8];
-let _colorAssign = null, _colorAssignKey = '';
+// An empty Map, not null: before anyone is known the key is '' as well, and
+// a chat with no participants yet must still get colours (it crashed).
+let _colorAssign = new Map(), _colorAssignKey = '';
 function _chatColorIndex(name) {
   const people = (state.senders || []);
   const key = people.join('\u0001');
@@ -7781,7 +7859,7 @@ function buildRecentChatCard(meta) {
   // Remove button
   const rmBtn = document.createElement('button');
   rmBtn.className = 'rc-remove';
-  rmBtn.innerHTML = '✕';
+  rmBtn.innerHTML = icon('close');
   rmBtn.title = t('recent.remove');
   rmBtn.addEventListener('click', async e => {
     e.stopPropagation();
@@ -7948,9 +8026,9 @@ function populateGroupProfileSection() {
   const photoEl = $('pm-group-photo');
   const photo = state.chatMeta && state.chatMeta.groupPhoto;
   if (photo) {
-    photoEl.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">📷</div>`;
+    photoEl.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
   } else {
-    photoEl.innerHTML = `${GROUP_ICON_SVG}<div class="pp-cam">📷</div>`;
+    photoEl.innerHTML = `${GROUP_ICON_SVG}<div class="pp-cam">${icon('camera')}</div>`;
   }
   $('pm-group-name').value = getResolvedGroupName();
   $('pm-group-sub').textContent = t('profile.participantCount', { n: getGroupParticipantCount() });
@@ -8059,13 +8137,13 @@ function renderParticipantsList(senders, query) {
     avatar.className = 'pp-avatar';
     const photo = getPendingAvatar(sender);
     if (photo) {
-      avatar.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">📷</div>`;
+      avatar.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
     } else {
       const c = getSenderColors(sender);
       avatar.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
       const disp = getPendingDisplayName(sender) || sender;
       const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
-      avatar.innerHTML = `<span>${escapeHtml(letter)}</span><div class="pp-cam">📷</div>`;
+      avatar.innerHTML = `<span>${escapeHtml(letter)}</span><div class="pp-cam">${icon('camera')}</div>`;
     }
     avatar.addEventListener('click', () => {
       _pendingParticipantUploadTarget = sender;
@@ -8093,7 +8171,7 @@ function renderParticipantsList(senders, query) {
     if (looksLikeGroupName) {
       const hint = document.createElement('div');
       hint.className = 'pp-suspicion-hint';
-      hint.textContent = '⚠ ' + t('profile.suspectGroupName');
+      hint.replaceChildren(iconEl('warning'), document.createTextNode(' ' + t('profile.suspectGroupName')));
       nameWrap.appendChild(hint);
     }
     row.appendChild(nameWrap);
@@ -8203,7 +8281,7 @@ $('pm-group-photo').addEventListener('click', () => $('pm-group-photo-input').cl
 $('pm-group-photo-input').addEventListener('change', e => {
   downscaleImageToDataUrl(e.target.files && e.target.files[0], dataUrl => {
     _pendingGroupPhoto = dataUrl;
-    $('pm-group-photo').innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">📷</div>`;
+    $('pm-group-photo').innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
   });
   e.target.value = '';
 });
@@ -8218,7 +8296,7 @@ $('pm-participant-photo-input').addEventListener('change', e => {
     const row = $('pm-participants').querySelector(`.pp-row[data-sender="${cssEscape(target)}"]`);
     if (row) {
       const avEl = row.querySelector('.pp-avatar');
-      if (avEl) avEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">📷</div>`;
+      if (avEl) avEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
     }
   });
   e.target.value = '';
@@ -8691,11 +8769,11 @@ function _buildGalleryItemHTML(it) {
     inner = `<img ${srcAttr} loading="lazy" alt="" data-idx="${i}" data-fname="${fn}" class="gal-clickable" />`;
     if (type === 'sticker') inner += `<div class="gal-badge">${escapeHtml(t('gallery.badgeSticker'))}</div>`;
   } else if (type === 'video') {
-    inner = `<video ${srcAttr} preload="metadata" muted data-idx="${i}" data-fname="${fn}" class="gal-clickable"></video><div class="gal-badge">▶ ${escapeHtml(t('gallery.badgeVideo'))}</div>`;
+    inner = `<video ${srcAttr} preload="metadata" muted data-idx="${i}" data-fname="${fn}" class="gal-clickable"></video><div class="gal-badge">${icon('play')} ${escapeHtml(t('gallery.badgeVideo'))}</div>`;
   } else if (type === 'audio') {
-    inner = `<div class="gal-icon gal-clickable" data-idx="${i}">🎵</div><div class="gal-fname">${escapeHtml(it.filename)}</div>`;
+    inner = `<div class="gal-icon gal-clickable" data-idx="${i}">${icon('music')}</div><div class="gal-fname">${escapeHtml(it.filename)}</div>`;
   } else {
-    inner = `<div class="gal-icon gal-clickable" data-idx="${i}">📎</div><div class="gal-fname">${escapeHtml(it.filename)}</div>`;
+    inner = `<div class="gal-icon gal-clickable" data-idx="${i}">${icon('attach')}</div><div class="gal-fname">${escapeHtml(it.filename)}</div>`;
   }
   it.html = `<div class="gal-item ${type === 'audio' ? 'audio-item' : (!present ? 'doc-item' : '')}">${inner}</div>`;
   return it.html;
@@ -9473,6 +9551,123 @@ function saveSettings(s) {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (_) { /* quota / blocked storage — settings stay in-memory only */ }
 }
 
+/* ---------- Readable colours for any theme and accent (WCAG 2.1 AA) ----------
+   Themes and accents are chosen for how they look, and some carry text that
+   is too faint to read: white on WhatsApp's own #25D366 is 2:1, AA asks for
+   4.5:1. After a theme or accent is applied, each colour that carries text is
+   checked against what it sits on and, only if it falls short, moved toward
+   black or white by the least amount that passes (a 14-step bisection on the
+   mix amount: O(1), once per settings change). A colour that already passes
+   stays exactly as designed, so the header keeps its hue — just deeper.
+     --hero-bg        header and panel headers, behind --hero-text and the
+                      translucent --hero-info-bg buttons
+     --hero-text-dim  the header's second line
+     --accent-fill    an accent background that carries white text
+     --accent-ink     accent-coloured text on cards, strips and tinted chips */
+const AA_MIN = 4.6;   // 4.5 plus a little room for anti-aliased edges
+function _cssRgba(str) {
+  const s = String(str || '').trim();
+  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+  if (m) { const h = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1]; return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).concat(1); }
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i.exec(s);
+  if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : +m[4]];
+  return null;
+}
+function _over(fg, bg) { return [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1); }
+function _relLum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+function contrastRatio(a, b) { const x = _relLum(a), y = _relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function _mixTo(c, to, t) { return [0, 1, 2].map(i => c[i] + (to[i] - c[i]) * t).concat(1); }
+function _hexOf(c) { return '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
+/* The colour nearest to `c` (toward black or toward white, whichever needs
+   the smaller move) for which ok() holds; `c` itself when it already does. */
+function _nudgeColor(c, ok) {
+  if (ok(c)) return c;
+  let best = null, bestT = 2;
+  for (const to of [[0, 0, 0], [255, 255, 255]]) {
+    if (!ok(_mixTo(c, to, 1))) continue;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (ok(_mixTo(c, to, m))) hi = m; else lo = m; }
+    if (hi < bestT) { bestT = hi; best = _mixTo(c, to, hi); }
+  }
+  return best || c;
+}
+/* The theme's own token values, read from the stylesheet's rules (":root" and
+   "body.theme-…" declarations that apply to <body> now), not from
+   getComputedStyle: reading computed styles right after a theme switch
+   forces the browser to restyle the whole chat an extra time (+200–400 ms
+   on a 123k chat, measured). element.matches() never forces a restyle.
+   Cascade, as CSS does it: a declaration on <body> beats an inherited one;
+   among <body> rules the more specific, then the later wins; <html>'s inline
+   style (the accent) beats ":root". var(--x, fallback) is followed. O(R) per
+   call over the R matching rules (collected once). */
+let _tokenRules = null;
+function _themeToken(name) {
+  if (!_tokenRules) {
+    _tokenRules = [];
+    for (const sh of document.styleSheets) {
+      let rules;
+      try { rules = sh.cssRules; } catch (_) { continue; }
+      for (const r of rules) {
+        if (r.type !== 1 || !/^(:root|body(\.[\w-]+)+)$/.test(r.selectorText)) continue;
+        const own = [];
+        for (let k = 0; k < r.style.length; k++) if (r.style[k].startsWith('--')) own.push(r.style[k]);
+        if (own.length) _tokenRules.push({ sel: r.selectorText, style: r.style, spec: (r.selectorText.match(/\./g) || []).length, root: r.selectorText === ':root' });
+      }
+    }
+  }
+  const body = document.body, root = document.documentElement;
+  const resolve = (n, depth) => {
+    if (depth > 8) return '';
+    let best = null;
+    for (const r of _tokenRules) {
+      if (r.root || !r.style.getPropertyValue(n) || !body.matches(r.sel)) continue;
+      if (!best || r.spec >= best.spec) best = r;
+    }
+    let v = best ? best.style.getPropertyValue(n).trim() : '';
+    if (!v) v = root.style.getPropertyValue(n).trim();
+    if (!v) for (const r of _tokenRules) if (r.root && r.style.getPropertyValue(n)) v = r.style.getPropertyValue(n).trim();
+    const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(v);
+    if (m) return resolve(m[1], depth + 1) || (m[2] || '').trim();
+    return v;
+  };
+  return resolve(name, 0);
+}
+function _setVar(el, name, value) {
+  if (value == null) { if (el.style.getPropertyValue(name)) el.style.removeProperty(name); }
+  else if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+}
+function applyReadableColors() {
+  const body = document.body, root = document.documentElement;
+  const get = v => _cssRgba(_themeToken(v));
+  const card = get('--card-bg') || [255, 255, 255, 1];
+  const hero0 = get('--hero-bg'), heroText = get('--hero-text'), dim = get('--hero-text-dim'), info = get('--hero-info-bg');
+  let heroBg = null, heroDim = null;
+  if (hero0 && heroText) {
+    const h0 = _over(hero0, card);
+    const ok = bg => contrastRatio(heroText, bg) >= AA_MIN && (!info || contrastRatio(heroText, _over(info, bg)) >= AA_MIN);
+    const bg = _nudgeColor(h0, ok);
+    if (bg !== h0) heroBg = _hexOf(bg);
+    if (dim) {
+      const d = _over(dim, bg), d2 = _nudgeColor(d, x => contrastRatio(x, bg) >= AA_MIN);
+      if (d2 !== d) heroDim = _hexOf(d2);
+    }
+  }
+  _setVar(body, '--hero-bg', heroBg);
+  _setVar(body, '--hero-text-dim', heroDim);
+  const accent = get('--accent'), accent2 = get('--accent-2');
+  let fill = null, ink = null;
+  if (accent) {
+    const white = [255, 255, 255, 1];
+    fill = _hexOf(_nudgeColor(accent, c => contrastRatio(white, c) >= AA_MIN));
+    const p2 = get('--panel-2');
+    const bgs = [card, p2 ? _over(p2, card) : card, _mixTo(card, accent, 0.18)];
+    const base = [accent, accent2].filter(Boolean).sort((a, b) => contrastRatio(b, card) - contrastRatio(a, card))[0];
+    ink = _hexOf(_nudgeColor(base, c => bgs.every(b => contrastRatio(c, b) >= AA_MIN)));
+  }
+  _setVar(root, '--accent-fill', fill);
+  _setVar(root, '--accent-ink', ink);
+}
+
 function applySettings(s) {
   document.documentElement.style.setProperty('--msg-font-size', s.fontSize + 'px');
   document.documentElement.style.setProperty('--chat-max-width', (s.chatWidth || 980) + 'px');
@@ -9528,6 +9723,7 @@ function applySettings(s) {
   document.documentElement.style.setProperty('--brand-green-2', acc.b);
 
   applyMascotTheme(s);
+  applyReadableColors();
   // Re-apply per-chat background (if any) — depends on chatMeta which is
   // per-chat, not on global settings.
   applyChatBackground();
@@ -9958,12 +10154,12 @@ function openBookmarks() {
       } else if (present && isVid) {
         thumbEl = document.createElement('div');
         thumbEl.className = 'bm-thumb bm-thumb-video';
-        thumbEl.innerHTML = `<video preload="metadata" muted></video><div class="bm-thumb-play">▶</div>`;
+        thumbEl.innerHTML = `<video preload="metadata" muted></video><div class="bm-thumb-play">${icon('play')}</div>`;
         setSrc(thumbEl.querySelector('video'));
       } else if (!present) {
         thumbEl = document.createElement('div');
         thumbEl.className = 'bm-thumb bm-thumb-missing';
-        thumbEl.textContent = '📎';
+        thumbEl.replaceChildren(iconEl('attach'));
         thumbEl.title = t('bookmarks.mediaNotLoaded');
       }
     }
@@ -9979,7 +10175,7 @@ function openBookmarks() {
     const textLine = document.createElement('div');
     textLine.className = 'bm-text';
     if (b.bundleCount && b.bundleCount > 1) {
-      textLine.textContent = '📷 ' + t('bookmarks.album', { n: b.bundleCount });
+      textLine.replaceChildren(iconEl('camera'), document.createTextNode(' ' + t('bookmarks.album', { n: b.bundleCount })));
     } else if (b.text) {
       textLine.textContent = truncateText(b.text, 280);
     } else if (attachmentName) {
@@ -10641,7 +10837,7 @@ function renderAnalytics() {
       const sampleLinks = item.urls.slice(0, 3);
       html += `<div style="font-size:11px; color:var(--text-faint); margin-bottom: 8px;">`;
       for (const link of sampleLinks) {
-        html += `<a href="${escapeHtml(link)}" target="_blank" style="color:var(--accent); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(link)}</a>`;
+        html += `<a href="${escapeHtml(link)}" target="_blank" style="color: var(--accent-ink, var(--accent)); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(link)}</a>`;
       }
       if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">+ ${item.urls.length - 3} more</div>`;
       html += `</div>`;
@@ -11097,9 +11293,9 @@ function buildRewindBodyHTML() {
     html += `<div class="an-rewind-bubble">`;
     html += `<div class="an-rewind-sender">${senderLabel}</div>`;
     if (msg.attachment && !text) {
-      html += `<div class="an-rewind-media">📎 ${escapeHtml(t('analytics.rewindMediaOnly'))}</div>`;
+      html += `<div class="an-rewind-media">${icon('attach')} ${escapeHtml(t('analytics.rewindMediaOnly'))}</div>`;
     } else if (msg.attachment) {
-      html += `<div class="an-rewind-media">📎</div>`;
+      html += `<div class="an-rewind-media">${icon('attach')}</div>`;
     }
     if (text) {
       html += `<div class="an-rewind-text">${escapeHtml(text)}</div>`;
@@ -11852,7 +12048,7 @@ function memBubble(i, max, noKeep) {
   const m = state.messages[i];
   const me = m.sender === state.myName;
   let inner = '';
-  if (isGroupChat() && !me) inner += `<div class="mem-b-who" style="color:${_ME(getSenderColors(m.sender).label)}">${_ME(getResolvedDisplayName(m.sender) || m.sender || '')}</div>`;
+  if (isGroupChat() && !me) inner += `<div class="mem-b-who" style="--sh-label:${_ME(getSenderColors(m.sender).label)};--sh-label-light:${_ME(getSenderColors(m.sender).labelLight)}">${_ME(getResolvedDisplayName(m.sender) || m.sender || '')}</div>`;
   const mt = memMediaType(m);
   if (m.attachment && (mt === 'photo' || mt === 'sticker') && hasMedia(m.attachment)) {
     inner += `<img class="mem-b-img" alt="" data-mem-src="${escapeHtml(m.attachment)}" data-mem-photo="${_ME(m.attachment)}">`;
@@ -12085,9 +12281,11 @@ function memMonthCard(model, mon, w, burst) {
     h += `<div class="mem-month-q">“${_ME(truncateText(state.messages[mon.quoteIdx].text, 110))}”${memHideBtn('data-mem-hide-idx', mon.quoteIdx, 'corr.rewindHide')}</div>`;
   }
   const extra = [];
-  if (burst) extra.push(icon('sparkle') + ' ' + _ME(memDayLabel(burst.from)));
-  if (mon.photos) extra.push(icon('camera') + ' ' + mon.photos.toLocaleString());
-  if (mon.voice) extra.push(icon('mic') + ' ' + mon.voice.toLocaleString());
+  // The icons are decorative; a screen reader hears what they stand for.
+  const said = k => `<span class="sr-only">${_ME(t(k))}: </span>`;
+  if (burst) extra.push(`<span class="mem-imp">${icon('sparkle')}${said('mem.important')} ${_ME(memDayLabel(burst.from))}</span>`);
+  if (mon.photos) extra.push(icon('camera') + said('gallery.photos') + ' ' + mon.photos.toLocaleString());
+  if (mon.voice) extra.push(icon('mic') + said('gallery.audio') + ' ' + mon.voice.toLocaleString());
   if (extra.length) h += `<div class="mem-month-x">${extra.join('<span class="mem-sep">·</span>')}</div>`;
   return h + '</div>';
 }
@@ -12674,6 +12872,7 @@ function resetState() {
   setPositionStripVisible(false);
   $('swap-btn').style.display = 'none';
   $('refresh-menu-wrapper').style.display = 'none';
+  document.body.classList.remove('chat-open');
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
@@ -14609,7 +14808,8 @@ function openCorrSheet(idx) {
   const rec = (c && c.msgs[fp]) || {};
   const head = _corrEl('div', 'corr-head');
   head.appendChild(_corrEl('h3', 'corr-title', t('corr.title')));
-  const close = _corrEl('button', 'icon-btn', '✕');
+  const close = _corrEl('button', 'icon-btn');
+  close.appendChild(iconEl('close'));
   close.id = 'corr-sheet-close';
   close.title = t('btn.close');
   close.setAttribute('aria-label', t('btn.close'));
@@ -14840,7 +15040,8 @@ function renderCorrModal() {
   const c = corrStore(false) || { msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [], unpair: {}, days: {} };
   const head = _corrEl('div', 'corr-head');
   head.appendChild(_corrEl('h3', 'corr-title', t('corr.modalTitle')));
-  const close = _corrEl('button', 'icon-btn', '✕');
+  const close = _corrEl('button', 'icon-btn');
+  close.appendChild(iconEl('close'));
   close.id = 'corr-modal-close';
   close.title = t('btn.close');
   close.setAttribute('aria-label', t('btn.close'));
@@ -14904,8 +15105,8 @@ function renderCorrModal() {
     ms.appendChild(_corrEl('h4', null, t('corr.mergeSection')));
     if (people.length >= 2) {
       const r = _corrEl('div', 'corr-row corr-merge');
-      const a = _corrEl('select'); a.name = 'corr-merge-from';
-      const b = _corrEl('select'); b.name = 'corr-merge-to';
+      const a = _corrEl('select'); a.name = 'corr-merge-from'; a.setAttribute('aria-label', t('corr.mergeFromLabel'));
+      const b = _corrEl('select'); b.name = 'corr-merge-to'; b.setAttribute('aria-label', t('corr.mergeToLabel'));
       for (const p of people) {
         const o1 = _corrEl('option', null, getResolvedDisplayName(p) || p); o1.value = p; a.appendChild(o1);
         const o2 = _corrEl('option', null, getResolvedDisplayName(p) || p); o2.value = p; b.appendChild(o2);
@@ -14939,7 +15140,9 @@ function renderCorrModal() {
   const iso = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const first = state.dateOrder.length ? iso(state.dateOrder[0].ts) : '', last = state.dateOrder.length ? iso(state.dateOrder[state.dateOrder.length - 1].ts) : '';
   const from = _corrEl('input'); from.type = 'date'; from.name = 'corr-period-from'; from.min = first; from.max = last; from.value = first;
+  from.setAttribute('aria-label', t('corr.periodFromLabel'));
   const to = _corrEl('input'); to.type = 'date'; to.name = 'corr-period-to'; to.min = first; to.max = last; to.value = first;
+  to.setAttribute('aria-label', t('corr.periodToLabel'));
   const hide = _corrEl('button', 'pm-btn', t('corr.hideBtn'));
   hide.type = 'button';
   hide.addEventListener('click', () => {
@@ -15974,6 +16177,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   setPositionStripVisible(true);
   $('swap-btn').style.display = 'flex';
   $('refresh-menu-wrapper').style.display = 'inline-block';
+  document.body.classList.add('chat-open');
   $('gallery-btn').style.display = 'flex';
   $('switch-chat-btn').style.display = chatSources.list.length > 1 ? 'flex' : 'none';
   $('analytics-btn').style.display = 'flex';
@@ -16450,11 +16654,11 @@ function buildResultCard(matchIdx, query) {
   // substitution to avoid HTML injection.
   let textHTML = '';
   if (msg.isDeleted) {
-    textHTML = `<em>🚫 ${escapeHtml('Deleted message')}</em>`;
+    textHTML = `<em>${icon('block')} ${escapeHtml(t(msg.deletedBy && msg.deletedBy === state.myName ? 'msg.deletedYou' : 'msg.deletedSomeone'))}</em>`;
   } else if (msg.text) {
     textHTML = buildResultSnippetHTML(msg.text, query);
   } else if (msg.attachment) {
-    textHTML = `<span class="sp-result-attach">📎 ${escapeHtml(displayFileName(msg.attachment))}</span>`;
+    textHTML = `<span class="sp-result-attach">${icon('attach')} ${escapeHtml(displayFileName(msg.attachment))}</span>`;
   }
 
   const isCurrent = (state.matches[state.currentMatch] === matchIdx);
@@ -16726,8 +16930,27 @@ function wireChatChromeOnce() {
   
   $('refresh-menu-btn').onclick = (e) => {
     e.stopPropagation();
+    // Phone items mirror whether their real button is available right now.
+    $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => {
+      const src = $(it.dataset.proxy);
+      it.hidden = !src || src.style.display === 'none';
+    });
     $('refresh-dropdown').classList.toggle('open');
   };
+  $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => it.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    $('refresh-dropdown').classList.remove('open');
+    const src = $(it.dataset.proxy);
+    if (src) src.click();
+  }));
+  // On a phone the button is ⋮ "More", elsewhere "Refresh".
+  const moreMq = window.matchMedia('(max-width: 600px)');
+  const moreTitle = () => {
+    const k = moreMq.matches ? 'btn.more' : 'btn.refreshMenu', b = $('refresh-menu-btn');
+    b.setAttribute('data-i18n-title', k); b.title = t(k);
+  };
+  if (moreMq.addEventListener) moreMq.addEventListener('change', moreTitle);
+  moreTitle();
   document.addEventListener('click', (e) => {
     const d = $('refresh-dropdown');
     if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
@@ -17699,6 +17922,9 @@ async function renderAllMessages() {
     visibleRows.forEach((row, idx) => {
       row.style.animation = `slideFadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both`;
       row.style.animationDelay = `${idx * 15}ms`;
+      // A finished "both" animation keeps holding its transform, which kept
+      // these rows (and the bubbles over them) as compositor layers forever.
+      row.addEventListener('animationend', () => { row.style.animation = ''; row.style.animationDelay = ''; }, { once: true });
     });
 
     $('tl-slider').value = '10000';
@@ -18478,7 +18704,7 @@ function buildMessageEl(msg, idx) {
     } else {
       noticeText = t('msg.deletedBy', { name: getResolvedDisplayName(msg.deletedBy) || msg.deletedBy });
     }
-    delDiv.innerHTML = `<span class="deleted-icon">🚫</span>${escapeHtml(noticeText)}`;
+    delDiv.innerHTML = `<span class="deleted-icon">${icon('block')}</span>${escapeHtml(noticeText)}`;
     bubble.appendChild(delDiv);
   } else if (text && (!kindEl || msg.kind === 'contact')) {
     const textDiv = document.createElement('div');
@@ -18511,8 +18737,7 @@ function buildMessageEl(msg, idx) {
   if (!msg.isSystem) {
     const bm = document.createElement('button');
     bm.className = 'msg-bookmark';
-    bm.title = t('bookmarks.toggle');
-    bm.appendChild(iconEl('star'));
+    bm.title = t('bookmarks.toggle');   // the star is drawn by CSS (no nodes per row)
     bm.addEventListener('click', e => {
       e.stopPropagation();
       toggleBookmark(parseInt(row.dataset.msgIdx, 10));
@@ -18571,7 +18796,7 @@ function buildKindContent(msg) {
       return chip;
     }
     case 'pending':
-      return _el('div', 'kind-note pending-note', '⏳ ' + t('kind.pending'));
+      { const d = _el('div', 'kind-note pending-note', ' ' + t('kind.pending')); d.prepend(iconEl('hourglass')); return d; }
     case 'view-once': {
       const n = _el('div', 'kind-note view-once-note');
       n.appendChild(_el('span', 'view-once-icon', '1'));
@@ -18609,7 +18834,9 @@ const _NOTICE_SVG = { 'business-notice': 'building', 'security-notice': 'lock', 
 
 function buildPollCard(p) {
   const card = _el('div', 'poll-card');
-  card.appendChild(_el('div', 'poll-label', '📊 ' + t('kind.poll')));
+  const pollLabel = _el('div', 'poll-label', ' ' + t('kind.poll'));
+  pollLabel.prepend(iconEl('poll'));
+  card.appendChild(pollLabel);
   card.appendChild(_el('div', 'poll-question', p.question || ''));
   const max = Math.max(1, ...p.options.map(o => o.votes));
   for (const o of p.options) {
@@ -18735,7 +18962,9 @@ function buildContactCard(msg) {
       card.appendChild(row);
     }
     if (list.length > 3) card.appendChild(_el('div', 'contact-more', t('kind.moreContacts', { n: list.length - 3 })));
-    card.appendChild(_el('div', 'contact-label', '👤 ' + t(list.length > 1 ? 'kind.contacts' : 'kind.contact')));
+    const contactLabel = _el('div', 'contact-label', ' ' + t(list.length > 1 ? 'kind.contacts' : 'kind.contact'));
+    contactLabel.prepend(iconEl('contact'));
+    card.appendChild(contactLabel);
   };
   render([]);
   // The file is read when the card is built (zip entries extract lazily).
@@ -18864,7 +19093,6 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   const bm = document.createElement('button');
   bm.className = 'msg-bookmark';
   bm.title = t('bookmarks.toggle');
-  bm.appendChild(iconEl('star'));
   bm.addEventListener('click', e => {
     e.stopPropagation();
     toggleBookmark(parseInt(row.dataset.msgIdx, 10));
@@ -18959,7 +19187,7 @@ async function mountMedia(wrap) {
     wrap.innerHTML = '';
     const m = document.createElement('div');
     m.className = 'media-missing';
-    m.textContent = `📎 ${filename} ${hasMedia(filename) ? t('media.unreadable') : t('media.notFound')}`;
+    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : t('media.notFound')}`));
     wrap.appendChild(m);
     return;
   }
@@ -18974,7 +19202,7 @@ async function mountMedia(wrap) {
     el.className = /STICKER/i.test(filename) ? 'sticker' : 'media-img';
     el.addEventListener('click', () => openLightboxFor(filename));
     el.addEventListener('error', () => {
-      wrap.innerHTML = `<div class="media-missing">📎 ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`;
+      wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`;
     });
   } else if (isVideoExt(filename)) {
     el = document.createElement('video');
@@ -18996,7 +19224,7 @@ async function mountMedia(wrap) {
     el.download = displayFileName(filename);
     el.target = '_blank';
     el.innerHTML = `
-      <div class="file-icon">📄</div>
+      <div class="file-icon">${icon('doc')}</div>
       <div class="file-meta">
         <div class="file-name">${escapeHtml(displayFileName(filename))}</div>
         <div class="file-size">${escapeHtml(t('media.openDownload'))}</div>
@@ -19308,7 +19536,7 @@ async function openMediaPlayer(msgIdx) {
     const card = document.createElement('div');
     card.className = 'mp-audio-card';
     card.innerHTML = `
-      <div class="mp-audio-icon">🎵</div>
+      <div class="mp-audio-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-music"/></svg></div>
       <div class="mp-audio-name">${escapeHtml(displayFileName(msg.attachment))}</div>
     `;
     const a = document.createElement('audio');

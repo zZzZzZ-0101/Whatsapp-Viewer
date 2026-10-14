@@ -5,6 +5,10 @@ already tried. Newest first.
 
 | Date | Decision | Why / what happened |
 |---|---|---|
+| 2026-10-14 | Readable colours are **computed, not hand-picked per accent**: `applyReadableColors()` deepens a header/accent only as far as 4.5:1 needs | Any of 10 accents × 10 themes must pass; a fixed table would rot. Colours that already pass stay exactly as designed (L-32) |
+| 2026-10-14 | Phones: **three header buttons + ⋮** (gallery, Memories, bookmarks; Settings / who-is-me / switch chat / refresh in ⋮); counts hidden | L-24: the chat's name had 0 px. WhatsApp's own pattern; the counts live in Memories → Numbers |
+| 2026-10-14 | Dev-only open-source checks: **ESLint** (bugs, not style), **axe-core** (WCAG 2.1 AA), **fast-check** (property tests) | Lai asked for open-source tools. Nothing of them ships; each already found real bugs (duplicate i18n keys, L-32–L-34) |
+| 2026-10-14 | The Share test **submits a real form** to the share target, not `fetch()` | Android navigates with a POST; a fetch() hides the worker's redirect from the page, so the old test failed for a reason real phones never hit |
 | 2026-10-12 | **Memories** replaces Chat analytics; analytics live on as its *Numbers* page; Rewind moves to *Today* | Lai (a). One place to look back; the old card wall had no story or time |
 | 2026-10-12 | Keepsake = **bookmarks + notes** (`book: false` leaves one out), title/first-page words in `chatMeta.keepsake`, print → PDF | Lai (b): one idea instead of two; bookmarks already survive combining (fingerprints) and backups |
 | 2026-10-12 | Mood ("positivity") card **removed** | Lai (c). A keyword list scored "miss", "dead", "never" as negative — hurtful in a comfort tool, and not correctable per message |

@@ -28,7 +28,8 @@ after the app itself might not.
 | **Memories** | **On this day** in earlier years, firsts and milestones, the chat as a **story** month by month, **our words** (the phrases that are yours, English and Chinese), every **day** on a calendar with the ones that mattered, collections of photos, voice messages, places and links, people in groups, the numbers — and a **keepsake** book from your bookmarks to print or save as PDF. Gentle by default: nothing pops up, anything can be hidden. |
 | **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery. |
 | **Private** | No account, no server, no upload. The page makes **zero network requests** — no web fonts, no CDN, the ZIP reader is built in. Your export is never modified. |
-| **Fast** | A 123,000-message chat opens in about 1.5 s in the benchmark; only what is on screen is drawn. |
+| **Looks like home** | WhatsApp's own look, or one of Lai's panda & pig themes with line-doodle wallpapers; one set of hand-drawn line icons. Every theme passes WCAG 2.1 AA contrast (checked with axe-core). |
+| **Fast** | A 123,000-message chat opens in about 2–3 s in the benchmark (a shared cloud machine); only what is on screen is drawn. |
 | **Bilingual** | English and 简体中文 throughout. |
 
 <p align="center">
@@ -44,7 +45,10 @@ after the app itself might not.
    Several exports at once (or a zip of zips) work too — you choose which chat to open.
 
 Made for current Chrome, Edge, Safari and Firefox (the automated tests run in
-Chromium). Phones: see the roadmap — an installable offline app is planned.
+Chromium). Phones: the same file is also an installable offline app (`app/`,
+published with GitHub Pages): open it once, add it to the home screen, and it
+works with no network from then on; on Android, WhatsApp → Export chat →
+Share → Viewer-Zzz opens the chat directly. Chats are never uploaded.
 
 ## Repository
 
@@ -72,6 +76,13 @@ npm run test:corrections  # every correction type, undo, re-open, backups, touch
 npm run test:combine  # two exports of one chat → one timeline
 npm run test:memories # On this day, bursts, Our words, Story, keepsake
 npm run test:scrub    # timeline and navigation scenarios, render-window invariant
+npm run test:media    # every photo shown exactly as often as the export lists it
+npm run test:app      # the installable app: offline, Share → app, nothing uploaded
+npm run test:phone    # 390 / 360 px phones
+npm run test:a11y     # axe-core accessibility audit, every theme
+npm run lint          # ESLint on the viewer's script
+npm run test:props    # fast-check property tests
+npm run test:stress   # 500 real drags / searches / jumps on 123k messages (~30 min)
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl
 npm run coverage      # which viewer functions no test runs → tests/out/coverage.txt

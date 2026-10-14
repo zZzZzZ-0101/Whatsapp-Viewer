@@ -6,6 +6,75 @@ years from now with a different model.
 
 ---
 
+## 2026-10-14 · Phase 5: panda & pig, own icons, phones, the phone app, open-source checks
+
+**Who/where:** Claude in a Claude Code cloud session; Lai asleep for most of
+it ("continue with the way you like"). Branch `claude/nifty-volta-wd4t9e`,
+PR #1. Phase 4's review findings were fixed first (MR1–MR8 in
+`test:memories`).
+
+**Why:** Lai asked for the panda & pig look from `docs/design/` across the
+whole interface, the yellow face on the landing page replaced, custom icons
+instead of emoji, phones (L-24), open-source tools, and the heaviest
+scrubber stress test.
+
+**Done**
+- **Panda & pig themes** (six variants, line-doodle wallpapers, default
+  Bamboo; the mascot replaces the yellow face), **Clean**, and an **icon
+  sprite** of our own line icons; the remaining emoji in the gallery, file
+  cards, deleted marks, camera badges, close buttons, poll/contact labels and
+  help texts are now icons too. Plain-text previews (position strip, search
+  snippets) still use emoji — noted.
+- **Readable colours (L-32/L-33):** axe-core found 307 problems (white on
+  WhatsApp green is 2:1). `applyReadableColors()` deepens a header/accent
+  only as far as 4.5:1 needs (bisection, O(1)), reading theme tokens from the
+  stylesheet so a theme switch costs no extra restyle (it first cost +200–
+  400 ms on 123k — measured and fixed; `test:props` Q7 proves the tokens equal
+  the browser's computed ones in 10 themes × 3 accents). Faint text and times
+  re-tuned per theme; "edited" was invisible on light "me" bubbles.
+- **Phones (L-24 fixed):** the name had 0 px; now three 40 px buttons + ⋮,
+  counts hidden, full-width timeline. `test:phone` 30/30 (was 16/24).
+- **Phone app** (`app/`, option B): offline after first visit; Android
+  Share → app; the Share test now submits a real form (a `fetch()` hid the
+  redirect). Found on the way: sender colours crashed with no participants
+  yet (L-34).
+- **Open-source checks** (dev only, nothing ships): ESLint (`npm run lint`),
+  axe-core (`test:a11y`, every theme), fast-check (`test:props`). CI runs
+  them (`npm ci` first, 60 min).
+- **"Same photo shown twice"** (Lai, today): `test:media` (21 checks: iPhone,
+  Android, both combined, a 6,000-line chat; scrolling, jumps, timeline,
+  gallery) finds no duplication in the viewer → L-36 says how Lai can tell
+  whether his export lists the picture twice (the file name at the bottom of
+  the full-screen viewer).
+- Search results said "Deleted message" in English only (L-35).
+
+**Gates (cloud VM):** check OK · lint 0 · props 9/9 · smoke 39/39 · zip
+57/57 · parser 35/35 · chars 7/7 · corrections 49/49 · combine 43/43 ·
+memories 60/60 · media 21/21 · app 11/11 · phone 30/30 · a11y 3/3 (0
+critical/serious) · scrub 38/38 on the last two runs, **37/38 on two
+earlier ones (S8, L-37)** · corpus `--strict` 101/101 · **stress 10/10**
+(500 real ops on 123k: no freeze, longest stall 1,014 ms on a theme switch,
+heap 54.8 → 62.8 MB).
+
+**Measured:** bench "phase-5" load 3,059 ms (over the 3,000 target), but the
+machine was slow today: alternating A/B runs gave this file 2,308 / 2,480 /
+2,778 ms and the Phase 4 file 2,438 / 2,345 / 2,553 ms — no load regression.
+Heap 51 MB, 800 rows in memory.
+
+**Not verified / open for Lai**
+- **L-37:** a fast flick reads ~12 % fewer messages than Phase 4 on the same
+  machine; cause not found after ruling out eight suspects (details in
+  LEGACY_ISSUES). The S8 bar was not lowered.
+- **L-36:** please check a doubled photo's file names (see LEGACY_ISSUES).
+- The phone app on a real iPhone/Android, and the GitHub Pages deploy (runs
+  on `main` only).
+
+**Next:** split the single file into `src/` sections with a build that
+reassembles the same file (Lai approved keeping the built file in the repo),
+then Phase 6.
+
+---
+
 ## 2026-10-12 · Phase 4: Memories, the Clean theme, the default group icon
 
 **Who/where:** Claude in a Claude Code cloud session, with Lai. Branch

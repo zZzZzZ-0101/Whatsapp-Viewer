@@ -3,9 +3,11 @@
    Accessibility audit with axe-core (open-source, MPL-2.0; dev only —
    injected into the page by the test, never part of the viewer).
 
-   WCAG 2.0 / 2.1 A and AA rules on every main screen, in four themes
-   (Bright, Bamboo, Sakura, Dark): the landing page, a group chat, each
-   Memories page, Settings, the gallery, the bookmarks and My corrections.
+   WCAG 2.0 / 2.1 A and AA rules on every main screen: the landing page and
+   a group chat in all ten themes (and in Bright with the loudest accents,
+   whose header colours are made readable at run time), each Memories page,
+   Settings, the gallery, the bookmarks and My corrections — in a light and
+   a dark theme.
 
      A1  no "critical" or "serious" violation anywhere
          (contrast, missing names on buttons/inputs, bad ARIA, …)
@@ -38,8 +40,10 @@ const audit = async label => {
 const found = [];
 const run = async label => { found.push(...await audit(label)); };
 
-for (const theme of ['bright', 'bamboo', 'sakura', 'dark']) {
-  await page.evaluate(th => { settings.theme = th; applySettings(settings); }, theme);
+const THEMES = ['bright', 'dark', 'light', 'clean', 'bamboo', 'ink', 'nightbamboo', 'sakura', 'peach', 'strawberrynight'];
+const setTheme = (theme, accent = 'default') => page.evaluate(([th, ac]) => { settings.theme = th; settings.accent = ac; applySettings(settings); }, [theme, accent]);
+for (const theme of THEMES) {
+  await setTheme(theme);
   await page.waitForTimeout(150);
   await run(`${theme} · landing`);
 }
@@ -48,26 +52,34 @@ await loadFixture(page, FX);
 await page.addScriptTag({ content: AXE });
 await page.evaluate(() => { const b = document.querySelector('.who-note .who-btn'); if (b) b.click(); });
 await settle(page, 600);
-for (const theme of ['bamboo', 'sakura', 'dark', 'bright']) {
-  await page.evaluate(th => { settings.theme = th; applySettings(settings); }, theme);
+for (const theme of THEMES) {
+  await setTheme(theme);
   await page.waitForTimeout(200);
   await run(`${theme} · group chat`);
 }
-await page.evaluate(() => { settings.theme = 'bamboo'; applySettings(settings); });
-for (const p of ['today', 'story', 'words', 'days', 'collections', 'people', 'numbers', 'keepsake']) {
-  await page.evaluate(p => openAnalytics(p), p);
-  await page.waitForFunction(p => document.getElementById('an-body').dataset.page === p && !document.getElementById('mem-progress'), p, { timeout: 60000 });
-  await settle(page, 200);
-  await run(`memories · ${p}`);
+for (const accent of ['amber', 'cyan', 'violet']) {
+  await setTheme('bright', accent);
+  await page.waitForTimeout(150);
+  await run(`bright + ${accent} · group chat`);
 }
-await page.keyboard.press('Escape');
-for (const [label, open] of [['settings', '#settings-btn'], ['gallery', '#gallery-btn'], ['bookmarks', '#bookmarks-btn']]) {
-  await page.click(open); await page.waitForTimeout(500);
-  await run(label);
+for (const theme of ['bamboo', 'dark']) {
+  await setTheme(theme);
+  for (const p of ['today', 'story', 'words', 'days', 'collections', 'people', 'numbers', 'keepsake']) {
+    await page.evaluate(p => openAnalytics(p), p);
+    await page.waitForFunction(p => document.getElementById('an-body').dataset.page === p && !document.getElementById('mem-progress'), p, { timeout: 60000 });
+    await settle(page, 200);
+    await run(`${theme} · memories · ${p}`);
+  }
+  await page.keyboard.press('Escape');
+  for (const [label, open] of [['settings', '#settings-btn'], ['gallery', '#gallery-btn'], ['bookmarks', '#bookmarks-btn']]) {
+    await page.click(open); await page.waitForTimeout(500);
+    await run(`${theme} · ${label}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  }
+  await page.evaluate(() => openCorrModal()); await page.waitForTimeout(300);
+  await run(`${theme} · my corrections`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 }
-await page.evaluate(() => openCorrModal()); await page.waitForTimeout(300);
-await run('my corrections');
 
 // Group by rule.
 const byRule = new Map();

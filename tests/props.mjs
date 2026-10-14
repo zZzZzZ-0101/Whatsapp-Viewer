@@ -18,6 +18,9 @@
      Q5  formatTime never shows seconds; memTokens/memJoin never throw
      Q6  doodleTile and mascotSVG produce well-formed SVG for every theme
          and pattern setting
+     Q7  regressions found by the other suites (sender colours with no
+         participants yet; theme colours read from the stylesheet = the
+         browser's own)
 
    Usage: node tests/props.mjs [--runs 200]     (exit 1 on any failure)
    ============================================================ */
@@ -136,6 +139,44 @@ await prop('Q6 doodle tiles and mascots are well-formed SVG for every theme and 
   }
   return true;
 }, 60);
+
+console.log('\nQ7  regressions');
+{
+  // A chat with no participants yet (the app's share path hit it): colours
+  // were looked up in a map that was still null.
+  const r = await page.evaluate(() => {
+    const keep = state.senders;
+    try { state.senders = []; const c = getSenderColors('Mei Ling'); return !!(c && c.bg); }
+    catch (e) { return String(e.message); } finally { state.senders = keep; }
+  });
+  check('Q7 sender colours before anyone is known never throw', r === true, String(r));
+}
+
+{
+  // Readable colours read the theme's tokens from the stylesheet (no forced
+  // restyle); they must equal what the browser computes, in every theme
+  // and accent.
+  const r = await page.evaluate(() => {
+    const bad = [];
+    const NAMES = ['--card-bg', '--panel-2', '--hero-bg', '--hero-text', '--hero-text-dim', '--hero-info-bg', '--accent', '--accent-2'];
+    for (const th of ['bright', 'dark', 'light', 'clean', 'bamboo', 'ink', 'nightbamboo', 'sakura', 'peach', 'strawberrynight'])
+      for (const ac of ['default', 'amber', 'violet']) {
+        settings.theme = th; settings.accent = ac; applySettings(settings);
+        const keep = [document.body.style.getPropertyValue('--hero-bg'), document.body.style.getPropertyValue('--hero-text-dim')];
+        document.body.style.removeProperty('--hero-bg'); document.body.style.removeProperty('--hero-text-dim');
+        const cs = getComputedStyle(document.body);
+        for (const n of NAMES) {
+          const a = _cssRgba(cs.getPropertyValue(n)), b = _cssRgba(_themeToken(n));
+          if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${th}/${ac} ${n}: computed ${cs.getPropertyValue(n)} vs rules ${_themeToken(n)}`);
+        }
+        if (keep[0]) document.body.style.setProperty('--hero-bg', keep[0]);
+        if (keep[1]) document.body.style.setProperty('--hero-text-dim', keep[1]);
+      }
+    settings.theme = 'bamboo'; settings.accent = 'default'; applySettings(settings);
+    return bad.length ? bad.slice(0, 4).join(' | ') : true;
+  });
+  check('Q7 theme colours read from the stylesheet equal the computed ones (10 themes × 3 accents)', r === true, String(r));
+}
 
 check('Q zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
 await browser.close();

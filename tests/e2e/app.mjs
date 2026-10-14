@@ -89,16 +89,23 @@ const page2 = await context.newPage();
 page2.on('pageerror', e => errors.push(String(e.message || e)));
 await page2.goto(ORIGIN + '/');
 await page2.evaluate(() => navigator.serviceWorker.ready);
-// What Android does when the user picks the app in the share sheet: a
-// multipart POST to the share target, here sent through the worker.
-await page2.evaluate(async b64 => {
+// What Android does when the user picks the app in the share sheet: it
+// NAVIGATES to the share target with a multipart POST (a fetch() would not
+// do — a fetch hides the worker's redirect from the page), so: a real form.
+await page2.evaluate(b64 => {
   const bin = atob(b64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const form = new FormData();
-  form.append('export', new File([bytes], 'WhatsApp Chat - App test.zip', { type: 'application/zip' }));
-  const res = await fetch('share-target', { method: 'POST', body: form, redirect: 'follow' });
-  location.href = res.url;
+  const form = document.createElement('form');
+  form.method = 'post'; form.enctype = 'multipart/form-data'; form.action = 'share-target';
+  const input = document.createElement('input');
+  input.type = 'file'; input.name = 'export';
+  const dt = new DataTransfer();
+  dt.items.add(new File([bytes], 'WhatsApp Chat - App test.zip', { type: 'application/zip' }));
+  input.files = dt.files;
+  form.appendChild(input); document.body.appendChild(form);
+  form.submit();
 }, zipBytes.toString('base64'));
+await page2.waitForURL(u => u.search.includes('shared') || u.pathname === '/', { timeout: 30000 });
 await page2.waitForFunction(() => typeof state !== 'undefined' && state.messages.length > 0, null, { timeout: 30000 });
 const after = await page2.evaluate(async () => ({ n: state.messages.length, left: (await (await caches.open('zzz-share')).keys()).length, url: location.search }));
 check('P3 the shared export opens as a chat', after.n > 300, String(after.n));

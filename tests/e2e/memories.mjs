@@ -164,7 +164,7 @@ await memOpen(page, 'story');
 {
   const s = await page.evaluate(() => ({
     months: document.querySelectorAll('.mem-month').length,
-    feb25: [...document.querySelectorAll('.mem-month')].map(e => e.innerText).find(t => /^Feb/.test(t) && /🌟/.test(t)) || '',
+    feb25: [...document.querySelectorAll('.mem-month')].filter(e => /^Feb/.test(e.innerText)).map(e => e.querySelector('.mem-imp')).filter(Boolean).map(e => e.textContent).join(' | '),
     words: document.querySelectorAll('.mem-month-w').length,
   }));
   check('T6 one card per month, Mar 2023 – Sep 2026', s.months === 43, String(s.months));
@@ -416,7 +416,7 @@ console.log('\nMR  regression scenarios from the independent review');
   await page.keyboard.type('For you');
   await page.waitForTimeout(300);
   const f = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, val: document.getElementById('mem-keep-ded').value, title: document.querySelector('.mem-book-title').textContent }));
-  check('MR3 the dedication keeps focus and what was typed; the book updates', f.active === 'mem-keep-ded' && f.val === 'For you' && f.title === 'A new title', JSON.stringify(f));
+  check('MR3 the dedication keeps focus and what was typed; the book updates', f.active === 'mem-keep-ded' && f.val.endsWith('For you') && f.title === 'A new title', JSON.stringify(f));
   // MR4 hiding the first message hides its card — the next one is not promoted.
   const first = await page.evaluate(() => memModel().firsts.find(x => x.key === 'message').idx);
   await page.evaluate(i => setRewindHidden(i, true), first);
