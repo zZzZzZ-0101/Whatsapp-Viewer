@@ -108,6 +108,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - `docs/MARKET.md` — competitors and the bar this project must clear.
 - `docs/DECISIONS.md` — decisions and failed approaches (read before redesigning).
 - `docs/HANDOVER.md` — session log. Newest entry at the top.
+- `docs/FOR_THE_NEXT_MODEL.md` — what is load-bearing vs replaceable, known
+  weak spots, how to prove an overhaul is safe. Read before redesigning.
+- `docs/AI_BRIDGE.md` — the rules any outside (AI) connection must keep.
 - `tests/` — static checks, fixture generator, real-browser suites, corpus,
   `coverage-report.mjs` (which functions no test runs).
 - `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
