@@ -86,6 +86,10 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   lands; the thumb then stays put (`_thumbHold`). Lazy loads are `background`
   queue ops and must never cancel a jump. Test timeline changes with
   `test:glitch` (real mouse) — synthetic events hid these glitches for months.
+- **Nothing moves under the reader.** Anything that changes size after it
+  is in the chat (a photo, a video) goes through `keepReaderPlace`; photos
+  are decoded before they replace their placeholder. Fixtures with 1×1
+  pictures can't show this — `test:steady` uses real shapes.
 - O(log n) on scroll-frame paths; yield to the UI every ~10k lines when parsing;
   heavy indexes (word index) in `requestIdleCallback`.
 - A builder that throws must never silently abort navigation: errors inside a
@@ -143,6 +147,8 @@ npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, wit
                      #   the search panel open, right after Memories / a bookmark /
                      #   a search result, fast taps — thumb under the pointer, chat
                      #   keeping up, no twitch on release (--messages 500000)  (~5 min)
+npm run test:steady  # scrolling with the real wheel through photos of real shapes:
+                     #   the chat never jumps under the reader (120 & 400 px) (~2 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

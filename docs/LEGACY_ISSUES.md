@@ -432,6 +432,26 @@ reading the code, noted honestly. Not changed (noted): `installedApp()` runs
 on any https host (gating it needs a marker that would make the app file
 differ from the single file); the worker's "Offline" text is English.
 
+## L-41 The chat "flinched" while scrolling — **FIXED 2026-10-14**
+
+Lai: "if you scroll, the contents keep flinching … looks unstable". No suite
+could see it: every fixture used 1×1 pictures, which never change size.
+`tests/e2e/scroll-steady.mjs` uses photos of real shapes (3:4, 9:16, 16:9,
+1:1), scrolls with the real wheel and checks every frame that the message in
+the middle moved exactly as far as the wheel scrolled. Old file, scrolling
+up: 38 lasting jumps, worst 509 px, 36 of them a photo finishing loading.
+**Causes:** (1) a photo's 4:3 placeholder was swapped for an image whose size
+was unknown until it loaded — the row collapsed, then grew: two jumps;
+(2) the chat turns the browser's scroll anchoring off (it fought the window
+swaps), so a row above the reader that changed height pushed everything.
+**Fix:** photos are decoded before they replace the placeholder (one size
+change, straight to the real shape; videos wait for their metadata);
+`keepReaderPlace` scrolls by exactly the size change in the same frame when
+the row lies wholly above the middle of the chat. **Evidence:**
+`test:steady`: 0 jumps up and down at 120 and 400 px per wheel step.
+**Open:** at 800 px per step (~50 screens a second, beyond a real flick) 2
+jumps in ~180 frames remain.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

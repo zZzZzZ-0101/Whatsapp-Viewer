@@ -54,6 +54,30 @@ async function mountAlbumTile(tile) {
   }
 }
 
+/* Keep the reader's place when something in the chat changes size after it
+   was inserted (a photo or video getting its real shape). The chat turns the
+   browser's own scroll anchoring off (it fought the window swaps), so a row
+   ABOVE the visible area that grows pushed everything the reader was looking
+   at down — the "flinching" Lai saw while scrolling up (tests/e2e/
+   scroll-steady.mjs: 20 such jumps, up to 509 px). Measure the element,
+   change it, and if it lies wholly above the middle of the chat — where the
+   reader is looking — scroll by exactly the size difference in the same
+   frame: the middle stays still and the change happens upward (a fast
+   scroll can bring a photo into view before it is decoded). The row at the
+   middle itself grows downward, as pictures do. O(1) per change
+   (one layout read before and after). */
+function keepReaderPlace(el, change) {
+  const ca = state.chatArea;
+  if (!ca || !el || !el.isConnected) { change(); return; }
+  const r = ca.getBoundingClientRect();
+  const line = r.top + ca.clientHeight / 2;
+  const before = el.getBoundingClientRect();
+  change();
+  if (!el.isConnected || before.bottom > line) return;   // at or below the middle: what the reader looks at does not move
+  const delta = el.getBoundingClientRect().height - before.height;
+  if (delta) ca.scrollTop += delta;
+}
+
 async function mountMedia(wrap) {
   if (wrap.dataset.mounted === '1') return;
   wrap.dataset.mounted = '1';
@@ -73,21 +97,28 @@ async function mountMedia(wrap) {
   let el;
   if (isImageExt(filename)) {
     el = document.createElement('img');
-    el.loading = 'lazy';
     el.decoding = 'async';
     el.src = url;
     el.alt = filename;
     el.className = /STICKER/i.test(filename) ? 'sticker' : 'media-img';
     el.addEventListener('click', () => openLightboxFor(filename));
-    el.addEventListener('error', () => {
-      wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`;
-    });
+    // Decoded BEFORE it replaces the placeholder: the row changes size once,
+    // straight to the photo's real shape (it used to collapse to an empty
+    // image first, then grow — two jumps per photo).
+    let failed = false;
+    try { await el.decode(); } catch (_) { failed = true; }
+    if (failed) {
+      keepReaderPlace(wrap, () => { wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`; });
+      return;
+    }
   } else if (isVideoExt(filename)) {
     el = document.createElement('video');
     el.controls = true;
     el.preload = 'metadata';
     el.src = url;
     el.className = 'media-video';
+    // Its height is known only once the metadata has arrived.
+    await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
   } else if (isAudioExt(filename)) {
     el = document.createElement('audio');
     el.controls = true;
@@ -108,8 +139,7 @@ async function mountMedia(wrap) {
         <div class="file-size">${escapeHtml(t('media.openDownload'))}</div>
       </div>`;
   }
-  wrap.innerHTML = '';
-  wrap.appendChild(el);
+  keepReaderPlace(wrap, () => wrap.replaceChildren(el));
 }
 
 
