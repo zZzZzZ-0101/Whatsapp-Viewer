@@ -96,6 +96,14 @@ for kind, (ri, ra) in SPEC.items():
                 if k in tbl:
                     found[kind].add(template(tbl[k])); locales[kind].add('android:' + lang)
 
+# Wording seen in real exports that the harvested UI strings lack (only the
+# line's wording is recorded, never anything else from the export).
+SEEN_IN_EXPORTS = {
+    'omitted:image': ['图像已忽略'],   # iOS, Simplified Chinese — 2026-10-14
+}
+for kind, temps in SEEN_IN_EXPORTS.items():
+    found[kind].update(temps)
+
 # Android writes an attachment as "<file name> (file attached)" in the
 # phone's language (key email_file_attached; Persian and Tamil put the words
 # elsewhere). The viewer uses these to recognise attachments whose names
