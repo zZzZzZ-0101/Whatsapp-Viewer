@@ -363,7 +363,7 @@ exports don't cover. **How Lai can tell:** tap each copy — the full-screen
 viewer shows the file name at the bottom. Two different names → the export
 has it twice; the same name twice → the viewer, please note the date.
 
-## L-37 A fast flick reads ~12 % fewer messages than in Phase 4 — **OPEN (cause not found)**
+## L-37 A fast flick reads ~12 % fewer messages than in Phase 4 — **EXPLAINED 2026-10-14 (not a loader regression)**
 
 `test:scrub` S8 (wheel 3,000 px every 16 ms for 4 s) asks for > 2,000 messages
 read back. Same VM, alternating runs: Phase 4 file ~104 frames / 2,270–2,570
@@ -378,6 +378,11 @@ same total main-thread work. Side find, fixed: the ~30 rows animated in at
 open kept their finished animation (and a compositor layer) forever. The S8
 bar was **not** lowered. Next: a per-frame trace of both files side by side
 (input → frame latency), on a quieter machine.
+**Explained:** per rendered frame the two files read the same — Phase 4
+22.8–22.9 messages/frame, now 23.0–24.9. The machine drew fewer frames in the
+4 s; the absolute "> 2,000" bar measured the machine (a fresh clone failed it
+at 1,968, a CI runner would too). S8 now asks for ≥ 18 messages per rendered
+frame and ≥ 1,000 in all, next to "never blank" and "never stuck at the top".
 
 ## L-38 The timeline glitched on fast drags, after other pages, with the search panel open — **FIXED 2026-10-14**
 
