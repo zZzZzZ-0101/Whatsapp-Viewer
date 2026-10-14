@@ -1,0 +1,244 @@
+  /* ---------- Main + chat ---------- */
+  #main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* The "stage" inside #main-content holds the active screen: landing,
+     loading, or chat-area. innerHTML wipes target this — not main-content
+     itself — so siblings like the search-panel survive reloads. */
+  #main-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    min-height: 0;
+  }
+
+  #chat-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* Establish a positioning context so child rows report offsetTop
+       relative to THIS element (used for deterministic jump-scrolling). */
+    position: relative;
+    /* CRITICAL for the timeline scrubber / jumps: scroll anchoring must be
+       OFF. When a jump swaps the entire message window via replaceChildren,
+       the browser's scroll-anchoring tries to keep a now-removed anchor node
+       stable and throws scrollTop to a bogus value — the chat appears to
+       "collapse" with nothing visible. Disabling it lets us own scrollTop. */
+    overflow-anchor: none;
+    padding: 14px clamp(12px, 4vw, 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    scroll-behavior: auto;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,0.018) 0, transparent 36%),
+      radial-gradient(circle at 84% 70%, rgba(0,168,132,0.025) 0, transparent 38%);
+    /* Cap the column width so on wide displays the chat doesn't sprawl
+       across the screen with empty space in the middle. Adjustable via
+       the "Chat width" slider in Settings. */
+    max-width: var(--chat-max-width, 980px);
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Density variants — set CSS vars that the message-row and bubble
+     rules consume. Set on <body> via JS based on the user's choice. */
+  body { --row-gap: 1.5px; --bubble-pad-y: 7px; --bubble-pad-x: 10px; }
+  body.density-compact   { --row-gap: 0.5px; --bubble-pad-y: 4px; --bubble-pad-x: 8px; }
+  body.density-normal    { --row-gap: 1.5px; --bubble-pad-y: 7px; --bubble-pad-x: 10px; }
+  body.density-spacious  { --row-gap: 4px;   --bubble-pad-y: 9px; --bubble-pad-x: 12px; }
+
+  /* Position indicator strip — a permanent horizontal bar that sits below
+     the toolbar and shows WHERE the user is in the chat: the date of the
+     top-visible message, plus a snippet of that message itself. Always
+     visible while a chat is open; updates on every scroll. The same panel
+     replaces the older floating-badge design — having the info always in
+     the same place is more reliable on long chats. */
+  #position-strip {
+    flex-shrink: 0;
+    display: none;            /* shown by JS once a chat is loaded */
+    align-items: center;
+    gap: 14px;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 16px;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--text-dim);
+    min-height: 36px;
+    z-index: var(--z-chat-sticky);
+  }
+  #position-strip.visible { display: flex; }
+  .ps-date {
+    flex-shrink: 0;
+    background: var(--accent-fill, var(--accent));
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .ps-msg {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    font-size: 12.5px;
+  }
+  .ps-msg-sender {
+    color: var(--accent-ink, var(--accent));
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .ps-msg-empty {
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  /* Legacy floating indicator — kept around as a fallback only when there
+     is no top-visible message yet (initial paint flash). Hidden by default. */
+  #scroll-date-indicator { display: none; }
+
+  /* ---------- Drop zone ---------- */
+  #drop-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    gap: 18px;
+    text-align: center;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  #drop-zone.dragover { 
+    background: rgba(0,168,132,0.1); 
+    border-color: var(--accent);
+    transform: scale(1.02);
+  }
+
+  .drop-icon {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(0,191,165,0.1) 0%, rgba(29,233,182,0.05) 100%);
+    border: 2px dashed var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
+    animation: dropPulse 2.5s ease-in-out infinite;
+  }
+  @keyframes dropPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,191,165,0.15); }
+    50% { box-shadow: 0 0 0 16px rgba(0,191,165,0); }
+  }
+  #drop-zone.dragover .drop-icon { transform: scale(1.08); border-style: solid; }
+
+  .drop-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 8px;
+    letter-spacing: -0.3px;
+  }
+
+  .drop-sub {
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    max-width: 440px;
+  }
+
+  .drop-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .opt-btn {
+    background: var(--accent-fill, var(--accent));
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 12px 26px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(0, 191, 165, 0.2);
+  }
+  .opt-btn:hover { 
+    background: var(--accent-2); 
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 191, 165, 0.3);
+  }
+  .opt-btn:active { transform: translateY(0) scale(0.97); }
+  .opt-btn.ghost {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border-2);
+  }
+  .opt-btn.ghost:hover { background: var(--panel-2); }
+
+  .opt-btn.link {
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    text-decoration: underline;
+    font-size: 12.5px;
+    font-weight: 400;
+    padding: 4px 10px;
+  }
+  .opt-btn.link:hover { color: var(--text); }
+
+  .drop-formats {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    max-width: 440px;
+  }
+
+  input[type="file"] { display: none; }
+
+  /* ---------- Date dividers ---------- */
+  .date-divider {
+    text-align: center;
+    margin: 14px 0 8px;
+    user-select: none;
+  }
+  .date-divider span {
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    color: var(--text-dim);
+    font-size: 11.5px;
+    padding: 5px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-2);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+

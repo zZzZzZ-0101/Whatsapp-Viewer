@@ -1,0 +1,734 @@
+/* ============================================================
+   SETTINGS — global appearance preferences (localStorage)
+   ============================================================ */
+
+const SETTINGS_KEY = 'wa-viewer-settings-v1';
+const FONT_STACKS = {
+  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+  serif: 'ui-serif, "New York", Georgia, Cambria, "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+};
+/* ============================================================
+   PANDA & PIG (Phase 5) — Lai's line-doodle themes and Q萌 mascots.
+   Source of truth: docs/design/zzz_styles.html (variants, motifs, tile
+   generator, mascots). Original drawings. The doodle tile is generated
+   here as an SVG data URI (no image files, nothing fetched); the mascot
+   replaces the old yellow blob on the landing page and the loading screen.
+   ============================================================ */
+const MASCOT_THEMES = {"bamboo": {animal: "panda", dark: false, accent: "#3E7D5A", accent2: "#306246", doodle: "#4E7A5A", heroDoodle: "#FFFFFF", face: "#FFFFFF", fdark: "#1F2621", cheek: "#F2B6B0", bg: "#EEF3EA", me: "#D9EED2", hero: "#4F8A66"}, "ink": {animal: "panda", dark: false, accent: "#B23A2E", accent2: "#8b2d24", doodle: "#2A2926", heroDoodle: "#F3F1EB", face: "#FBFAF6", fdark: "#1C1B19", cheek: "#E9A99E", bg: "#F3F1EB", me: "#E6E2D8", hero: "#262522"}, "nightbamboo": {animal: "panda", dark: true, accent: "#7CC99D", accent2: "#96d4b1", doodle: "#7CB592", heroDoodle: "#7CB592", face: "#EEF3EF", fdark: "#0E1411", cheek: "#C98F8A", bg: "#121D18", me: "#244735", hero: "#0C1511"}, "sakura": {animal: "pig", dark: false, accent: "#D2577E", accent2: "#a44462", doodle: "#D06F8D", heroDoodle: "#FFFFFF", face: "#FAC6D3", fdark: "#E58FA8", cheek: "#F07F9E", bg: "#FCEEF2", me: "#F9DCE5", hero: "#E07A98"}, "peach": {animal: "pig", dark: false, accent: "#DE7350", accent2: "#ad5a3e", doodle: "#D9825F", heroDoodle: "#FFFFFF", face: "#FFD3C2", fdark: "#EFA48A", cheek: "#F2876C", bg: "#FFF3EA", me: "#FFE0CC", hero: "#F09A76"}, "strawberrynight": {animal: "pig", dark: true, accent: "#F28FB0", accent2: "#f5a5c0", doodle: "#C77C96", heroDoodle: "#C77C96", face: "#F4B8C8", fdark: "#D77E9A", cheek: "#E86C90", bg: "#24161C", me: "#5A2C3E", hero: "#1A0F14"}};
+/* The other themes still get a mascot: the panda in bamboo colours (dark
+   theme: night bamboo). */
+function mascotPalette(theme) {
+  return MASCOT_THEMES[theme] || (theme === 'dark' ? MASCOT_THEMES.nightbamboo : MASCOT_THEMES.bamboo);
+}
+const DOODLE_MOTIFS = {
+  pandaFace: '<path d="M-13.2 -4.8 A5.8 5.8 0 1 1 -4.8 -13.2 M4.8 -13.2 A5.8 5.8 0 1 1 13.2 -4.8"/><circle r="14"/><ellipse cx="-5.6" cy="1" rx="3.4" ry="4.6" transform="rotate(35 -5.6 1)"/><ellipse cx="5.6" cy="1" rx="3.4" ry="4.6" transform="rotate(-35 5.6 1)"/><circle cx="-5.2" cy="0.6" r=".7"/><circle cx="5.2" cy="0.6" r=".7"/><ellipse cy="6" rx="1.8" ry="1.2"/><path d="M-3 8.6 q1.5 1.9 3 0 q1.5 1.9 3 0"/>',
+  bamboo: '<path d="M-3 18 V-18 M-3 6 h6 M-3 -6 h6 M3 18 V-18"/><path d="M3 -6 Q14 -12 18 -20 Q8 -16 3 -6 M3 6 Q14 4 19 -2"/>',
+  leaf: '<path d="M-14 8 Q-2 -14 14 -10 Q4 10 -14 8 Z M-14 8 Q0 -2 10 -8"/>',
+  paw: '<ellipse cx="0" cy="6" rx="8" ry="6.5"/><circle cx="-9" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="4" cy="-9" r="3.2"/><circle cx="10" cy="-4" r="3.2"/>',
+  zzz: '<path d="M-14 -2 h8 l-8 8 h8 M-2 -10 h7 l-7 7 h7 M9 -17 h6 l-6 6 h6"/>',
+  heart: '<path d="M0 10 C-14 0 -12 -12 -4 -11 C-1 -10 0 -7 0 -6 C0 -7 1 -10 4 -11 C12 -12 14 0 0 10 Z"/>',
+  star: '<path d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.8 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3 Z"/>',
+  pigFace: '<path d="M-12.4 -7 C-17 -14 -15 -19 -7 -13.2 M12.4 -7 C17 -14 15 -19 7 -13.2"/><circle r="14"/><ellipse cy="4.5" rx="6.8" ry="5"/><ellipse cx="-2.6" cy="4.5" rx=".9" ry="1.6"/><ellipse cx="2.6" cy="4.5" rx=".9" ry="1.6"/><circle cx="-6.2" cy="-3.2" r=".9"/><circle cx="6.2" cy="-3.2" r=".9"/><path d="M-11.5 2 l-2 .8 M11.5 2 l2 .8"/>',
+  tail: '<path d="M-14 6 C-6 6 -6 -6 0 -6 C6 -6 6 4 0 4 C-4 4 -4 -1 0 -1 C4 -1 8 -6 14 -10"/>',
+  flower: '<circle r="3"/><circle cy="-8" r="5"/><circle cx="7.6" cy="-2.5" r="5"/><circle cx="4.7" cy="6.5" r="5"/><circle cx="-4.7" cy="6.5" r="5"/><circle cx="-7.6" cy="-2.5" r="5"/>',
+  snout: '<ellipse rx="10" ry="7"/><ellipse cx="-3.5" rx="1.6" ry="2.6"/><ellipse cx="3.5" rx="1.6" ry="2.6"/>',
+  bubble: '<path d="M-14 -10 h28 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-18 l-8 6 v-6 h-2 a4 4 0 0 1 -4 -4 v-10 a4 4 0 0 1 4 -4 Z M-8 -1 h4 M-1 -1 h4 M6 -1 h4"/>',
+};
+const DOODLE_SETS = { panda: ['pandaFace', 'bamboo', 'leaf', 'paw', 'zzz', 'heart', 'bubble', 'star'], pig: ['pigFace', 'tail', 'flower', 'snout', 'zzz', 'heart', 'bubble', 'star'] };
+const DOODLE_DENSITY = { sparse: 210, medium: 160, dense: 118 };
+const DOODLE_LINE = { thin: 1.3, medium: 1.8, thick: 2.4 };
+const DOODLE_STRENGTH = { light: 0.18, medium: 0.3, strong: 0.45 };
+/* One seamless 200×200 tile: eight motifs at fixed cells, seeded rotation
+   and scale (the same picture every time), as an SVG data URI. */
+function doodleTile(animal, color, stroke, alpha) {
+  let seed = animal === 'panda' ? 7 : 11;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const set = DOODLE_SETS[animal];
+  const cells = [[40, 36], [128, 28], [182, 98], [92, 104], [30, 150], [150, 168], [70, 190], [190, 10]];
+  let g = '';
+  cells.forEach(([x, y], i) => {
+    const rot = Math.round((r() - 0.5) * 50), sc = (0.75 + r() * 0.35).toFixed(2);
+    g += `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})">${DOODLE_MOTIFS[set[i % set.length]]}</g>`;
+  });
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><g fill='none' stroke='${color}' stroke-opacity='${alpha}' stroke-width='${stroke}' stroke-linecap='round' stroke-linejoin='round'>${g}</g></svg>`;
+  // Built only from the constants above (never user data).
+  return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+function _shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f)));
+  return '#' + ((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0');
+}
+let _mascotId = 0;
+/* The mascot as an SVG string: blinking eyes, a gentle bob and, with
+   `zzz`, floating Z's — all CSS, off under prefers-reduced-motion. */
+function mascotSVG(theme, size, zzz) {
+  const v = mascotPalette(theme);
+  const id = 'zm' + (++_mascotId);
+  const grad = `<defs><radialGradient id="${id}" cx="42%" cy="36%" r="70%"><stop offset="0" stop-color="${v.face}"/><stop offset=".72" stop-color="${v.face}"/><stop offset="1" stop-color="${_shadeHex(v.face, 0.9)}"/></radialGradient></defs>`;
+  const z = zzz ? `<g fill="none" stroke="${v.accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="zm-z" d="M80 20 h7 l-7 7 h7"/><path class="zm-z zm-z2" d="M85 11 h6 l-6 6 h6"/><path class="zm-z zm-z3" d="M90 3 h5 l-5 5 h5"/></g>` : '';
+  const open = `<svg class="zmascot" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" focusable="false">${grad}${z}<g class="zm-bob">`;
+  if (v.animal === 'panda') {
+    const ink = '#22272B';
+    return open +
+      `<circle cx="21" cy="29" r="13.5" fill="${ink}"/><circle cx="79" cy="29" r="13.5" fill="${ink}"/>` +
+      `<circle cx="21" cy="29" r="6" fill="#3A4147"/><circle cx="79" cy="29" r="6" fill="#3A4147"/>` +
+      `<ellipse cx="50" cy="58" rx="40" ry="35" fill="url(#${id})" stroke="${ink}" stroke-width="2"/>` +
+      `<ellipse cx="33" cy="56" rx="11.5" ry="14.5" transform="rotate(38 33 56)" fill="${ink}"/>` +
+      `<ellipse cx="67" cy="56" rx="11.5" ry="14.5" transform="rotate(-38 67 56)" fill="${ink}"/>` +
+      `<g class="zm-eye"><circle cx="35" cy="54" r="5.6" fill="#fff"/><circle cx="35.8" cy="54.8" r="3.4" fill="${ink}"/><circle cx="34.2" cy="52.6" r="1.5" fill="#fff"/></g>` +
+      `<g class="zm-eye"><circle cx="65" cy="54" r="5.6" fill="#fff"/><circle cx="64.2" cy="54.8" r="3.4" fill="${ink}"/><circle cx="62.6" cy="52.6" r="1.5" fill="#fff"/></g>` +
+      `<ellipse cx="50" cy="67" rx="5.8" ry="4" fill="${ink}"/><ellipse cx="48.4" cy="65.8" rx="1.8" ry="1" fill="#fff" opacity=".55"/>` +
+      `<path d="M44 71.5 q3 3.8 6 0 q3 3.8 6 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<ellipse cx="20" cy="70" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".6"/><ellipse cx="80" cy="70" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".6"/>` +
+      `</g></svg>`;
+  }
+  const line = '#B5577A', ink = '#3A1F29';
+  const ear = `<path d="M21 42 C11 24 16 11 37 21 C33 31 28 37 21 42 Z" fill="${v.fdark}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/><path d="M23.5 34 C19 25 21.5 19 31 24 C28.5 28.5 26.5 31.5 23.5 34 Z" fill="${v.cheek}" opacity=".55"/>`;
+  return open + ear + `<g transform="translate(100 0) scale(-1 1)">${ear}</g>` +
+    `<ellipse cx="50" cy="58" rx="40" ry="35" fill="url(#${id})" stroke="${line}" stroke-width="2"/>` +
+    `<g class="zm-eye"><ellipse cx="34" cy="51" rx="4" ry="4.8" fill="${ink}"/><circle cx="32.7" cy="49.4" r="1.4" fill="#fff"/></g>` +
+    `<g class="zm-eye"><ellipse cx="66" cy="51" rx="4" ry="4.8" fill="${ink}"/><circle cx="64.7" cy="49.4" r="1.4" fill="#fff"/></g>` +
+    `<ellipse cx="50" cy="67" rx="15.5" ry="11.5" fill="${v.fdark}" stroke="${line}" stroke-width="2"/>` +
+    `<ellipse cx="45" cy="62.5" rx="6" ry="2.6" fill="#fff" opacity=".35"/>` +
+    `<ellipse cx="44.5" cy="67.5" rx="2.6" ry="4" fill="${line}"/><ellipse cx="55.5" cy="67.5" rx="2.6" ry="4" fill="${line}"/>` +
+    `<ellipse cx="19" cy="66" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".65"/><ellipse cx="81" cy="66" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".65"/>` +
+    `</g></svg>`;
+}
+/* Theme → doodle tiles (chat, landing, hero) and the mascots on screen. */
+function applyMascotTheme(s) {
+  const root = document.documentElement.style;
+  const v = MASCOT_THEMES[s.theme];
+  if (v) {
+    const size = DOODLE_DENSITY[s.doodleDensity] || 160, line = DOODLE_LINE[s.doodleLine] || 1.8, alpha = DOODLE_STRENGTH[s.doodleStrength] || 0.3;
+    root.setProperty('--doodle-tile', doodleTile(v.animal, v.doodle, line, alpha));
+    root.setProperty('--doodle-tile-hero', doodleTile(v.animal, v.heroDoodle, line, Math.min(0.5, alpha + 0.05)));
+    root.setProperty('--doodle-size', size + 'px');
+  } else {
+    for (const p of ['--doodle-tile', '--doodle-tile-hero', '--doodle-size']) root.removeProperty(p);
+  }
+  for (const el of document.querySelectorAll('.hero-mark')) el.innerHTML = mascotSVG(s.theme, 104, true);
+}
+
+const DEFAULT_SETTINGS = {
+  fontSize: 14.5,
+  bubbleWidth: 65,
+  chatWidth: 980,
+  density: 'normal',
+  fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
+  theme: 'bamboo',          // panda · 竹林 (Lai, Phase 5); also the six MASCOT_THEMES, 'bright', 'dark', 'light', 'clean'
+  doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
+  doodleLine: 'medium',     //                                  thin | medium | thick
+  doodleStrength: 'medium', //                                  light | medium | strong
+  settingsVersion: 5,       // bumps when stored settings need a one-time migration
+  accent: 'default',
+  globalBg: null,
+  lightboxLocate: false,
+  showSearchPanel: true,    // When true, typing in search auto-opens the
+                            // results panel. Off-switch lives here only —
+                            // no toolbar toggle, no × on the panel itself.
+};
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw);
+    // Drop legacy wallpaper fields — they were preset images we no longer
+    // support; only per-chat custom uploads + theme-driven backgrounds remain.
+    delete parsed.wallpaper;
+    delete parsed.customBackground;
+    delete parsed.logRetention;   // activity logs removed (L-10)
+    // Theme migration. Every theme the viewer has is kept as it is (the
+    // review of Phase 4 found Clean reset on every reload because this list
+    // had not grown with the themes); anything unknown → the default.
+    // Once (Phase 5, Lai: "change the whole interface to the panda and
+    // pig"): Bright, the old default, becomes 竹林 · Bamboo — choosing
+    // Bright again afterwards sticks.
+    const known = ['bright', 'light', 'dark', 'clean', ...Object.keys(MASCOT_THEMES)];
+    if (!known.includes(parsed.theme)) parsed.theme = DEFAULT_SETTINGS.theme;
+    if (!(parsed.settingsVersion >= 5)) { if (parsed.theme === 'bright') parsed.theme = 'bamboo'; parsed.settingsVersion = 5; }
+    // Web fonts were removed (L-04): Outfit / Inter / Roboto / 'system-ui'
+    // all become the system stack (sanitizeSettings maps unknown fonts).
+    return sanitizeSettings(parsed);
+  } catch (e) {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+/* Settings and chat profiles can arrive from an imported backup (or a
+   hand-edited localStorage), so every value is checked against what the
+   UI could have produced before it reaches CSS or the DOM (L-11). Invalid
+   values fall back to the default; report.dropped counts them. */
+const ACCENT_KEYS = ['default', 'cyan', 'blue', 'indigo', 'violet', 'pink', 'rose', 'orange', 'amber', 'teal'];
+function sanitizeSettings(raw, report) {
+  const out = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== 'object') return out;
+  const bad = () => { if (report) report.dropped = (report.dropped || 0) + 1; };
+  const num = (k, lo, hi) => {
+    if (raw[k] === undefined) return;
+    if (typeof raw[k] === 'number' && isFinite(raw[k]) && raw[k] >= lo && raw[k] <= hi) out[k] = raw[k]; else bad();
+  };
+  const oneOf = (k, list) => {
+    if (raw[k] === undefined) return;
+    if (list.includes(raw[k])) out[k] = raw[k]; else bad();
+  };
+  num('fontSize', 11, 22);
+  num('bubbleWidth', 45, 90);
+  num('chatWidth', 600, 1600);
+  oneOf('density', ['compact', 'normal', 'spacious']);
+  oneOf('theme', ['bright', 'light', 'dark', 'clean', ...Object.keys(MASCOT_THEMES)]);
+  oneOf('doodleDensity', Object.keys(DOODLE_DENSITY));
+  oneOf('doodleLine', Object.keys(DOODLE_LINE));
+  oneOf('doodleStrength', Object.keys(DOODLE_STRENGTH));
+  if (raw.settingsVersion !== undefined) { if (Number.isInteger(raw.settingsVersion) && raw.settingsVersion > 0 && raw.settingsVersion < 100) out.settingsVersion = raw.settingsVersion; else bad(); }
+  oneOf('accent', ACCENT_KEYS);
+  if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
+  if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
+  for (const k of ['lightboxLocate', 'showSearchPanel']) {
+    if (raw[k] === undefined) continue;
+    if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
+  }
+  return out;
+}
+function sanitizeChatMeta(raw, report) {
+  const bad = () => { if (report) report.dropped = (report.dropped || 0) + 1; };
+  if (!raw || typeof raw !== 'object' || typeof raw.chatId !== 'string' || !raw.chatId) { bad(); return null; }
+  const out = { ...raw };
+  const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+  const avatars = {};
+  if (plain(raw.avatars)) {
+    for (const [k, v] of Object.entries(raw.avatars)) { if (safeImageSrc(v)) avatars[k] = v; else bad(); }
+  } else if (raw.avatars !== undefined) bad();
+  out.avatars = avatars;
+  const names = {};
+  if (plain(raw.displayNames)) {
+    for (const [k, v] of Object.entries(raw.displayNames)) { if (typeof v === 'string' && v.length <= 200) names[k] = v; else bad(); }
+  } else if (raw.displayNames !== undefined) bad();
+  out.displayNames = names;
+  for (const f of ['customBg', 'groupPhoto']) {
+    if (out[f] != null && !safeImageSrc(out[f])) { delete out[f]; bad(); }
+  }
+  for (const f of ['myName', 'groupName']) {
+    if (out[f] != null && typeof out[f] !== 'string') { delete out[f]; bad(); }
+  }
+  if (out.removedSenders !== undefined && !(Array.isArray(out.removedSenders) && out.removedSenders.every(x => typeof x === 'string'))) { delete out.removedSenders; bad(); }
+  if (out.bookmarks !== undefined && !plain(out.bookmarks)) { delete out.bookmarks; bad(); }
+  for (const f of ['meConfirmed', 'meNone']) {
+    if (out[f] !== undefined && typeof out[f] !== 'boolean') { delete out[f]; bad(); }
+  }
+  if (out.corrections !== undefined) {
+    const c = sanitizeCorrections(out.corrections, bad);
+    if (c) out.corrections = c; else delete out.corrections;
+  }
+  if (out.keepsake !== undefined) {
+    const k = out.keepsake;
+    if (plain(k) && (k.title === undefined || (typeof k.title === 'string' && k.title.length <= 120)) && (k.note === undefined || (typeof k.note === 'string' && k.note.length <= 1000))) {
+      out.keepsake = {};
+      if (k.title !== undefined) out.keepsake.title = k.title;
+      if (k.note !== undefined) out.keepsake.note = k.note;
+    } else { delete out.keepsake; bad(); }
+  }
+  return out;
+}
+
+function saveSettings(s) {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (_) { /* quota / blocked storage — settings stay in-memory only */ }
+}
+
+/* ---------- Readable colours for any theme and accent (WCAG 2.1 AA) ----------
+   Themes and accents are chosen for how they look, and some carry text that
+   is too faint to read: white on WhatsApp's own #25D366 is 2:1, AA asks for
+   4.5:1. After a theme or accent is applied, each colour that carries text is
+   checked against what it sits on and, only if it falls short, moved toward
+   black or white by the least amount that passes (a 14-step bisection on the
+   mix amount: O(1), once per settings change). A colour that already passes
+   stays exactly as designed, so the header keeps its hue — just deeper.
+     --hero-bg        header and panel headers, behind --hero-text and the
+                      translucent --hero-info-bg buttons
+     --hero-text-dim  the header's second line
+     --accent-fill    an accent background that carries white text
+     --accent-ink     accent-coloured text on cards, strips and tinted chips */
+const AA_MIN = 4.6;   // 4.5 plus a little room for anti-aliased edges
+function _cssRgba(str) {
+  const s = String(str || '').trim();
+  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+  if (m) { const h = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1]; return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).concat(1); }
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i.exec(s);
+  if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : +m[4]];
+  return null;
+}
+function _over(fg, bg) { return [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1); }
+function _relLum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+function contrastRatio(a, b) { const x = _relLum(a), y = _relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function _mixTo(c, to, t) { return [0, 1, 2].map(i => c[i] + (to[i] - c[i]) * t).concat(1); }
+function _hexOf(c) { return '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
+/* The colour nearest to `c` (toward black or toward white, whichever needs
+   the smaller move) for which ok() holds; `c` itself when it already does. */
+function _nudgeColor(c, ok) {
+  if (ok(c)) return c;
+  let best = null, bestT = 2;
+  for (const to of [[0, 0, 0], [255, 255, 255]]) {
+    if (!ok(_mixTo(c, to, 1))) continue;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (ok(_mixTo(c, to, m))) hi = m; else lo = m; }
+    if (hi < bestT) { bestT = hi; best = _mixTo(c, to, hi); }
+  }
+  return best || c;
+}
+/* The theme's own token values, read from the stylesheet's rules (":root" and
+   "body.theme-…" declarations that apply to <body> now), not from
+   getComputedStyle: reading computed styles right after a theme switch
+   forces the browser to restyle the whole chat an extra time (+200–400 ms
+   on a 123k chat, measured). element.matches() never forces a restyle.
+   Cascade, as CSS does it: a declaration on <body> beats an inherited one;
+   among <body> rules the more specific, then the later wins; <html>'s inline
+   style (the accent) beats ":root". var(--x, fallback) is followed. O(R) per
+   call over the R matching rules (collected once). */
+let _tokenRules = null;
+function _themeToken(name) {
+  if (!_tokenRules) {
+    _tokenRules = [];
+    for (const sh of document.styleSheets) {
+      let rules;
+      try { rules = sh.cssRules; } catch (_) { continue; }
+      for (const r of rules) {
+        if (r.type !== 1 || !/^(:root|body(\.[\w-]+)+)$/.test(r.selectorText)) continue;
+        const own = [];
+        for (let k = 0; k < r.style.length; k++) if (r.style[k].startsWith('--')) own.push(r.style[k]);
+        if (own.length) _tokenRules.push({ sel: r.selectorText, style: r.style, spec: (r.selectorText.match(/\./g) || []).length, root: r.selectorText === ':root' });
+      }
+    }
+  }
+  const body = document.body, root = document.documentElement;
+  const resolve = (n, depth) => {
+    if (depth > 8) return '';
+    let best = null;
+    for (const r of _tokenRules) {
+      if (r.root || !r.style.getPropertyValue(n) || !body.matches(r.sel)) continue;
+      if (!best || r.spec >= best.spec) best = r;
+    }
+    let v = best ? best.style.getPropertyValue(n).trim() : '';
+    if (!v) v = root.style.getPropertyValue(n).trim();
+    if (!v) for (const r of _tokenRules) if (r.root && r.style.getPropertyValue(n)) v = r.style.getPropertyValue(n).trim();
+    const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(v);
+    if (m) return resolve(m[1], depth + 1) || (m[2] || '').trim();
+    return v;
+  };
+  return resolve(name, 0);
+}
+function _setVar(el, name, value) {
+  if (value == null) { if (el.style.getPropertyValue(name)) el.style.removeProperty(name); }
+  else if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+}
+function applyReadableColors() {
+  const body = document.body, root = document.documentElement;
+  const get = v => _cssRgba(_themeToken(v));
+  const card = get('--card-bg') || [255, 255, 255, 1];
+  const hero0 = get('--hero-bg'), heroText = get('--hero-text'), dim = get('--hero-text-dim'), info = get('--hero-info-bg');
+  let heroBg = null, heroDim = null;
+  if (hero0 && heroText) {
+    const h0 = _over(hero0, card);
+    const ok = bg => contrastRatio(heroText, bg) >= AA_MIN && (!info || contrastRatio(heroText, _over(info, bg)) >= AA_MIN);
+    const bg = _nudgeColor(h0, ok);
+    if (bg !== h0) heroBg = _hexOf(bg);
+    if (dim) {
+      const d = _over(dim, bg), d2 = _nudgeColor(d, x => contrastRatio(x, bg) >= AA_MIN);
+      if (d2 !== d) heroDim = _hexOf(d2);
+    }
+  }
+  _setVar(body, '--hero-bg', heroBg);
+  _setVar(body, '--hero-text-dim', heroDim);
+  const accent = get('--accent'), accent2 = get('--accent-2');
+  let fill = null, ink = null;
+  if (accent) {
+    const white = [255, 255, 255, 1];
+    fill = _hexOf(_nudgeColor(accent, c => contrastRatio(white, c) >= AA_MIN));
+    const p2 = get('--panel-2');
+    const bgs = [card, p2 ? _over(p2, card) : card, _mixTo(card, accent, 0.18)];
+    const base = [accent, accent2].filter(Boolean).sort((a, b) => contrastRatio(b, card) - contrastRatio(a, card))[0];
+    ink = _hexOf(_nudgeColor(base, c => bgs.every(b => contrastRatio(c, b) >= AA_MIN)));
+  }
+  _setVar(root, '--accent-fill', fill);
+  _setVar(root, '--accent-ink', ink);
+}
+
+function applySettings(s) {
+  document.documentElement.style.setProperty('--msg-font-size', s.fontSize + 'px');
+  document.documentElement.style.setProperty('--chat-max-width', (s.chatWidth || 980) + 'px');
+  document.documentElement.style.setProperty('--app-font', FONT_STACKS[s.fontFamily] || FONT_STACKS.system);
+  let styleEl = document.getElementById('dynamic-style');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-style';
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `.bubble { max-width: ${s.bubbleWidth}% !important; }`;
+  // Density via body class
+  document.body.className = document.body.className.replace(/\bdensity-\S+\b/g, '').trim();
+  document.body.classList.add('density-' + (s.density || 'normal'));
+  // Theme (dark / light / bright) via body class. The root CSS variables
+  // match the Bright theme by default, so Dark needs an explicit class to
+  // override the chrome colours.
+  // Panda & pig variants sit on Light or Dark (all of that theme's contrast
+  // fixes apply) plus their own class with the variant's colours.
+  const mt = MASCOT_THEMES[s.theme];
+  document.body.classList.toggle('theme-bright', s.theme === 'bright');
+  document.body.classList.toggle('theme-dark',   s.theme === 'dark' || !!(mt && mt.dark));
+  document.body.classList.toggle('theme-light',  s.theme === 'light' || s.theme === 'clean' || !!(mt && !mt.dark));
+  document.body.classList.toggle('theme-clean',  s.theme === 'clean');
+  document.body.classList.toggle('theme-mascot', !!mt);
+  for (const id of Object.keys(MASCOT_THEMES)) document.body.classList.toggle('theme-' + id, s.theme === id);
+  
+  // Accent colours. Each accent overrides both the legacy --accent /
+  // --accent-2 (used by bubble accents, search highlights) AND the brand
+  // --brand-green / --brand-green-2 (used by hero + chrome). This way
+  // every theme picks up the colour change consistently.
+  const ACCENTS = {
+    default: { a: '#25D366', b: '#128C7E' },     // WhatsApp brand green
+    cyan:    { a: '#00BCD4', b: '#00838F' },
+    blue:    { a: '#2196F3', b: '#1565C0' },
+    indigo:  { a: '#5C6BC0', b: '#3949AB' },
+    violet:  { a: '#9575CD', b: '#7E57C2' },
+    pink:    { a: '#EC407A', b: '#C2185B' },
+    rose:    { a: '#EF5350', b: '#C62828' },
+    orange:  { a: '#FB8C00', b: '#E65100' },
+    amber:   { a: '#F9A825', b: '#F57F17' },
+    teal:    { a: '#26A69A', b: '#00796B' },
+  };
+  // Clean's default accent is WhatsApp's current teal (the green would be
+  // loud on its white header); any accent the user picks still applies.
+  // A panda/pig theme brings its own accent the same way.
+  const acc = s.theme === 'clean' && (!s.accent || s.accent === 'default') ? { a: '#00a884', b: '#008069' }
+    : mt && (!s.accent || s.accent === 'default') ? { a: mt.accent, b: mt.accent2 }
+    : (ACCENTS[s.accent] || ACCENTS.default);
+  document.documentElement.style.setProperty('--accent',        acc.a);
+  document.documentElement.style.setProperty('--accent-2',      acc.b);
+  document.documentElement.style.setProperty('--brand-green',   acc.a);
+  document.documentElement.style.setProperty('--brand-green-2', acc.b);
+
+  applyMascotTheme(s);
+  applyReadableColors();
+  // Re-apply per-chat background (if any) — depends on chatMeta which is
+  // per-chat, not on global settings.
+  applyChatBackground();
+}
+
+/* Per-chat background: stored on chatMeta.customBg as a data URL. Applied
+   to body.wp-custom + the CSS variable. Falls back to body.wp-default
+   when no per-chat background is set. */
+function applyChatBackground() {
+  // Drop any existing wp-* classes
+  document.body.className = document.body.className.replace(/\bwp-\S+\b/g, '').trim();
+  const bg = safeImageSrc(state.chatMeta && state.chatMeta.customBg) || safeImageSrc(settings.globalBg);
+  if (bg) {
+    document.documentElement.style.setProperty('--wp-custom-image', cssUrl(bg));
+    document.body.classList.add('wp-custom');
+  } else {
+    document.documentElement.style.removeProperty('--wp-custom-image');
+    document.body.classList.add('wp-default');
+  }
+}
+
+let settings = loadSettings();
+applySettings(settings);
+
+/* Activity logs were removed at Lai's request (L-10, Phase 1): a comfort
+   tool should not keep a record of which chat someone opened and for how
+   long. Older versions wrote that record to localStorage; it is the app's
+   own usage log (not the user's chats or memories), so it is deleted here.
+   Idempotent — a no-op once the key is gone. */
+try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* storage blocked — nothing stored either */ }
+
+function openSettings() {
+  syncSettingsUI();
+  $('settings-modal').classList.add('open');
+  trapFocus($('settings-modal'));
+}
+/* Show the current `settings` in every Settings control (also after a
+   backup import, L-12). */
+function syncSettingsUI() {
+  $('set-fontsize').value = settings.fontSize;
+  $('set-fontsize-val').textContent = settings.fontSize + 'px';
+  $('set-bubble-width').value = settings.bubbleWidth;
+  $('set-bubble-width-val').textContent = settings.bubbleWidth + '%';
+  $('set-chat-width').value = settings.chatWidth;
+  $('set-chat-width-val').textContent = settings.chatWidth + 'px';
+  $('set-density').value = settings.density || 'normal';
+  $('set-font-family').value = FONT_STACKS[settings.fontFamily] ? settings.fontFamily : 'system';
+  $('set-lightbox-locate').checked = !!settings.lightboxLocate;
+  // New controls: language + auto-show search panel. Language is loaded
+  // from CURRENT_LANG (which the i18n module owns), not from `settings`,
+  // because the language toggle persists under its own LANG_KEY for
+  // backward compatibility with the old top-bar button.
+  if ($('set-language')) $('set-language').value = CURRENT_LANG;
+  if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
+  // Mark the active theme tile
+  $('wp-grid').querySelectorAll('.theme-tile:not(.accent-tile)').forEach(t => {
+    t.classList.toggle('active', t.dataset.theme === (settings.theme || 'dark'));
+  });
+  $('accent-grid').querySelectorAll('.accent-tile').forEach(t => {
+    t.classList.toggle('active', t.dataset.accent === (settings.accent || 'default'));
+  });
+  $('set-doodle-density').value = settings.doodleDensity || 'medium';
+  $('set-doodle-line').value = settings.doodleLine || 'medium';
+  $('set-doodle-strength').value = settings.doodleStrength || 'medium';
+  for (const el of $('wp-grid').querySelectorAll('.mascot-tile .tt-mascot')) if (!el.firstChild) el.innerHTML = mascotSVG(el.parentNode.dataset.theme, 34, false);
+  $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
+}
+function closeSettings() {
+  releaseFocusTrap();
+  $('settings-modal').classList.remove('open');
+}
+
+$('settings-btn').addEventListener('click', openSettings);
+$('set-close').addEventListener('click', closeSettings);
+$('settings-modal').addEventListener('click', e => {
+  if (e.target.id === 'settings-modal') closeSettings();
+});
+
+/* Language toggle — top bar button, persists in localStorage. */
+$('lang-btn').addEventListener('click', toggleLanguage);
+// Apply translations once at startup so the page reflects the saved choice.
+applyTranslations();
+
+$('set-fontsize').addEventListener('input', e => {
+  settings.fontSize = parseFloat(e.target.value);
+  $('set-fontsize-val').textContent = settings.fontSize + 'px';
+  applySettings(settings);
+  saveSettings(settings);
+});
+$('set-bubble-width').addEventListener('input', e => {
+  settings.bubbleWidth = parseInt(e.target.value, 10);
+  $('set-bubble-width-val').textContent = settings.bubbleWidth + '%';
+  applySettings(settings);
+  saveSettings(settings);
+});
+$('set-chat-width').addEventListener('input', e => {
+  settings.chatWidth = parseInt(e.target.value, 10);
+  $('set-chat-width-val').textContent = settings.chatWidth + 'px';
+  applySettings(settings);
+  saveSettings(settings);
+});
+$('set-density').addEventListener('change', e => {
+  settings.density = e.target.value;
+  applySettings(settings);
+  saveSettings(settings);
+});
+$('set-font-family').addEventListener('change', e => {
+  settings.fontFamily = e.target.value;
+  applySettings(settings);
+  saveSettings(settings);
+});
+for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-line', 'doodleLine'], ['set-doodle-strength', 'doodleStrength']]) {
+  $(id).addEventListener('change', e => { settings[key] = e.target.value; applySettings(settings); saveSettings(settings); });
+}
+/* Theme tile click — switch between the themes (incl. the panda & pig ones). */
+$('wp-grid').addEventListener('click', e => {
+  const tile = e.target.closest('.theme-tile:not(.accent-tile)');
+  if (!tile) return;
+  const requested = tile.dataset.theme;
+  const theme = (requested === 'light' || requested === 'bright' || requested === 'clean' || MASCOT_THEMES[requested]) ? requested : 'dark';
+  if (settings.theme === theme) return;
+  settings.theme = theme;
+  applySettings(settings);
+  saveSettings(settings);
+  $('wp-grid').querySelectorAll('.theme-tile:not(.accent-tile)').forEach(t => {
+    t.classList.toggle('active', t === tile);
+  });
+});
+
+/* Accent tile click. */
+$('accent-grid').addEventListener('click', e => {
+  const tile = e.target.closest('.accent-tile');
+  if (!tile) return;
+  const accent = tile.dataset.accent;
+  if (settings.accent === accent) return;
+  settings.accent = accent;
+  applySettings(settings);
+  saveSettings(settings);
+  $('accent-grid').querySelectorAll('.accent-tile').forEach(t => {
+    t.classList.toggle('active', t === tile);
+  });
+});
+
+/* Global Wallpaper Handlers */
+$('set-global-wp').addEventListener('click', () => $('global-wp-file').click());
+$('global-wp-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e2 => {
+    settings.globalBg = e2.target.result;
+    applySettings(settings);
+    saveSettings(settings);
+    $('clear-global-wp').style.display = 'inline-block';
+  };
+  reader.readAsDataURL(file);
+});
+$('clear-global-wp').addEventListener('click', () => {
+  settings.globalBg = null;
+  applySettings(settings);
+  saveSettings(settings);
+  $('global-wp-file').value = '';
+  $('clear-global-wp').style.display = 'none';
+});
+
+/* Per-chat background uploader handler. Activated from the profile modal —
+   stores the image on chatMeta.customBg and persists to IndexedDB. */
+async function handleChatBgUpload(file) {
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) {
+    alert(t('alert.imageTooBig', { mb: 8 }));
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = async () => {
+      const MAX = 1600;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      if (!state.chatMeta) return;
+      state.chatMeta.customBg = dataUrl;
+      await dbPut(state.chatMeta);
+      applyChatBackground();
+      refreshChatBgPreview();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function clearChatBg() {
+  if (!state.chatMeta || !state.chatMeta.customBg) return;
+  if (!confirm(t('confirm.removeBg'))) return;
+  delete state.chatMeta.customBg;
+  await dbPut(state.chatMeta);
+  applyChatBackground();
+  refreshChatBgPreview();
+}
+
+function refreshChatBgPreview() {
+  const thumb = $('pm-bg-thumb');
+  const clearBtn = $('pm-bg-clear');
+  if (!thumb) return;
+  const bg = safeImageSrc(state.chatMeta && state.chatMeta.customBg);
+  if (bg) {
+    thumb.classList.add('has-image');
+    thumb.style.backgroundImage = cssUrl(bg);
+    if (clearBtn) clearBtn.style.display = '';
+  } else {
+    thumb.classList.remove('has-image');
+    thumb.style.backgroundImage = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+  }
+}
+$('set-lightbox-locate').addEventListener('change', e => {
+  settings.lightboxLocate = e.target.checked;
+  saveSettings(settings);
+});
+
+/* Language select — moved here from the top-bar button. Reuses the
+   existing setLanguage() so the LANG_KEY storage and re-render path
+   behave exactly as before; the only change is the entry point. */
+if ($('set-language')) {
+  $('set-language').addEventListener('change', e => {
+    setLanguage(e.target.value);
+  });
+}
+
+/* "Show search results panel when typing" — the *only* way to disable
+   the panel now that the top-bar toggle and the panel's × are gone.
+   When unchecked we also close the panel immediately so the change is
+   visible. When checked back on, the next keystroke (or the current
+   query, if any) re-opens it via doSearch. */
+if ($('set-show-search-panel')) {
+  $('set-show-search-panel').addEventListener('change', e => {
+    settings.showSearchPanel = e.target.checked;
+    saveSettings(settings);
+    if (!e.target.checked) {
+      // User opted out — hide now. We don't set searchPanelUserClosed
+      // because that flag was for the old per-session manual-close
+      // behaviour; the setting itself is the source of truth.
+      closeSearchPanel();
+    } else {
+      // User opted back in — if there's an active query with matches,
+      // pop the panel open right away so the change feels immediate.
+      const q = ($('search-input').value || '').trim();
+      if (q && state.matches && state.matches.length) {
+        renderSearchPanel(q);
+        openSearchPanel();
+      }
+    }
+  });
+}
+
+/* ---------- Data export / import / clear ---------- */
+$('data-export').addEventListener('click', async () => {
+  try {
+    const chats = await dbGetAll();
+    const data = {
+      type: 'whatsapp-viewer-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: loadSettings(),
+      chats: chats,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `whatsapp-viewer-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    alert(t('alert.exportFailed', { msg: err.message }));
+  }
+});
+
+$('data-import').addEventListener('click', () => $('data-import-file').click());
+$('data-import-file').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || data.type !== 'whatsapp-viewer-backup') {
+      alert(t('alert.notBackup'));
+      return;
+    }
+    const chats = Array.isArray(data.chats) ? data.chats : [];
+    const chatCount = chats.length;
+    if (!confirm(t('confirm.restore', { n: chatCount, s: chatCount === 1 ? '' : 's' }))) return;
+    // Everything in the file is checked before it is stored or shown (L-11).
+    const report = { dropped: 0 };
+    if (data.settings) {
+      settings = sanitizeSettings(data.settings, report);
+      saveSettings(settings);
+      applySettings(settings);
+      syncSettingsUI();   // L-12: the open Settings dialog shows the import
+    }
+    let imported = 0;
+    for (const raw of chats) {
+      const meta = sanitizeChatMeta(raw, report);
+      if (meta) { await dbPut(meta); imported++; }
+    }
+    await refreshRecentChats();
+    alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
+  } catch (err) {
+    alert(t('alert.importFailed', { msg: err.message }));
+  }
+  e.target.value = '';
+});
+

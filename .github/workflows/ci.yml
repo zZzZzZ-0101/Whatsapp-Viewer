@@ -6,21 +6,30 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Install Playwright (test tooling only — the viewer itself has no dependencies)
+      - name: Install test tooling (ESLint, axe-core, fast-check, Playwright — the viewer itself has no dependencies)
         run: |
+          npm ci
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
       - run: npm run check
+      - run: npm run lint
+      - run: npm run test:props
       - run: npm run test:smoke
       - run: npm run test:zip
       - run: npm run test:parser
       - run: npm run test:chars
       - run: npm run test:corrections
       - run: npm run test:combine
+      - run: npm run test:memories
+      - run: npm run test:media
+      - run: npm run test:app
+      - run: npm run test:phone
+      - run: npm run test:a11y
       - run: npm run test:scrub
+      - run: npm run test:glitch
       - run: npm run test:corpus -- --strict

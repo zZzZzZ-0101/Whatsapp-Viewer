@@ -1,0 +1,834 @@
+  /* ---------- Settings panel ---------- */
+  .settings-modal-inner {
+    background: var(--panel);
+    backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(32px);
+    border: 1px solid var(--border-2);
+    border-radius: 18px;
+    padding: 24px 28px 20px;
+    max-width: 480px;
+    width: 100%;
+    color: var(--text);
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+  }
+  .settings-modal-inner h3 {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin: 20px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-modal-inner h3:first-of-type { margin-top: 0; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    gap: 12px;
+  }
+  .setting-row label {
+    color: var(--text);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .setting-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  .setting-value {
+    color: var(--text-dim);
+    font-size: 12.5px;
+    min-width: 40px;
+    text-align: right;
+  }
+  .setting-row select {
+    background: var(--panel-2);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+    color-scheme: dark;
+    transition: border-color 0.15s;
+  }
+
+  .wp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  /* Wallpaper. We only ship two themes (dark / light, picked via the
+     theme tiles) and a per-chat custom upload. Old multi-preset code
+     was removed in favour of a simpler model. */
+  body.wp-default #chat-area { background: var(--bg); }
+  /* Custom wallpaper: image is set via CSS variable from JS. Per-chat —
+     stored in chatMeta.customBg and applied when the chat is opened. */
+  body.wp-custom #chat-area {
+    background: var(--bg) var(--wp-custom-image, none) center / cover no-repeat fixed;
+  }
+  body.wp-custom #chat-area::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);  /* tint so bubbles stay legible */
+    pointer-events: none;
+    z-index: 0;
+  }
+  body.theme-light.wp-custom #chat-area::before { background: rgba(255,255,255,0.25); }
+  body.wp-custom #chat-area > * { position: relative; z-index: 1; }
+
+  /* Theme tiles (Dark / Light) in the settings picker. */
+  .theme-tile {
+    width: 100%;
+    height: 72px;
+    border-radius: 12px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .theme-tile:hover { transform: scale(1.03); }
+  .theme-tile.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,191,165,0.25); }
+  .wp-group { grid-column: 1 / -1; font-size: 11.5px; font-weight: 600; color: var(--text-dim); margin-top: 4px; }
+  .mascot-tile { flex-direction: column; gap: 3px; }
+  .mascot-tile .tt-mascot { display: block; width: 34px; height: 34px; }
+  .doodle-row .doodle-ctl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .theme-tile-label {
+    font-size: 11.5px;
+    color: #ffffff;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 3px 9px;
+    border-radius: 999px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  /* Light-coloured tiles flip the pill to dark text on white. Used by
+     the Light theme tile (cream) and applied to any tile whose
+     swatch is too pale for white text. */
+  .theme-tile.theme-light-tile .theme-tile-label {
+    background: rgba(255, 255, 255, 0.92);
+    color: #1d2a32;
+    text-shadow: none;
+  }
+
+  /* Per-chat custom-background uploader (one tile, in the chat's
+     profile/info modal — not in global settings). */
+  .pm-bg-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pm-bg-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .pm-bg-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2) center / cover no-repeat;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    font-size: 22px;
+    font-weight: 200;
+  }
+  .pm-bg-thumb.has-image { color: transparent; }
+  .pm-bg-info {
+    flex: 1;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+  .pm-bg-clear {
+    background: transparent;
+    border: 1px solid var(--border-2);
+    color: var(--text-dim);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .pm-bg-clear:hover { color: #f9a8a8; border-color: #f9a8a8; }
+
+  /* Bookmark list & analytics share an overlay style */
+  /* z-index stack:
+       - chat content / topbar = base
+       - gallery / bookmarks / analytics / bundle-gallery = 107 (overlays)
+       - lightbox = 120 (sits on TOP of the above, so we can open lightbox
+         from inside any overlay and the overlay stays behind for an easy
+         back-navigation)
+       - modals (profile / settings) = 130+ */
+  #bookmarks, #analytics, #bundle-gallery {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: var(--z-overlay-2);
+    display: none;
+    flex-direction: column;
+  }
+  #bookmarks.open, #analytics.open, #bundle-gallery.open { display: flex; }
+  /* Bundle gallery grid */
+  #bg-body {
+    padding: 16px 18px 40px;
+  }
+  .bg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .bg-tile {
+    aspect-ratio: 1 / 1;
+    background: var(--panel-2);
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.08s, filter 0.12s;
+  }
+  .bg-tile:hover { filter: brightness(0.88); }
+  .bg-tile:active { transform: scale(0.98); }
+  .bg-tile img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .bg-tile-num {
+    position: absolute;
+    top: 6px; left: 6px;
+    background: rgba(0,0,0,0.55);
+    color: white;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    pointer-events: none;
+  }
+  .ov-header {
+    /* Background/colour comes from the unified hero-gradient rule above
+       (.ov-header, .gal-header, .sp-header, .pm-header). Defining them
+       again here used to override the hero green to var(--panel), which
+       caused white-on-white text in the Bright theme — left to layout
+       only. */
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+  .ov-title {
+    font-size: 15px;
+    font-weight: 600;
+    /* Hero-gradient header → use hero-text; the rule
+       `.ov-header .ov-title { color: var(--hero-text); }` above already
+       takes care of this when the title is inside .ov-header. This is a
+       fallback for any stray standalone .ov-title. */
+    color: var(--text);
+    flex: 1;
+  }
+  .ov-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px clamp(18px, 5vw, 32px);
+  }
+  /* Analytics keepsake (Save as PDF). Screen: hidden. Print (only while
+     body.print-analytics is set by the export button, so an ordinary
+     Ctrl+P is untouched): only the analytics, unclipped, with a title
+     line, in the current theme. */
+  .an-print-header { display: none; }
+  @media print {
+    @page { margin: 12mm; }
+    body.print-analytics * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html:has(body.print-analytics), body.print-analytics { height: auto !important; overflow: visible !important; background: var(--bg) !important; }
+    body.print-analytics > *:not(#analytics) { display: none !important; }
+    body.print-analytics #analytics {
+      display: block !important; position: static !important; inset: auto !important;
+      height: auto !important; max-height: none !important; overflow: visible !important;
+      transform: none !important; opacity: 1 !important; backdrop-filter: none !important;
+      background: var(--bg) !important;
+    }
+    body.print-analytics #analytics .ov-header { display: none !important; }
+    body.print-analytics .mem-wrap { display: block !important; }
+    body.print-analytics .mem-nav, body.print-analytics .mem-noprint, body.print-analytics .mem-out,
+    body.print-analytics .mem-x, body.print-analytics .mem-keep, body.print-analytics .an-rewind-hide,
+    body.print-analytics .mem-link, body.print-analytics .mem-otd-pick, body.print-analytics .an-rewind-shuffle { display: none !important; }
+    .mem-book-item, .mem-otd, .mem-month, .mem-person { break-inside: avoid; }
+    .mem-book-cover { break-after: page; min-height: 60vh; }
+    .mem-book-year { break-before: auto; }
+    body.print-analytics #an-body { overflow: visible !important; height: auto !important; max-height: none !important; }
+    body.print-analytics .an-print-header { display: block !important; padding: 0 clamp(18px, 5vw, 32px) 6px; color: var(--text); }
+    .an-print-title { font-size: 20px; font-weight: 600; }
+    .an-print-sub { font-size: 12px; color: var(--text-dim); }
+    .an-card { break-inside: avoid; }
+  }
+  .bm-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .bm-item:hover { background: var(--panel-2); border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .bm-side {
+    width: 6px;
+    height: auto;
+    align-self: stretch;
+    background: #f5d76e;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .bm-content { flex: 1; min-width: 0; }
+  .bm-meta {
+    color: var(--text-dim);
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  .bm-text {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .bm-empty {
+    color: var(--text-faint);
+    text-align: center;
+    padding: 60px 20px;
+    font-size: 14px;
+  }
+  .bm-remove {
+    background: transparent;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    align-self: flex-start;
+  }
+  .bm-remove:hover { color: #f9a8a8; background: rgba(249,168,168,0.1); }
+  .bm-thumb {
+    width: 80px; height: 80px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--bg-2);
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.05s;
+    display: block;
+  }
+  .bm-thumb:hover { filter: brightness(0.85); }
+  .bm-thumb:active { transform: scale(0.98); }
+  .bm-thumb-video {
+    position: relative;
+    overflow: hidden;
+  }
+  .bm-thumb-video video {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .bm-thumb-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    background: rgba(0,0,0,0.35);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  .bm-thumb-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    font-size: 28px;
+  }
+  /* --- Heatmap UI --- */
+  .an-heatmap-container { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+  .an-heatmap-row { display: flex; gap: 5px; align-items: center; }
+  .an-heatmap-label { width: 28px; text-align: right; font-weight: 600; font-size: 11px; color: var(--text-dim); }
+  .an-heatmap-header { flex: 1; text-align: center; font-size: 10px; color: var(--text-faint); font-weight: 500; }
+  .an-heatmap-cell {
+    flex: 1; aspect-ratio: 1; border-radius: 4px; background-color: var(--border-2);
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s, opacity 0.2s;
+    cursor: crosshair; position: relative;
+  }
+  .an-heatmap-cell:hover {
+    transform: scale(1.6); z-index: var(--z-bubble); box-shadow: 0 4px 12px rgba(0,0,0,0.15); opacity: 1 !important;
+  }
+  
+  /* Analytics */
+  .an-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s;
+  }
+  .an-card:hover { border-color: var(--accent); }
+  .an-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .an-cards .an-card { margin-bottom: 0; }
+
+  /* ---- Memories (Phase 4) ---- */
+  .ov-title .mem-sub { display: block; font-size: 11.5px; font-weight: 400; opacity: 0.85; }
+  .mem-wrap { flex: 1; display: flex; min-height: 0; }
+  .mem-wrap > .ov-body { min-width: 0; }
+  .mem-nav { width: 196px; flex-shrink: 0; padding: 14px 10px; border-right: 1px solid var(--border); overflow-y: auto; background: var(--panel); }
+  .mem-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; margin-bottom: 2px; border: 0; border-radius: 8px;
+    background: none; color: var(--text-dim); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+  .mem-nav-btn:hover { background: var(--panel-2); color: var(--text); }
+  .mem-nav-btn[aria-current="page"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font-weight: 600; }
+  .mem-nav-ic { width: 20px; text-align: center; }
+  .mem-nav-sep { height: 1px; background: var(--border); margin: 10px 6px; }
+  @media (max-width: 760px) {
+    .mem-wrap { flex-direction: column; }
+    .mem-nav { width: auto; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+    .mem-nav-btn { width: auto; flex-shrink: 0; white-space: nowrap; margin: 0; padding: 6px 12px; border: 1px solid var(--border); border-radius: 16px; }
+    .mem-nav-ic { display: none; }
+    .mem-nav-sep { display: none; }
+  }
+  .mem-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .mem-head h2 { font-size: 19px; font-weight: 600; color: var(--text); flex: 1; min-width: 200px; }
+  .mem-lead { color: var(--text-dim); font-size: 13px; margin: 0 0 14px; }
+  .mem-h3 { font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; margin: 22px 0 10px; }
+  .mem-dim { color: var(--text-faint); font-size: 12px; }
+  .mem-hint { color: var(--text-faint); font-size: 11.5px; margin: -4px 0 6px; }
+  .mem-note { color: var(--text-faint); font-size: 12px; margin-top: 18px; border-top: 1px dashed var(--border); padding-top: 10px; }
+  .mem-empty { color: var(--text-dim); font-size: 13px; padding: 18px; text-align: center; background: var(--panel); border: 1px dashed var(--border); border-radius: 12px; margin-bottom: 12px; }
+  .mem-otd-pick { color: var(--text-dim); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  .mem-otd-pick input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 3px 6px; }
+  .mem-otd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+  .an-card.mem-otd, .an-card.mem-first, .an-card.mem-person { position: relative; margin-bottom: 0; }
+  .mem-otd-when { font-size: 12.5px; color: var(--text-dim); margin: 0 24px 8px 0; }
+  .mem-otd-when b { color: var(--accent-ink, var(--accent-2)); }
+  .mem-bubbles { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .mem-row { display: flex; align-items: flex-end; gap: 4px; }
+  .mem-row.me { flex-direction: row-reverse; }
+  .mem-b { max-width: 85%; padding: 6px 9px 4px; border-radius: 8px; font-size: 13.5px; line-height: 1.4; color: var(--text); cursor: pointer;
+    background: var(--bubble-them); box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .mem-row.me .mem-b { background: var(--bubble-me); }
+  .mem-b-who { font-size: 12px; font-weight: 600; color: var(--sh-label); }
+  body.theme-light .mem-b-who, body.theme-bright .mem-b-who { color: var(--sh-label-light); }
+  .mem-b-time { font-size: 10.5px; color: var(--text-faint); text-align: right; white-space: nowrap; }
+  /* Same time colours as the chat's own bubbles (readable on "me" bubbles). */
+  body.theme-dark .mem-row.me .mem-b-time { color: rgba(233, 237, 239, 0.78); }
+  body.theme-light .mem-b-time, body.theme-bright .mem-b-time { color: #54656f; }
+  .mem-b-media { color: var(--text-dim); font-size: 12.5px; }
+  .mem-b-img { display: block; max-width: 100%; max-height: 220px; border-radius: 6px; margin: 2px 0; background: var(--panel-2); min-width: 80px; min-height: 60px; object-fit: cover; }
+  .mem-keep, .mem-x { border: 0; background: none; color: var(--text-faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 4px; border-radius: 6px; flex-shrink: 0; }
+  .mem-keep:hover, .mem-x:hover { color: var(--text); background: var(--panel-2); }
+  .mem-keep.on { color: #e0245e; }
+  .mem-x { font-size: 12px; }
+  .an-card > .mem-x { position: absolute; top: 8px; right: 8px; }
+  .mem-link { border: 0; background: none; color: var(--accent-ink, var(--accent-2)); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: none; }
+  .mem-link:hover { text-decoration: underline; }
+  .mem-firsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .an-card.mem-first { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 14px; }
+  .mem-first-ic { font-size: 20px; width: 26px; text-align: center; }
+  .mem-first-body { flex: 1; min-width: 0; }
+  .mem-first-body .mem-open { font-size: 13.5px; }
+  .mem-open { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: left; }
+  .mem-open:focus-visible, .mem-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mem-first-text { font-size: 13px; color: var(--text); margin-top: 3px; overflow-wrap: anywhere; }
+  .mem-first-img { display: block; width: 100%; max-height: 120px; object-fit: cover; border-radius: 6px; margin-top: 6px; background: var(--panel-2); }
+  .mem-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mem-chip-wrap { display: inline-flex; align-items: center; }
+  .mem-chip { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 18px; padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .mem-chip:hover:not([disabled]) { border-color: var(--accent); }
+  .mem-chip[disabled] { cursor: default; }
+  .mem-chip b { font-weight: 600; }
+  .mem-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+  .mem-tab { border: 1px solid var(--border); background: var(--panel); color: var(--text-dim); border-radius: 14px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .mem-tab[aria-selected="true"] { background: var(--accent-fill, var(--accent-2)); border-color: var(--accent-fill, var(--accent-2)); color: #fff; }
+  .mem-year { margin-bottom: 24px; }
+  .mem-year-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .mem-year-n { font-size: 26px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); }
+  .mem-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); }
+  .mem-month:hover { border-color: var(--accent); }
+  .mem-month-h { display: flex; justify-content: space-between; font-weight: 600; }
+  .mem-month-h span { color: var(--text-faint); font-weight: 400; }
+  .mem-spark { height: 24px; display: flex; align-items: flex-end; gap: 1px; margin: 6px 0; }
+  .mem-spark i { flex: 1; background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 1px; min-width: 1px; }
+  .mem-month-w { color: var(--text-dim); }
+  .mem-month-w b { color: var(--text); }
+  .mem-month-img { display: block; width: 100%; height: 110px; object-fit: cover; border-radius: 6px; margin: 6px 0 2px; background: var(--panel-2); }
+  .mem-month-q { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
+  .mem-month-q .mem-x { padding: 0 4px; vertical-align: middle; }
+  .mem-month-x { margin-top: 6px; color: var(--text-faint); font-size: 11.5px; }
+  .mem-month.mem-quiet { opacity: 0.55; cursor: default; }
+  .mem-month.mem-hidden { cursor: default; color: var(--text-faint);
+    background: repeating-linear-gradient(45deg, var(--panel), var(--panel) 6px, var(--panel-2) 6px, var(--panel-2) 12px); }
+  .mem-wl { list-style: none; padding: 0; margin: 0; counter-reset: memw; }
+  .mem-wl li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-2); counter-increment: memw; }
+  .mem-wl li::before { content: counter(memw); color: var(--text-faint); font-size: 11px; width: 18px; text-align: right; }
+  .mem-phrase { flex: 1; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; padding: 0; overflow-wrap: anywhere; }
+  .mem-phrase:hover { color: var(--accent-ink, var(--accent-2)); text-decoration: underline; }
+  .mem-cal-y { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+  .mem-cal-yn { width: 40px; flex-shrink: 0; font-size: 12px; color: var(--text-dim); padding-top: 16px; }
+  .mem-cal-svg { flex: 1; min-width: 0; max-width: 760px; height: auto; display: block; }
+  .mem-cal-l { fill: var(--text-faint); font-size: 9px; }
+  .mem-cal-svg rect[data-mem-day] { cursor: pointer; }
+  .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
+  .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .mem-c3 { fill: color-mix(in srgb, var(--accent) 78%, transparent); }
+  .mem-c4 { fill: var(--accent-2); }
+  .mem-ch { fill: url(#mem-hatch); }
+  .mem-hatch-bg { fill: var(--panel-2); }
+  .mem-hatch-fg { fill: var(--text-faint); opacity: 0.5; }
+  .mem-cb { stroke: #f59e0b; stroke-width: 2; }
+  .mem-legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11.5px; color: var(--text-faint); margin-top: 6px; }
+  .mem-legend span { margin-right: 6px; }
+  .mem-pm { margin-bottom: 16px; }
+  .mem-pm-h { font-weight: 600; font-size: 13px; color: var(--text); margin-bottom: 6px; }
+  .mem-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px; }
+  .mem-tile { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 4px; background: var(--panel-2); cursor: zoom-in; display: block; }
+  img.mem-missing { visibility: hidden; }
+  .mem-list { display: flex; flex-direction: column; }
+  .mem-li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--border-2); font-size: 13px; flex-wrap: wrap; }
+  .mem-li-main { flex: 1; min-width: 140px; color: var(--text); overflow-wrap: anywhere; }
+  .mem-url { color: var(--accent-ink, var(--accent-2)); text-decoration: none; }
+  .mem-play { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent-2); color: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+  .mem-play.off { background: var(--panel-2); color: var(--text-dim); cursor: default; }
+  .mem-audio { height: 32px; max-width: 220px; }
+  .an-card.mem-host h4 { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); }
+  .mem-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .mem-person-h { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; color: var(--text); }
+  .mem-avatar { width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+  .mem-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .mem-person-first { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; border: 0; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .mem-person-facts { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+  .mem-keep-form { display: flex; flex-direction: column; gap: 10px; }
+  .mem-keep-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-dim); }
+  .mem-keep-form input, .mem-keep-form textarea { font: inherit; font-size: 14px; color: var(--text); background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; resize: vertical; }
+  .mem-keep-form .pm-btn { align-self: flex-start; }
+  .mem-book { max-width: 720px; margin: 18px auto 0; }
+  .mem-book-cover { text-align: center; padding: 48px 16px 40px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .mem-book-title { font-size: 28px; font-weight: 300; color: var(--text); overflow-wrap: anywhere; }
+  .mem-book-sub { color: var(--text-dim); margin-top: 8px; font-size: 13px; }
+  .mem-book-ded { margin: 22px auto 0; max-width: 460px; font-style: italic; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mem-book-year { font-size: 22px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); margin: 22px 0 10px; }
+  .mem-book-item { padding: 12px 0 14px; border-bottom: 1px solid var(--border-2); }
+  .mem-book-item.mem-out { opacity: 0.4; }
+  .mem-book-date { font-size: 12px; color: var(--text-faint); margin-bottom: 6px; }
+  .mem-book-note { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--marker-yellow); background: var(--panel-2); border-radius: 4px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+  .mem-book-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; margin-bottom: 6px; }
+  .mem-book-photos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 4px; background: var(--panel-2); cursor: zoom-in; }
+  .mem-inbook { float: right; font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+  /* Word cloud — items flow left-to-right with size keyed to frequency.
+     The container forces a centred, mixed-size flow that reads like a
+     traditional tag cloud. */
+  .word-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: baseline;
+    justify-content: center;
+    padding: 8px 4px;
+    line-height: 1.3;
+  }
+  .wc-word {
+    font-weight: 600;
+    cursor: default;
+    transition: transform 0.15s, opacity 0.15s;
+    user-select: none;
+  }
+  .wc-word:hover {
+    transform: scale(1.12);
+    opacity: 1 !important;
+  }
+  .an-card h4 {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .an-stat-num {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--accent-ink, var(--accent));
+  }
+  .an-stat-sub { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+  .an-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .an-row-label {
+    color: var(--text);
+    flex: 0 0 auto;
+    min-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .an-row-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .an-row-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #00bf95);
+    border-radius: 4px;
+  }
+  .an-row-bar-fill.them { background: linear-gradient(90deg, #4a5a72, #6a7a92); }
+  .an-row-value {
+    color: var(--text-dim);
+    font-size: 12px;
+    min-width: 50px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .an-emoji-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .an-emoji {
+    background: var(--panel-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .an-emoji-count { color: var(--text-dim); font-size: 11.5px; }
+  .hour-grid {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 2px;
+    height: 80px;
+    align-items: flex-end;
+  }
+  .hour-bar {
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+    min-height: 1px;
+    position: relative;
+  }
+  .hour-bar::after {
+    content: attr(data-h);
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: var(--text-faint);
+  }
+  .hour-bar:nth-child(6n)::after { content: attr(data-h); }
+  .an-loading { color: var(--text-dim); text-align: center; padding: 40px; }
+
+  /* ---------- Analytics: "Rewind" random-message memory grid ----------
+     Each card shows ONE remembered message styled to feel like the chat
+     itself: a tiny avatar + sender bubble. Click jumps to the message. */
+  .an-rewind-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .an-rewind-header h4 { margin-bottom: 0; }
+  .an-rewind-shuffle {
+    background: var(--bg-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .an-rewind-shuffle:hover { background: var(--panel-2); border-color: var(--accent); }
+  .an-rewind-shuffle:active { transform: translateY(1px); }
+  .an-rewind-grid {
+    display: grid;
+    /* Exactly 2 columns so the row always fills with no trailing gap.
+       If there are more picks than fit, the analytics panel scrolls. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 600px) {
+    .an-rewind-grid { grid-template-columns: 1fr; }
+  }
+  .an-rewind-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    /* Taller cards so the message takes centre stage. */
+    min-height: 180px;
+    position: relative;
+    overflow: hidden;
+  }
+  /* Subtle accent stripe to anchor the "memory" feel */
+  .an-rewind-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    opacity: 0.7;
+  }
+  .an-rewind-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  }
+  .an-rewind-time {
+    color: var(--text-faint);
+    font-size: 10.5px;
+    margin-bottom: 12px;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .an-rewind-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    flex: 1;
+  }
+  .an-rewind-row.me { flex-direction: row-reverse; }
+  .an-rewind-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent) 0%, #018069 100%);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .an-rewind-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .an-rewind-bubble {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .an-rewind-row.me .an-rewind-bubble {
+    text-align: right;
+  }
+  body.theme-light .an-rewind-row.me .an-rewind-bubble { color: var(--text); }
+  .an-rewind-sender {
+    color: var(--accent-ink, var(--accent));
+    font-weight: 700;
+    font-size: 10.5px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.85;
+  }
+  body.theme-light .an-rewind-row.me .an-rewind-sender { color: #006056; }
+  /* Main message: large and prominent — this is the "rewind moment" */
+  .an-rewind-text {
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    font-size: 15px;
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  body.theme-light .an-rewind-row.me .an-rewind-text { color: var(--text); }
+  /* Context lines: smaller, dimmer — the message before/after the main one */
+  .an-rewind-context {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .an-rewind-context-line {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .an-rewind-context-line .ctx-sender {
+    color: var(--text-dim);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .an-rewind-media {
+    color: var(--text-dim);
+    font-size: 12px;
+    font-style: italic;
+    margin-bottom: 4px;
+  }
+  body.theme-light .an-rewind-row.me .an-rewind-media { color: #5c6c75; }
+  .an-rewind-empty {
+    color: var(--text-dim);
+    text-align: center;
+    padding: 24px;
+    font-size: 13px;
+  }
+
+  /* Apply user-chosen font size via CSS var */
+  :root { --msg-font-size: 14.5px; }
+  .bubble { font-size: var(--msg-font-size); }
+

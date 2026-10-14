@@ -256,6 +256,8 @@ console.log('\nRC2  different chats are refused');
   check('RC2 no overlap and no shared people → refused', refused);
   // 60k × 12k with nobody in common: refused quickly (the old check was O(n·m)).
   const BIG = 'tests/out/fx-two-big';
+  // Generated here too: on a fresh machine (CI) this block runs first.
+  if (!fs.existsSync(`${BIG}/truth.json`)) execFileSync('node', ['tests/gen-two-exports.mjs', '--out', BIG, '--messages', '123000', '--offset', '0'], { stdio: 'ignore' });
   const ms = await p.evaluate(async files => {
     await lexiconReady;
     const parsed = [];

@@ -1,0 +1,3 @@
+# The viewer people open is built from src/ (npm run build). Show its diffs
+# collapsed on GitHub; review the change in src/ instead.
+whatsapp_viewer.html linguist-generated=true

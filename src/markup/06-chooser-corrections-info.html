@@ -1,0 +1,63 @@
+<!-- ============ "How it works" info modal (landing page) ============ -->
+<div class="modal-backdrop" id="chat-chooser" role="dialog" aria-modal="true" aria-labelledby="cc-title">
+  <div class="modal cc-modal">
+    <h2 id="cc-title" data-i18n="chooser.title">Which chat?</h2>
+    <p data-i18n="chooser.sub">This contains more than one chat. Pick one to open — you can switch with the “Switch chat” button (two speech bubbles) until you close this page.</p>
+    <div id="cc-list" class="cc-list"></div>
+    <div class="close-row"><button class="pm-btn" id="cc-close" data-i18n="chooser.close">Close</button></div>
+  </div>
+</div>
+
+<!-- ============ Corrections (Phase 3): menu, sheet, list, notice ============ -->
+<div id="msg-menu" class="ctx-menu" role="menu"></div>
+<div class="modal-backdrop" id="corr-sheet" role="dialog" aria-modal="true" data-i18n-aria="corr.title" aria-label="Not right?"><div class="corr-inner" id="corr-sheet-inner"></div></div>
+<div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
+<div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
+
+<div class="modal-backdrop" id="info-modal">
+  <div class="info-modal-inner">
+    <h2>
+      <span class="info-i">i</span>
+      <span data-i18n="info.title">How this viewer works</span>
+    </h2>
+    <p class="info-lede" data-i18n="info.lede">A quick tour of what's here and how to get the most out of it. Nothing is uploaded — everything happens locally in your browser.</p>
+
+    <h3 data-i18n="info.section.start">Getting started</h3>
+    <p data-i18n-html="info.start"><strong>Drop in your export.</strong> In WhatsApp, open any chat → tap the contact's name → <strong>Export chat</strong>. Drop the resulting <code>.zip</code> (or the unzipped folder) into the box. <strong>Group chats work too</strong> — all participants are detected automatically and each gets their own colour and avatar.</p>
+
+    <h3 data-i18n="info.section.who">Who's "me" in the chat?</h3>
+    <p data-i18n-html="info.who"><strong>For 1-on-1 chats</strong>, tap the <strong>⇄ swap</strong> button in the topbar to flip which side is you. <strong>For group chats</strong>, the same button opens a participant picker — switch perspective to anyone in the group with a single click. The choice is remembered next time you open the chat.</p>
+
+    <h3 data-i18n="info.section.profile">Customise contacts &amp; group</h3>
+    <p data-i18n-html="info.profile"><strong>Tap the avatar or name</strong> at the top-left of any open chat. For 1-on-1 chats you can set a photo and display name. For groups, you get a participant list — edit anyone's name, give them a photo, change the group name, and mark which one is you.</p>
+
+    <h3 data-i18n="info.section.find">Finding things</h3>
+    <p data-i18n-html="info.find"><strong>Search</strong> the chat instantly from the toolbar. Open the side panel to filter by <strong>sender</strong>, <strong>media type</strong>, or <strong>length</strong>, or sort by date. The <strong>date picker</strong> jumps to any day, and the <strong>timeline slider</strong> below the toolbar lets you scrub through the whole chat at a glance.</p>
+
+    <h3 data-i18n="info.section.save">Bookmarks &amp; notes</h3>
+    <p data-i18n-html="info.save"><strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you've saved across all chats.</p>
+    <p data-i18n-html="info.correct"><strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.</p>
+
+    <h3 data-i18n="info.section.memories">Memories</h3>
+    <p data-i18n-html="info.memories">The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
+
+    <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
+    <p data-i18n-html="info.recent">Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.</p>
+
+    <h3 data-i18n="info.section.backup">Your data, your machine</h3>
+    <p data-i18n-html="info.backup">Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.</p>
+
+    <h3 data-i18n="info.section.network">Does it ever touch the internet?</h3>
+    <p data-i18n-html="info.network">Your chats never leave this file — no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system’s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.</p>
+
+    <h3 data-i18n="info.section.keys">Keyboard shortcuts</h3>
+    <p data-i18n-html="info.keys"><strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser's built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.</p>
+
+    <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
+
+    <div class="pm-actions" style="margin-top:18px">
+      <button class="pm-btn primary" id="info-close" data-i18n="btn.done">Done</button>
+    </div>
+  </div>
+</div>
+

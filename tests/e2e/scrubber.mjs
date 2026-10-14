@@ -12,6 +12,7 @@
      S5  Interrupted drag: a new drag starts before the previous render lands
      S6  Soft refresh after S3 still lands on a populated window
      S8  L-14: a sustained fast flick upward (wheel, 3,000 px per 16 ms)
+     S9  a background (lazy) load never cancels a jump queued before it
          sampled every frame — no blank viewport, no frame "starved" at the
          top edge waiting for the next chunk, and real distance read back
      S7  200 seeded random operations (drags, jumps, searches, date picks,
@@ -206,6 +207,35 @@ console.log('\nS8  Fast flick upward (L-14)');
   check('S8 never stuck at the top edge waiting for content (≤ 1 frame)', f.starved <= 1, `starved=${f.starved}/${f.frames}`);
   check('S8 the flick reads far back', readBack > 2000, `readBack=${readBack} messages`);
   check('S8 invariant after the flick', invariantOk(w), invDetail(w));
+}
+
+// ---- S9 ------------------------------------------------------------------
+console.log('\nS9  A background load never cancels a jump (2026-10-14)');
+{
+  // A jump is queued, and right after it a lazy load (what a scroll event
+  // queues): the jump must still run. Before, the lazy load took a newer
+  // generation and the jump was skipped as stale — the drag's release
+  // landed nowhere and the thumb snapped back.
+  const r = await page.evaluate(async () => {
+    const target = Math.floor(state.messages.length * 0.37);
+    let ran = false;
+    const nav = enqueueDomOp(async isCurrent => { if (!isCurrent()) return; await ensureRendered(target, isCurrent); ran = true; scrollMsgIntoView(target, 'start'); });
+    enqueueDomOp(async isCurrent => { if (isCurrent()) await loadOlderChunk(); }, { background: true });
+    await nav; await new Promise(r => setTimeout(r, 300));
+    return { ran, inWindow: target >= state.renderStartIdx && target < state.renderEndIdx };
+  });
+  check('S9 the jump queued first still ran', r.ran && r.inWindow, JSON.stringify(r));
+  const r2 = await page.evaluate(async () => {
+    // …and a navigation queued after a background load cancels the load.
+    let loaded = false;
+    enqueueDomOp(async isCurrent => { if (isCurrent()) { loaded = true; await loadNewerChunk(); } }, { background: true });
+    await navigateTo(Math.floor(state.messages.length * 0.8));
+    return { loaded };
+  });
+  check('S9 a navigation queued after a background load skips it', r2.loaded === false, JSON.stringify(r2));
+  await settle(page, 300);
+  const w = await windowState(page);
+  check('S9 invariant', invariantOk(w), invDetail(w));
 }
 
 check('no page errors', errors.filter(e => !/ERR_FILE_NOT_FOUND|ERR_FAILED/.test(e)).length === 0,

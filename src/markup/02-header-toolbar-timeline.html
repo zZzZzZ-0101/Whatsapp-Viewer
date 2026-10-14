@@ -1,0 +1,64 @@
+<header id="topbar">
+  <div id="avatar">?</div>
+  <div id="contact-info">
+    <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
+    <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
+    <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
+  </div>
+  <div id="stats-bar" style="display:none">
+    <div class="stat"><div class="stat-num" id="s-msgs">0</div><div class="stat-label" data-i18n="stat.messages">Messages</div></div>
+    <div class="stat"><div class="stat-num" id="s-days">0</div><div class="stat-label" data-i18n="stat.days">Days</div></div>
+    <div class="stat"><div class="stat-num" id="s-media">0</div><div class="stat-label" data-i18n="stat.media">Media</div></div>
+  </div>
+  <button class="icon-btn" id="switch-chat-btn" data-i18n-title="btn.switchChat" title="Switch to another chat from this drop" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg></button>
+  <button class="icon-btn" id="gallery-btn" data-i18n-title="btn.gallery" title="Open media gallery" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-gallery"/></svg></button>
+  <button class="icon-btn" id="analytics-btn" data-i18n-title="btn.analytics" title="Memories" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-memories"/></svg></button>
+  <button class="icon-btn" id="bookmarks-btn" data-i18n-title="btn.bookmarks" title="Bookmarked messages" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></button>
+  <button class="icon-btn" id="settings-btn" data-i18n-title="btn.settings" title="Settings (font, wallpaper)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button>
+  <button class="icon-btn" id="lang-btn" data-i18n-title="btn.language" title="Switch language · 切换语言" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg><span id="lang-btn-label" class="lang-btn-label">中文</span></button>
+  <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Swap which side is 'me' (or pick a participant in groups)" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg></button>
+  <div class="refresh-menu-wrapper" id="refresh-menu-wrapper" style="display:none">
+    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.refreshMenu" title="Refresh"><svg class="ic ic-wide" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><svg class="ic ic-phone" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></button>
+    <div class="refresh-dropdown" id="refresh-dropdown">
+      <!-- On a phone the header has room for three buttons; the rest live
+           here (each item clicks the real, hidden button). -->
+      <button class="refresh-item phone-only" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item phone-only" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
+      <button class="refresh-item phone-only" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
+      <button class="refresh-item" id="soft-refresh-btn"
+              data-i18n-title="btn.softRefreshTitle"
+              title="Recover from a stuck render — rarely needed"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="btn.softRefresh">Refresh chat view</span></button>
+      <button class="refresh-item" id="reset-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-exit"/></svg><span data-i18n="btn.reset">Load a different chat</span></button>
+    </div>
+  </div>
+</header>
+
+<div id="toolbar" style="display:none">
+  <div class="tb-search">
+    <input id="search-input" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search messages..." autocomplete="off" />
+    <button class="nav-btn" id="search-prev" data-i18n-title="btn.prevMatch" title="Previous match (Shift+Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button>
+    <button class="nav-btn" id="search-next" data-i18n-title="btn.nextMatch" title="Next match (Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
+    <span id="search-count"></span>
+    <!-- Toggle for the side panel. Hidden until a chat is loaded.
+         Stays visible whenever the toolbar is, so the user can reopen the
+         panel even after manually closing it. -->
+    <button class="nav-btn" id="search-panel-toggle" data-i18n-title="search.panelToggle" title="Show search results panel" aria-label="Show search panel" style="margin-left:2px; display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+    <!-- Autocomplete chips appear here while typing (anchored to the search bar). -->
+    <div id="sp-suggestions" class="sp-suggestions"></div>
+  </div>
+  <div class="tb-divider"></div>
+  <div class="tb-date">
+    <label for="date-picker" data-i18n="search.jumpToDate">Jump to date:</label>
+    <input id="date-picker" type="date" lang="en-GB" />
+  </div>
+</div>
+
+<div id="timeline-bar" style="display:none">
+  <span class="tl-date tl-start" id="tl-start">—</span>
+  <div class="tl-wrap">
+    <input type="range" id="tl-slider" min="0" max="10000" value="10000" step="1" data-i18n-aria="aria.timeline" aria-label="Scrub through chat timeline" />
+    <div class="tl-tooltip" id="tl-tooltip"></div>
+  </div>
+  <span class="tl-date tl-end" id="tl-end">—</span>
+</div>
+

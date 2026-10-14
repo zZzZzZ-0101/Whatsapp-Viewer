@@ -1,0 +1,81 @@
+<!-- ============ Profile / contact info modal ============ -->
+<div class="modal-backdrop" id="profile-modal">
+  <div class="profile-modal-inner">
+    <div class="pm-title" id="pm-title-text" data-i18n="profile.title">Contact info</div>
+
+    <!-- ===== 1-on-1 mode: Contact + You side-by-side ===== -->
+    <div class="pm-avatars" id="pm-onetoone-section">
+      <div class="pm-avatar-section">
+        <div class="pm-avatar-section-label" data-i18n="profile.contact">Contact</div>
+        <div class="pm-avatar" id="pm-avatar" data-i18n-title="profile.uploadContact" title="Click to upload a profile picture">
+          <span id="pm-avatar-letter">?</span>
+          <div class="pm-avatar-overlay" data-i18n="profile.changePhoto">Change photo</div>
+        </div>
+        <input type="file" id="pm-avatar-input" accept="image/*" style="display:none" />
+        <input type="text" id="pm-name" class="pm-inline-name" data-i18n-placeholder="profile.contactNamePh" placeholder="Contact name" />
+      </div>
+
+      <div class="pm-avatar-section" id="pm-me-section">
+        <div class="pm-avatar-section-label" data-i18n="profile.you">You</div>
+        <div class="pm-avatar pm-me-avatar" id="pm-me-avatar" data-i18n-title="profile.uploadYou" title="Click to upload your own profile picture">
+          <span id="pm-me-avatar-letter">?</span>
+          <div class="pm-avatar-overlay" data-i18n="profile.changePhoto">Change photo</div>
+        </div>
+        <input type="file" id="pm-me-avatar-input" accept="image/*" style="display:none" />
+        <div class="pm-inline-name pm-me-name-display" id="pm-me-name">—</div>
+      </div>
+    </div>
+
+    <div class="pm-field" id="pm-myname-field" style="display:none">
+      <label for="pm-myname" data-i18n="profile.whichIsYou">Which side is "you" in this chat?</label>
+      <select id="pm-myname"></select>
+    </div>
+
+    <!-- ===== Group mode: group header + participant list ===== -->
+    <div id="pm-group-section" style="display:none">
+      <div class="pm-group-header">
+        <div class="pm-group-photo" id="pm-group-photo" data-i18n-title="profile.uploadGroupPhoto" title="Click to upload a group photo">
+          <div class="pp-cam"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg></div>
+        </div>
+        <input type="file" id="pm-group-photo-input" accept="image/*" style="display:none" />
+        <div class="pm-group-name-wrap">
+          <input type="text" id="pm-group-name" class="pm-group-name" data-i18n-placeholder="profile.groupNamePh" placeholder="Group name" />
+          <div class="pm-group-sub" id="pm-group-sub">—</div>
+        </div>
+      </div>
+      <input type="search" id="pm-participants-search" class="pp-search" data-i18n-placeholder="profile.participantsFilter" placeholder="Filter participants…" />
+      <div class="pm-participants" id="pm-participants"></div>
+      <input type="file" id="pm-participant-photo-input" accept="image/*" style="display:none" />
+    </div>
+
+    <div class="pm-stats" id="pm-stats"></div>
+
+    <!-- Per-chat background — saved alongside this chat's profile -->
+    <div class="pm-bg-section">
+      <div class="pm-avatar-section-label" data-i18n="profile.chatBackground">Chat background</div>
+      <div class="pm-bg-row">
+        <div class="pm-bg-thumb" id="pm-bg-thumb" data-i18n-title="profile.bgUpload" title="Upload image">+</div>
+        <div class="pm-bg-info" data-i18n="profile.bgHint">A custom image just for this chat. Saved per contact in your browser.</div>
+        <button class="pm-bg-clear" id="pm-bg-clear" data-i18n="profile.bgClear" style="display:none">Remove</button>
+      </div>
+      <input type="file" id="pm-bg-input" accept="image/*" style="display:none" />
+    </div>
+
+    <button class="pm-gallery-btn" id="pm-gallery-btn" data-i18n="profile.viewMedia">▦ &nbsp;View media, links and docs</button>
+    <button class="pm-gallery-btn" id="pm-corr-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span data-i18n="corr.profileBtn">My corrections</span></button>
+    <button class="pm-gallery-btn" id="pm-add-export-btn" data-i18n="combine.add">＋ &nbsp;Add another export of this chat</button>
+    <input type="file" id="pm-add-export-input" accept=".zip,.txt,application/zip,text/plain" multiple style="display:none" />
+
+    <div class="pm-actions">
+      <button class="pm-btn" id="pm-cancel" data-i18n="btn.cancel">Cancel</button>
+      <button class="pm-btn primary" id="pm-save" data-i18n="btn.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ "Switch active user" popover (group chats) ============ -->
+<div id="user-switcher" role="menu" data-i18n-aria="aria.userSwitcher" aria-label="Switch active user">
+  <div class="us-header" data-i18n="userSwitcher.title">View chat as…</div>
+  <!-- Rows injected by JS -->
+</div>
+

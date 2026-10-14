@@ -1,0 +1,759 @@
+  /* ---------- Mobile ---------- */
+  .system .bubble {
+    background: var(--bg-2);
+    border: 1px solid var(--border-2);
+    color: var(--text-dim);
+    font-size: 12px;
+    text-align: center;
+    max-width: 80%;
+    padding: 6px 12px;
+    box-shadow: none;
+  }
+
+  .sender-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent-ink, var(--accent));
+    margin-bottom: 2px;
+  }
+
+  .msg-time {
+    font-size: 10.5px;
+    color: var(--text-faint);
+    text-align: right;
+    margin-top: 3px;
+    margin-left: 8px;
+    float: right;
+    display: inline-block;
+    padding-top: 3px;
+  }
+  .me .msg-time { color: rgba(233, 237, 239, 0.78); }  /* ≥ 4.5:1 on every dark "me" bubble */
+  /* "edited" label, shown to the left of the timestamp inside the time div */
+  .edited-label {
+    font-style: italic;
+    font-size: 10.5px;
+    color: inherit;   /* the time's colour, which each theme sets per bubble (was
+                         dark-theme white on light "me" bubbles: invisible) */
+    margin-right: 6px;
+  }
+
+  /* Deleted message — rendered as a bubble on the sender's side with muted
+     italic text and a 🚫 icon, so position itself shows who deleted what.
+     Matches the way real WhatsApp renders deleted messages. */
+  .bubble.deleted {
+    background: var(--bg-2);
+    border: 1px solid var(--border-2);
+    box-shadow: none;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .me .bubble.deleted {
+    background: rgba(0, 168, 132, 0.07);
+    border-color: rgba(0, 168, 132, 0.2);
+  }
+  .deleted-text {
+    color: var(--text-faint);
+    font-style: italic;
+  }
+  .deleted-icon {
+    margin-right: 5px;
+    opacity: 0.7;
+    font-style: normal;
+  }
+
+  .msg-text { white-space: pre-wrap; }
+  .msg-text a { color: #53bdeb; text-decoration: underline; }
+
+  .highlight {
+    background: var(--highlight);
+    border-radius: 2px;
+    padding: 0 1px;
+    color: #fff;
+  }
+
+  /* ---------- Media bubbles ---------- */
+  .media-wrap {
+    margin: -2px -3px 3px;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    min-width: 180px;
+    min-height: 60px;
+    background: rgba(0,0,0,0.18);
+  }
+
+  .media-wrap.sticker-wrap {
+    background: transparent;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    display: inline-block;
+  }
+
+  /* Sticker-only messages render the sticker bare — no bubble, no background.
+     The bubble div still exists (so bookmark / time can attach) but all its
+     visual styling is stripped. Time floats below the sticker. */
+  .msg-row.sticker-only .bubble {
+    background: transparent !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    min-width: 0;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .msg-row.sticker-only .bubble::before,
+  .msg-row.sticker-only .bubble::after { display: none !important; }
+  .msg-row.sticker-only .msg-time {
+    background: rgba(0,0,0,0.32);
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    align-self: center;
+  }
+  body.theme-light .msg-row.sticker-only .msg-time {
+    background: rgba(0,0,0,0.45);
+    color: #fff;
+  }
+  .msg-row.sticker-only .sticker {
+    max-width: 160px;
+    max-height: 160px;
+  }
+  /* Sticker bookmark button — keep it visible on hover, position over the sticker */
+  .msg-row.sticker-only .msg-bookmark {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+  .msg-row.sticker-only .bubble { position: relative; }
+
+  .media-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 12px;
+    min-height: 120px;
+    background: rgba(255,255,255,0.02);
+  }
+  .media-placeholder.image { aspect-ratio: 4/3; }
+  .media-placeholder.video { aspect-ratio: 16/9; }
+  .media-placeholder.sticker { width: 120px; height: 120px; background: transparent; }
+
+  .media-spinner {
+    width: 24px; height: 24px;
+    border: 2px solid var(--border-2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .media-img {
+    display: block;
+    max-width: 320px;
+    width: 100%;
+    height: auto;
+    cursor: zoom-in;
+    border-radius: 6px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+  }
+  .media-img:hover { opacity: 0.93; transform: scale(1.01); }
+
+  .sticker {
+    display: block;
+    max-width: 140px;
+    max-height: 140px;
+    cursor: zoom-in;
+  }
+
+  .media-video {
+    display: block;
+    max-width: 360px;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    background: #000;
+  }
+
+  .media-audio {
+    display: block;
+    width: 280px;
+    max-width: 100%;
+    height: 40px;
+  }
+
+  .media-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    transition: background 0.15s;
+    margin: 2px 0;
+  }
+  .media-file:hover { background: rgba(255,255,255,0.07); }
+  .media-file .file-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+  .media-file .file-meta { flex: 1; min-width: 0; }
+  .media-file .file-name {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .media-file .file-size {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .media-missing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(255, 80, 80, 0.08);
+    border: 1px dashed rgba(255, 120, 120, 0.3);
+    border-radius: 6px;
+    color: #f9a8a8;
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  .media-caption {
+    margin-top: 3px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* ---------- Quoted / reply ----------
+     Matches the real WhatsApp reply-preview look:
+       - A small inset block at the top of the reply bubble
+       - A thick vertical bar on the LEFT in the original sender's colour
+         (set via the --quoted-bar CSS var, populated inline by JS)
+       - The original sender's NAME at the top in that same colour, bold
+       - The original message text below, muted, single-line (with ellipsis)
+       - Slightly darker tint than the bubble it sits inside
+       - Tight padding for compactness
+       - Click to jump to the original (when matched) */
+  .quoted {
+    background: rgba(0, 0, 0, 0.18);
+    border-left: 4px solid var(--quoted-bar, var(--accent));
+    padding: 5px 9px 5px 9px;
+    margin: 2px 0 5px 0;
+    border-radius: 5px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.35;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .msg-row.me .quoted {
+    /* "Me" bubbles are green; inset block uses a lighter tint of that green
+       so the contrast reads correctly against the bubble background. */
+    background: rgba(0, 0, 0, 0.22);
+  }
+  body.theme-light .quoted {
+    background: rgba(0, 0, 0, 0.06);
+  }
+  body.theme-light .msg-row.me .quoted {
+    background: rgba(0, 0, 0, 0.08);
+  }
+  .quoted .quoted-sender {
+    color: var(--quoted-bar, var(--accent));
+    font-weight: 600;
+    font-size: 12.5px;
+    margin-bottom: 1px;
+    /* Keep the sender name on one line */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .quoted .quoted-text {
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  body.theme-light .quoted .quoted-text { color: #5c6c75; }
+  .quoted.clickable { cursor: pointer; transition: background 0.12s; }
+  .quoted.clickable:hover { background: rgba(0, 0, 0, 0.28); }
+  body.theme-light .quoted.clickable:hover { background: rgba(0, 0, 0, 0.10); }
+  /* When the quoted message had a media attachment, show a small icon. */
+  .quoted .quoted-icon {
+    display: inline-block;
+    margin-right: 4px;
+    opacity: 0.7;
+  }
+
+  /* ---------- Reactions cluster ----------
+     Renders just below the bubble, hugging its outer edge. Each chip is
+     a pill with emoji + count (when > 1). Floats independently of the
+     bubble's box-shadow so it reads as a separate UI element. */
+  .reactions-cluster {
+    position: absolute;
+    bottom: -10px;
+    display: inline-flex;
+    gap: 3px;
+    z-index: 2;
+    pointer-events: auto;
+  }
+  .msg-row.them .reactions-cluster { left: 10px; }
+  .msg-row.me   .reactions-cluster { right: 10px; }
+  .reaction-chip {
+    background: var(--bg-2);
+    border: 1px solid var(--border-2);
+    border-radius: 11px;
+    padding: 1px 6px 1px 5px;
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.4;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-family: inherit;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    transition: transform 0.12s, background 0.12s;
+  }
+  .reaction-chip:hover {
+    transform: scale(1.08);
+    background: var(--panel-2);
+  }
+  .reaction-chip .rx-emoji { font-size: 13px; line-height: 1; }
+  .reaction-chip .rx-count {
+    color: var(--text-dim);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  /* Push the bubble down a hair when it has reactions, so the cluster
+     doesn't overlap the next row. */
+  .msg-row:has(.reactions-cluster) { margin-bottom: 14px; }
+
+  /* ---------- Loading / progress ---------- */
+  #loading {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--text-dim);
+    font-size: 14px;
+    padding: 40px;
+  }
+
+  /* Loading screen — single-tone background across all themes. The hero
+     strip used to be on a green --hero-bg with a curved cream cut-out
+     transitioning into a cream lower half; that two-tone look read as a
+     glitch in dark themes (the divider hardened into a visible band).
+     Both halves now use --cream-bg and inherit text colour from the
+     parent, so the whole screen reads as one uniform surface. */
+  .loading-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    background: transparent;
+    color: var(--text);
+    padding: 44px 24px 32px;
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .loading-hero::after {
+    /* Curved cream cut-out is no longer needed — the surfaces match. */
+    display: none;
+  }
+  .loading-hero-mark {
+    display: block;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.18));
+  }
+  .loading-pill {
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    padding: 8px 16px;
+    border-radius: 999px;
+    box-shadow: var(--pill-shadow);
+    font-weight: 600;
+    font-size: 13.5px;
+    z-index: 1;
+    max-width: 90%;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .loading-pill-count { color: var(--pill-text); opacity: 0.7; margin-left: 4px; }
+
+  .progress-bar {
+    width: 320px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 32px auto 0;
+  }
+  body.theme-dark .progress-bar { background: rgba(255, 255, 255, 0.08); }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--brand-green), var(--brand-green-2));
+    width: 0%;
+    transition: width 0.15s linear;
+    border-radius: 999px;
+  }
+  .progress-fill.indet {
+    width: 30%;
+    animation: indet 1.4s ease-in-out infinite;
+  }
+  @keyframes indet {
+    0% { margin-left: -30%; width: 30%; }
+    50% { width: 50%; }
+    100% { margin-left: 100%; width: 30%; }
+  }
+
+  /* The loading container itself: cream below, hero at top, no extra
+     padding so the hero can stretch full-width. */
+  #loading {
+    background: var(--cream-bg);
+    padding: 0;
+    gap: 0;
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+
+  /* ---------- Jump button ---------- */
+  #jump-btn {
+    position: fixed;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    right: 24px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border-2);
+    border-radius: 50%;
+    width: 42px; height: 42px;
+    font-size: 18px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    transition: background 0.15s, transform 0.05s;
+    z-index: var(--z-fab);
+  }
+  #jump-btn:hover { background: var(--panel-2); }
+  #jump-btn:active { transform: scale(0.95); }
+  #jump-btn.visible { display: flex; animation: slideUp 0.3s ease; }
+  @keyframes slideUp {
+    0% { opacity: 0; transform: translateY(16px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Lightbox ---------- */
+  #lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: var(--z-lightbox);
+    display: none;
+    flex-direction: column;
+    backdrop-filter: blur(6px);
+  }
+  #lightbox.open { display: flex; }
+
+  .lb-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--text);
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  .lb-meta { flex: 1; min-width: 0; }
+  .lb-title {
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lb-counter {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .lb-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0 60px;
+    position: relative;
+  }
+
+  .lb-content img,
+  .lb-content video {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .lb-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .lb-nav:hover { background: rgba(255,255,255,0.2); }
+  .lb-nav.prev { left: 14px; }
+  .lb-nav.next { right: 14px; }
+  .lb-nav:disabled { opacity: 0.3; cursor: default; }
+
+  .lb-footer {
+    padding: 12px 20px 16px;
+    color: var(--text-dim);
+    font-size: 12px;
+    text-align: center;
+    background: linear-gradient(0deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+    flex-shrink: 0;
+  }
+
+  .lb-footer .lb-download {
+    color: var(--accent-ink, var(--accent));
+    text-decoration: none;
+    margin: 0 8px;
+  }
+  .lb-footer .lb-download:hover { text-decoration: underline; }
+  .lb-footer .lb-action {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent-ink, var(--accent));
+    padding: 3px 10px;
+    border-radius: 14px;
+    font-size: 11.5px;
+    cursor: pointer;
+    margin: 0 4px;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .lb-footer .lb-action:hover { background: rgba(0,168,132,0.15); }
+
+  /* ---------- In-place media player (video / audio from gallery) ----------
+     Reuses the lightbox layout but kept as a SEPARATE overlay so the gallery
+     stays mounted underneath: closing the player drops the user straight back
+     into the same gallery scroll position. z-index 125 puts it above the
+     gallery (107) but on par with the photo lightbox (120) — they're never
+     open simultaneously, so the order between them doesn't matter. */
+  #media-player {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: var(--z-media-player);
+    display: none;
+    flex-direction: column;
+    backdrop-filter: blur(6px);
+  }
+  #media-player.open { display: flex; }
+  .mp-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--text);
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+    flex-shrink: 0;
+  }
+  .mp-meta { flex: 1; min-width: 0; }
+  .mp-title {
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .mp-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0 24px;
+  }
+  .mp-content video {
+    max-width: 100%;
+    max-height: 100%;
+    background: #000;
+    border-radius: 6px;
+    outline: none;
+  }
+  .mp-audio-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding: 28px 32px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    color: var(--text);
+    min-width: min(520px, 90vw);
+  }
+  .mp-audio-icon { font-size: 56px; opacity: 0.85; }
+  .mp-audio-name {
+    font-size: 13px;
+    color: var(--text-dim);
+    word-break: break-all;
+    max-width: 70vw;
+    text-align: center;
+  }
+  .mp-content audio { width: min(480px, 86vw); }
+  .mp-footer {
+    padding: 12px 20px 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+    flex-shrink: 0;
+  }
+  .mp-footer .mp-action {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent-ink, var(--accent));
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .mp-footer .mp-action:hover { background: rgba(0,168,132,0.15); }
+  .mp-footer .mp-download {
+    color: var(--accent-ink, var(--accent));
+    text-decoration: none;
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+  .mp-footer .mp-download:hover { text-decoration: underline; }
+
+  /* ---------- "Back to ..." pill ----------
+     Floats above the jump-to-bottom button when the user has navigated to
+     the chat from an overlay (currently: Rewind cards) and we want to give
+     them a one-click way back to that overlay. */
+  .chat-back-pill {
+    position: fixed;
+    left: 50%;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 14px;
+    background: var(--accent-fill, var(--accent));
+    color: white;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    z-index: var(--z-chat-sticky);   /* above the search panel (z-chat-panel): on a phone the panel covered it (stress #62) */
+    border: none;
+    font-family: inherit;
+    user-select: none;
+    animation: cbpIn 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition: transform 0.15s;
+  }
+  .chat-back-pill:hover { transform: translateX(-50%) translateY(-1px); }
+  .chat-back-pill .cbp-arrow { font-size: 15px; line-height: 1; }
+  .chat-back-pill .cbp-dismiss {
+    background: rgba(255,255,255,0.22);
+    border: none;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    color: white;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    margin-left: 2px;
+    transition: background 0.15s;
+  }
+  .chat-back-pill .cbp-dismiss:hover { background: rgba(255,255,255,0.36); }
+  .chat-back-pill[hidden] { display: none; }
+  @keyframes cbpIn {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border-2);
+    border-radius: 14px;
+    padding: 26px 28px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  .modal h2 {
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .modal h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 18px;
+    margin-bottom: 6px;
+    color: var(--accent-ink, var(--accent));
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-size: 11.5px;
+  }
+  .modal p { color: var(--text-dim); margin-bottom: 8px; font-size: 13.5px; }
+  .modal ul { padding-left: 20px; color: var(--text-dim); font-size: 13.5px; }
+  .modal li { margin: 5px 0; }
+  .modal strong { color: var(--text); }
+  .modal .close-row {
+    margin-top: 20px;
+    text-align: right;
+  }
+  .modal .red { color: #f9a8a8; }
+

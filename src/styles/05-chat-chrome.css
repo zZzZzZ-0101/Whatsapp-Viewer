@@ -1,0 +1,141 @@
+  /* ============================================================
+     In-chat chrome — applies to ALL themes.
+     Top bar uses the hero gradient. Toolbar uses the card surface.
+     Side-panel headers also use the hero gradient. Date pills use
+     the cream status-pill style. The chat-message area itself stays
+     in whatever the theme's bubble palette dictates.
+     ============================================================ */
+  #topbar {
+    background: var(--hero-bg);
+    border-bottom-color: var(--card-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  #topbar #contact-name { color: var(--hero-text); }
+  #topbar #contact-sub  { color: var(--hero-text-dim); }
+  #topbar .icon-btn {
+    color: var(--hero-text-dim);
+  }
+  #topbar .icon-btn:hover {
+    background: var(--hero-info-bg);
+    color: var(--hero-text);
+  }
+  #topbar .stat-num   { color: var(--hero-text); }
+  #topbar .stat-label { color: var(--hero-text-dim); }
+  #topbar #avatar {
+    background: linear-gradient(135deg, #ffffff 0%, #E6F8EE 100%);
+    color: var(--accent-ink, var(--brand-green-2));
+    border: 2px solid rgba(255, 255, 255, 0.6);
+  }
+  #topbar .lang-btn-label { color: var(--hero-text-dim); }
+  #topbar #lang-btn:hover .lang-btn-label { color: var(--hero-text); }
+
+  /* Toolbar (search row) — sits below the top bar. Light-card surface
+     so input fields read clearly. */
+  #toolbar {
+    background: var(--card-bg-2);
+    border-bottom-color: var(--card-border);
+  }
+  #toolbar input,
+  #toolbar select {
+    background: var(--card-bg);
+    color: var(--card-text);
+    border-color: var(--card-border);
+  }
+  #toolbar .icon-btn { color: var(--card-text-dim); }
+  #toolbar .icon-btn:hover {
+    background: color-mix(in srgb, var(--brand-green) 10%, transparent);
+    color: var(--accent-ink, var(--brand-green-2));
+  }
+
+  /* Date pills in the chat scroll — Chatistics-style status pill. */
+  .date-divider span {
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: none;
+    box-shadow: var(--pill-shadow);
+    backdrop-filter: none;
+    font-weight: 600;
+  }
+
+  /* Side-panel headers (search, bookmarks, gallery, analytics, settings)
+     all use the hero gradient like the top bar. */
+  .ov-header,
+  .gal-header,
+  .sp-header,
+  .pm-header {
+    background: var(--hero-bg);
+    color: var(--hero-text);
+    border-bottom-color: var(--card-border);
+  }
+  .ov-header .ov-title,
+  .gal-header .gal-title,
+  .sp-header .sp-title,
+  .pm-header .pm-title { color: var(--hero-text); }
+  .ov-header .icon-btn,
+  .gal-header .icon-btn,
+  .sp-header .icon-btn,
+  .pm-header .icon-btn { color: var(--hero-text-dim); }
+  .ov-header .icon-btn:hover,
+  .gal-header .icon-btn:hover,
+  .sp-header .icon-btn:hover,
+  .pm-header .icon-btn:hover {
+    background: var(--hero-info-bg);
+    color: var(--hero-text);
+  }
+  /* Gallery filter buttons / sort / select-mode buttons — ghost on hero. */
+  .gal-filter button,
+  .gal-sort,
+  .gal-select-btn {
+    background: var(--hero-info-bg);
+    color: var(--hero-text);
+    border-color: var(--hero-info-border);
+  }
+  .gal-filter button.active {
+    background: var(--hero-text);
+    color: var(--accent-ink, var(--brand-green-2));
+    border-color: var(--hero-text);
+  }
+  .gal-filter button:hover,
+  .gal-sort:hover,
+  .gal-select-btn:hover {
+    background: var(--hero-info-bg);
+    filter: brightness(1.18);
+  }
+  .gal-select-btn.gal-download-btn {
+    background: var(--hero-text);
+    color: var(--accent-ink, var(--brand-green-2));
+    border-color: var(--hero-text);
+    font-weight: 700;
+  }
+  .gal-count { color: var(--hero-text-dim); }
+
+  /* Bookmarks header sort dropdown */
+  #bookmarks #bm-sort {
+    background: var(--hero-info-bg);
+    color: var(--hero-text);
+    border-color: var(--hero-info-border);
+  }
+  #bookmarks #bm-count { color: var(--hero-text-dim); }
+
+  /* Jump-to-bottom button — pop with brand colour. */
+  #jump-btn {
+    background: var(--brand-green);
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(37, 211, 102, 0.32);
+  }
+  #jump-btn:hover {
+    background: var(--brand-green-2);
+  }
+
+
+  #chat-area {
+    opacity: 0;
+    animation: fadeInChat 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes fadeInChat { to { opacity: 1; } }
+  @keyframes slideFadeIn {
+    0% { opacity: 0; transform: translateY(15px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+

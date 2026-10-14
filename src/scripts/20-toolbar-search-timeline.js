@@ -1,0 +1,578 @@
+/* ---------- Toolbar / search / date picker / timeline ---------- */
+/* Date-picker min/max follow the open chat's date range. */
+function setDatePickerBounds() {
+  if (!state.dateOrder.length) return;
+  const first = state.dateOrder[0];
+  const last = state.dateOrder[state.dateOrder.length - 1];
+  $('date-picker').min = msToISODate(first.ts);
+  $('date-picker').max = msToISODate(last.ts);
+}
+
+function wireChatChromeOnce() {
+  wireChatChromeOnce.done = true;
+  // Wire up swap and reset.
+  // The swap button does two different things depending on chat type:
+  //   1-on-1 chat → instantly flips which side is "me" (original behaviour)
+  //   group chat → opens the user-switcher popover so the user can pick
+  //                any participant to view the chat as
+  $('swap-btn').onclick = (e) => {
+    if (state.senders.length < 2) return;
+    if (isGroupChat()) {
+      // Toggle popover near the swap button
+      const popover = $('user-switcher');
+      if (popover.classList.contains('open')) {
+        closeUserSwitcher();
+      } else {
+        openUserSwitcher(e.currentTarget);
+      }
+      return;
+    }
+    // 1-on-1: instant swap
+    switchActiveUser(state.theirName);
+  };
+  $('reset-btn').addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    location.reload();
+  });
+  /* Soft refresh — rebuild the chat DOM around the currently-visible
+     message WITHOUT reloading the page. Use this as an escape hatch
+     when the windowed renderer's state gets out of sync (rare, but it
+     happens after long sessions of heavy scrolling + scrubbing).
+     Keeps state.messages, indices, bookmarks, etc. intact. */
+  const _srb = $('soft-refresh-btn');
+  if (_srb) {
+    _srb.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      $('refresh-dropdown').classList.remove('open');
+      softRefreshChat();
+    });
+  }
+  
+  $('refresh-menu-btn').onclick = (e) => {
+    e.stopPropagation();
+    // Phone items mirror whether their real button is available right now.
+    $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => {
+      const src = $(it.dataset.proxy);
+      it.hidden = !src || src.style.display === 'none' || (it.dataset.proxy === 'swap-btn' && state.senders.length < 2);
+    });
+    $('refresh-dropdown').classList.toggle('open');
+  };
+  $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => it.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    $('refresh-dropdown').classList.remove('open');
+    const src = $(it.dataset.proxy);
+    if (src) src.click();
+  }));
+  // On a phone the button is ⋮ "More", elsewhere "Refresh".
+  const moreMq = window.matchMedia('(max-width: 600px)');
+  const moreTitle = () => {
+    const k = moreMq.matches ? 'btn.more' : 'btn.refreshMenu', b = $('refresh-menu-btn');
+    b.setAttribute('data-i18n-title', k); b.title = t(k);
+  };
+  if (moreMq.addEventListener) moreMq.addEventListener('change', moreTitle);
+  moreTitle();
+  document.addEventListener('click', (e) => {
+    const d = $('refresh-dropdown');
+    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
+      d.classList.remove('open');
+    }
+  });
+
+  // Wire toolbar interactions (search, date picker, timeline)
+  wireToolbar();
+}
+
+function wireToolbar() {
+  // ---- Search (find-style with prev/next) ----
+  let searchTimer = null;
+  $('search-input').addEventListener('input', function() {
+    clearTimeout(searchTimer);
+    const v = this.value.trim();
+    // Suggestions react immediately on every keystroke (no debounce — it's
+    // a fast prefix scan); the heavier search itself stays debounced.
+    refreshSuggestions(v);
+    searchTimer = setTimeout(() => doSearch(v), 180);
+  });
+  $('search-input').addEventListener('focus', function() {
+    refreshSuggestions(this.value.trim());
+  });
+  $('search-input').addEventListener('blur', () => {
+    // Delay so a chip click can register before the box disappears.
+    setTimeout(hideSuggestions, 140);
+  });
+  $('search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      hideSuggestions();
+      if (state.matches.length === 0) return;
+      if (e.shiftKey) goToMatch((state.currentMatch - 1 + state.matches.length) % state.matches.length);
+      else goToMatch((state.currentMatch + 1) % state.matches.length);
+    } else if (e.key === 'Escape') {
+      this.value = '';
+      doSearch('');
+      hideSuggestions();
+    }
+  });
+  $('search-prev').addEventListener('click', () => {
+    if (!state.matches.length) return;
+    goToMatch((state.currentMatch - 1 + state.matches.length) % state.matches.length);
+  });
+  $('search-next').addEventListener('click', () => {
+    if (!state.matches.length) return;
+    goToMatch((state.currentMatch + 1) % state.matches.length);
+  });
+
+  // ---- Suggestion chip clicks (event delegation on the chip container) ----
+  $('sp-suggestions').addEventListener('mousedown', e => {
+    // mousedown rather than click so it fires before the input's blur handler.
+    const chip = e.target.closest('.sp-suggestion');
+    if (!chip) return;
+    e.preventDefault();
+    const word = chip.dataset.word;
+    if (!word) return;
+    const input = $('search-input');
+    input.value = word;
+    input.focus();
+    // Trigger an immediate search (skip debounce).
+    clearTimeout(searchTimer);
+    doSearch(word);
+    hideSuggestions();
+  });
+
+  // ---- Search panel handlers (close, sort, toggle, result click) ----
+  ensureSearchPanelObserver();
+  $('sp-close').addEventListener('click', closeSearchPanel);
+  $('search-panel-toggle').addEventListener('click', () => {
+    if (state.searchPanelOpen) closeSearchPanel();
+    else {
+      // Re-render in case the query/sort changed while it was closed.
+      const q = ($('search-input').value || '').trim();
+      renderSearchPanel(q);
+      openSearchPanel();
+    }
+  });
+  $('sp-sort').addEventListener('change', e => {
+    state.searchPanelSort = e.target.value;
+    const q = ($('search-input').value || '').trim();
+    renderSearchPanel(q);
+  });
+  $('sp-filter-sender').addEventListener('change', e => {
+    state.searchPanelFilterSender = e.target.value;
+    const q = ($('search-input').value || '').trim();
+    renderSearchPanel(q);
+  });
+  $('sp-filter-type').addEventListener('change', e => {
+    state.searchPanelFilterType = e.target.value;
+    const q = ($('search-input').value || '').trim();
+    renderSearchPanel(q);
+  });
+  // Click a result card → jump to that message in the chat. Event-delegated
+  // so cards added by lazy-load also work without re-wiring.
+  $('sp-list').addEventListener('click', e => {
+    const card = e.target.closest('.sp-result');
+    if (!card) return;
+    const matchIdx = parseInt(card.dataset.matchIdx, 10);
+    if (!Number.isFinite(matchIdx)) return;
+    // Find this matchIdx's position in state.matches so prev/next stay aligned.
+    const pos = state.matches.indexOf(matchIdx);
+    if (pos >= 0) goToMatch(pos);
+    else goToMessageByIdx(matchIdx); // fallback for bundle ghosts etc.
+  });
+
+  // ---- Date picker ---- (range: setDatePickerBounds, per chat)
+  $('date-picker').addEventListener('change', e => {
+    if (!e.target.value) return;
+    jumpToISODate(e.target.value);
+  });
+
+  // ---- Timeline slider ----
+  const slider = $('tl-slider');
+  const tooltip = $('tl-tooltip');
+
+  // NOTE: the "is scrubbing right now" flag lives at module scope as
+  // _scrubbingActive (not a local var inside wireToolbar). The scroll
+  // handler in renderAllMessages reads it to suppress slider self-updates
+  // during user drags. Previously this was a wireToolbar-local `scrubbing`
+  // var that the scroll handler referenced across scopes — silently
+  // failing every scroll event, which is what made the position strip
+  // stop updating. Keeping it at module scope means the scroll handler
+  // can actually see it.
+
+  function showTooltipFor(pct) {
+    const total = state.messages.length;
+    if (!total) return;
+    const s = state.scrub;
+    const idx = (s && s.span)
+      ? scrubIdxForTime(s.tMin + pct * s.span)
+      : Math.min(total - 1, Math.max(0, Math.floor(pct * total)));
+    const msg = state.messages[idx];
+    if (!msg) return;
+    tooltip.textContent = `${formatDate(msg.date)} · ${formatTime(msg.time)}`;
+    // Announce the date (not "0–10000") to assistive tech.
+    slider.setAttribute('aria-valuetext', tooltip.textContent);
+    tooltip.classList.add('visible');
+    const wrap = slider.parentElement;
+    const wrapRect = wrap.getBoundingClientRect();
+    const sliderRect = slider.getBoundingClientRect();
+    // The thumb visual position approximately maps to sliderRect.left + thumbWidthHalf .. right - thumbWidthHalf
+    const thumbHalf = 7;
+    const usable = sliderRect.width - thumbHalf * 2;
+    const thumbX = sliderRect.left - wrapRect.left + thumbHalf + pct * usable;
+    tooltip.style.left = thumbX + 'px';
+  }
+
+  // Snap the chat to a fraction of the timeline. The fraction is interpreted
+  // as TIME (tMin..tMax), matching the tooltip and the scroll→thumb sync —
+  // same coordinate space in both directions. The target goes to the TOP of
+  // the chat: the same reference the thumb and the date strip read, so the
+  // first scroll after a drag continues from where the thumb is. Endpoints
+  // pin to the newest message at the bottom / the oldest at the top.
+  // `size`: rows to build if the target is outside the window (a small
+  // preview while dragging).
+  async function jumpToTimelinePct(pct, isCurrent, size) {
+    const total = state.messages.length;
+    if (!total || !state.chatArea) return;
+    const opts = size ? { size } : undefined;
+    if (pct >= 0.999) {
+      await ensureRendered(total - 1, isCurrent, opts);
+      if (isCurrent && !isCurrent()) return;
+      const toBottom = () => { state.chatArea.scrollTop = state.chatArea.scrollHeight; };
+      toBottom();
+      if (state.chatArea.clientHeight === 0) requestAnimationFrame(toBottom);
+      return;
+    }
+    if (pct <= 0.001) {
+      await ensureRendered(0, isCurrent, opts);
+      if (isCurrent && !isCurrent()) return;
+      state.chatArea.scrollTop = 0;
+      return;
+    }
+    const s = state.scrub;
+    let targetIdx = (s && s.span)
+      ? scrubIdxForTime(s.tMin + pct * s.span)
+      : Math.min(total - 1, Math.max(0, Math.floor(pct * total)));
+    targetIdx = getDisplayableIdx(targetIdx);
+    await ensureRendered(targetIdx, isCurrent, opts);
+    if (isCurrent && !isCurrent()) return;
+    // Self-heal: if the row isn't present for any real-DOM reason, rebuild the
+    // window once more before scrolling — never strand the user on a blank chat.
+    if (!state.messageEls[targetIdx] || !state.messageEls[targetIdx].isConnected) {
+      await renderWindowAround(targetIdx, isCurrent, opts);
+      if (isCurrent && !isCurrent()) return;
+    }
+    if (!scrollMsgIntoView(targetIdx, 'start')) {
+      requestAnimationFrame(() => scrollMsgIntoView(targetIdx, 'start'));
+    }
+  }
+
+  /* One drag (or tap, or arrow-key run) on the timeline = one scrub
+     session (rewritten 2026-10-14 — Lai: "glitches when I drag at high
+     frequency"; tests/e2e/scrub-glitch.mjs drives the real mouse).
+       - The chat follows the thumb continuously: one render at a time,
+         always of the NEWEST position. While a render runs, new positions
+         only overwrite `scrubWant`; the loop then renders the latest one
+         (no 120 ms debounce that kept the chat still during a long drag,
+         no backlog of stale positions).
+       - Renders build a small preview window (PREVIEW_WINDOW rows).
+       - The session ends when the release's render has landed — not on
+         pointerup, which used to let an older render finish afterwards
+         and snap the thumb back for a moment.
+       - Then the thumb stays where it was let go (_thumbHold). */
+  let scrubWant = null, scrubLoop = null, scrubSession = 0;
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+  function requestScrubRender(pct) {
+    scrubWant = pct;
+    if (scrubLoop) return scrubLoop;
+    scrubLoop = enqueueDomOp(async (isCurrent) => {
+      while (scrubWant !== null && isCurrent()) {
+        const p = scrubWant; scrubWant = null;
+        await jumpToTimelinePct(p, isCurrent, PREVIEW_WINDOW);
+        // Let the browser paint this position and deliver pending input.
+        if (scrubWant !== null) await nextFrame();
+      }
+    }, { scrub: true }).finally(() => {
+      scrubLoop = null;
+      // Superseded by another op while positions were still waiting.
+      if (scrubWant !== null && _scrubbingActive) requestScrubRender(scrubWant);
+    });
+    return scrubLoop;
+  }
+  function beginScrub() {
+    _scrubbingActive = true;
+    _thumbHold = null;
+    scrubSession++;
+  }
+  async function finishScrub() {
+    const mine = ++scrubSession;
+    const value = slider.value;
+    requestScrubRender(parseFloat(value) / 10000);
+    while (scrubLoop) await scrubLoop;
+    if (mine !== scrubSession) return;            // a new drag already began
+    _scrubbingActive = false;
+    slider.value = value;                          // exactly where it was let go
+    paintTimelineFill();
+    const top = getTopVisibleMsgIdx();
+    _thumbHold = top >= 0 ? { idx: top } : null;
+    updateScrollDateIndicator();
+  }
+
+  slider.addEventListener('pointerdown', beginScrub);
+  slider.addEventListener('input', e => {
+    if (!_scrubbingActive) beginScrub();           // keyboard / assistive tech
+    const pct = parseFloat(e.target.value) / 10000;
+    showTooltipFor(pct);
+    paintTimelineFill();
+    requestScrubRender(pct);
+  });
+  // `change` fires on release (after pointerup) and after each key press.
+  slider.addEventListener('change', () => { finishScrub(); });
+  // A press that moved nothing fires no `change`: end the session here (after
+  // the browser had its chance to fire `change` for this release).
+  const endIfStillActive = () => setTimeout(() => { if (_scrubbingActive && !scrubLoop && scrubWant === null) finishScrub(); }, 0);
+  slider.addEventListener('pointerup', endIfStillActive);
+  slider.addEventListener('pointercancel', endIfStillActive);
+  slider.addEventListener('mouseenter', () => {
+    if (!_scrubbingActive) showTooltipFor(parseFloat(slider.value) / 10000);
+  });
+  slider.addEventListener('mousemove', e => {
+    if (_scrubbingActive) return;
+    const rect = slider.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    showTooltipFor(pct);
+  });
+  slider.addEventListener('mouseleave', () => {
+    if (!_scrubbingActive) tooltip.classList.remove('visible');
+  });
+  // Tooltip housekeeping only — flag resets live on pointerup/pointercancel/change.
+  const endScrub = () => {
+    setTimeout(() => { if (!_scrubbingActive) tooltip.classList.remove('visible'); }, 800);
+  };
+  slider.addEventListener('mouseup', endScrub);
+  slider.addEventListener('touchend', endScrub);
+}
+
+function msToISODate(ms) {
+  const d = new Date(ms);
+  const yy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+/* findClosestByTs(arr, targetMs)
+ * ----------------------------------------------------------------
+ * Returns the entry in `arr` whose `.ts` is closest to `targetMs`.
+ * Requires `arr` to be sorted ascending by `.ts` (state.dateOrder
+ * is built that way during indexing). O(log n) — replaces what was
+ * a linear O(n) scan.
+ *
+ * Standard "lower_bound + neighbour check" pattern: find the first
+ * entry with ts >= target, then pick whichever of (it, the one
+ * before it) is closer.
+ */
+function findClosestByTs(arr, targetMs) {
+  if (!arr.length) return null;
+  let lo = 0, hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1; // unsigned shift = safe Math.floor for non-negative
+    if (arr[mid].ts < targetMs) lo = mid + 1;
+    else hi = mid;
+  }
+  // lo is the first index with ts >= target. The closest is either
+  // arr[lo] or arr[lo-1] (whichever is in range and closer).
+  if (lo === 0) return arr[0];
+  if (lo === arr.length) return arr[arr.length - 1];
+  const before = arr[lo - 1];
+  const after = arr[lo];
+  return (targetMs - before.ts) <= (after.ts - targetMs) ? before : after;
+}
+
+async function jumpToISODate(isoStr) {
+  // isoStr is YYYY-MM-DD; find nearest date in dateOrder via binary search.
+  const [y, m, d] = isoStr.split('-').map(Number);
+  const targetMs = new Date(y, m - 1, d).getTime();
+  const best = findClosestByTs(state.dateOrder, targetMs);
+  if (!best) return;
+  // Date jumps land at the top of the picked date (block: 'start') and the
+  // flash is short — that pattern was already in place; navigateTo just
+  // adds the serialization + lazy-load suppression so a rapid date-pick
+  // can't race a still-rendering search jump.
+  await navigateTo(best.idx, { block: 'start', flashMs: 700 });
+}
+
+/* ---------- Find-style search ---------- */
+
+/* searchCandidates(ql)
+ * Candidate messages containing every trigram of the query (a superset of
+ * the true matches; doSearch confirms with includes()). Returns null when
+ * the index isn't built yet or the query is shorter than a trigram — the
+ * caller then scans every message. */
+function searchCandidates(ql) {
+  const idx = state.trigramIndex;
+  if (!idx || ql.length < 3) return null;
+  const keys = new Set();
+  for (let p = 0; p + 3 <= ql.length; p++) keys.add(_tgKey(ql, p));
+  const lists = [];
+  for (const key of keys) {
+    const list = _postings(idx, key);
+    if (!list) return [];                 // unseen trigram → no match possible
+    lists.push(list);
+  }
+  lists.sort((a, b) => a.length - b.length);
+  let candidates = lists[0];
+  for (let i = 1; i < lists.length && candidates.length; i++) candidates = gallopIntersect(candidates, lists[i]);
+  return candidates;
+}
+
+function doSearch(query, opts = {}) {
+  // Clear previous row-level highlights
+  for (const idx of state.highlightedMsgs) {
+    const el = state.messageEls[idx];
+    if (el) el.classList.remove('has-match', 'current-match');
+  }
+  state.highlightedMsgs.clear();
+  // Restore plain text on the previously-highlighted current bubble (if any).
+  // Use renderRichText so URLs stay clickable after search exit.
+  if (state._inlineHighlightedIdx !== undefined && state._inlineHighlightedIdx !== null) {
+    const prevEl = state.messageEls[state._inlineHighlightedIdx];
+    if (prevEl) {
+      const t = prevEl.querySelector('.msg-text');
+      if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+    }
+    state._inlineHighlightedIdx = null;
+  }
+  state.matches = [];
+  state.currentMatch = -1;
+
+  if (!query) {
+    updateSearchUI('');
+    // Clear panel state and close it on empty search. A fresh query later
+    // is allowed to auto-open again, so reset the userClosed flag too.
+    state.searchPanelUserClosed = false;
+    renderSearchPanel('');
+    closeSearchPanel();
+    hideSuggestions();
+    return;
+  }
+
+  let ql = query.toLowerCase().trim();
+  const seenBundle = new Set();
+
+  let filterSender = null;
+  let filterHasLink = false;
+  let filterHasMedia = false;
+  
+  ql = ql.replace(/from:([^\s]+)/, (m, p1) => { filterSender = p1.toLowerCase(); return ''; });
+  ql = ql.replace(/has:link/, () => { filterHasLink = true; return ''; });
+  ql = ql.replace(/has:media/, () => { filterHasMedia = true; return ''; });
+  ql = ql.trim();
+
+  const hasFilters = filterSender || filterHasLink || filterHasMedia;
+
+  if (ql || hasFilters) {
+    let candidates = searchCandidates(ql);
+    if (!candidates) {
+      // No index yet (it builds right after the chat appears) or a 1–2
+      // character query: scan everything. O(N), ~tens of ms at 123k.
+      candidates = new Array(state.messages.length);
+      for (let i = 0; i < candidates.length; i++) candidates[i] = i;
+    }
+
+    if (candidates) {
+      for (let k = 0; k < candidates.length; k++) {
+        const i = candidates[k];
+        const m = state.messages[i];
+        if (!isSearchable(m)) continue;
+
+        if (filterSender && !(m.sender || '').toLowerCase().includes(filterSender)) continue;
+        if (filterHasMedia && !m.attachment) continue;
+        if (filterHasLink) {
+          if (!m.text || !m.text.match(/(https?:\/\/[^\s]+)/)) continue;
+        }
+
+        if (ql) {
+          const hay = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
+          if (!hay.includes(ql)) continue;
+        }
+        
+        if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
+          const bIdx = state.bundleByMsgIdx[i];
+          if (seenBundle.has(bIdx)) continue;
+          seenBundle.add(bIdx);
+          state.matches.push(state.bundles[bIdx].firstIdx);
+        } else {
+          state.matches.push(i);
+        }
+      }
+    }
+  }
+
+  // Row-level highlight on ALL matches (cheap — just class toggling).
+  // For unrendered messages, just track the index — the render code applies
+  // the class when those messages later come into the DOM.
+  for (const idx of state.matches) {
+    state.highlightedMsgs.add(idx);
+    const el = state.messageEls[idx];
+    if (el) el.classList.add('has-match');
+  }
+
+  // Inline text highlight ONLY on the current match (avoids freezing on 50k-result searches)
+  if (state.matches.length && !opts.keepPosition) {
+    goToMatch(0);
+  }
+  updateSearchUI(query);
+
+  // Sync the side panel: rebuild rows from the new matches and pop it open
+  // (unless the user has actively closed it for this session).
+  if (query) {
+    const senderSelect = $('sp-filter-sender');
+    if (senderSelect) {
+      const uniqueSenders = new Set();
+      for (const idx of state.matches) {
+        const msg = state.messages[idx];
+        if (msg && msg.sender) uniqueSenders.add(msg.sender);
+      }
+      const currentSender = state.searchPanelFilterSender;
+      let optionsHtml = `<option value="all" data-i18n="search.filterAllSenders">${escapeHtml(t('search.filterAllSenders'))}</option>`;
+      const sortedSenders = Array.from(uniqueSenders).sort();
+      for (const s of sortedSenders) {
+        const displayName = getResolvedDisplayName(s) || s;
+        optionsHtml += `<option value="${escapeHtml(s)}">${escapeHtml(displayName)}</option>`;
+      }
+      senderSelect.innerHTML = optionsHtml;
+      if (uniqueSenders.has(currentSender)) {
+        senderSelect.value = currentSender;
+      } else {
+        state.searchPanelFilterSender = 'all';
+        senderSelect.value = 'all';
+      }
+    }
+  }
+
+  renderSearchPanel(query);
+  // Open the panel iff we have matches AND the user hasn't turned the
+  // setting off in Settings. The old per-session searchPanelUserClosed
+  // flag is no longer the gate — the toolbar toggle and panel × are
+  // hidden, so Settings is the single source of truth.
+  if (state.matches.length && settings.showSearchPanel !== false) {
+    openSearchPanel();
+  }
+}
+
+function applyInlineHighlight(textEl, text, query) {
+  const lt = text.toLowerCase();
+  const lq = query.toLowerCase();
+  textEl.innerHTML = '';
+  let last = 0;
+  let i;
+  while ((i = lt.indexOf(lq, last)) !== -1) {
+    if (i > last) textEl.appendChild(document.createTextNode(text.slice(last, i)));
+    const span = document.createElement('span');
+    span.className = 'highlight';
+    span.textContent = text.slice(i, i + query.length);
+    textEl.appendChild(span);
+    last = i + query.length;
+  }
+  if (last < text.length) textEl.appendChild(document.createTextNode(text.slice(last)));
+}
+

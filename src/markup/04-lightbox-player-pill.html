@@ -1,0 +1,48 @@
+<!-- ============ Lightbox ============ -->
+<div id="lightbox">
+  <div class="lb-header">
+    <button class="icon-btn" id="lb-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <div class="lb-meta">
+      <div class="lb-title" id="lb-title"></div>
+      <div class="lb-counter" id="lb-counter"></div>
+    </div>
+  </div>
+  <div class="lb-content" id="lb-content">
+    <button class="lb-nav prev" id="lb-prev" data-i18n-title="btn.lbPrev" title="Previous (←)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+    <button class="lb-nav next" id="lb-next" data-i18n-title="btn.lbNext" title="Next (→)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-forward"/></svg></button>
+  </div>
+  <div class="lb-footer">
+    <span id="lb-info"></span>
+    <button class="lb-action" id="lb-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
+    <a class="lb-download" id="lb-download" data-i18n="btn.download" download>Download</a>
+  </div>
+</div>
+
+<!-- ============ Video / audio player overlay (gallery-aware) ============
+  Used when a video or audio item is tapped in the gallery. Sits on top of
+  the gallery so closing the player returns to the same gallery scroll
+  position (per Option A: in-place player, gallery stays mounted). -->
+<div id="media-player">
+  <div class="mp-header">
+    <button class="icon-btn" id="mp-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <div class="mp-meta">
+      <div class="mp-title" id="mp-title"></div>
+      <div class="mp-sub" id="mp-sub"></div>
+    </div>
+  </div>
+  <div class="mp-content" id="mp-content"></div>
+  <div class="mp-footer">
+    <button class="mp-action" id="mp-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
+    <a class="mp-download" id="mp-download" data-i18n="btn.download" download>Download</a>
+  </div>
+</div>
+
+<!-- ============ "Back to ..." pill ============
+  Shown after a Rewind card click so the user can one-tap back to the
+  analytics/Rewind view (which uses cached picks — same set you came from). -->
+<button id="chat-back-pill" class="chat-back-pill" hidden type="button">
+  <span class="cbp-arrow">←</span>
+  <span class="cbp-label">Back</span>
+  <span class="cbp-dismiss" data-i18n-title="btn.dismiss" title="Dismiss" role="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></span>
+</button>
+

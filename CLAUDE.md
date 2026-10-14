@@ -24,10 +24,13 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
    browser suites block and record every request. KNOWN_EXTERNAL in that file
    (and ALLOWED_ATTEMPTS in the smoke suite) are empty since Phase 1 — keep
    them empty.
-2. **Single self-contained file** (`whatsapp_viewer.html`). No build step is
-   required to use it. Any optional distribution wrapper (e.g. a PWA manifest +
-   service worker for phones) must ship the *same* file and must not add
-   runtime network use beyond loading the app shell itself.
+2. **Single self-contained file for users** (`whatsapp_viewer.html`, kept in
+   the repo). No build step is required to *use* it. Since 2026-10-14 (Lai) it
+   is **built from `src/`** (`npm run build`: plain concatenation, byte for
+   byte — see `src/README.md`). Edit `src/`, never the built file; `npm run
+   check` and CI fail if they differ. Any optional distribution wrapper (the
+   PWA in `app/`) must ship the *same* file and must not add runtime network
+   use beyond loading the app shell itself.
 3. **Read-only toward user data.** The program has no right to modify or delete
    the user's exports or saved memories. No bulk-delete, no "forget/clear all"
    for chats. (Deleting a single bookmark the user created is fine.)
@@ -48,7 +51,7 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - Honest retractions are welcome ("this optimisation isn't worth its cost").
 - Honest findings over silent fixes: report pre-existing problems you notice.
 - Minimal, targeted edits to existing code; do not reflow or restyle unrelated
-  parts of the 14k-line file.
+  parts of the sources (≈ 20k lines across `src/`).
 - Communicate in the language Lai writes in (often Chinese for discussion,
   English for code and commit messages).
 
@@ -78,6 +81,11 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - **Scrubber lives in time space** (`state.scrub`), both directions. Do not
   reintroduce a Fenwick/pixel-height model or `content-visibility` on rows —
   both were tried and caused regressions.
+- **One drag = one scrub session** (2026-10-14): latest-position-wins renders
+  into a small preview window; the session ends when the release's render
+  lands; the thumb then stays put (`_thumbHold`). Lazy loads are `background`
+  queue ops and must never cancel a jump. Test timeline changes with
+  `test:glitch` (real mouse) — synthetic events hid these glitches for months.
 - O(log n) on scroll-frame paths; yield to the UI every ~10k lines when parsing;
   heavy indexes (word index) in `requestIdleCallback`.
 - A builder that throws must never silently abort navigation: errors inside a
@@ -85,7 +93,10 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 
 ## Map
 
-- `whatsapp_viewer.html` — the product. Section map: `docs/ARCHITECTURE.md`.
+- `whatsapp_viewer.html` — the product, **built** from `src/` (`npm run build`).
+- `src/` — the source by section: `index.html` (table of contents), `styles/`,
+  `markup/`, `scripts/` (one shared scope, load order). Map: `src/README.md`;
+  function-level map: `docs/ARCHITECTURE.md`.
 - `开始这里.md` — Lai's from-zero setup guide (GitHub + Claude Code), Chinese.
 - `docs/ROADMAP.md` — the phased plan Lai follows (Chinese guide + prompts).
 - `docs/LEGACY_ISSUES.md` — every issue ever raised, with status and evidence.
@@ -103,7 +114,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 ## Verification gates (run before saying anything is done)
 
 ```
-npm run check        # static: syntax, offline rule, i18n, personal-data guard  (~1 s)
+npm run build        # src/ → whatsapp_viewer.html (the hook runs it after edits)
+npm run check        # built file = src/, then static: syntax, offline rule,
+                     #   i18n, personal-data guard                          (~1 s)
 npm run test:smoke   # real Chromium: open, albums, search, offline, group/ZH,
                      #   + one regression scenario per Phase 1 fix            (~3 min)
 npm run test:zip     # real Chromium: built-in ZIP reader/writer, chooser      (~2 min)
@@ -117,6 +130,20 @@ npm run test:corrections # real Chromium: every correction type, undo, re-open,
                      #   backups, menu by mouse/touch, 123k timing            (~3 min)
 npm run test:combine # real Chromium: two exports of one chat → one timeline,
                      #   offsets, names, media, "which one are you?"          (~3 min)
+npm run test:memories # real Chromium: On this day, firsts, bursts, Our words,
+                     #   Story, Days jump, hiding, keepsake, ZH, groups       (~3 min)
+npm run test:media   # real Chromium: every photo/file shown exactly as often as
+                     #   the export lists it (iPhone, Android, combined)      (~2 min)
+npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)
+npm run test:phone   # 390 / 360 px phones: name visible, 40 px buttons, ⋮   (~2 min)
+npm run test:a11y    # axe-core WCAG 2.1 AA, every theme: 0 critical/serious  (~5 min)
+npm run lint         # ESLint on the embedded script (real bugs, not style)  (~5 s)
+npm run test:props   # fast-check property tests (cutting text, parser, backups) (~1 min)
+npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, with
+                     #   the search panel open, right after Memories / a bookmark /
+                     #   a search result, fast taps — thumb under the pointer, chat
+                     #   keeping up, no twitch on release (--messages 500000)  (~5 min)
+npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
                      #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000

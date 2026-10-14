@@ -25,13 +25,15 @@ after the app itself might not.
 | **Faithful** | Bubbles, photos and albums, videos, voice notes, stickers, replies, reactions, deleted and edited markers, group chats. Calls, polls, locations, contact cards, business and security notices render as WhatsApp shows them — recognised in **104 languages** from WhatsApp's own wording, iOS and Android. |
 | **Whole again** | Lost your history? Combine a friend's export (the years you lost) with your own (since you reinstalled): one timeline, no duplicates, your photos filled in — iPhone and Android, English and Chinese, even when the phones' clocks differ. |
 | **Correctable** | Right-click (long-press on a phone) anything the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order, a business — and fix it. Your corrections are notes on top of the export, each one undoable, kept in your backups. |
-| **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery, analytics (who, when, words, emoji, response times) and **Rewind** — random moments from your history. |
+| **Memories** | **On this day** in earlier years, firsts and milestones, the chat as a **story** month by month, **our words** (the phrases that are yours, English and Chinese), every **day** on a calendar with the ones that mattered, collections of photos, voice messages, places and links, people in groups, the numbers — and a **keepsake** book from your bookmarks to print or save as PDF. Gentle by default: nothing pops up, anything can be hidden. |
+| **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery. |
 | **Private** | No account, no server, no upload. The page makes **zero network requests** — no web fonts, no CDN, the ZIP reader is built in. Your export is never modified. |
-| **Fast** | A 123,000-message chat opens in about 1.5 s in the benchmark; only what is on screen is drawn. |
+| **Looks like home** | WhatsApp's own look, or one of Lai's panda & pig themes with line-doodle wallpapers; one set of hand-drawn line icons. Every theme passes WCAG 2.1 AA contrast (checked with axe-core). |
+| **Fast** | A 123,000-message chat opens in about 2–3 s in the benchmark (a shared cloud machine); only what is on screen is drawn. |
 | **Bilingual** | English and 简体中文 throughout. |
 
 <p align="center">
-  <img src="docs/images/analytics.png" alt="Chat analytics" width="66%">
+  <img src="docs/images/memories.png" alt="Memories: on this day, firsts, milestones" width="66%">
   <img src="docs/images/phone.png" alt="On a phone" width="24%">
 </p>
 
@@ -43,12 +45,18 @@ after the app itself might not.
    Several exports at once (or a zip of zips) work too — you choose which chat to open.
 
 Made for current Chrome, Edge, Safari and Firefox (the automated tests run in
-Chromium). Phones: see the roadmap — an installable offline app is planned.
+Chromium). Phones: the same file is also an installable offline app (`app/`,
+published with GitHub Pages): open it once, add it to the home screen, and it
+works with no network from then on. Save the export to Files, then open it
+from the app. Chats are never uploaded (there is deliberately no "Share →
+app": on Android a share is delivered as an upload, see docs/DECISIONS.md).
 
 ## Repository
 
 ```
-whatsapp_viewer.html   the product — one self-contained file
+whatsapp_viewer.html   the product — one self-contained file (built from src/; open this one)
+src/                   the same code by section: styles/, markup/, scripts/ — edit here (src/README.md)
+app/                   the installable offline phone app around the same file
 docs/                  roadmap, architecture, decisions, edge cases, issue ledger, handover log
 tests/                 static checks, fixture generator, real-browser suites, edge-case corpus
 tools/                 lexicon builder (WhatsApp's own wording), README screenshots
@@ -62,14 +70,24 @@ Needs Node ≥ 20 and Playwright's Chromium (tests only — the viewer has no de
 
 ```bash
 npm test              # everything below except bench, in order
-npm run check         # 1 s static checks: syntax, offline rule, i18n, personal data
+npm run build         # src/ → whatsapp_viewer.html (byte-for-byte concatenation)
+npm run check         # built file matches src/; static checks: syntax, offline, i18n, personal data
 npm run test:smoke    # real Chromium: open, albums, search, offline, groups, Chinese
 npm run test:zip      # built-in ZIP reader/writer, several chats per drop
 npm run test:parser   # message kinds in 104 languages, dates, emoji, vCards, statistics
 npm run test:chars    # no broken characters or emoji anywhere text is shortened
 npm run test:corrections  # every correction type, undo, re-open, backups, touch
 npm run test:combine  # two exports of one chat → one timeline
+npm run test:memories # On this day, bursts, Our words, Story, keepsake
 npm run test:scrub    # timeline and navigation scenarios, render-window invariant
+npm run test:media    # every photo shown exactly as often as the export lists it
+npm run test:app      # the installable app: offline, nothing uploaded
+npm run test:phone    # 390 / 360 px phones
+npm run test:a11y     # axe-core accessibility audit, every theme
+npm run lint          # ESLint on the viewer's script
+npm run test:props    # fast-check property tests
+npm run test:glitch   # the timeline with the real mouse: fast drags, after other pages, search panel open
+npm run test:stress   # 500 real drags / searches / jumps on 500k messages (~1 h)
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl
 npm run coverage      # which viewer functions no test runs → tests/out/coverage.txt

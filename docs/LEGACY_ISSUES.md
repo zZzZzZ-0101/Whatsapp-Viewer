@@ -251,11 +251,20 @@ the fix (lone surrogates, dangling ZWJ, single flag letters), passes after;
 C1 checks 1,350 cuts. Boxes caused by **missing fonts** (newer emoji on older
 systems, rare CJK) are a different cause → Phase 6 (offline emoji/font packs).
 
-## L-24 Seen in the README screenshots — **OPEN (Phase 5)**
+## L-24 Seen in the README screenshots — **FIXED 2026-10-14**
 
 Times show seconds ("19:02:00"; WhatsApp shows 19:02). On a 390 px phone the
 header has no chat name and is crowded; the ↓ button covers a jumbo emoji.
 Screenshots: `docs/images/` (`npm run screenshots`).
+**Fix:** `formatTime` drops seconds (Phase 4). Phones: the name had **0 px**
+— the counts' inline `display:flex` beat the phone rule and the buttons had
+no `flex-shrink: 0` (squashed to 20 px). Now the counts hide (they are in
+Memories → Numbers), gallery / Memories / bookmarks stay at 40×40, Settings,
+"which side is me" and "switch chat" move into ⋮ (which only offers what is
+available), the timeline gets the full width with its dates below. The ↓
+button only appears 100 px above the end, so it never sits on the last
+message. **Evidence:** `tests/e2e/phone.mjs` 30/30 (was 16/24 — H2 name
+0 px, H3 buttons 20×38 and off screen, H4 slider 150 px).
 
 ## L-25 Bookmarks are keyed by message index — **FIXED 2026-10-11**
 
@@ -291,6 +300,132 @@ parser A12, B6; the real export now links its PDF.
 `*bold*`, `_italic_`, `~strike~`, ` ```mono``` ` were shown with their markers
 (e.g. the encryption notice's `*了解更多*`). **Evidence:** parser A11 (12
 cases incl. snake_case, 2*3*4, URLs, HTML-looking text), B6.
+
+## L-29 The mood card scored grief as "negative" — **FIXED 2026-10-12**
+
+The analytics "positivity" card used fixed word lists: "miss", "dead",
+"never", "sorry" counted as negative, so "I miss you" lowered a person's
+score. **Removed** with Lai's approval (Phase 4 plan). **Evidence:**
+memories T18.
+
+## L-30 Default group avatar: an initials collage with white seams — **FIXED 2026-10-12**
+
+Lai: "too ugly… what are those lines in between?". Replaced by a two-person
+icon after WhatsApp's own. Also found: `#topbar #avatar` overrode every
+avatar background in the header. **Evidence:** memories T16; screenshots in
+all four themes.
+
+## L-31 Days calendar weekday letters were English only — **FIXED 2026-10-12**
+
+"M / W / F" in the Chinese UI → `Intl.DateTimeFormat` weekdays (周一…).
+
+## L-32 Text too faint to read in several themes — **FIXED 2026-10-14**
+
+axe-core (WCAG 2.1 AA, 4.5:1) found 300 places: white on the Bright header
+(#25D366, 2:1) and on Sakura's (2.8:1), "faint" grey labels in every theme
+(3.0–3.6:1), times on "me" bubbles, accent-coloured text on light cards.
+**Fix:** `applyReadableColors()` checks each colour that carries text after
+a theme/accent change and, only if short, moves it toward black/white by the
+least amount that passes (bisection, O(1)) — the header keeps its hue, just
+deeper; `--text-faint` per theme and the time colours were set to pass.
+**Evidence:** `tests/e2e/a11y.mjs` (10 themes, 3 loud accents, every screen
+in a light and a dark theme): 0 critical/serious (was 307).
+
+## L-33 "edited" was invisible on light "me" bubbles — **FIXED 2026-10-14**
+
+`.me .edited-label` used the dark theme's white (1.01:1 on pale green). Now it
+takes the time's colour. Found by the same audit.
+
+## L-34 Sender colours crashed before anyone was known — **FIXED 2026-10-14**
+
+`_chatColorIndex` kept its map `null` while the people list was empty, so a
+chat with no participants yet (the phone app's Share path hit it) threw
+"Cannot read properties of null". **Evidence:** `tests/props.mjs` Q7 (failed
+before the fix), `tests/e2e/app.mjs` P4.
+
+## L-35 Search results said "Deleted message" in English only — **FIXED 2026-10-14**
+
+Hard-coded string in the result card; now the same `msg.deleted*` wording
+as the chat, in both languages.
+
+## L-36 "The same photo is shown twice" (Lai, 2026-10-14) — **INVESTIGATED, waiting on Lai**
+
+Could not be reproduced as a viewer bug. `tests/e2e/media-once.mjs` (21
+checks) builds iPhone and Android exports of one chat (captions on the same
+line and on the next, albums of 3 and 5, video, voice, sticker, PDF), the two
+opened together as one chat, and a 6,000-line generated chat; then scrolls to
+the top and back, jumps, drags the timeline and opens the gallery: every file
+is attached by one message and shown by one row, the gallery lists it once,
+the full-screen viewer's list is built once per message.
+What remains: the export itself lists the picture twice (sent again /
+forwarded / re-shared — two lines, two file names), or a case the synthetic
+exports don't cover. **How Lai can tell:** tap each copy — the full-screen
+viewer shows the file name at the bottom. Two different names → the export
+has it twice; the same name twice → the viewer, please note the date.
+
+## L-37 A fast flick reads ~12 % fewer messages than in Phase 4 — **OPEN (cause not found)**
+
+`test:scrub` S8 (wheel 3,000 px every 16 ms for 4 s) asks for > 2,000 messages
+read back. Same VM, alternating runs: Phase 4 file ~104 frames / 2,270–2,570
+messages; this file ~90 frames / 1,920–2,170 — so S8 now passes or fails by
+a hair. No blank frames, never stuck at the top edge (the user-facing part of
+L-14 holds), and the 500-op stress test passes. Ruled out by measurement:
+theme and doodle wallpaper (all themes equal), row height (identical), the
+per-row bookmark icon (now a CSS mask anyway: −800 nodes), readable colours,
+hot-path JS (unchanged), styling new rows (same cost), compositor layers
+(same count), wheel/scroll listeners (identical). A devtools trace shows the
+same total main-thread work. Side find, fixed: the ~30 rows animated in at
+open kept their finished animation (and a compositor layer) forever. The S8
+bar was **not** lowered. Next: a per-frame trace of both files side by side
+(input → frame latency), on a quieter machine.
+
+## L-38 The timeline glitched on fast drags, after other pages, with the search panel open — **FIXED 2026-10-14**
+
+Lai: "glitches every time I drag at high frequency, or jump from another page,
+or the search panel is open". The suites never saw it: their drag helper sent
+synthetic events with `change` BEFORE `pointerup` (a real browser does the
+opposite) and only checked the end state. Measured with the real mouse
+(`tests/e2e/scrub-glitch.mjs`) on the old file: the chat showed the thumb's
+place in only 36–45 % of frames while dragging, frames froze 233–383 ms, the
+chat was rebuilt only 6–7 times per drag (a 120 ms debounce, then a full
+1,000-row jump costing 165–300 ms to paint). Causes found in the code:
+(1) the debounce kept the chat still during a continuous drag; (2) each live
+render rebuilt 1,000 rows; (3) `pointerup` ended the drag before the release's
+render landed, so an older render finishing afterwards moved the thumb;
+(4) a lazy load queued after a jump took a newer generation and cancelled
+the jump (the release landed nowhere); (5) a jump centred its target while
+the thumb reads the top message — the thumb moved after release (by half a
+screen, or a whole silent month).
+**Fix:** one scrub session per drag: latest-position-wins renders into an
+80-row preview window; the session ends when the release's render lands; the
+thumb stays where it was let go until the user scrolls to other messages;
+lazy loads are `background` queue ops that never cancel a jump; jump targets
+go to the top. **Evidence:** `test:glitch` old file 37/47 → 47/47 at 123k
+and at 500k (100 % of frames follow the thumb; longest frame 50–83 ms at
+123k, ≤ 150 ms at 500k; 117–226 renders per drag); `test:scrub` S9 (a lazy
+load can't cancel a jump); stress 10/10 on 500k messages.
+
+## L-39 "Share → app" could upload the chat — **FIXED (removed) 2026-10-14**
+
+Found by the Phase 5 review: Android delivers a share to an installed web app
+as a POST to its address; only the service worker keeps it on the device. If
+the worker is gone (cleared site data, evicted storage) the chat .zip would
+go to the web server. Removed (manifest, worker, page); leftover files from
+old shares are deleted. **Evidence:** `test:app` P3.
+
+## L-40 Review findings, Phase 5 — **FIXED 2026-10-14**
+
+The landing icon's class read `icic-xl` (a solid black bubble in every theme);
+"Which side is me" from ⋮ on a phone opened the participant list off screen in
+groups (anchored to the hidden button), and showed when there was nobody to
+swap with; "Our words" compared comma-joined word ids as substrings ("12,34"
+contained "2,3"), dropping or relabelling phrases; sender colours joined every
+participant name on every row build. **Evidence:** `test:phone` H1 (icon) and
+H6 (popover on screen). The "Our words" fix has no scenario: the clash needs
+specific internal word ids that a synthetic chat can't target — fixed by
+reading the code, noted honestly. Not changed (noted): `installedApp()` runs
+on any https host (gating it needs a marker that would make the app file
+differ from the single file); the worker's "Offline" text is English.
 
 ## Retracted — do not redo without new evidence
 

@@ -1,0 +1,220 @@
+/* ============================================================
+   CHAT "BACK TO ..." PILL
+
+   Floats above the chat (and above the jump-to-bottom button) when the
+   user has navigated into a message from an overlay we want to give a
+   one-click return path to. Currently driven by the Memories pages.
+
+   The pill is intentionally a single shared element rather than one per
+   source overlay — only one source is "active" at a time, and the label
+   reflects which.
+
+   Lifecycle:
+     - Shown by showChatBackPill('memories') (called when a Memories page
+       sends the reader into the chat — memGoTo).
+     - Hidden when the user clicks it (returning to source), dismisses it,
+       opens the source overlay manually, or resets the chat. */
+let _backPillContext = null;
+
+function showChatBackPill(context) {
+  const pill = $('chat-back-pill');
+  if (!pill) return;
+  _backPillContext = context;
+  const label = pill.querySelector('.cbp-label');
+  if (context === 'memories') {
+    label.textContent = t('rewindBackPill');
+  } else {
+    label.textContent = 'Back';
+  }
+  pill.hidden = false;
+}
+
+function hideChatBackPill() {
+  _backPillContext = null;
+  const pill = $('chat-back-pill');
+  if (pill) pill.hidden = true;
+}
+
+(function wireChatBackPill() {
+  const pill = $('chat-back-pill');
+  if (!pill || pill._wired) return;
+  pill._wired = true;
+  pill.addEventListener('click', e => {
+    // The ✕ inside the pill is its own dismiss target — don't treat its
+    // click as a "go back" click. (It's not a <button> because nesting
+    // buttons is invalid; we use role/aria on a span instead.)
+    if (e.target.closest('.cbp-dismiss')) {
+      e.stopPropagation();
+      hideChatBackPill();
+      return;
+    }
+    const ctx = _backPillContext;
+    hideChatBackPill();
+    if (ctx === 'memories') {
+      openAnalytics();
+    }
+  });
+})();
+
+/* ---------- Utilities ---------- */
+function extOf(filename) { return (filename.split('.').pop() || '').toLowerCase(); }
+function isImageExt(f) { return ['jpg','jpeg','png','gif','webp','heic','bmp'].includes(extOf(f)); }
+function isVideoExt(f) { return ['mp4','mov','3gp','webm','m4v','avi','mkv'].includes(extOf(f)); }
+function isAudioExt(f) { return ['opus','mp3','m4a','aac','amr','wav','ogg','flac'].includes(extOf(f)); }
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* URL detector for linkifying message text. Matches http://, https://, and
+   bare www. URLs. Trailing punctuation (. , ; : ! ? ) ] }) is excluded from
+   the match so things like "see https://x.com." link only the URL itself. */
+const URL_DETECT_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/g;
+
+/* Populate `el` with `text`, turning any URLs into clickable <a> tags.
+   Safe: uses createTextNode for non-URL slices and explicit href construction
+   for URL slices, so user text can never inject HTML. Use this anywhere we
+   would otherwise do `el.textContent = text` for a message body. */
+/* ---- Cutting text without breaking characters (L-23) ----
+   JS strings count UTF-16 units: 🐷 is 2, 👨‍👩‍👧 is 8, 🇸🇬 is 4. A plain
+   .slice(0, n) can stop inside one and leave half of it, which browsers
+   draw as an empty box. graphemeCut walks user-perceived characters
+   (Intl.Segmenter) and stops at the last whole one that fits: O(n) for a
+   cut at n, independent of the text length. Without Segmenter it at least
+   never splits a surrogate pair or ends on a joiner. */
+const _graphemeSeg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+function graphemeCut(s, max) {
+  s = String(s || '');
+  if (s.length <= max) return s;
+  if (max <= 0) return '';
+  if (_graphemeSeg) {
+    let end = 0;
+    for (const { index, segment } of _graphemeSeg.segment(s)) {
+      if (index + segment.length > max) break;
+      end = index + segment.length;
+    }
+    return s.slice(0, end);
+  }
+  let end = max;
+  const c = s.charCodeAt(end - 1);
+  if (c >= 0xD800 && c <= 0xDBFF) end--;
+  while (end > 0 && /[\u200D\uFE0F]/.test(s[end - 1])) end--;
+  return s.slice(0, end);
+}
+/* Shorten for display: whole characters + "…" when anything was cut. */
+function truncateText(s, max) {
+  s = String(s || '');
+  return s.length > max ? graphemeCut(s, max) + '…' : s;
+}
+/* Snap a UTF-16 index to the start of the character that contains it. */
+function graphemeFloor(s, i) {
+  if (i <= 0 || i >= s.length) return Math.max(0, Math.min(i, s.length));
+  if (_graphemeSeg) return _graphemeSeg.segment(s).containing(i).index;
+  const c = s.charCodeAt(i);
+  return (c >= 0xDC00 && c <= 0xDFFF) ? i - 1 : i;
+}
+/* Snap a UTF-16 index to the end of the character that contains i - 1. */
+function graphemeCeil(s, i) {
+  if (i <= 0 || i >= s.length) return Math.max(0, Math.min(i, s.length));
+  const f = graphemeFloor(s, i);
+  if (f === i) return i;
+  if (_graphemeSeg) { const g = _graphemeSeg.segment(s).containing(i); return g.index + g.segment.length; }
+  return i + 1;
+}
+
+/* WhatsApp text formatting: *bold*, _italic_, ~strikethrough~, ```mono```.
+   A marker opens after a start / space / punctuation and before a
+   non-space, and closes after a non-space before an end / space /
+   punctuation, on the same line (```mono``` may span lines) — so
+   snake_case, 2*3*4 and lone stars stay as typed. Nesting (*bold _it_*) is
+   recursive. Built from text nodes only: user text never becomes HTML.
+   O(length) per segment. */
+const _WA_FMT_RE = /```([\s\S]+?)```|(^|[^\p{L}\p{N}*_~`])([*_~])(?!\s)(?!\3)([^\n]*?[^\s])\3(?=$|[^\p{L}\p{N}*_~`])/gu;
+const _WA_FMT_MAX = 4000;   // an unclosed marker scans to the end of its line (O(n²) worst case): very long texts stay plain
+const _WA_FMT_TAG = { '*': 'strong', _: 'em', '~': 's' };
+function appendWaFormatted(parent, text, depth = 0) {
+  if (!text) return;
+  if (text.length > _WA_FMT_MAX || !/[*_~`]/.test(text)) { parent.appendChild(document.createTextNode(text)); return; }
+  const re = new RegExp(_WA_FMT_RE.source, 'gu');
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m[1] !== undefined) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const code = document.createElement('code');
+      code.className = 'wa-mono';
+      code.textContent = m[1];
+      parent.appendChild(code);
+    } else {
+      const open = m.index + m[2].length;
+      if (open > last) parent.appendChild(document.createTextNode(text.slice(last, open)));
+      const el = document.createElement(_WA_FMT_TAG[m[3]]);
+      if (depth < 3) appendWaFormatted(el, m[4], depth + 1); else el.textContent = m[4];
+      parent.appendChild(el);
+    }
+    last = re.lastIndex;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function renderRichText(el, text) {
+  el.textContent = '';
+  if (!text) return;
+  URL_DETECT_RE.lastIndex = 0;
+  let last = 0;
+  let m;
+  while ((m = URL_DETECT_RE.exec(text)) !== null) {
+    let url = m[0];
+    let start = m.index;
+    // Strip trailing punctuation that's almost certainly NOT part of the URL.
+    // We move those chars back into the surrounding text node.
+    const trailMatch = url.match(/[.,;:!?)\]}>'"`]+$/);
+    if (trailMatch) {
+      url = url.slice(0, url.length - trailMatch[0].length);
+      URL_DETECT_RE.lastIndex -= trailMatch[0].length;
+    }
+    if (!url) continue;
+    if (start > last) {
+      appendWaFormatted(el, text.slice(last, start));
+    }
+    const a = document.createElement('a');
+    a.href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = url;
+    el.appendChild(a);
+    last = start + url.length;
+  }
+  if (last < text.length) {
+    appendWaFormatted(el, text.slice(last));
+  }
+}
+
+/* formatDate is called once per rendered message (and per date divider).
+   A 100k-message chat with ~365 unique dates would otherwise re-parse the
+   same string up to 274× each. A Map cache makes subsequent calls O(1)
+   and the working set stays bounded by the chat's date span (years).
+   Cache is per-tab; cleared whenever a new chat resets state. */
+const _formatDateCache = new Map();
+function formatDate(d) {
+  if (!d) return '';
+  const cached = _formatDateCache.get(d);
+  if (cached !== undefined) return cached;
+  const p = dateParts(d);
+  if (!p || p[1] < 0 || p[1] > 11) {
+    _formatDateCache.set(d, d);
+    return d;
+  }
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const out = `${months[p[1]]} ${p[2]}, ${p[0]}`;
+  _formatDateCache.set(d, out);
+  return out;
+}
+
+/* Time as WhatsApp shows it: hours and minutes, no seconds ("19:02",
+   "6:16 pm", "下午3:23") — iOS exports carry seconds (L-24). */
+function formatTime(t) {
+  if (!t) return '';
+  return t.trim().toLowerCase().replace(/\s+/g, ' ').replace(/^(\D*\d{1,2}:\d{2}):\d{2}/, '$1');
+}
+
+

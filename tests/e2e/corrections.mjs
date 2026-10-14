@@ -231,8 +231,8 @@ console.log('\nQ1/A1  reply quote and album');
 /* ---------------------------------------------------------------- W1 R1 P1 */
 console.log('\nW1/R1/P1  word cloud, Rewind, hidden period');
 {
-  await page.evaluate(() => openAnalytics());
-  await page.waitForSelector('.an-card', { timeout: 30000 });
+  await page.evaluate(() => openAnalytics('numbers'));     // the word cloud is on Memories → Numbers
+  await page.waitForSelector('.wc-word', { timeout: 30000 });
   await settle(page, 300);
   const words0 = await page.evaluate(() => [...document.querySelectorAll('.wc-word')].map(e => e.textContent));
   const word = await page.$('.wc-word');
@@ -245,6 +245,8 @@ console.log('\nW1/R1/P1  word cloud, Rewind, hidden period');
   await until(page, w => ![...document.querySelectorAll('.wc-word')].some(e => e.textContent === w), words0[0]);
   check('W1 right-click a word → hidden from the word cloud', items.length === 2 && words0.length > 0, `hid “${words0[0]}”`);
 
+  await page.click('[data-mem-page="today"]');               // Rewind is on Memories → Today
+  await page.waitForSelector('.an-rewind-card', { timeout: 30000 });
   const pick0 = await page.evaluate(() => state.rewindCache.map(p => p.idx));
   await page.locator('.an-rewind-card').first().scrollIntoViewIfNeeded();
   await page.hover('.an-rewind-card >> nth=0');

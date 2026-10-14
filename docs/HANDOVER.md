@@ -6,6 +6,233 @@ years from now with a different model.
 
 ---
 
+## 2026-10-14 · The timeline rebuilt (one scrub session), 500k stress, review fixes
+
+**Who/why:** Lai: "the scrubber is still working very badly and glitches every
+time I drag with high frequency, or jump from another page, or the search
+panel is open … needs a very big clean up and stress test; 123k is too low".
+
+**Found** (L-38): the suites drove the slider with synthetic events in the
+wrong order and only checked the end state, so they passed while it felt
+broken. A new recorder, `tests/e2e/scrub-glitch.mjs`, drives the REAL mouse
+and samples every frame: thumb vs pointer, the message in the middle vs the
+thumb, blank frames, frame times, renders per drag, thumb after release.
+Old file: chat matched the thumb in 36–45 % of frames, frames up to 383 ms,
+6–7 renders per drag. Five causes in the code (listed in L-38).
+
+**Done**
+- One scrub session per drag (`requestScrubRender` / `beginScrub` /
+  `finishScrub` in `src/scripts/20-toolbar-search-timeline.js`): newest
+  position wins, 80-row preview window (`PREVIEW_WINDOW`), session ends when
+  the release's render lands, `_thumbHold` keeps the thumb where it was let go
+  until the user scrolls to other messages; targets go to the top.
+- `enqueueDomOp(…, { background: true })` for lazy loads: never cancels a
+  jump. `test:scrub` S9 proves it.
+- The harness's `dragSlider` now fires pointerup before change, like a browser.
+- `test:glitch` (in `npm test` and CI) and the stress test now default to
+  **500k** messages for stress. Results: glitch 47/47 at 123k and at 500k
+  (old file 37/47); stress 10/10 on 500k (longest stall 1.18 s on a
+  correction, heap 165 → 214 MB).
+- Phase 5 review: "Share → app" removed (could upload the chat if the worker
+  was gone — L-39); landing icon typo; ⋮ "which side is me" off screen;
+  "Our words" substring clash; colour lookup per row (L-40).
+
+**Gates (cloud VM, `npm test` exit 0):** check OK · lint 0 · smoke 39 · zip
+57 · parser 35 · chars 7 · corrections 49 · combine 43 · memories 60 · media
+21 · app 11 · phone 34 · a11y 3 · props 9 · scrub 41/41 (S8 read-back 2,118)
+· glitch 47/47 · corpus 101/101.
+
+**Not verified / open for Lai**
+- Please drag the timeline on your real chat, fast, with the search panel
+  open and after coming back from Memories — the recorder says it is fixed;
+  your hands are the real test.
+- "Share → app" is gone on purpose; if you want it back knowing the risk
+  (L-39), say so.
+- 500k: loading takes ~13 s and a correction re-renders for ~1 s (scales
+  with the chat); L-37 (flick read-back) unchanged.
+
+---
+
+## 2026-10-14 · The source is split into src/ (the built file stays)
+
+**Who/why:** Lai: "in the GitHub don't put everything in a single HTML file —
+organize the files and break into sections"; asked where the ready file
+should live, Lai chose to keep it in the repo.
+
+**Done:** `src/index.html` (table of contents with `<!-- @include -->`
+lines), `src/styles/` (13 files, cascade order), `src/markup/` (9),
+`src/scripts/` (25, one shared scope, load order); `src/README.md` maps every
+file. `tools/build.mjs` (`npm run build`) concatenates them — no bundler, no
+transforms; the first build was **byte-identical** to the committed
+Phase 5 file (cmp), so no behaviour can have changed and the suites' results
+above still apply. `npm run check` (and so CI) refuses a built file that
+differs from `src/`; `npm run lint` reports `src/file:line`;
+`lexicon:embed` writes into `src/scripts/` and rebuilds; the post-edit hook
+rebuilds after a `src/` edit and refuses hand edits to the built file;
+`node tools/build.mjs --where N` maps a built line to its source.
+`.gitattributes` collapses the built file's diffs on GitHub. CLAUDE.md
+rule 2, ARCHITECTURE, README, DECISIONS and 开始这里.md updated.
+
+**Next:** the independent Phase 5 review's findings (running), then Phase 6.
+
+---
+
+## 2026-10-14 · Phase 5: panda & pig, own icons, phones, the phone app, open-source checks
+
+**Who/where:** Claude in a Claude Code cloud session; Lai asleep for most of
+it ("continue with the way you like"). Branch `claude/nifty-volta-wd4t9e`,
+PR #1. Phase 4's review findings were fixed first (MR1–MR8 in
+`test:memories`).
+
+**Why:** Lai asked for the panda & pig look from `docs/design/` across the
+whole interface, the yellow face on the landing page replaced, custom icons
+instead of emoji, phones (L-24), open-source tools, and the heaviest
+scrubber stress test.
+
+**Done**
+- **Panda & pig themes** (six variants, line-doodle wallpapers, default
+  Bamboo; the mascot replaces the yellow face), **Clean**, and an **icon
+  sprite** of our own line icons; the remaining emoji in the gallery, file
+  cards, deleted marks, camera badges, close buttons, poll/contact labels and
+  help texts are now icons too. Plain-text previews (position strip, search
+  snippets) still use emoji — noted.
+- **Readable colours (L-32/L-33):** axe-core found 307 problems (white on
+  WhatsApp green is 2:1). `applyReadableColors()` deepens a header/accent
+  only as far as 4.5:1 needs (bisection, O(1)), reading theme tokens from the
+  stylesheet so a theme switch costs no extra restyle (it first cost +200–
+  400 ms on 123k — measured and fixed; `test:props` Q7 proves the tokens equal
+  the browser's computed ones in 10 themes × 3 accents). Faint text and times
+  re-tuned per theme; "edited" was invisible on light "me" bubbles.
+- **Phones (L-24 fixed):** the name had 0 px; now three 40 px buttons + ⋮,
+  counts hidden, full-width timeline. `test:phone` 30/30 (was 16/24).
+- **Phone app** (`app/`, option B): offline after first visit; Android
+  Share → app; the Share test now submits a real form (a `fetch()` hid the
+  redirect). Found on the way: sender colours crashed with no participants
+  yet (L-34).
+- **Open-source checks** (dev only, nothing ships): ESLint (`npm run lint`),
+  axe-core (`test:a11y`, every theme), fast-check (`test:props`). CI runs
+  them (`npm ci` first, 60 min).
+- **"Same photo shown twice"** (Lai, today): `test:media` (21 checks: iPhone,
+  Android, both combined, a 6,000-line chat; scrolling, jumps, timeline,
+  gallery) finds no duplication in the viewer → L-36 says how Lai can tell
+  whether his export lists the picture twice (the file name at the bottom of
+  the full-screen viewer).
+- Search results said "Deleted message" in English only (L-35).
+
+**Gates (cloud VM):** check OK · lint 0 · props 9/9 · smoke 39/39 · zip
+57/57 · parser 35/35 · chars 7/7 · corrections 49/49 · combine 43/43 ·
+memories 60/60 · media 21/21 · app 11/11 · phone 30/30 · a11y 3/3 (0
+critical/serious) · scrub 38/38 on the last two runs, **37/38 on two
+earlier ones (S8, L-37)** · corpus `--strict` 101/101 · **stress 10/10**
+(500 real ops on 123k: no freeze, longest stall 1,014 ms on a theme switch,
+heap 54.8 → 62.8 MB).
+
+**Measured:** bench "phase-5" load 3,059 ms (over the 3,000 target), but the
+machine was slow today: alternating A/B runs gave this file 2,308 / 2,480 /
+2,778 ms and the Phase 4 file 2,438 / 2,345 / 2,553 ms — no load regression.
+Heap 51 MB, 800 rows in memory.
+
+**Not verified / open for Lai**
+- **L-37:** a fast flick reads ~12 % fewer messages than Phase 4 on the same
+  machine; cause not found after ruling out eight suspects (details in
+  LEGACY_ISSUES). The S8 bar was not lowered.
+- **L-36:** please check a doubled photo's file names (see LEGACY_ISSUES).
+- The phone app on a real iPhone/Android, and the GitHub Pages deploy (runs
+  on `main` only).
+
+**Next:** split the single file into `src/` (done — entry above), then the
+review's findings, then Phase 6.
+
+---
+
+## 2026-10-12 · Phase 4: Memories, the Clean theme, the default group icon
+
+**Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
+`claude/nifty-volta-wd4t9e`; PR #1 (Phases 1–3.5) is open on GitHub and this
+work is pushed on top of it. Lai approved the plan with "continue: all
+according to your recommendations" — (a) Numbers inside Memories, (b) the
+keepsake made from bookmarks, (c) the mood card removed.
+
+**Why:** after offline and safety, the most important thing this file does is
+let people look back — gently. Lai lost his history; others open it for a
+person who is gone.
+
+**Done**
+- **Memories** replaces "Chat analytics" (same 📊 button, same overlay
+  `#analytics`): a page list (`#mem-nav`; a row of tabs on a phone) and one
+  page at a time.
+  - *Today*: On this day (same date in each earlier year; the nearest day
+    within ±3 if that date is empty, and it says so), Firsts, Milestones
+    (1,000th message…, one/two/three years of the chat), the top important
+    days, and Rewind (moved here).
+  - *Story*: years → month cards (activity sparkline, the month's own word,
+    one moment from its busiest day, photo, 🌟 important day).
+  - *Our words*: phrases that keep coming back; each year's and each
+    person's words (EN + ZH via `Intl.Segmenter`, no dictionary).
+  - *Days*: a calendar row per year; click a day → the chat at the top of
+    that day; "Back to Memories" returns to the same page and scroll.
+  - *Collections*: photo wall by month, voice messages (play in place),
+    places, links by site. *People* (groups only). *Numbers* = the old
+    analytics without the mood card and the calendar. *Keepsake*: built from
+    bookmarks + notes, a title and first-page words (`chatMeta.keepsake`),
+    "in the book" per bookmark (`book: false`), print → Save as PDF.
+  - Gentle defaults: nothing opens by itself; no "last message" or "longest
+    silence"; ✕ hides a memory (`rewind` flag, now "hidden from Memories")
+    or a date (new correction `days`, listed and undoable in My
+    corrections; a hidden date is skipped in On this day, not replaced);
+    ✕ on a phrase = a hidden word; hidden periods leave every page; ♡ keeps a
+    memory (adds a bookmark).
+- Algorithms (comments next to the code): `memModel` O(n) + O(D), cached by
+  `dataGen()` so every correction rebuilds it; Kleinberg burst automaton
+  (3 states, rates ×3, γ·ln D per level up, base rate = the 61 days around
+  each day so busy and quiet years each have their own "usual"), Viterbi
+  O(D); `memWords` in 2,000-message slices: tokenise once, Apriori-pruned
+  2/3-word phrases (every word ≥ 3 times), Dunning G² (collocation for "keeps
+  coming back", part-vs-rest for a year/person), a phrase that almost only
+  occurs inside a longer one is absorbed by it.
+- **Mood card removed** (honest finding from the plan: its word list scored
+  "I miss you" and "dead" as negative). Calendar moved to Days.
+- **Clean theme** (Lai, from the mock-up): white header and panels on a cool
+  light grey; built on Light (body has both classes); default accent
+  WhatsApp's teal unless the user picks one.
+- **Default group icon** (Lai: the 2×2 initials collage "looks shabby"; then a
+  WhatsApp screenshot as the reference): two people, the second behind the
+  first with an even gap — plain SVG paths (no masks), grey on a pale circle
+  (dark theme: light on grey). Header, recent chats and Group info. Also
+  found: `#topbar #avatar` outranked every avatar background rule.
+- Days calendar weekday letters were English-only → `Intl` (周一/周三/周五).
+- Tests: `tests/e2e/memories.mjs` (50 checks, T1–T19: planted On-this-day
+  dates with a fixed clock, firsts, milestones, a 150-message day and a
+  two-day burst, phrases EN/ZH, story, calendar jump + invariant + back pill,
+  hidden period, ✕ day/memory/phrase, keepsake persistence and print,
+  backup validation, Chinese UI, group People + default icon, combined
+  exports, Numbers without the mood card, zero requests). Existing suites
+  now open the right Memories page; characters C2 scans Story/Words/People/
+  Collections for broken characters too. CI runs `test:memories`.
+
+**Gates (cloud VM, `npm test`):** check OK · smoke 39/39 · zip 57/57 ·
+parser 35/35 · chars 7/7 · corrections 49/49 · combine 43/43 ·
+**memories 50/50** · scrub 38/38 · corpus `--strict` 101/101.
+
+**Measured (123k bench, "phase-4"):** load 1,909 ms in that run; an A/B on
+the same VM right after (pre-Phase-4 file vs this one) gave 1,690 vs 1,640 ms
+— noise, Memories does nothing at load. Memories → Today 322 ms, Numbers
+542 ms, Days 118 ms, **Our words 1,487 ms** (sliced, with progress),
+Story 112 ms; heap after all of them 65 MB (target < 100).
+
+**Not verified / open for Lai**
+- Your 12万-message chat and the combined chat on your own devices; a real
+  keepsake PDF in Safari/Chrome print dialogs (tested: the print layout in
+  Chromium's print emulation).
+- "Our words" quality on real Chinese: the browser's segmenter is good but
+  not perfect for slang; ✕ hides anything odd.
+- L-24 and the wider UI system (icons, header layout) stay in Phase 5.
+
+**Next:** fix the independent review's findings for Phase 4, then Lai's
+request for open-source tools (proposal in the session), then Phase 5.
+
+---
+
 ## 2026-10-11 · Phase 3.5: one chat from several exports, "Which one are you?", real-export fixes
 
 **Who/where:** Claude in a Claude Code cloud session, with Lai. Branch
