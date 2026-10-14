@@ -1,0 +1,188 @@
+  /* ---------- Messages ---------- */
+  .msg-row {
+    display: flex;
+    align-items: flex-end;
+    margin: var(--row-gap, 1.5px) 0;
+    position: relative;
+  }
+  .msg-row.them { justify-content: flex-start; }
+  .msg-row.me { justify-content: flex-end; }
+  .msg-row.system { justify-content: center; }
+
+  .bubble {
+    max-width: clamp(300px, 65%, 800px);
+    padding: var(--bubble-pad-y, 7px) var(--bubble-pad-x, 10px) calc(var(--bubble-pad-y, 7px) - 2px);
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    position: relative;
+    word-break: break-word;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+  }
+
+  .them .bubble { background: var(--bubble-them); }
+  .me .bubble { background: var(--bubble-me); transform-origin: top right; }
+  /* WhatsApp-style tail: pointed corner only on the first message of a run */
+  .them.first-of-run .bubble { border-top-left-radius: 2px; }
+  .me.first-of-run .bubble { border-top-right-radius: 2px; }
+
+  /* ---- Album bubble (3+ consecutive images bundled) ---- */
+  .bubble.album-bubble {
+    padding: 4px;
+    max-width: min(360px, 70%);
+  }
+  .album-grid {
+    display: grid;
+    gap: 3px;
+    border-radius: 8px;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+  .album-grid.album-3 {
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  .album-grid.album-3 .album-tile:first-child {
+    grid-row: span 2;
+  }
+  .album-grid.album-4plus {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  .album-tile {
+    background: var(--bg-2);
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    transition: filter 0.12s;
+  }
+  .album-tile:hover { filter: brightness(0.88); }
+  .album-tile img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .album-tile-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    font-size: 12px;
+  }
+  .album-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 500;
+    pointer-events: none;
+  }
+  .album-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 4px 6px 2px;
+    color: var(--text-dim);
+    font-size: 11.5px;
+  }
+  .album-meta .album-count {
+    font-weight: 500;
+  }
+  .album-meta .msg-time {
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+  .album-bubble .msg-bookmark { top: 6px; }
+
+  /* Avatar bubble — flex child, bottom-aligned with whichever bubble it
+     belongs to via .msg-row's align-items: flex-end. Position (left or
+     right of the bubble) is controlled by CSS `order` based on me/them
+     class, NOT by DOM order — this way swapping "me" sides via a class
+     toggle moves the avatar to the correct side automatically. */
+  .msg-row .msg-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent) 0%, #018069 100%);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    margin-bottom: 0;
+  }
+  /* Order: avatar before bubble for "them", after bubble for "me". */
+  .msg-row .bubble { order: 1; }
+  .msg-row.them .msg-avatar { order: 0; margin-right: 6px; }
+  .msg-row.me   .msg-avatar { order: 2; margin-left: 6px; }
+  .msg-row .msg-avatar img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  /* "System" never shows an avatar. Neither do your own messages in a
+     group — WhatsApp shows none there (L-17). */
+  .msg-row.system .msg-avatar,
+  .msg-row.me.group-row .msg-avatar { display: none; }
+  /* For consecutive messages from the SAME sender within a tight run,
+     keep the slot reserved but hide the avatar (only show one per run). */
+  .msg-row.them:not(.first-of-run) .msg-avatar,
+  .msg-row.me:not(.first-of-run) .msg-avatar {
+    visibility: hidden;
+  }
+
+  /* Bookmark button on each bubble (visible on hover, golden when set) */
+  .bubble { position: relative; }
+  .msg-bookmark {
+    position: absolute;
+    top: 4px;
+    right: -28px;
+    width: 24px; height: 24px;
+    border: none;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s, background 0.15s;
+  }
+  .me .msg-bookmark { right: auto; left: -28px; }
+  .msg-row:hover .msg-bookmark { opacity: 1; }
+  .msg-bookmark:hover { background: rgba(255,255,255,0.06); color: #f5d76e; }
+  .msg-row.bookmarked .msg-bookmark {
+    opacity: 1;
+    color: #f5d76e;
+  }
+  /* The star (same shape as #i-star) is a CSS mask in the current colour:
+     every chat row has this button, and an <svg><use> per row cost ~12 %
+     of the frames during a fast flick (measured against Phase 4). */
+  .msg-bookmark::before {
+    content: ''; display: block; width: 17px; height: 17px; margin: auto;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .msg-row.bookmarked .msg-bookmark::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='%23000' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z' fill='%23000' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  @media (max-width: 600px) {
+    .msg-bookmark { right: 8px; top: 6px; z-index: var(--z-bubble); }
+    .me .msg-bookmark { left: 8px; right: auto; }
+    .msg-row.bookmarked.them .bubble { padding-right: 32px; }
+    .msg-row.bookmarked.me .bubble { padding-left: 32px; }
+  }
+
+  /* Subtle indicator: bookmarked bubble gets a thin golden left/right edge */
+  .msg-row.bookmarked.them .bubble { box-shadow: inset 3px 0 0 #f5d76e; }
+  .msg-row.bookmarked.me .bubble { box-shadow: inset -3px 0 0 #f5d76e; }
+

@@ -1,0 +1,43 @@
+<!-- ============ Bookmarks overlay ============ -->
+<div id="bookmarks">
+  <div class="ov-header">
+    <button class="icon-btn" id="bm-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <div class="ov-title" data-i18n="bookmarks.title">Bookmarked messages</div>
+    <span id="bm-count" style="color:var(--hero-text-dim);font-size:12.5px"></span>
+    <select class="gal-sort" id="bm-sort" style="margin-left:auto" data-i18n-aria="sort.label" aria-label="Sort">
+      <option value="addedDesc" data-i18n="bookmarks.sortAddedDesc">Recently bookmarked</option>
+      <option value="addedAsc"  data-i18n="bookmarks.sortAddedAsc">Oldest bookmarks first</option>
+      <option value="chatAsc"   data-i18n="bookmarks.sortChatAsc">By chat date (oldest first)</option>
+      <option value="chatDesc"  data-i18n="bookmarks.sortChatDesc">By chat date (newest first)</option>
+    </select>
+    <button class="gal-select-btn" id="bm-export" data-i18n-title="bookmarks.exportTitle" title="Save bookmarks as JSON"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="bookmarks.export">Export</span></button>
+    <button class="gal-select-btn" id="bm-import" data-i18n-title="bookmarks.importTitle" title="Restore bookmarks from JSON"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="bookmarks.import">Import</span></button>
+    <input type="file" id="bm-import-input" accept=".json,application/json" style="display:none" />
+  </div>
+  <div class="ov-body" id="bm-body"></div>
+</div>
+
+<!-- ============ Analytics overlay ============ -->
+<div id="analytics">
+  <div class="ov-header">
+    <button class="icon-btn" id="an-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <div class="ov-title"><span data-i18n="mem.title">Memories</span><span class="mem-sub" id="mem-sub"></span></div>
+    <button class="icon-btn" id="an-export-btn" data-i18n-title="analytics.exportPdf" title="Print or save this page as PDF"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg></button>
+  </div>
+  <div class="an-print-header" id="an-print-header"></div>
+  <div class="mem-wrap">
+    <nav class="mem-nav" id="mem-nav" data-i18n-aria="mem.navAria" aria-label="Memories pages"></nav>
+    <div class="ov-body" id="an-body"></div>
+  </div>
+</div>
+
+<!-- ============ Bundle gallery (one album of consecutive photos) ============ -->
+<div id="bundle-gallery">
+  <div class="ov-header">
+    <button class="icon-btn" id="bg-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <div class="ov-title" id="bg-title" data-i18n="album.title">Album</div>
+    <span id="bg-meta" style="color:var(--hero-text-dim);font-size:12.5px"></span>
+  </div>
+  <div class="ov-body" id="bg-body"></div>
+</div>
+

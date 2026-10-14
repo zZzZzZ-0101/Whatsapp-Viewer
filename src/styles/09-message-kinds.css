@@ -1,0 +1,100 @@
+  /* ---------- Message kinds (EDGE_CASES.md §1) ---------- */
+  .notice-row .bubble { max-width: min(560px, 90%); }
+  .notice-business-notice .bubble { background: #fff3c4 !important; color: #5c4a00 !important; }
+  body.theme-dark .notice-business-notice .bubble { background: #3d3410 !important; color: #f3dd8a !important; }
+  .notice-icon { font-style: normal; }
+  .biz-badge {
+    display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: .2px;
+    background: rgba(255,255,255,.22); color: inherit; border: 1px solid rgba(255,255,255,.35);
+  }
+  .kind-bubble { min-width: 200px; }
+  .call-chip { display: flex; align-items: center; gap: 12px; padding: 2px 4px 2px 0; }
+  .call-icon {
+    width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+    font-size: 18px; background: rgba(0,0,0,.06);
+  }
+  body.theme-dark .call-icon { background: rgba(255,255,255,.08); }
+  .call-title { font-weight: 600; font-size: 14.5px; }
+  .call-sub { font-size: 12.5px; color: var(--text-dim); }
+  .call-chip.missed .call-title { color: #e5484d; }
+  .call-chip.missed .call-icon { background: rgba(229,72,77,.12); }
+  .kind-note { font-style: italic; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+  .view-once-icon {
+    width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed currentColor;
+    display: inline-grid; place-items: center; font-size: 11px; font-style: normal; font-weight: 700;
+  }
+  .poll-card { min-width: min(280px, 70vw); }
+  .poll-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .poll-question { font-weight: 600; margin-bottom: 8px; white-space: pre-wrap; }
+  .poll-option { margin: 6px 0; }
+  .poll-option-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .poll-option-votes { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .poll-bar { height: 6px; border-radius: 3px; background: rgba(0,0,0,.08); margin-top: 4px; overflow: hidden; }
+  body.theme-dark .poll-bar { background: rgba(255,255,255,.1); }
+  .poll-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+  .poll-total { font-size: 12px; color: var(--text-dim); margin-top: 8px; }
+  .location-card { display: flex; gap: 12px; align-items: center; min-width: min(260px, 70vw); }
+  .location-art {
+    width: 64px; height: 64px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center;
+    color: #e5484d;
+    background:
+      linear-gradient(rgba(0,0,0,.05) 1px, transparent 1px) 0 0 / 12px 12px,
+      linear-gradient(90deg, rgba(0,0,0,.05) 1px, transparent 1px) 0 0 / 12px 12px,
+      #e9efe6;
+  }
+  body.theme-dark .location-art { background-color: #23302a; }
+  .location-card.live .location-art { color: var(--accent-ink, var(--accent)); }
+  .location-title { font-weight: 600; }
+  .location-coords { font-size: 12.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .location-link { font-size: 13px; color: var(--accent-ink, var(--accent-2)); text-decoration: none; }
+  .location-link:hover { text-decoration: underline; }
+  body.theme-dark .location-link { color: #53bdeb; }
+  .location-hint { font-size: 11px; color: var(--text-dim); }
+  .contact-card { min-width: min(240px, 70vw); }
+  .contact-row { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
+  .contact-avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+    background: #8696a0; color: #fff; font-weight: 600;
+  }
+  .contact-name { font-weight: 600; }
+  .contact-sub, .contact-more { font-size: 12.5px; color: var(--text-dim); }
+  .contact-label { font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+  /* Emoji-only messages: large, no bubble (as WhatsApp shows 1–3 emoji). */
+  .msg-row.jumbo-emoji .bubble { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 2px 4px; }
+  .msg-row.jumbo-emoji .bubble::before, .msg-row.jumbo-emoji .bubble::after { display: none !important; }
+  .msg-row.jumbo-emoji .msg-text { line-height: 1.15; }
+  .msg-row.jumbo-1 .msg-text { font-size: 3.2em; }
+  .msg-row.jumbo-2 .msg-text { font-size: 2.6em; }
+  .msg-row.jumbo-3 .msg-text { font-size: 2.1em; }
+
+  /* One-time note about media the export doesn't contain */
+  .media-note {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin: 8px auto 0; max-width: min(var(--chat-max-width, 980px), calc(100% - 24px));
+    padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+    background: var(--panel-2); border: 1px solid var(--border-2); color: var(--text);
+    flex-shrink: 0;
+  }
+  .media-note span { flex: 1; min-width: 200px; }
+  code.wa-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; white-space: pre-wrap; }
+  .who-note .who-q { flex-basis: 100%; font-weight: 600; }
+  .who-note .who-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+  .who-note .who-btn span { flex: none; min-width: 0; }
+  .who-note .who-sub { font-size: 11.5px; color: var(--text-faint); }
+  .who-note .who-none { background: transparent; }
+  .cc-combine { border-style: dashed; }
+
+  /* "Which chat?" chooser (several chats in one drop) */
+  .cc-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .cc-item {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid var(--border-2); background: var(--panel-2); color: var(--text);
+    font: inherit; cursor: pointer;
+  }
+  .cc-item:hover, .cc-item:focus-visible { border-color: var(--accent); outline: none; }
+  .cc-item.current { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .cc-name { font-weight: 600; font-size: 15px; }
+  .cc-sub { font-size: 12px; color: var(--text-dim); word-break: break-all; }
+

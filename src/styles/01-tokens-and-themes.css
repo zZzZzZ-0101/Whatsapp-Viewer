@@ -1,0 +1,482 @@
+  :root {
+    /* ROOT defaults = BRIGHT theme.
+       Bright = light, WhatsApp-classic chat area with pale-green "me"
+       bubbles, white "them" bubbles, dark text. The chrome layer (hero,
+       cards, cream lower section) is also set up bright by default. */
+    --bg: #e5ddd5;                        /* WhatsApp classic chat backdrop */
+    --bg-2: #ffffff;
+    --bg-3: #c9d1d6;                      /* third surface: toggle tracks, inset wells */
+    --panel: rgba(255, 255, 255, 0.85);
+    --panel-2: rgba(248, 244, 235, 0.85);
+    --border: rgba(0, 0, 0, 0.08);
+    --border-2: rgba(0, 0, 0, 0.05);
+    --text: #111b21;
+    --text-dim: #5c6c75;
+    --text-faint: #616f78;
+    --accent: #25D366;
+    --accent-2: #128C7E;
+    --bubble-me: #d9fdd3;                 /* WhatsApp pale green */
+    --bubble-them: #ffffff;
+    --highlight: rgba(255, 214, 0, 0.55);
+
+    /* ---- Brand palette (per accent). Overridden by the accent picker. */
+    --brand-green:   #25D366;
+    --brand-green-2: #128C7E;
+
+    /* ---- Layout chrome tokens. */
+    --hero-bg:           var(--brand-green);
+    --hero-text:         #ffffff;
+    --hero-text-dim:     rgba(255, 255, 255, 0.92);
+    --hero-info-bg:      rgba(255, 255, 255, 0.18);
+    --hero-info-border:  rgba(255, 255, 255, 0.28);
+
+    --card-bg:           #ffffff;
+    --card-bg-2:         #F8F4EB;
+    --card-text:         #1d2a32;
+    --card-text-dim:     #5c6c75;
+    --card-border:       rgba(0, 0, 0, 0.06);
+    --card-shadow:       0 12px 32px rgba(0, 0, 0, 0.18);
+
+    --cream-bg:          #F2EFE5;
+    --cream-bg-2:        #E6E1D2;
+    --cream-text:        #1d2a32;
+    --cream-text-dim:    #5c6c75;
+    --cream-doodle:      %231a3a2a;
+    --cream-doodle-opacity: 0.18;
+
+    --pill-bg:           #FFF3C4;
+    --pill-text:         #5b4a00;
+    --pill-shadow:       0 2px 6px rgba(0, 0, 0, 0.08);
+
+    --marker-yellow:     #FFE38C;
+    --marker-green:      #B8F2C9;
+
+    /* ---- z-index scale ----
+       Centralized stacking order. Before this block, raw z-index numbers
+       were sprinkled across ~40 CSS rules; placing a new overlay required
+       grepping for "z-index" to figure out where it fit. Names express
+       INTENT (what tier the element belongs to), not the magnitude — if
+       a tier needs to grow you bump the constant here, not the callsite.
+
+       Tiers, from bottom to top:
+         bubble / bubble-current   per-message overlays inside the chat
+         fab                       floating buttons over the chat
+         chat-panel/handle/sticky  chat-attached chrome (search panel etc.)
+         toolbar / timeline        the chat header strip
+         suggest                   autocomplete chips (above toolbar input)
+         top                       the page topbar (above the chat area)
+         overlay / overlay-2/3     full-area panels (gallery, bookmarks…)
+         modal / modal-elev        modal dialogs and nested elevated ones
+         lightbox / media-player   image and video/audio viewers
+         popout                    dropdowns spawned from buttons
+         blocking                  whole-app blocking overlay (zip export)
+
+       Small (0..4) z-indexes used purely for intra-component layering
+       are NOT tokenized — they have no system-wide meaning. */
+    --z-bubble:         10;
+    --z-bubble-current: 11;
+    --z-fab:            50;
+    --z-chat-panel:     70;
+    --z-chat-handle:    75;
+    --z-chat-sticky:    80;
+    --z-toolbar:        90;
+    --z-timeline:       95;
+    --z-suggest:        96;
+    --z-top:           100;
+    --z-overlay:       105;
+    --z-overlay-2:     107;
+    --z-overlay-3:     108;
+    --z-modal:         110;
+    --z-modal-elev:    115;
+    --z-lightbox:      120;
+    --z-media-player:  125;
+    --z-popout:        200;
+    --z-blocking:     9999;
+  }
+
+  /* ---------- Theme: Bright (default) ----------
+     No overrides — :root already is the Bright theme. */
+  body.theme-bright { /* (root is already Bright) */ }
+
+  /* ---------- Theme: Dark ----------
+     Saturated dark chat area like WhatsApp's dark mode + deep-teal chrome.
+     Layout (hero, card, cream lower section) is identical to Bright; only
+     colours change. */
+  body.theme-dark {
+    --bg: #091015;
+    --bg-2: #131c21;
+    --bg-3: #2a3942;
+    --panel: rgba(32, 44, 51, 0.75);
+    --panel-2: rgba(42, 57, 66, 0.75);
+    --border: rgba(47, 59, 67, 0.5);
+    --border-2: rgba(55, 66, 72, 0.5);
+    --text: #f0f2f5;
+    --text-dim: #9aa7b0;
+    --text-faint: #97a3aa;
+    --bubble-me: #005c4b;
+    --bubble-them: #202c33;
+    --highlight: rgba(255, 214, 0, 0.45);
+
+    --hero-bg:           #0b3d3a;
+    --hero-text:         #f0f2f5;
+    --hero-text-dim:     rgba(240, 242, 245, 0.82);
+    --hero-info-bg:      rgba(255, 255, 255, 0.10);
+    --hero-info-border:  rgba(255, 255, 255, 0.18);
+
+    --card-bg:           #1c2a30;
+    --card-bg-2:         #16222a;
+    --card-text:         #f0f2f5;
+    --card-text-dim:     #9aa7b0;
+    --card-border:       rgba(255, 255, 255, 0.06);
+    --card-shadow:       0 12px 32px rgba(0, 0, 0, 0.55);
+
+    --cream-bg:          #0f181d;
+    --cream-bg-2:        #131c21;
+    --cream-text:        #f0f2f5;
+    --cream-text-dim:    #9aa7b0;
+    --cream-doodle:      %2300bfa5;
+    --cream-doodle-opacity: 0.14;
+
+    --pill-bg:           rgba(255, 243, 196, 0.18);
+    --pill-text:         #FFE38C;
+    --pill-shadow:       0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ---------- Theme: Light ----------
+     The softest of the three: pastel hero, near-white surfaces everywhere.
+     For users who want minimal saturation. */
+  body.theme-light {
+    --bg: #f5f7f9;
+    --bg-2: #ffffff;
+    --bg-3: #d5dbe0;
+    --panel: rgba(255, 255, 255, 0.75);
+    --panel-2: rgba(240, 242, 245, 0.75);
+    --border: rgba(209, 215, 219, 0.5);
+    --border-2: rgba(233, 237, 239, 0.5);
+    --text: #111b21;
+    --text-dim: #5c6c75;
+    --text-faint: #616f78;
+    --bubble-me: #e0f7e0;
+    --bubble-them: #ffffff;
+    --highlight: rgba(255, 214, 0, 0.55);
+
+    --hero-bg:           #B8F2C9;
+    --hero-text:         #1d2a32;
+    --hero-text-dim:     rgba(29, 42, 50, 0.78);
+    --hero-info-bg:      rgba(255, 255, 255, 0.45);
+    --hero-info-border:  rgba(29, 42, 50, 0.18);
+
+    --card-bg:           #ffffff;
+    --card-bg-2:         #FAFAFA;
+    --card-text:         #1d2a32;
+    --card-text-dim:    #5c6c75;
+    --card-border:       rgba(0, 0, 0, 0.06);
+    --card-shadow:       0 10px 28px rgba(0, 0, 0, 0.10);
+
+    --cream-bg:          #efeae2;
+    --cream-bg-2:        #E6E1D2;
+    --cream-text:        #1d2a32;
+    --cream-text-dim:    #5c6c75;
+    --cream-doodle:      %231a3a2a;
+    --cream-doodle-opacity: 0.16;
+
+    --pill-bg:           #FFF3C4;
+    --pill-text:         #5b4a00;
+    --pill-shadow:       0 2px 6px rgba(0, 0, 0, 0.06);
+  }
+
+
+  /* ---------- Theme: Clean ----------
+     Lai's choice from the Memories mock-up (2026-10-12): white header and
+     panels on a cool light grey, no green hero. Built ON TOP of Light — the
+     body carries both classes, so every light-theme contrast fix applies —
+     and only the tokens below differ. Default accent: WhatsApp's own teal. */
+  body.theme-clean {
+    --bg: #f5f7f9;
+    --bg-2: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #f0f2f5;
+    --border: #e3e8eb;
+    --border-2: #eef1f3;
+    --bubble-me: #d9fdd3;
+    --bubble-them: #ffffff;
+
+    --hero-bg:           #ffffff;
+    --hero-text:         #111b21;
+    --hero-text-dim:     #5c6c75;
+    --hero-info-bg:      rgba(0, 0, 0, 0.05);
+    --hero-info-border:  #e3e8eb;
+
+    --card-bg:           #ffffff;
+    --card-bg-2:         #f5f7f9;
+    --card-border:       #e3e8eb;
+    --card-shadow:       0 6px 20px rgba(0, 0, 0, 0.06);
+
+    --cream-bg:          #f5f7f9;
+    --cream-bg-2:        #eef1f3;
+    --cream-doodle-opacity: 0.08;
+  }
+  body.theme-clean .ov-header, body.theme-clean .gal-header,
+  body.theme-clean .sp-header, body.theme-clean .pm-header { border-bottom: 1px solid #e3e8eb; }
+  /* Buttons sit on --panel-2 surfaces here, so they need their own white face. */
+  body.theme-clean .pm-btn:not(.primary) { background: #ffffff; border-color: var(--border); }
+  body.theme-clean .pm-btn:not(.primary):hover { background: var(--panel-2); }
+
+  /* ---------- Panda & pig themes (Phase 5) ----------
+     Six variants from docs/design/zzz_styles.html (Lai's line-doodle
+     direction). Each sits on Light or Dark (body has both classes) and
+     overrides the colour tokens; the accent comes from applySettings.
+     The doodle tiles are generated by doodleTile() into --doodle-tile /
+     --doodle-tile-hero / --doodle-size on <html>. */
+  body.theme-bamboo {
+    --bg: #EEF3EA;
+    --bg-2: #FFFFFF;
+    --bg-3: #cdd3ca;
+    --panel: #FFFFFF;
+    --panel-2: #E3EFD9;
+    --border: rgba(30, 42, 34, 0.11);
+    --border-2: rgba(30, 42, 34, 0.06);
+    --text: #1E2A22;
+    --text-dim: #58625a;
+    --text-faint: #626b63;
+    --bubble-me: #D9EED2;
+    --bubble-them: #FFFFFF;
+    --hero-bg: #4F8A66;
+    --hero-text: #FFFFFF;
+    --hero-text-dim: rgba(255, 255, 255, 0.86);
+    --hero-info-bg: rgba(255, 255, 255, 0.16);
+    --hero-info-border: rgba(255, 255, 255, 0.28);
+    --card-bg: #FFFFFF;
+    --card-bg-2: #EEF3EA;
+    --card-text: #1E2A22;
+    --card-text-dim: #58625a;
+    --card-border: rgba(30, 42, 34, 0.08);
+    --card-shadow: 0 10px 28px rgba(0, 0, 0, .10);
+    --cream-bg: #e8f1e2;
+    --cream-bg-2: #E3EFD9;
+    --cream-text: #1E2A22;
+    --cream-text-dim: #58625a;
+    --pill-bg: #E3EFD9;
+    --pill-text: #2F5B40;
+    --photo-bg: #B9D3B4;
+  }
+  body.theme-ink {
+    --bg: #F3F1EB;
+    --bg-2: #FFFFFF;
+    --bg-3: #d1cfc9;
+    --panel: #FFFFFF;
+    --panel-2: #ECE8DE;
+    --border: rgba(28, 27, 25, 0.11);
+    --border-2: rgba(28, 27, 25, 0.06);
+    --text: #1C1B19;
+    --text-dim: #585754;
+    --text-faint: #686764;
+    --bubble-me: #E6E2D8;
+    --bubble-them: #FFFFFF;
+    --hero-bg: #262522;
+    --hero-text: #F3F1EB;
+    --hero-text-dim: rgba(243, 241, 235, 0.86);
+    --hero-info-bg: rgba(243, 241, 235, 0.16);
+    --hero-info-border: rgba(243, 241, 235, 0.28);
+    --card-bg: #FFFFFF;
+    --card-bg-2: #F3F1EB;
+    --card-text: #1C1B19;
+    --card-text-dim: #585754;
+    --card-border: rgba(28, 27, 25, 0.08);
+    --card-shadow: 0 10px 28px rgba(0, 0, 0, .10);
+    --cream-bg: #f0ece4;
+    --cream-bg-2: #ECE8DE;
+    --cream-text: #1C1B19;
+    --cream-text-dim: #585754;
+    --pill-bg: #ECE8DE;
+    --pill-text: #4A4740;
+    --photo-bg: #CFCAC0;
+  }
+  body.theme-nightbamboo {
+    --bg: #121D18;
+    --bg-2: #1D2A24;
+    --bg-3: #343e39;
+    --panel: #1D2A24;
+    --panel-2: #1F2E27;
+    --border: rgba(228, 238, 231, 0.11);
+    --border-2: rgba(228, 238, 231, 0.06);
+    --text: #E4EEE7;
+    --text-dim: #a9b3ad;
+    --text-faint: #8b968f;
+    --bubble-me: #244735;
+    --bubble-them: #1D2A24;
+    --hero-bg: #0C1511;
+    --hero-text: #E4EEE7;
+    --hero-text-dim: rgba(228, 238, 231, 0.86);
+    --hero-info-bg: rgba(228, 238, 231, 0.16);
+    --hero-info-border: rgba(228, 238, 231, 0.28);
+    --card-bg: #1D2A24;
+    --card-bg-2: #121D18;
+    --card-text: #E4EEE7;
+    --card-text-dim: #a9b3ad;
+    --card-border: rgba(228, 238, 231, 0.08);
+    --card-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+    --cream-bg: #182620;
+    --cream-bg-2: #1F2E27;
+    --cream-text: #E4EEE7;
+    --cream-text-dim: #a9b3ad;
+    --pill-bg: #1F2E27;
+    --pill-text: #A9D6BB;
+    --photo-bg: #355446;
+  }
+  body.theme-sakura {
+    --bg: #FCEEF2;
+    --bg-2: #FFFFFF;
+    --bg-3: #ddcdd2;
+    --panel: #FFFFFF;
+    --panel-2: #FBE3EA;
+    --border: rgba(58, 31, 41, 0.11);
+    --border-2: rgba(58, 31, 41, 0.06);
+    --text: #3A1F29;
+    --text-dim: #705961;
+    --text-faint: #78626a;
+    --bubble-me: #F9DCE5;
+    --bubble-them: #FFFFFF;
+    --hero-bg: #E07A98;
+    --hero-text: #FFFFFF;
+    --hero-text-dim: rgba(255, 255, 255, 0.86);
+    --hero-info-bg: rgba(255, 255, 255, 0.16);
+    --hero-info-border: rgba(255, 255, 255, 0.28);
+    --card-bg: #FFFFFF;
+    --card-bg-2: #FCEEF2;
+    --card-text: #3A1F29;
+    --card-text-dim: #705961;
+    --card-border: rgba(58, 31, 41, 0.08);
+    --card-shadow: 0 10px 28px rgba(0, 0, 0, .10);
+    --cream-bg: #fce8ee;
+    --cream-bg-2: #FBE3EA;
+    --cream-text: #3A1F29;
+    --cream-text-dim: #705961;
+    --pill-bg: #FBE3EA;
+    --pill-text: #9C3C5C;
+    --photo-bg: #F1C4D2;
+  }
+  body.theme-peach {
+    --bg: #FFF3EA;
+    --bg-2: #FFFFFF;
+    --bg-3: #dfd2c8;
+    --panel: #FFFFFF;
+    --panel-2: #FFE7D8;
+    --border: rgba(58, 36, 24, 0.11);
+    --border-2: rgba(58, 36, 24, 0.06);
+    --text: #3A2418;
+    --text-dim: #715e53;
+    --text-faint: #79655b;
+    --bubble-me: #FFE0CC;
+    --bubble-them: #FFFFFF;
+    --hero-bg: #F09A76;
+    --hero-text: #FFFFFF;
+    --hero-text-dim: rgba(255, 255, 255, 0.86);
+    --hero-info-bg: rgba(255, 255, 255, 0.16);
+    --hero-info-border: rgba(255, 255, 255, 0.28);
+    --card-bg: #FFFFFF;
+    --card-bg-2: #FFF3EA;
+    --card-text: #3A2418;
+    --card-text-dim: #715e53;
+    --card-border: rgba(58, 36, 24, 0.08);
+    --card-shadow: 0 10px 28px rgba(0, 0, 0, .10);
+    --cream-bg: #ffede1;
+    --cream-bg-2: #FFE7D8;
+    --cream-text: #3A2418;
+    --cream-text-dim: #715e53;
+    --pill-bg: #FFE7D8;
+    --pill-text: #A04D2E;
+    --photo-bg: #F6CDB4;
+  }
+  body.theme-strawberrynight {
+    --bg: #24161C;
+    --bg-2: #33222A;
+    --bg-3: #46373d;
+    --panel: #33222A;
+    --panel-2: #3A2630;
+    --border: rgba(246, 230, 236, 0.11);
+    --border-2: rgba(246, 230, 236, 0.06);
+    --text: #F6E6EC;
+    --text-dim: #bbacb2;
+    --text-faint: #9f9096;
+    --bubble-me: #5A2C3E;
+    --bubble-them: #33222A;
+    --hero-bg: #1A0F14;
+    --hero-text: #F6E6EC;
+    --hero-text-dim: rgba(246, 230, 236, 0.86);
+    --hero-info-bg: rgba(246, 230, 236, 0.16);
+    --hero-info-border: rgba(246, 230, 236, 0.28);
+    --card-bg: #33222A;
+    --card-bg-2: #24161C;
+    --card-text: #F6E6EC;
+    --card-text-dim: #bbacb2;
+    --card-border: rgba(246, 230, 236, 0.08);
+    --card-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+    --cream-bg: #2f1e26;
+    --cream-bg-2: #3A2630;
+    --cream-text: #F6E6EC;
+    --cream-text-dim: #bbacb2;
+    --pill-bg: #3A2630;
+    --pill-text: #F2B7CA;
+    --photo-bg: #6B3C4E;
+  }
+  body.theme-mascot.wp-default #chat-area { background-color: var(--bg); background-image: var(--doodle-tile); background-size: var(--doodle-size) var(--doodle-size); }
+  body.theme-mascot #brand-hero { background-image: var(--doodle-tile-hero); background-size: var(--doodle-size) var(--doodle-size); }
+  body.theme-mascot .landing-library { background: var(--doodle-tile), var(--cream-bg); background-size: var(--doodle-size) var(--doodle-size), auto; }
+
+  /* In light AND bright themes, "me" bubbles use a dark text colour for contrast. */
+  body.theme-light .msg-row.me .bubble,
+  body.theme-light .msg-row.me .msg-text,
+  body.theme-bright .msg-row.me .bubble,
+  body.theme-bright .msg-row.me .msg-text { color: #111b21; }
+  body.theme-light .msg-row.me .msg-time,
+  body.theme-bright .msg-row.me .msg-time { color: #54656f; }
+  /* "Them" bubbles also need dark text in light/bright themes. */
+  body.theme-light .msg-row.them .bubble,
+  body.theme-light .msg-row.them .msg-text,
+  body.theme-bright .msg-row.them .bubble,
+  body.theme-bright .msg-row.them .msg-text { color: #111b21; }
+  body.theme-light .msg-row.them .msg-time,
+  body.theme-bright .msg-row.them .msg-time { color: #54656f; }
+  body.theme-light #position-strip,
+  body.theme-bright #position-strip { background: rgba(240, 242, 245, 0.92); }
+  body.theme-light .ps-msg,
+  body.theme-bright .ps-msg { color: #111b21; }
+  body.theme-light .pm-avatar-overlay,
+  body.theme-bright .pm-avatar-overlay { background: rgba(0,0,0,0.45); }
+  /* Light/Bright mode: date picker and select inputs should use light color-scheme */
+  body.theme-light #date-picker,
+  body.theme-light .gal-sort,
+  body.theme-light .setting-row select,
+  body.theme-bright #date-picker,
+  body.theme-bright .gal-sort,
+  body.theme-bright .setting-row select { color-scheme: light; }
+  /* Light/Bright mode: icon buttons need visible hover backgrounds */
+  body.theme-light .icon-btn:hover,
+  body.theme-bright .icon-btn:hover { background: rgba(0, 0, 0, 0.06); }
+  /* Light/Bright mode: timeline slider thumb borders */
+  body.theme-light #tl-slider::-webkit-slider-thumb,
+  body.theme-bright #tl-slider::-webkit-slider-thumb { border-color: #f5f7f9; }
+  body.theme-light #tl-slider::-moz-range-thumb,
+  body.theme-bright #tl-slider::-moz-range-thumb { border-color: #f5f7f9; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    /* System fonts only (L-04: no web fonts). SC fonts sit before the generic
+       family so Chinese text never falls back to Japanese glyph shapes. */
+    font-family: var(--app-font, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji");
+    letter-spacing: -0.015em;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+

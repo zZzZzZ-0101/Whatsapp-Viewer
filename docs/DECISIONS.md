@@ -5,6 +5,7 @@ already tried. Newest first.
 
 | Date | Decision | Why / what happened |
 |---|---|---|
+| 2026-10-14 | **Source split into `src/`** (styles / markup / scripts by section, `src/index.html` = table of contents); `tools/build.mjs` concatenates them into the same single file, which stays in the repo | Lai: "don't put everything in a single HTML file" — and chose to keep the built file in the repo so people can still download one file. Plain concatenation (no bundler) so behaviour cannot change: the first build was byte-identical to the hand-kept file. `npm run check`/CI refuse a built file that differs from `src/` |
 | 2026-10-14 | Readable colours are **computed, not hand-picked per accent**: `applyReadableColors()` deepens a header/accent only as far as 4.5:1 needs | Any of 10 accents × 10 themes must pass; a fixed table would rot. Colours that already pass stay exactly as designed (L-32) |
 | 2026-10-14 | Phones: **three header buttons + ⋮** (gallery, Memories, bookmarks; Settings / who-is-me / switch chat / refresh in ⋮); counts hidden | L-24: the chat's name had 0 px. WhatsApp's own pattern; the counts live in Memories → Numbers |
 | 2026-10-14 | Dev-only open-source checks: **ESLint** (bugs, not style), **axe-core** (WCAG 2.1 AA), **fast-check** (property tests) | Lai asked for open-source tools. Nothing of them ships; each already found real bugs (duplicate i18n keys, L-32–L-34) |

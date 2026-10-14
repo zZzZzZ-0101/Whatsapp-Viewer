@@ -1,8 +1,12 @@
 # Architecture — whatsapp_viewer.html
 
-One file, three blocks: `<style>` (≈ lines 9–4640), markup (≈ 4641–5232),
-`<script>` (≈ 5233–14370). Vanilla JS, no framework, no build. Line numbers are
-as of 2026-10-10 (the file is ~15.7k lines since Phase 2) and drift — search for the banner comments instead.
+One file for people who use it: `<style>`, markup, `<script>`. Vanilla JS, no
+framework. Since 2026-10-14 it is **built from `src/`** (`npm run build`,
+plain concatenation): `src/styles/` (cascade order), `src/markup/`,
+`src/scripts/` (one shared scope, load order) — the file-by-file map is
+`src/README.md`. The table below says which function/banner to look for;
+`grep -rn` it in `src/scripts/`. `node tools/build.mjs --where N` turns a
+built-file line (from a stack trace) into `src/file:line`.
 
 ## Script sections (search for these banners / names)
 

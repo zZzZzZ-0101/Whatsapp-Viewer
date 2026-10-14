@@ -12,6 +12,7 @@ echo "--- Recent commits ---"
 git log --oneline -8 2>/dev/null
 echo
 echo "--- Static checks ---"
+node tools/build.mjs --check 2>&1 | tail -2
 node tests/static-checks.mjs whatsapp_viewer.html 2>&1 | tail -4
 if [ ! -d /opt/pw-browsers ] && [ ! -d node_modules/playwright ] && [ -z "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
   echo "NOTE: no Playwright/Chromium found — browser suites will not run. See docs/ROADMAP.md §0.3."

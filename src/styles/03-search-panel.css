@@ -1,0 +1,273 @@
+  /* ============================================================
+     SEARCH RESULTS PANEL — slide-in aside on the left side that
+     lists every match with surrounding context, supports sort, and
+     lazy-loads as you scroll. Lives inside #main-content so it
+     overlays the chat without disturbing the chat's flex layout.
+     ============================================================ */
+  #search-panel {
+    /* Sits as a flex-item to the LEFT of the chat when open (via the
+       body.search-open class). The panel pushes the chat rather than
+       overlaying it, so the chat content remains fully visible. */
+    flex: 0 0 auto;
+    width: 360px;
+    min-width: 280px;
+    max-width: 70vw;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border);
+    display: none;
+    flex-direction: column;
+    position: relative;
+    z-index: var(--z-chat-panel);
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.18);
+  }
+  body.search-open #search-panel { display: flex; }
+
+  /* When search is open, switch main-content to a horizontal split so the
+     panel and the chat-area sit side by side. The panel is a sibling of
+     #main-stage inside #main-content (NOT inside #main-stage itself), so
+     the row direction has to be on the parent. Other screens (landing,
+     loading) ignore the body.search-open class because the panel is
+     only mounted when a chat is loaded. */
+  body.search-open #main-content {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  /* Belt-and-braces: also keep #main-stage's children laid out predictably
+     when the panel is open. #main-stage itself only has #chat-area inside
+     it, so this is mostly a no-op, but it preserves the original intent. */
+  body.search-open #main-stage {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* The chat area gets a comfortable minimum width so it stays readable
+     even on narrow viewports — when the panel grows past its allowance,
+     the page becomes horizontally scrollable rather than squishing
+     the chat into something illegible. */
+  body.search-open #chat-area { min-width: 600px; }
+
+  /* Drag handle on the right edge of the search panel. A slim invisible
+     strip that becomes a coloured bar on hover/drag — col-resize cursor
+     signals intent. */
+  .sp-resize-handle {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 7px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: var(--z-chat-handle);
+    background: transparent;
+    transition: background 0.12s;
+  }
+  .sp-resize-handle:hover,
+  .sp-resize-handle.dragging {
+    background: var(--brand-green);
+    opacity: 0.65;
+  }
+  /* While dragging, lock cursor + disable text selection page-wide. */
+  body.resizing-panel { cursor: col-resize !important; user-select: none; }
+  body.resizing-panel * { user-select: none !important; }
+  .sp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 8px;
+    border-bottom: 1px solid var(--border-2);
+    flex-shrink: 0;
+  }
+  .sp-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .sp-close {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 22px;
+    line-height: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .sp-close:hover { background: var(--panel-2); color: var(--text); }
+  .sp-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border-2);
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+  .sp-count { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .sp-sort {
+    background: var(--bg-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  body.theme-light .sp-sort { color-scheme: light; }
+  .sp-sort:focus { outline: none; border-color: var(--accent); }
+
+  /* Suggestions strip — sits below the search input inside the toolbar.
+     Absolutely positioned so it doesn't push the toolbar height around. */
+  .tb-search { position: relative; }
+  .sp-suggestions {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    z-index: var(--z-suggest);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .sp-suggestions.visible { display: flex; }
+  .sp-suggestion {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    padding: 4px 11px;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .sp-suggestion:hover {
+    background: var(--accent-fill, var(--accent));
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .sp-suggestion-empty {
+    color: var(--text-faint);
+    font-size: 12px;
+    padding: 6px 10px;
+    font-style: italic;
+  }
+
+  /* Results list — scrolls independently of the chat. Each row is a card
+     with the date/time chip, sender avatar, sender name, and a snippet of
+     the matched message with surrounding context. */
+  .sp-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px 60px;
+  }
+  .sp-empty {
+    padding: 24px 16px;
+    color: var(--text-dim);
+    font-size: 13px;
+    text-align: center;
+  }
+  .sp-result {
+    background: var(--bg-2);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, background 0.15s;
+  }
+  .sp-result:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .sp-result[data-current="true"] {
+    border-color: var(--accent);
+    background: rgba(0, 191, 165, 0.08);
+  }
+  .sp-result-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .sp-result-avatar {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex: 0 0 18px;
+    background: linear-gradient(135deg, var(--accent), #018069);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sp-result-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .sp-result-sender { color: var(--accent-ink, var(--accent)); font-weight: 600; }
+  .sp-result-date { color: var(--text-dim); margin-left: auto; }
+  .sp-result-context {
+    color: var(--text-faint);
+    font-size: 11.5px;
+    line-height: 1.35;
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+  }
+  .sp-result-text {
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.4;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .sp-result-text mark {
+    background: var(--highlight);
+    color: var(--text);
+    padding: 0 2px;
+    border-radius: 2px;
+    font-weight: 600;
+  }
+  .sp-result-text .sp-result-attach {
+    color: var(--text-dim);
+    font-size: 11px;
+    font-style: italic;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .sp-loadmore {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 11.5px;
+    padding: 8px;
+    font-style: italic;
+  }
+
+  @media (max-width: 720px) {
+    #search-panel { width: 86vw; }
+  }
+
+  /* In light theme, the panel border looks better slightly stronger */
+  body.theme-light #search-panel {
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.08);
+  }
+

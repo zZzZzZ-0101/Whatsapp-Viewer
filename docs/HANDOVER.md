@@ -6,6 +6,30 @@ years from now with a different model.
 
 ---
 
+## 2026-10-14 · The source is split into src/ (the built file stays)
+
+**Who/why:** Lai: "in the GitHub don't put everything in a single HTML file —
+organize the files and break into sections"; asked where the ready file
+should live, Lai chose to keep it in the repo.
+
+**Done:** `src/index.html` (table of contents with `<!-- @include -->`
+lines), `src/styles/` (13 files, cascade order), `src/markup/` (9),
+`src/scripts/` (25, one shared scope, load order); `src/README.md` maps every
+file. `tools/build.mjs` (`npm run build`) concatenates them — no bundler, no
+transforms; the first build was **byte-identical** to the committed
+Phase 5 file (cmp), so no behaviour can have changed and the suites' results
+above still apply. `npm run check` (and so CI) refuses a built file that
+differs from `src/`; `npm run lint` reports `src/file:line`;
+`lexicon:embed` writes into `src/scripts/` and rebuilds; the post-edit hook
+rebuilds after a `src/` edit and refuses hand edits to the built file;
+`node tools/build.mjs --where N` maps a built line to its source.
+`.gitattributes` collapses the built file's diffs on GitHub. CLAUDE.md
+rule 2, ARCHITECTURE, README, DECISIONS and 开始这里.md updated.
+
+**Next:** the independent Phase 5 review's findings (running), then Phase 6.
+
+---
+
 ## 2026-10-14 · Phase 5: panda & pig, own icons, phones, the phone app, open-source checks
 
 **Who/where:** Claude in a Claude Code cloud session; Lai asleep for most of
@@ -69,9 +93,8 @@ Heap 51 MB, 800 rows in memory.
 - The phone app on a real iPhone/Android, and the GitHub Pages deploy (runs
   on `main` only).
 
-**Next:** split the single file into `src/` sections with a build that
-reassembles the same file (Lai approved keeping the built file in the repo),
-then Phase 6.
+**Next:** split the single file into `src/` (done — entry above), then the
+review's findings, then Phase 6.
 
 ---
 

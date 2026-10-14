@@ -53,7 +53,9 @@ Share → Viewer-Zzz opens the chat directly. Chats are never uploaded.
 ## Repository
 
 ```
-whatsapp_viewer.html   the product — one self-contained file
+whatsapp_viewer.html   the product — one self-contained file (built from src/; open this one)
+src/                   the same code by section: styles/, markup/, scripts/ — edit here (src/README.md)
+app/                   the installable offline phone app around the same file
 docs/                  roadmap, architecture, decisions, edge cases, issue ledger, handover log
 tests/                 static checks, fixture generator, real-browser suites, edge-case corpus
 tools/                 lexicon builder (WhatsApp's own wording), README screenshots
@@ -67,7 +69,8 @@ Needs Node ≥ 20 and Playwright's Chromium (tests only — the viewer has no de
 
 ```bash
 npm test              # everything below except bench, in order
-npm run check         # 1 s static checks: syntax, offline rule, i18n, personal data
+npm run build         # src/ → whatsapp_viewer.html (byte-for-byte concatenation)
+npm run check         # built file matches src/; static checks: syntax, offline, i18n, personal data
 npm run test:smoke    # real Chromium: open, albums, search, offline, groups, Chinese
 npm run test:zip      # built-in ZIP reader/writer, several chats per drop
 npm run test:parser   # message kinds in 104 languages, dates, emoji, vCards, statistics

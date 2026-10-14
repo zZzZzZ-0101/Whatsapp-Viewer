@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /* ============================================================
    ESLint over the viewer's own script (open-source tool, MIT; dev only —
-   nothing of it ships). The script lives inside whatsapp_viewer.html, so
-   it is extracted with its line numbers kept, then linted with rules that
+   nothing of it ships). The script is written in src/scripts/ (one shared
+   scope) and built into whatsapp_viewer.html, so the built script is
+   extracted with its line numbers kept, linted, and every finding is
+   reported at its src/ file and line. Rules that
    find real bugs, not style: undefined names, unused variables, duplicate
    keys, unreachable code, self-assignment, a `case` that falls through by
    accident, comparisons that can never be true, …
@@ -12,6 +14,7 @@
 import fs from 'node:fs';
 import { ESLint } from 'eslint';
 import globals from 'globals';
+import { build, whereIs } from '../tools/build.mjs';
 
 const FILE = 'whatsapp_viewer.html';
 const html = fs.readFileSync(FILE, 'utf8');
@@ -62,6 +65,7 @@ const eslint = new ESLint({
   }],
 });
 const [res] = await eslint.lintText(code, { filePath: 'whatsapp_viewer.script.js' });
-for (const m of res.messages) console.log(`${FILE}:${m.line}:${m.column}  ${m.ruleId || 'parse'}  ${m.message}`);
+const { map } = build();
+for (const m of res.messages) console.log(`${whereIs(map, m.line)}:${m.column}  ${m.ruleId || 'parse'}  ${m.message}`);
 console.log(`\neslint: ${res.errorCount} error(s), ${res.warningCount} warning(s) in ${FILE}`);
 process.exit(res.errorCount ? 1 : 0);

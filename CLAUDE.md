@@ -24,10 +24,13 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
    browser suites block and record every request. KNOWN_EXTERNAL in that file
    (and ALLOWED_ATTEMPTS in the smoke suite) are empty since Phase 1 — keep
    them empty.
-2. **Single self-contained file** (`whatsapp_viewer.html`). No build step is
-   required to use it. Any optional distribution wrapper (e.g. a PWA manifest +
-   service worker for phones) must ship the *same* file and must not add
-   runtime network use beyond loading the app shell itself.
+2. **Single self-contained file for users** (`whatsapp_viewer.html`, kept in
+   the repo). No build step is required to *use* it. Since 2026-10-14 (Lai) it
+   is **built from `src/`** (`npm run build`: plain concatenation, byte for
+   byte — see `src/README.md`). Edit `src/`, never the built file; `npm run
+   check` and CI fail if they differ. Any optional distribution wrapper (the
+   PWA in `app/`) must ship the *same* file and must not add runtime network
+   use beyond loading the app shell itself.
 3. **Read-only toward user data.** The program has no right to modify or delete
    the user's exports or saved memories. No bulk-delete, no "forget/clear all"
    for chats. (Deleting a single bookmark the user created is fine.)
@@ -48,7 +51,7 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - Honest retractions are welcome ("this optimisation isn't worth its cost").
 - Honest findings over silent fixes: report pre-existing problems you notice.
 - Minimal, targeted edits to existing code; do not reflow or restyle unrelated
-  parts of the 14k-line file.
+  parts of the sources (≈ 20k lines across `src/`).
 - Communicate in the language Lai writes in (often Chinese for discussion,
   English for code and commit messages).
 
@@ -85,7 +88,10 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 
 ## Map
 
-- `whatsapp_viewer.html` — the product. Section map: `docs/ARCHITECTURE.md`.
+- `whatsapp_viewer.html` — the product, **built** from `src/` (`npm run build`).
+- `src/` — the source by section: `index.html` (table of contents), `styles/`,
+  `markup/`, `scripts/` (one shared scope, load order). Map: `src/README.md`;
+  function-level map: `docs/ARCHITECTURE.md`.
 - `开始这里.md` — Lai's from-zero setup guide (GitHub + Claude Code), Chinese.
 - `docs/ROADMAP.md` — the phased plan Lai follows (Chinese guide + prompts).
 - `docs/LEGACY_ISSUES.md` — every issue ever raised, with status and evidence.
@@ -103,7 +109,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 ## Verification gates (run before saying anything is done)
 
 ```
-npm run check        # static: syntax, offline rule, i18n, personal-data guard  (~1 s)
+npm run build        # src/ → whatsapp_viewer.html (the hook runs it after edits)
+npm run check        # built file = src/, then static: syntax, offline rule,
+                     #   i18n, personal-data guard                          (~1 s)
 npm run test:smoke   # real Chromium: open, albums, search, offline, group/ZH,
                      #   + one regression scenario per Phase 1 fix            (~3 min)
 npm run test:zip     # real Chromium: built-in ZIP reader/writer, chooser      (~2 min)

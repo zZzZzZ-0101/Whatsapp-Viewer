@@ -9,7 +9,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "check": "node tests/static-checks.mjs whatsapp_viewer.html",
+    "build": "node tools/build.mjs",
+    "check": "node tools/build.mjs --check && node tests/static-checks.mjs whatsapp_viewer.html",
     "lint": "node tests/lint.mjs",
     "test:props": "node tests/props.mjs",
     "test:a11y": "node tests/e2e/a11y.mjs",

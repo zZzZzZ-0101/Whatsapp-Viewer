@@ -1,0 +1,711 @@
+  /* ---------- Clickable avatar in header ---------- */
+  #avatar {
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  #avatar:hover { box-shadow: 0 0 0 2px var(--accent); }
+  #avatar:active { transform: scale(0.96); }
+  #avatar img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  #contact-name {
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  #contact-name:hover { color: var(--accent); }
+
+  /* ---------- Modal backdrop (profile, chooser, info, settings) ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: var(--z-modal);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .modal-backdrop.open { display: flex; }
+
+  /* ---------- Corrections (Phase 3): menu, sheet, list, notice ---------- */
+  .ctx-menu {
+    position: fixed; z-index: calc(var(--z-modal) + 2); display: none;
+    min-width: 200px; max-width: min(320px, calc(100vw - 16px));
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-2); border-radius: 12px; padding: 6px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+  }
+  .ctx-menu.open { display: flex; flex-direction: column; }
+  .ctx-item {
+    background: none; border: 0; color: inherit; font: inherit; font-size: 14px;
+    text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; min-height: 40px;
+  }
+  .ctx-item:hover, .ctx-item:focus-visible { background: var(--panel-2); outline: none; }
+  #chat-area .msg-row { -webkit-touch-callout: none; }
+  .corr-inner {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-2); border-radius: 18px;
+    padding: 20px 22px 18px; width: 100%; max-width: 520px;
+    max-height: calc(100vh - 40px); overflow-y: auto;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+  }
+  .corr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .corr-title { font-size: 17px; font-weight: 600; margin: 0; }
+  .corr-intro { font-size: 13px; color: var(--text-dim); margin: 8px 0 14px; line-height: 1.5; }
+  .corr-msg { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .corr-msg-meta { font-size: 12px; color: var(--text-faint); margin-bottom: 4px; }
+  .corr-msg-text { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .corr-sec { border: 0; margin: 0 0 14px; padding: 0; }
+  .corr-sec legend, .corr-sec h4 { font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-dim); margin: 0 0 8px; padding: 0; }
+  .corr-sec.off { opacity: 0.45; pointer-events: none; }
+  .corr-sec.need select { border-color: #e53935; box-shadow: 0 0 0 2px rgba(229,57,53,0.25); }
+  .corr-opt { display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px; font-size: 14px; cursor: pointer; line-height: 1.4; }
+  .corr-opt input { margin-top: 2px; flex: none; }
+  .corr-all { align-items: center; }
+  .corr-sub { display: none; gap: 8px; padding: 0 0 6px 30px; }
+  .corr-sub.on { display: flex; flex-wrap: wrap; }
+  .corr-inner select, .corr-inner input[type="text"], .corr-inner input[type="date"] {
+    background: var(--bg-2); color: var(--text); border: 1px solid var(--border-2);
+    border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; min-height: 36px; max-width: 100%;
+  }
+  .corr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+  .corr-row > span:first-child { min-width: 140px; color: var(--text-dim); }
+  .corr-merge-word, .corr-period > span { color: var(--text-dim); font-size: 13px; }
+  @media (max-width: 480px) {
+    .corr-row > span:first-child { flex-basis: 100%; min-width: 0; }
+    .corr-inner { padding: 16px 16px 14px; }
+  }
+  .corr-hint { font-size: 12.5px; color: var(--text-faint); margin: 2px 0 8px; }
+  .wc-hint { margin-top: 10px; }
+  .corr-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .corr-item-label { flex: 1; min-width: 0; word-break: break-word; }
+  .corr-item-missing { color: var(--text-faint); }
+  .corr-item .pm-btn { padding: 5px 10px; font-size: 12.5px; }
+  .corr-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    z-index: calc(var(--z-modal) + 3); display: flex; align-items: center; gap: 14px;
+    background: #1f2c33; color: #e9edef; border-radius: 10px; padding: 10px 14px;
+    font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    max-width: calc(100vw - 32px);
+  }
+  .corr-toast.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .corr-toast-undo { background: none; border: 0; color: #53bdeb; font: inherit; font-weight: 600; cursor: pointer; padding: 4px 6px; }
+  .an-rewind-hide {
+    position: absolute; top: 8px; right: 8px; z-index: 1; width: 28px; height: 28px;
+    border-radius: 50%; border: 0; background: transparent; color: var(--text-faint);
+    cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s;
+  }
+  .an-rewind-card:hover .an-rewind-hide, .an-rewind-hide:focus-visible { opacity: 1; }
+  .an-rewind-hide:hover { background: var(--panel-2); color: var(--text); }
+  @media (hover: none) { .an-rewind-hide { opacity: 0.7; } }
+  .an-rewind-card .mem-keep { position: absolute; top: 9px; right: 38px; z-index: 1; }
+  .profile-modal-inner {
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-2);
+    border-radius: 18px;
+    padding: 26px 28px 22px;
+    max-width: 420px;
+    width: 100%;
+    color: var(--text);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+  }
+  .pm-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    color: var(--text);
+  }
+  .pm-avatars {
+    /* Match the visual treatment of .pm-stats below so the two sections
+       feel like one stack of aligned cards, not a floating header. */
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    background: var(--bg-2);
+    border: 1px solid var(--border-2);
+    border-radius: 12px;
+    padding: 18px 14px 16px;
+  }
+  .pm-avatar-section {
+    flex: 1;
+    min-width: 110px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .pm-avatar-section-label {
+    color: var(--text-faint);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .pm-avatar {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent) 0%, #018069 100%);
+    color: #fff;
+    font-size: 30px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: filter 0.15s, transform 0.05s;
+    margin-bottom: 10px;
+  }
+  .pm-me-avatar {
+    background: linear-gradient(135deg, #5e6fa4 0%, #3e4a78 100%);
+  }
+  .pm-avatar:hover { filter: brightness(0.85); }
+  .pm-avatar:active { transform: scale(0.97); }
+  .pm-avatar img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .pm-avatar-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.15s;
+    text-align: center;
+    padding: 6px;
+  }
+  .pm-avatar:hover .pm-avatar-overlay { opacity: 1; }
+  .pm-inline-name {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-2);
+    color: var(--text);
+    text-align: center;
+    font-size: 13.5px;
+    padding: 4px 6px;
+    outline: none;
+    font-family: inherit;
+    transition: border-bottom-color 0.15s;
+  }
+  .pm-inline-name:focus { border-bottom-color: var(--accent); }
+  .pm-inline-name::placeholder { color: var(--text-faint); }
+  .pm-me-name-display {
+    color: var(--text);
+    border-bottom: 1px solid transparent;
+    cursor: default;
+  }
+  .pm-field {
+    margin-bottom: 14px;
+  }
+  .pm-field label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .pm-field input,
+  .pm-field select {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  .pm-field input:focus,
+  .pm-field select:focus { border-color: var(--accent); }
+  .pm-stats {
+    background: var(--bg-2);
+    border: 1px solid var(--border-2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+  .pm-stats strong { color: var(--text); }
+  .pm-gallery-btn {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border-2);
+    border-radius: 8px;
+    padding: 11px;
+    color: var(--text);
+    font-size: 13.5px;
+    cursor: pointer;
+    margin-bottom: 18px;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pm-gallery-btn:hover { background: var(--panel); border-color: var(--accent); }
+
+  .pm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .pm-btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border-2);
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s ease, background 0.15s, box-shadow 0.15s;
+  }
+  .pm-btn:hover { background: var(--panel); transform: scale(1.03); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .pm-btn:active { transform: scale(0.97); }
+  .pm-btn.primary {
+    background: var(--accent-fill, var(--accent));
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .pm-btn.primary:hover { background: var(--accent-2); }
+
+  /* ---------- Group chat: per-sender colors ----------
+     Each sender gets a stable colour from a curated 16-colour palette
+     (defined in JS as SENDER_COLORS). The row-level inline style sets:
+       --sh-bg, --sh-bg2   →  avatar gradient stops
+       --sh-label          →  sender-name label in dark theme
+       --sh-label-light    →  sender-name label in light theme
+       --sh                →  legacy hue fallback (kept for compatibility)
+     "Me" rows ignore the colour (always use accent green). */
+  .msg-row.them.group-row .sender-name {
+    color: var(--sh-label, hsl(var(--sh, 160), 70%, 65%));
+  }
+  body.theme-light .msg-row.them.group-row .sender-name,
+  body.theme-bright .msg-row.them.group-row .sender-name {
+    color: var(--sh-label-light, hsl(var(--sh, 160), 55%, 38%));
+  }
+  /* In group chats, give "them" avatars (when no custom photo) a tinted
+     gradient using the sender's palette colour. Custom photos (img tags)
+     override this naturally because img sits on top of the background. */
+  .msg-row.them.group-row .msg-avatar:not(:has(img)) {
+    background: linear-gradient(135deg,
+      var(--sh-bg, hsl(var(--sh, 160), 60%, 50%)) 0%,
+      var(--sh-bg2, hsl(var(--sh, 160), 70%, 35%)) 100%);
+  }
+  /* Group bubbles intentionally share the same styling as individual chat
+     bubbles — no coloured left edge — so the layout is fully consistent.
+     Sender identification is handled by the .sender-name label and the
+     per-sender avatar colour instead. */
+
+  /* ---------- Default group avatar ----------
+     No group photo → WhatsApp's own kind of default: two white
+     grey silhouettes on a pale circle, as in current WhatsApp (Lai, 2026-10-12: the old 2×2
+     collage of initials looked improvised). Header, recent-chat cards and
+     the group profile all use it. */
+  .group-default {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+    background: #e9edef;
+  }
+  #avatar.group-default, #topbar #avatar.group-default { background: #e9edef; padding: 0; }
+  .group-default svg.group-icon { width: 64%; height: 64%; fill: #8696a0; display: block; }
+  body.theme-dark .group-default, body.theme-dark #topbar #avatar.group-default { background: #6a7175; }
+  body.theme-dark .group-default svg.group-icon { fill: #cfd4d6; }
+
+  /* ---------- "Switch active user" popover (groups) ----------
+     Triggered by the swap button in the topbar when the chat has 3+
+     participants. Shows the participant list; click any name to set
+     them as "me". The currently-selected participant is highlighted. */
+  #user-switcher {
+    position: fixed;
+    top: 60px;          /* below the topbar — adjusted dynamically on open */
+    right: 16px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-2);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    padding: 6px;
+    min-width: 220px;
+    max-width: 320px;
+    max-height: 70vh;
+    overflow-y: auto;
+    z-index: var(--z-modal-elev);
+    display: none;
+    flex-direction: column;
+  }
+  #user-switcher.open { display: flex; }
+  .us-header {
+    padding: 8px 12px 4px;
+    color: var(--text-faint);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    font-weight: 600;
+  }
+  .us-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .us-row:hover { background: var(--panel-2); }
+  .us-row.active {
+    background: rgba(0, 168, 132, 0.14);
+  }
+  .us-row.active .us-check { opacity: 1; }
+  .us-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--accent) 0%, #018069 100%);
+  }
+  .us-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .us-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+    font-size: 13.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .us-count {
+    color: var(--text-faint);
+    font-size: 11px;
+    margin-top: 1px;
+  }
+  .us-name-wrap { flex: 1; min-width: 0; }
+  .us-check {
+    color: var(--accent-ink, var(--accent));
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.1s;
+    flex-shrink: 0;
+  }
+
+  /* ---------- Participants list (profile modal, groups) ----------
+     Replaces the "Contact / You" 2-column layout for groups. Each
+     participant is a row with editable name, avatar uploader, and
+     a radio button to mark them as "me". */
+  .pm-participants {
+    max-height: 320px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .pp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    transition: background 0.12s;
+  }
+  .pp-row + .pp-row { margin-top: 2px; }
+  .pp-row:hover { background: var(--panel-2); }
+  .pp-row.is-me {
+    background: rgba(0, 168, 132, 0.10);
+  }
+  .pp-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent) 0%, #018069 100%);
+    position: relative;
+    flex-shrink: 0;
+    transition: filter 0.15s;
+  }
+  .pp-avatar:hover { filter: brightness(0.85); }
+  .pp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .pp-avatar .pp-cam {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .pp-avatar:hover .pp-cam { opacity: 1; }
+  .pp-name-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    padding: 4px 4px;
+    outline: none;
+    font-family: inherit;
+    transition: border-bottom-color 0.15s;
+  }
+  .pp-name-input:focus,
+  .pp-name-input:hover { border-bottom-color: var(--border-2); }
+  .pp-name-input:focus { border-bottom-color: var(--accent); }
+  .pp-me-toggle {
+    background: transparent;
+    border: 1px solid var(--border-2);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .pp-me-toggle:hover { color: var(--text); border-color: var(--text-dim); }
+  .pp-row.is-me .pp-me-toggle {
+    background: var(--accent-fill, var(--accent));
+    border-color: var(--accent);
+    color: white;
+  }
+  /* Remove-from-group button. Subtle by default, red-tinted on hover.
+     Highlighted when the row looks suspicious (likely a group-name leak,
+     not a real participant — see .suspicious class). */
+  .pp-remove-btn {
+    background: transparent;
+    border: 1px solid var(--border-2);
+    color: var(--text-faint);
+    font-size: 14px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+  }
+  .pp-remove-btn:hover {
+    background: rgba(244, 67, 54, 0.12);
+    border-color: #f44336;
+    color: #f44336;
+    transform: scale(1.08);
+  }
+  .pp-row.is-me .pp-remove-btn { display: none; }
+  .pp-row.suspicious .pp-remove-btn {
+    border-color: rgba(244, 67, 54, 0.45);
+    color: rgba(244, 67, 54, 0.85);
+    animation: ppHintPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes ppHintPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+    50%      { box-shadow: 0 0 0 4px rgba(244, 67, 54, 0.18); }
+  }
+  .pp-row.suspicious .pp-suspicion-hint {
+    color: rgba(244, 67, 54, 0.75);
+    font-size: 10px;
+    font-style: italic;
+    margin-top: 1px;
+  }
+  .pp-stats {
+    color: var(--text-faint);
+    font-size: 10.5px;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+  .pp-name-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pp-search {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 7px 11px;
+    color: var(--text);
+    font-size: 12.5px;
+    outline: none;
+    font-family: inherit;
+    margin-bottom: 8px;
+  }
+  .pp-search:focus { border-color: var(--accent); }
+
+  /* Group name field at top of profile modal (group mode) */
+  .pm-group-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-2);
+  }
+  .pm-group-photo {
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    cursor: pointer;
+    overflow: hidden;
+    background: #e9edef;
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    font-size: 28px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1;
+  }
+  body.theme-dark .pm-group-photo { background: #6a7175; }
+  body.theme-dark .pm-group-photo svg.group-icon { fill: #cfd4d6; }
+  .pm-group-photo img { width: 100%; height: 100%; object-fit: cover; }
+  /* Default WhatsApp-style group icon: two overlapping grey silhouettes
+     on a pale circle (same as .group-default). */
+  .pm-group-photo svg.group-icon {
+    width: 60%; height: 60%;
+    fill: #8696a0;
+    display: block;
+  }
+  .pm-group-photo .pp-cam {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .pm-group-photo:hover .pp-cam { opacity: 1; }
+  .pm-group-name {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-2);
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 600;
+    padding: 4px 0;
+    outline: none;
+    font-family: inherit;
+    transition: border-bottom-color 0.15s;
+  }
+  .pm-group-name:focus { border-bottom-color: var(--accent); }
+  .pm-group-sub {
+    color: var(--text-faint);
+    font-size: 11.5px;
+    margin-top: 2px;
+  }
+  .pm-group-name-wrap { flex: 1; min-width: 0; }
+
+  /* ---------- "How it works" info modal (landing page) ----------
+     Opened by the small (i) badge in the top-right of the brand hero. */
+  .info-modal-inner {
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-2);
+    border-radius: 18px;
+    padding: 28px 30px 24px;
+    max-width: 540px;
+    width: 100%;
+    color: var(--text);
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+    line-height: 1.6;
+  }
+  .info-modal-inner h2 {
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .info-modal-inner h2 .info-i {
+    width: 22px;
+    height: 22px;
+    background: var(--accent-fill, var(--accent));
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    font-style: italic;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .info-modal-inner .info-lede {
+    color: var(--text-dim);
+    font-size: 13.5px;
+    margin-bottom: 18px;
+  }
+  .info-modal-inner h3 {
+    color: var(--accent-ink, var(--accent));
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-top: 18px;
+    margin-bottom: 6px;
+  }
+  .info-modal-inner p {
+    color: var(--text-dim);
+    font-size: 13.5px;
+    margin-bottom: 8px;
+  }
+  .info-modal-inner p strong { color: var(--text); font-weight: 500; }
+  .info-modal-inner code {
+    background: var(--bg-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .info-signoff {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-2);
+    color: var(--text-faint);
+    font-size: 12px;
+    font-style: italic;
+    text-align: right;
+  }
+  .info-signoff strong { color: var(--accent-ink, var(--accent)); font-style: normal; }
+

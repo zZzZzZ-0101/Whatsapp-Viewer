@@ -1,0 +1,106 @@
+<!-- Permanent "you are here" strip: date + top-visible message preview. -->
+<div id="position-strip" aria-live="polite">
+  <span class="ps-date" id="ps-date">—</span>
+  <span class="ps-msg" id="ps-msg"></span>
+</div>
+
+<main id="main-content">
+  <!-- Search results side panel. Slides in from the left when search has
+       1+ matches. Lazy-renders rows on scroll, can be sorted, and shows
+       autocomplete suggestions for the active query. Lives OUTSIDE
+       #main-stage so it survives loading/chat-rebuild wipes. -->
+  <aside id="search-panel" data-i18n-aria="aria.searchResults" aria-label="Search results" data-open="false">
+    <div class="sp-header">
+      <span class="sp-title" data-i18n="search.panelTitle">Search results</span>
+      <button class="sp-close" id="sp-close" data-i18n-title="btn.closePanel" title="Close panel" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="sp-stats" style="flex-direction: column; gap: 8px; align-items: stretch; padding-bottom: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="sp-count" id="sp-count">—</span>
+        <select id="sp-sort" class="sp-sort" data-i18n-aria="aria.sortResults" aria-label="Sort results">
+          <option value="oldest" data-i18n="search.sortOldest">Oldest first</option>
+          <option value="newest" data-i18n="search.sortNewest">Newest first</option>
+          <option value="longest" data-i18n="search.sortLongest">Longest message</option>
+          <option value="shortest" data-i18n="search.sortShortest">Shortest message</option>
+        </select>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <select id="sp-filter-sender" class="sp-sort" style="flex: 1; width: 50%;" data-i18n-aria="aria.filterSender" aria-label="Filter by sender">
+          <option value="all" data-i18n="search.filterAllSenders">All Senders</option>
+        </select>
+        <select id="sp-filter-type" class="sp-sort" style="flex: 1; width: 50%;" data-i18n-aria="aria.filterType" aria-label="Filter by media type">
+          <option value="all" data-i18n="search.filterAllTypes">All Types</option>
+          <option value="text" data-i18n="search.filterText">Text Only</option>
+          <option value="photo" data-i18n="search.filterPhoto">Photos</option>
+          <option value="video" data-i18n="search.filterVideo">Videos</option>
+          <option value="audio" data-i18n="search.filterAudio">Audio</option>
+          <option value="link" data-i18n="search.filterLink">Links</option>
+        </select>
+      </div>
+    </div>
+    <div id="sp-list" class="sp-list"></div>
+    <div id="sp-empty" class="sp-empty" hidden>
+      <span data-i18n="search.panelEmpty">Type in the search box to start.</span>
+    </div>
+  </aside>
+  <!-- Everything below this is the "stage": loading screen / landing /
+       chat-area. innerHTML wipes target #main-stage so the search-panel
+       above stays intact across reloads. -->
+  <div id="main-stage">
+  <div id="scroll-date-indicator" aria-hidden="true"></div>
+  <div id="landing">
+    <!-- Brand hero — visible only in Bright theme. The Chatistics-inspired
+         band sits flush at the top of the landing; the upload card below
+         overlaps the transition. SVG mark is custom (no emoji per spec). -->
+    <div id="brand-hero">
+      <button class="hero-info-btn" id="hero-info-btn" type="button" data-i18n-title="btn.about" title="About this viewer">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </button>
+      <div class="hero-inner">
+        <!-- The panda or pig mascot (mascotSVG), drawn by applyMascotTheme. -->
+        <div class="hero-mark" aria-hidden="true"></div>
+        <h1 class="hero-title" data-i18n="hero.title">WhatsApp Viewer-Zzz</h1>
+        <div class="hero-tagline" data-i18n="hero.tagline">Browse your exported WhatsApp chats, privately.</div>
+      </div>
+    </div>
+
+    <div class="landing-col landing-upload">
+      <div id="drop-zone">
+        <div class="drop-icon"><svg class="icic-xl" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></div>
+        <div class="drop-title" data-i18n="drop.title">Open a WhatsApp chat export</div>
+        <div class="drop-sub" data-i18n-html="drop.subHtml">
+          Drag a <strong>folder</strong> or a <strong>ZIP</strong> here.
+          Works with exports from <strong>iOS</strong> and <strong>Android</strong>.
+          Photos, videos, stickers and voice notes render inline.
+        </div>
+
+        <div class="drop-options">
+          <button class="opt-btn" id="btn-folder" data-i18n="drop.chooseFolder">Choose folder</button>
+          <button class="opt-btn ghost" id="btn-zip" data-i18n="drop.pickZip">Pick ZIP</button>
+        </div>
+
+        <input type="file" id="in-folder" webkitdirectory directory multiple />
+        <input type="file" id="in-zip" accept=".zip" multiple />
+
+        <div class="drop-formats" data-i18n-html="drop.privacy">
+          Everything stays <mark class="hl-green">in your browser</mark>. <mark class="hl-yellow">Nothing is uploaded.</mark> Open source, always.
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-col landing-library">
+      <div class="library-header">
+        <span data-i18n="library.recent">Recent chats</span>
+        <span></span>
+      </div>
+      <input type="search" id="lib-search" class="lib-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" style="display:none" />
+      <div id="recent-chats">
+        <!-- Cards inserted via JS. Empty state shown when none. -->
+      </div>
+    </div>
+  </div>
+  </div><!-- /#main-stage -->
+</main>
+
+<button id="jump-btn" data-i18n-title="btn.jumpBottom" title="Jump to bottom"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
+
