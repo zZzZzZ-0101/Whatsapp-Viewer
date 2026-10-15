@@ -550,6 +550,32 @@ be true:
 11. A photo set for a person, "you", the group or a participant can be replaced
     but never removed.
 
+## L-44 Five kinds of users, and the torture text — **FIXED 2026-10-15 (first runs)**
+
+Lai: "the tests we do are generally conducted under ideal conditions …
+imagine four or five different types of users … what glitches might occur".
+`tests/e2e/personas.mjs`: the grieving reader (phone, slow, reloads), the
+impatient tapper (no pauses, mashing, a second chat while one loads), the
+archivist (500k messages), the first-timer (small phone, wrong files first,
+biggest text, accidental long presses), the multilingual switcher (Chinese
+Android group, language switched back and forth). Seeded, real mouse / touch
+/ keyboard, every action followed by checks (no error, no network, queue
+settles within 6 s, a frame within 1 s, never blank, render window intact);
+each persona must really do ≥ 60 % of its actions.
+**Found (first runs):** every "couldn't open this" message was 1.6:1 contrast
+on the light themes (fixed pink meant for dark) — unreadable in the default
+theme; an empty chat file and a text file that isn't a chat got no plain
+message (the diagnostic page used fixed dark-theme greys and had no way back).
+Fixed: readable colours per theme (5.6:1), a plain sentence for an empty
+file, a "try again" button. The other four kinds of users broke nothing.
+`tests/e2e/torture.mjs` (Phase 6 step 1), first run 8/13, now 13/13: direction
+marks inside Hebrew/Arabic words kept (fingerprints ignore them); search
+highlight exact where lower-casing changes length (İstanbul) and never half an
+emoji; 3 of the longest emoji shown large; avatar letters never half a
+character (`initialOf`, 15 places); UTF-16 without a byte-order mark opens.
+**Open:** no `navigator.storage.persist()` (a browser low on space may evict
+bookmarks and notes); the opening slide-in ignores `prefers-reduced-motion`.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

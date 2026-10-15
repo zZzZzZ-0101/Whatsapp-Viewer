@@ -57,7 +57,7 @@ function showLoadingProgress(label, done, total) {
 function showError(msg) {
   mainStage.innerHTML = `
     <div id="loading">
-      <div class="load-error" role="alert" style="color:#f9a8a8">${escapeHtml(msg)}</div>
+      <div class="load-error" role="alert">${escapeHtml(msg)}</div>
       <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
     </div>`;
 }

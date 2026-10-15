@@ -63,6 +63,8 @@ function wrongInputs() {
   fs.copyFileSync(path.join(FX.ios(), jpg), d + '/no-chat/photo.jpg');
   fs.copyFileSync(path.join(FX.ios(), jpg), d + '/photo.jpg');
   fs.writeFileSync(d + '/empty.txt', '');
+  fs.mkdirSync(d + '/not-whatsapp', { recursive: true });
+  fs.writeFileSync(d + '/not-whatsapp/_chat.txt', 'Shopping list\nmilk\neggs\nbread\n');
   const zip = zipDir(FX.other(), { prefix: 'WhatsApp Chat - Mei/' });
   fs.writeFileSync(d + '/broken.zip', zip.subarray(0, Math.floor(zip.length / 2)));
   fs.writeFileSync(d + '/photo.zip', fs.readFileSync(d + '/photo.jpg'));
@@ -92,7 +94,7 @@ async function runPersona(P) {
   const between = (a, b) => a + R() * (b - a);
   const env = await launch(P.device);
   const { page, net, errors } = env;
-  const trail = [], problems = [];
+  const trail = [], problems = [], done = {};
   let netSeen = 0, errSeen = 0, heap0 = 0;
 
   const say = s => { trail.push(s); if (trail.length > 10) trail.shift(); };
@@ -326,13 +328,18 @@ async function runPersona(P) {
       else label = await A[name](P.arg && P.arg[name]);
     } catch (e) { label = `${name} (threw in the test: ${String(e.message || e).split('\n')[0]})`; }
     if (!label) continue;
+    done[name] = (done[name] || 0) + 1;
     say(label);
     await page.waitForTimeout(P.pause());
     s = await verify(step, label);
   }
   const heapMB = s && s.heap ? Math.round((s.heap - heap0) / 1048576) : 0;
   for (const p of problems.slice(0, 4)) console.log(`   step ${p.step} after “${p.label}”: ${p.bad.join(' | ')}\n      last: ${p.trail.join(' → ')}`);
-  check(`${P.id} ${P.name}: ${steps} actions, nothing broke`, problems.length === 0, `${problems.length} problem step(s)`);
+  // Proof the person really did things (an action that found nothing to
+  // press is skipped, not counted).
+  const did = Object.values(done).reduce((a, b) => a + b, 0);
+  console.log(`   did: ${JSON.stringify(done)}`);
+  check(`${P.id} ${P.name}: ${did} of ${steps} actions really done, nothing broke`, problems.length === 0 && did >= steps * 0.6 && Object.keys(done).length >= Math.min(5, P.mix.length), `${problems.length} problem step(s)`);
   if (P.heapLimitMB) check(`${P.id} memory after the session grew by ≤ ${P.heapLimitMB} MB`, heapMB <= P.heapLimitMB, `+${heapMB} MB`);
   if (P.after) await P.after({ page, check });
   await env.browser.close();
@@ -370,13 +377,25 @@ const PERSONAS = [
       // and leave the page able to open the right thing afterwards.
       const d = wrongInputs();
       const tries = [['#in-zip', d + '/photo.zip', 'a photo renamed .zip'], ['#in-zip', d + '/broken.zip', 'half a zip'],
-        ['#in-folder', d + '/no-chat', 'a folder without the chat'], ['#in-zip', d + '/empty.txt', 'an empty text file']];
+        ['#in-folder', d + '/no-chat', 'a folder without the chat'], ['#in-zip', d + '/empty.txt', 'an empty text file'],
+        ['#in-folder', d + '/not-whatsapp', 'a text file that is not a WhatsApp chat']];
       for (const [sel, file, what] of tries) {
         if (!(await page.$(sel))) { await page.reload(); }
         await page.setInputFiles(sel, path.resolve(file)).catch(() => {});
         const msg = await page.waitForSelector('.load-error', { timeout: 15000 }).then(h => h.textContent(), () => '');
         const crashed = errors.filter(e => /pageerror/.test(e));
-        check(`U4 wrong file (${what}): a clear message, no crash`, msg.trim().length > 10 && crashed.length === 0, msg.trim().slice(0, 80) || 'no message shown');
+        // Readable: the message's contrast against what it sits on (WCAG AA 4.5).
+        const contrast = await page.evaluate(() => {
+          const el = document.querySelector('.load-error'); if (!el) return 0;
+          const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+          const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+          let bg = null;
+          for (let n = el; n && !bg; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) bg = c; }
+          bg = bg || rgb(getComputedStyle(document.body).backgroundColor);
+          const a = lum(rgb(getComputedStyle(el).color)), b = lum(bg);
+          return Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 10) / 10;
+        });
+        check(`U4 wrong file (${what}): a clear, readable message, no crash`, msg.trim().length > 10 && crashed.length === 0 && contrast >= 4.5, `${msg.trim().slice(0, 70) || 'no message shown'} · contrast ${contrast}:1`);
         errors.length = 0; setSeen();
         await page.reload();
       }
