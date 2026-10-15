@@ -517,6 +517,35 @@ album's first message (a split or bookmark keyed to it then refers to the
 hidden copy); a day whose only message is a hidden copy still shows its date
 divider.
 
+## L-43 Where the screen and the code disagree — **OPEN (found 2026-10-15)**
+
+Found while listing every feature for the user manual (each with file:line
+in the inventory). To fix before the manual is written, so the manual can
+be true:
+1. The ★ button "shows everything you've saved across all chats" (`info.save`)
+   — it lists only the open chat's bookmarks.
+2. Recent chats' empty state: a chat appears "after you set a name or profile
+   photo" — every chat is saved on first open.
+3. The ⓘ panel opens only from the landing page; once a chat is open it can't
+   be reached until another chat is loaded.
+4. "Auto-locate image in chat when opened" acts when the full-screen view is
+   **closed**, and only if it was opened from a bubble.
+5. The search panel's toggle and × are always hidden: it closes only by
+   clearing the search or via Settings.
+6. The header language button is never shown (only Settings changes language).
+7. The **B** shortcut (bookmark) isn't in the ⓘ panel, ignores open overlays,
+   and can bookmark a system line.
+8. Not translated: "+ N more" (links), the Back pill's "Back", "System" in the
+   player title; date dividers always show English month names; the
+   full-screen title shows the export's raw name, not the name the reader set.
+9. Clicking a word in Numbers searches but leaves Memories open over the chat
+   (the right-click "Search for" closes it first).
+10. "Chat files are never stored" (`info.backup`, `settings.dataHint`) is true
+    of the files, but bookmarked messages' text, correction snippets and names
+    are stored in IndexedDB and go into backups — the wording must say so.
+11. A photo set for a person, "you", the group or a participant can be replaced
+    but never removed.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
