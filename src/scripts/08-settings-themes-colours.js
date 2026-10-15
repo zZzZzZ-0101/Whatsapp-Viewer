@@ -827,13 +827,16 @@ $('data-import-file').addEventListener('change', async e => {
       applySettings(settings);
       syncSettingsUI();   // L-12: the open Settings dialog shows the import
     }
-    let imported = 0;
+    let imported = 0, openChatImported = false;
     for (const raw of chats) {
       const meta = sanitizeChatMeta(raw, report);
-      if (meta) { await dbPut(meta); imported++; }
+      if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
     alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
+    // The open chat was in the backup: open it again from its own files so
+    // the import shows now and its old copy in memory is gone (L-48).
+    if (openChatImported) { closeSettings(); await reopenCurrentChat(); }
   } catch (err) {
     alert(t('alert.importFailed', { msg: err.message }));
   }

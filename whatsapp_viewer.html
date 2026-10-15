@@ -10437,13 +10437,16 @@ $('data-import-file').addEventListener('change', async e => {
       applySettings(settings);
       syncSettingsUI();   // L-12: the open Settings dialog shows the import
     }
-    let imported = 0;
+    let imported = 0, openChatImported = false;
     for (const raw of chats) {
       const meta = sanitizeChatMeta(raw, report);
-      if (meta) { await dbPut(meta); imported++; }
+      if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
     alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
+    // The open chat was in the backup: open it again from its own files so
+    // the import shows now and its old copy in memory is gone (L-48).
+    if (openChatImported) { closeSettings(); await reopenCurrentChat(); }
   } catch (err) {
     alert(t('alert.importFailed', { msg: err.message }));
   }
@@ -13682,6 +13685,26 @@ async function openChatSource(src) {
     (e instanceof ZipError ? console.warn : console.error)(e);
     showError(zipErrorMessage(e));
   }
+}
+
+/* Open the chat that is open now again, from the same files (one export or
+   a combined chat), and come back to the message being read. After a backup
+   import replaced its stored record (L-48), this shows the imported names,
+   bookmarks and corrections at once — and the old in-memory copy can no
+   longer be written back over them. O(parse); rare (an import). */
+async function reopenCurrentChat() {
+  const c = chatSources.current;
+  if (!c || !state.messages.length) return false;
+  const top = topVisibleIdx();
+  const fp = state.fps && top >= 0 ? state.fps[top] : undefined;
+  if (c.combined) await openCombinedSources(c.combined.slice()); else await openChatSource(c);
+  if (fp !== undefined && state.fps) {
+    const i = state.fps.indexOf(fp);
+    // After the opening's own "newest message" scroll (one frame later).
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (i >= 0) await navigateTo(i);
+  }
+  return true;
 }
 
 function zipErrorMessage(e) {

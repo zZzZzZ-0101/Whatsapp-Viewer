@@ -80,8 +80,9 @@ Each row: what it is, why it was chosen, what proves a replacement is better.
 - **Whole-record writes.** `dbPut(state.chatMeta)` writes the open chat's
   whole record from memory. Anything that changes the stored record behind
   the open chat's back is overwritten by the next save. Two cases were found
-  and fixed with `dbUpdate` (one-transaction read-modify-write, L-46); one is
-  still open: importing a backup *while that chat is open* (L-48). New code
+  and fixed with `dbUpdate` (one-transaction read-modify-write, L-46); the
+  third — importing a backup *while that chat is open* — now re-opens the chat
+  from its own files (`reopenCurrentChat`, L-48). New code
   that touches a stored record it did not load must use `dbUpdate`.
 - **Tests run in headless Chromium on a VM.** Safari, Firefox, old Android
   phones and real fingers are not tested. Every scroll/drag fix was verified

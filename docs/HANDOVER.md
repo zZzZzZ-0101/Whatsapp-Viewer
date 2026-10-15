@@ -36,9 +36,8 @@ PR #3 (https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/3).
 - No bench run (no rendering-path change; the Story pick is O(months + pools) per render).
 
 **Not verified / open for Lai:**
-- **L-48 (open):** importing a backup *while that chat is open* — the open chat keeps its old copy in memory
-  and a later save can overwrite the import. The manual tells users to import before opening (or re-open).
-  Fix designed in LEGACY_ISSUES L-48.
+- **L-48 (fixed after the first pause; Lai allowed 20 % more):** importing a backup while that chat is open
+  now re-opens it from its own files and returns to the message being read (smoke R-L48, combine M13).
 - The Story's changing wall was tested on synthetic chats; please look at it with the real export — does the
   daily change feel right, are the lens labels ("From its busiest days", "On …", "A first: …") clear?
 - Three commits (5d51060, 94527ee, d7ec0b3) have their whole message on the subject line (a quoting slip);
@@ -47,7 +46,7 @@ PR #3 (https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/3).
 
 **Next (in order):**
 1. Check PR #3 CI on the newest head; re-run the gates listed above if `gates7.log` is incomplete.
-2. Fix **L-48** with its regression scenario.
+2. Open a new PR for the commits after the PR #3 merge (Copy for AI, Story, L-48) — Lai to confirm.
 3. Phase 6 step 2: emoji packs, with the pig side-by-side comparison (ROADMAP).
 4. Keep `docs/MANUAL.md` / `docs/使用手册.md` and `test:truth` in step with every visible change.
 

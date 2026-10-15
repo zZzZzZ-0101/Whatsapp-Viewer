@@ -683,7 +683,7 @@ backups), 📌 per month, and Settings → "Story shows different moments each
 day" (off = the exact old wall). Evidence: `npm run test:story` (15 checks,
 real clock days via Playwright's clock).
 
-## L-48 Importing a backup while that chat is open — **OPEN (found 2026-10-15)**
+## L-48 Importing a backup while that chat is open — **FIXED 2026-10-15** (found the same day)
 
 Settings → Import backup writes the imported records to IndexedDB, but the
 open chat's `state.chatMeta` (names, bookmarks, corrections in memory) is not
@@ -696,6 +696,16 @@ bookmarksFromStore → apply corrections → soft refresh) — or simply ask
 "Re-open this chat now to see the imported names and bookmarks?" and reload.
 Needs a regression scenario: import with the chat open, bookmark something,
 re-open, the imported names must be there.
+
+**Fixed:** reproduced first (smoke R-L48 on the old build: the header kept
+"Alex Tan", and after one bookmark the stored names were `{}`). Now an
+import that contains the open chat re-opens it from its own files
+(`reopenCurrentChat`: one export or a combined chat, the real load path —
+sanitise, bookmarks, corrections, header) and returns to the message being
+read (its fingerprint, after the opening's own scroll frame). Evidence:
+smoke R-L48 ×3 (imported names shown at once, kept after a bookmark, reader
+within a few messages of where they were), combine M13 (a combined chat
+re-opens combined).
 
 ## Retracted — do not redo without new evidence
 

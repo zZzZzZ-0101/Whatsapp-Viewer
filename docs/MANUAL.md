@@ -572,9 +572,9 @@ somewhere private: it contains the text of your bookmarked messages.
 
 **Import backup** restores such a file (it asks first; a chat already here is
 replaced by the one in the file). Everything in the file is checked first;
-anything unsafe is skipped and you are told how much. Import **before** you
-open a chat (or re-open it right after importing): a chat that is already open
-keeps showing what it had until it is opened again.
+anything unsafe is skipped and you are told how much. If the chat you have
+open is in the backup, it opens again by itself with what you imported, at
+the message you were reading.
 
 ### Moving to a new computer or phone
 
