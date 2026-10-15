@@ -6,6 +6,53 @@ years from now with a different model.
 
 ---
 
+## 2026-10-15 · The manual, Copy for AI, a Story that changes each day — PAUSED (Lai: stop at 50 % of the session)
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`,
+PR #3 (https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/3).
+
+**Done and pushed:**
+- **L-44 user types:** `test:personas` (5 people, real input) and `test:torture`, both green and in CI;
+  `navigator.storage.persist()`; reduced motion respected.
+- **L-45 appearance:** Theme · Skin · Accent as three separate choices; the old themes migrate token-for-token
+  (`test:appearance`).
+- **L-43 screen = code:** 13 places where the screen, the ⓘ panel and the code disagreed were fixed (About in
+  the ⋮ menu, the B key, Chinese dates, Remove photo, wallpaper size, truthful wording…). `test:truth`.
+- **User manual** `docs/MANUAL.md` + `docs/使用手册.md`, pointed to from the ⓘ panel.
+- **L-46** a backup import could be undone by a concurrent save → `dbUpdate` (one transaction).
+- **Copy for AI** (AI_BRIDGE Step 0, no network) + **L-47** first names leaked in "Copy line for a report".
+  `test:ai`.
+- **L-49 Story** (Lai: "go Story"): a different real moment per month each day, unseen first, 📌, ✕, and a
+  switch for the fixed wall. `test:story`.
+
+**Measured (this session, local Chromium):**
+- truth 15 · ai 15 · story 15;
+- smoke 40 · corrections 49 · memories 60 · personas 13 · torture 13 · appearance 21;
+- phone 34 · a11y 3 · chars 7 · copies 10 · combine 43 · zip 57 · app 11;
+- check, lint clean.
+- CI green on d7ec0b3; the runs for 479660e and 1107ee0 had not reported when the session paused.
+- The last batch on the Story build (a11y, personas, chars, smoke, corrections, appearance, props) was still
+  running at the pause — see `tests/out/gates7.log` if the container survives, otherwise re-run them.
+- No bench run (no rendering-path change; the Story pick is O(months + pools) per render).
+
+**Not verified / open for Lai:**
+- **L-48 (open):** importing a backup *while that chat is open* — the open chat keeps its old copy in memory
+  and a later save can overwrite the import. The manual tells users to import before opening (or re-open).
+  Fix designed in LEGACY_ISSUES L-48.
+- The Story's changing wall was tested on synthetic chats; please look at it with the real export — does the
+  daily change feel right, are the lens labels ("From its busiest days", "On …", "A first: …") clear?
+- Three commits (5d51060, 94527ee, d7ec0b3) have their whole message on the subject line (a quoting slip);
+  rewriting pushed history is not allowed, so they stay. Content is correct.
+- Safari / Firefox / real phones: still untested (as before).
+
+**Next (in order):**
+1. Check PR #3 CI on the newest head; re-run the gates listed above if `gates7.log` is incomplete.
+2. Fix **L-48** with its regression scenario.
+3. Phase 6 step 2: emoji packs, with the pig side-by-side comparison (ROADMAP).
+4. Keep `docs/MANUAL.md` / `docs/使用手册.md` and `test:truth` in step with every visible change.
+
+---
+
 ## 2026-10-14 (late) · Steady scrolling, photos twice, docs for the next model — STOPPED EARLY (Lai: tokens)
 
 **Done and pushed (PR #3, https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/3):**
