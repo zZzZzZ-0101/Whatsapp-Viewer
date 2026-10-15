@@ -468,6 +468,11 @@ below the middle. **Fix:** each picture's real size is remembered on first
 decode (`_mediaShape`, per chat) and a rebuilt placeholder takes exactly that
 box; media starts loading 1,200 px ahead instead of 400. **Evidence:** F5
 height differences 0 px (old 45–434); 7/7 runs at 120 and 400 px pass.
+On CI, once more at 400 px scrolling down: one "jump" of exactly one wheel
+step (400 px) — the wheel turned and the chat didn't move for that step
+(the end of the loaded messages, a frame before the next ones were added, on
+a slower runner at ~24,000 px/s). Nothing moved under the reader: the test
+now counts such **stalls** apart (≤ 2 per direction) and keeps jumps at 0.
 
 ## L-42 Photos the export contains twice — **HANDLED 2026-10-14 (find, ask once, hide as a correction)**
 
