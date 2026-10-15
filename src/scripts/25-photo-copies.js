@@ -181,13 +181,10 @@ async function scanPhotoCopiesOnce() {
   if (!list || gen !== state.loadGen || state.chatMeta !== meta) return;
   _copyFound = list; _copyFoundGen = gen;
   meta.copyScan = { at: Date.now(), n: list.length };
-  // Add only our mark to what is stored NOW: the scan can take a while, and
-  // writing back the record it started with would undo anything saved
-  // meanwhile (a backup import, a new name or photo).
-  try {
-    const stored = await dbGet(meta.chatId);
-    if (stored) { stored.copyScan = meta.copyScan; await dbPut(stored); }
-  } catch (_) { /* asked again next time */ }
+  // Add only our mark to what is stored NOW, in one transaction: the scan
+  // can take a while, and writing back any earlier read would undo what was
+  // saved meanwhile (a backup import, a new name or photo).
+  await dbUpdate(meta.chatId, stored => { stored.copyScan = meta.copyScan; });   // false: asked again next time
   if (list.length) showCopyNote(list);
 }
 /* A note floating over the bottom of the chat — it takes no room, so the

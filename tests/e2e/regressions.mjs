@@ -248,6 +248,20 @@ export async function regressionScenarios({ check }) {
     // imported name (as text) — not the one cached before the import.
     check('R-L11 imported name shown as plain text, not a stale cached name', shown.headerName === evilName && shown.headerImgs === 0, JSON.stringify(shown));
     await page.evaluate(() => closeProfileModal());
+    // The race behind a 1-in-2 failure of the checks above: the photo-copies
+    // scan read the record, a backup was saved, and the scan wrote back what
+    // it had read. Started in the same moment here, so it is not luck.
+    const race = await page.evaluate(async () => {
+      const id = state.chatId, before = await dbGet(id);
+      const backup = { ...before, displayNames: { raced: 'from the backup' } };
+      await Promise.all([dbUpdate(id, r => { r.copyScan = { at: 1, n: 0 }; }), dbPut(backup)]);
+      const afterImport = await dbGet(id);
+      await Promise.all([dbUpdate(id, r => { r.a = 1; }), dbUpdate(id, r => { r.b = 1; })]);
+      const both = await dbGet(id);
+      await dbPut(before);
+      return { backupKept: afterImport.displayNames.raced === 'from the backup', both: both.a === 1 && both.b === 1 };
+    });
+    check('R-L11 a backup saved while the copies scan writes is not undone; two updates at once are both kept', race.backupKept && race.both, JSON.stringify(race));
 
     // Settings-only backup: CSS / class injection attempts.
     await page.click('#settings-btn');

@@ -148,6 +148,25 @@ async function dbPut(meta) {
   } catch (e) { console.warn('dbPut failed', e); return false; }
 }
 
+/* Change one stored record in ONE transaction. A separate dbGet + dbPut can
+   be split by another save — a backup import landing between them was
+   undone by the photo-copies scan (smoke R-L11, 1 run in 2). IndexedDB runs
+   readwrite transactions on a store one at a time, so nothing lands between
+   this read and this write. `change(rec)` edits the record in place. */
+async function dbUpdate(chatId, change) {
+  try {
+    const db = await getDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite'), store = tx.objectStore(DB_STORE);
+      const req = store.get(chatId);
+      req.onsuccess = () => { if (req.result) { change(req.result); store.put(req.result); } };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch (e) { console.warn('dbUpdate failed', e); return false; }
+}
+
 /* ---- Bookmarks by fingerprint (L-25) ----
    In memory the code keeps chatMeta.bookmarks keyed by the message's index
    in the list on screen (every bookmark feature reads it that way). On disk
