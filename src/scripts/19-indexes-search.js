@@ -18,7 +18,7 @@ async function buildIndices(opts = {}) {
   const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
     const m = state.messages[i];
-    if (m.attachment) {
+    if (m.attachment && !m.hiddenCopy) {
       galleryState.items.push({
         msgIdx: i,
         filename: m.attachment,
@@ -63,10 +63,42 @@ async function buildIndices(opts = {}) {
    123k messages). Query: rarest list first, then galloping intersection,
    O(k·log(n/k)) for lists of k ≤ n entries instead of O(k + n). Until the
    index is ready, searchCandidates() returns null and doSearch scans. */
+/* Search compares FOLDED text: lower case, direction marks ignored (a Hebrew
+   or Arabic writer's keyboard puts them inside words), Greek final ς as σ.
+   A highlight is found in the folded text and mapped back to the original —
+   lower-casing can change the length (İ → i̇, two code units), so mapping by
+   position marked the wrong letters and cut emoji in half (torture K3/K5).
+   searchFold: O(length). foldedRanges: O(length), for the few texts shown. */
+const _SEARCH_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+function searchFold(s) { return String(s || '').toLowerCase().replace(_SEARCH_MARKS, '').replace(/ς/g, 'σ'); }
+/* → [[start, end), …] in the ORIGINAL text, whole characters, at most `max`. */
+function foldedRanges(text, q, max = Infinity) {
+  text = String(text || '');
+  if (!q) return [];
+  let fs = '';
+  const starts = [], ends = [];
+  for (let i = 0; i < text.length;) {
+    const ch = String.fromCodePoint(text.codePointAt(i)), n = ch.length;
+    _SEARCH_MARKS.lastIndex = 0;
+    if (!_SEARCH_MARKS.test(ch)) {
+      const low = ch.toLowerCase().replace(/ς/g, 'σ');
+      for (let k = 0; k < low.length; k++) { starts.push(i); ends.push(i + n); }
+      fs += low;
+    }
+    i += n;
+  }
+  const out = [];
+  let from = 0, at;
+  while (out.length < max && (at = fs.indexOf(q, from)) !== -1) {
+    out.push([graphemeFloor(text, starts[at]), graphemeCeil(text, ends[at + q.length - 1])]);
+    from = at + q.length;
+  }
+  return out;
+}
 function isSearchable(m) {
   // Calls, notices, pins and other events are not "said" — WhatsApp's own
   // search doesn't find them either (Lai, Phase 2 decision 4).
-  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord;
+  return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy;   // a hidden copy is found once, as the photo kept
 }
 function _tgKey(s, p) {
   return s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
@@ -81,7 +113,7 @@ async function buildSearchIndex(gen) {
   for (let i = 0; i < N; i++) {
     const m = msgs[i];
     if (isSearchable(m)) {
-      const hay = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
+      const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
       for (let p = 0, L = hay.length - 2; p < L; p++) {
         const key = _tgKey(hay, p);
         let id = ids.get(key);
@@ -394,7 +426,7 @@ function buildResultCard(matchIdx, query) {
   if (!msg) return '';
   const senderName = getResolvedDisplayName(msg.sender) || msg.sender || '?';
   const avatarSrc = getResolvedAvatar(msg.sender);
-  const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
+  const initial = initialOf(senderName);
   const avatarHTML = avatarSrc
     ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
     : escapeHtml(initial);
@@ -442,13 +474,12 @@ function buildResultCard(matchIdx, query) {
    wrapped in <mark>. ~80-char window with a leading "…" if we clipped. */
 function buildResultSnippetHTML(text, query) {
   if (!query) return escapeHtml(text);
-  const lower = text.toLowerCase();
-  const q = query.toLowerCase();
-  const hit = lower.indexOf(q);
-  if (hit < 0) return escapeHtml(text);
+  const r = foldedRanges(text, searchFold(query), 1)[0];
+  if (!r) return escapeHtml(text);
+  const [hit, hitEnd] = r;
   const before = 50, after = 80;
   let start = Math.max(0, hit - before);
-  let end = Math.min(text.length, hit + q.length + after);
+  let end = Math.min(text.length, hitEnd + after);
   // Round start to word boundary if we trimmed
   if (start > 0) {
     const wb = text.lastIndexOf(' ', start + 12);
@@ -460,8 +491,8 @@ function buildResultSnippetHTML(text, query) {
   const prefix = start > 0 ? '…' : '';
   const suffix = end < text.length ? '…' : '';
   const head = text.slice(start, hit);
-  const match = text.slice(hit, hit + q.length);
-  const tail = text.slice(hit + q.length, end);
+  const match = text.slice(hit, hitEnd);
+  const tail = text.slice(hitEnd, end);
   return prefix + escapeHtml(head) + '<mark>' + escapeHtml(match) + '</mark>' + escapeHtml(tail) + suffix;
 }
 
@@ -592,20 +623,25 @@ function computeBundles() {
   let i = 0;
   while (i < state.messages.length) {
     const m = state.messages[i];
-    if (isBundleable(m)) {
+    if (isBundleable(m) && !m.hiddenCopy) {
+      // A hidden second copy inside a run neither breaks the album nor
+      // counts in it: `members` lists the photos the album shows.
       let end = i;
+      const members = [i];
       while (end + 1 < state.messages.length) {
         const next = state.messages[end + 1];
         if (!isBundleable(next)) break;
         if (next.sender !== m.sender) break;
         if (next.date !== m.date) break;
         end++;
+        if (!next.hiddenCopy) members.push(end);
       }
-      const count = end - i + 1;
+      while (end > i && state.messages[end].hiddenCopy) end--;   // the album ends on a photo it shows
+      const count = members.length;
       if (count >= 3 && isAlbumSplit(i)) { i = end + 1; continue; }   // the user split it
       if (count >= 3) {
         const bundleIdx = state.bundles.length;
-        state.bundles.push({ firstIdx: i, lastIdx: end, count });
+        state.bundles.push({ firstIdx: i, lastIdx: end, count, members });
         for (let j = i; j <= end; j++) {
           state.bundleByMsgIdx[j] = bundleIdx;
         }
@@ -620,6 +656,11 @@ function computeBundles() {
 /* Given any message index, return the index that will actually be rendered
    visibly. For bundle members (non-first), that's the bundle's first index. */
 function getDisplayableIdx(idx) {
+  // A hidden second copy shows nothing: the nearest shown message before it.
+  const hiddenAt = i => state.messages[i] && state.messages[i].hiddenCopy && !(state.bundleByMsgIdx && state.bundleByMsgIdx[i] >= 0);
+  const from = idx;
+  while (idx > 0 && hiddenAt(idx)) idx--;
+  if (hiddenAt(idx)) { idx = from; while (idx < state.messages.length - 1 && hiddenAt(idx)) idx++; }   // hidden from the very first message: the next one shown
   if (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) {
     return state.bundles[state.bundleByMsgIdx[idx]].firstIdx;
   }

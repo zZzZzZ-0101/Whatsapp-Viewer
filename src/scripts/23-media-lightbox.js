@@ -1,4 +1,14 @@
 /* ---------- Media placeholder + observer ---------- */
+/* Each photo's / video's real size, learnt the first time it is shown.
+   Rows leave the render window and are rebuilt when scrolled back to; a
+   rebuilt row's placeholder then already has the picture's own shape, so it
+   doesn't change size a second time (test:steady F2 on CI: a 400 px jump
+   scrolling back down through photos already seen). One small entry per
+   picture shown, for this chat (cleared on load). */
+const _mediaShape = new Map();   // file name (lower case) → { w, h }
+function _rememberShape(filename, w, h) {
+  if (w > 0 && h > 0) _mediaShape.set(filename.toLowerCase(), { w, h });
+}
 function buildMediaPlaceholder(filename) {
   const wrap = document.createElement('div');
   const isSticker = /STICKER/i.test(filename);
@@ -9,6 +19,15 @@ function buildMediaPlaceholder(filename) {
   if (isImageExt(filename)) ph.className = isSticker ? 'media-placeholder sticker' : 'media-placeholder image';
   else if (isVideoExt(filename)) ph.className = 'media-placeholder video';
   else ph.className = 'media-placeholder';
+  // Seen before: the placeholder takes the picture's exact box (the same
+  // rule as .media-img / .media-video: its own width up to 320 / 360 px).
+  const shape = !isSticker && _mediaShape.get(filename.toLowerCase());
+  if (shape) {
+    ph.style.width = Math.min(shape.w, isVideoExt(filename) ? 360 : 320) + 'px';
+    ph.style.maxWidth = '100%';
+    ph.style.aspectRatio = `${shape.w} / ${shape.h}`;
+    ph.style.minHeight = '0';
+  }
   const spinner = document.createElement('div');
   spinner.className = 'media-spinner';
   ph.appendChild(spinner);
@@ -32,7 +51,7 @@ function setupMediaObserver(root) {
         state.observer.unobserve(el);
       }
     }
-  }, { root, rootMargin: '400px 0px' });
+  }, { root, rootMargin: '1200px 0px' });   // ~1.5 screens ahead: decoded before it is seen, at reading and scrolling speeds
 
   root.querySelectorAll('.media-wrap').forEach(el => state.observer.observe(el));
   root.querySelectorAll('.album-tile').forEach(el => state.observer.observe(el));
@@ -54,6 +73,30 @@ async function mountAlbumTile(tile) {
   }
 }
 
+/* Keep the reader's place when something in the chat changes size after it
+   was inserted (a photo or video getting its real shape). The chat turns the
+   browser's own scroll anchoring off (it fought the window swaps), so a row
+   ABOVE the visible area that grows pushed everything the reader was looking
+   at down — the "flinching" Lai saw while scrolling up (tests/e2e/
+   scroll-steady.mjs: 20 such jumps, up to 509 px). Measure the element,
+   change it, and if it lies wholly above the middle of the chat — where the
+   reader is looking — scroll by exactly the size difference in the same
+   frame: the middle stays still and the change happens upward (a fast
+   scroll can bring a photo into view before it is decoded). The row at the
+   middle itself grows downward, as pictures do. O(1) per change
+   (one layout read before and after). */
+function keepReaderPlace(el, change) {
+  const ca = state.chatArea;
+  if (!ca || !el || !el.isConnected) { change(); return; }
+  const r = ca.getBoundingClientRect();
+  const line = r.top + ca.clientHeight / 2;
+  const before = el.getBoundingClientRect();
+  change();
+  if (!el.isConnected || before.bottom > line) return;   // at or below the middle: what the reader looks at does not move
+  const delta = el.getBoundingClientRect().height - before.height;
+  if (delta) ca.scrollTop += delta;
+}
+
 async function mountMedia(wrap) {
   if (wrap.dataset.mounted === '1') return;
   wrap.dataset.mounted = '1';
@@ -73,21 +116,30 @@ async function mountMedia(wrap) {
   let el;
   if (isImageExt(filename)) {
     el = document.createElement('img');
-    el.loading = 'lazy';
     el.decoding = 'async';
     el.src = url;
     el.alt = filename;
     el.className = /STICKER/i.test(filename) ? 'sticker' : 'media-img';
     el.addEventListener('click', () => openLightboxFor(filename));
-    el.addEventListener('error', () => {
-      wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`;
-    });
+    // Decoded BEFORE it replaces the placeholder: the row changes size once,
+    // straight to the photo's real shape (it used to collapse to an empty
+    // image first, then grow — two jumps per photo).
+    let failed = false;
+    try { await el.decode(); } catch (_) { failed = true; }
+    if (!failed) _rememberShape(filename, el.naturalWidth, el.naturalHeight);
+    if (failed) {
+      keepReaderPlace(wrap, () => { wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`; });
+      return;
+    }
   } else if (isVideoExt(filename)) {
     el = document.createElement('video');
     el.controls = true;
     el.preload = 'metadata';
     el.src = url;
     el.className = 'media-video';
+    // Its height is known only once the metadata has arrived.
+    await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
+    _rememberShape(filename, el.videoWidth, el.videoHeight);
   } else if (isAudioExt(filename)) {
     el = document.createElement('audio');
     el.controls = true;
@@ -108,8 +160,7 @@ async function mountMedia(wrap) {
         <div class="file-size">${escapeHtml(t('media.openDownload'))}</div>
       </div>`;
   }
-  wrap.innerHTML = '';
-  wrap.appendChild(el);
+  keepReaderPlace(wrap, () => wrap.replaceChildren(el));
 }
 
 
@@ -121,7 +172,8 @@ async function mountMedia(wrap) {
                                zip entry not yet extracted)
      getMediaUrlAsync(name)  — always resolves (extracting if needed);
                                null if missing or unreadable
-     getMediaBlob(name)      — the Blob itself (downloads, gallery zip) */
+     getMediaBlob(name)      — the Blob itself (downloads, gallery zip);
+                               { keep: false }: not cached (a background look) */
 function hasMedia(filename) {
   return !!filename && state.fileMap.has(filename.toLowerCase());
 }
@@ -135,11 +187,11 @@ function getMediaUrl(filename) {
   state.urlCache.set(key, url);
   return url;
 }
-async function getMediaBlob(filename) {
+async function getMediaBlob(filename, opts) {
   const v = filename ? state.fileMap.get(filename.toLowerCase()) : null;
   if (!v) return null;
   if (v instanceof Blob) return v;
-  try { return await zipEntryBlob(v); }
+  try { return await zipEntryBlob(v, opts); }
   catch (e) { console.warn('[media] could not extract', filename, e); return null; }
 }
 async function getMediaUrlAsync(filename) {
@@ -302,7 +354,7 @@ async function showLightboxAt(idx) {
   lbContent.appendChild(img);
 
   const msg = state.messages[item.msgIdx];
-  lbTitle.textContent = msg ? `${msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
+  lbTitle.textContent = msg ? `${getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
   lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
   lbInfo.textContent = displayFileName(item.filename);
   lbDownload.href = url;
@@ -426,7 +478,7 @@ async function openMediaPlayer(msgIdx) {
   }
 
   // Header meta — same shape as the lightbox so visual rhythm matches.
-  const senderName = getResolvedDisplayName(msg.sender) || msg.sender || 'System';
+  const senderName = getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system');
   $('mp-title').textContent = `${senderName} · ${formatDate(msg.date)} ${formatTime(msg.time)}`;
   $('mp-sub').textContent = displayFileName(msg.attachment);
   $('mp-download').href = url;

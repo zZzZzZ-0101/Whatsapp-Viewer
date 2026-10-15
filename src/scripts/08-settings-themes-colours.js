@@ -14,11 +14,60 @@ const FONT_STACKS = {
    here as an SVG data URI (no image files, nothing fetched); the mascot
    replaces the old yellow blob on the landing page and the loading screen.
    ============================================================ */
-const MASCOT_THEMES = {"bamboo": {animal: "panda", dark: false, accent: "#3E7D5A", accent2: "#306246", doodle: "#4E7A5A", heroDoodle: "#FFFFFF", face: "#FFFFFF", fdark: "#1F2621", cheek: "#F2B6B0", bg: "#EEF3EA", me: "#D9EED2", hero: "#4F8A66"}, "ink": {animal: "panda", dark: false, accent: "#B23A2E", accent2: "#8b2d24", doodle: "#2A2926", heroDoodle: "#F3F1EB", face: "#FBFAF6", fdark: "#1C1B19", cheek: "#E9A99E", bg: "#F3F1EB", me: "#E6E2D8", hero: "#262522"}, "nightbamboo": {animal: "panda", dark: true, accent: "#7CC99D", accent2: "#96d4b1", doodle: "#7CB592", heroDoodle: "#7CB592", face: "#EEF3EF", fdark: "#0E1411", cheek: "#C98F8A", bg: "#121D18", me: "#244735", hero: "#0C1511"}, "sakura": {animal: "pig", dark: false, accent: "#D2577E", accent2: "#a44462", doodle: "#D06F8D", heroDoodle: "#FFFFFF", face: "#FAC6D3", fdark: "#E58FA8", cheek: "#F07F9E", bg: "#FCEEF2", me: "#F9DCE5", hero: "#E07A98"}, "peach": {animal: "pig", dark: false, accent: "#DE7350", accent2: "#ad5a3e", doodle: "#D9825F", heroDoodle: "#FFFFFF", face: "#FFD3C2", fdark: "#EFA48A", cheek: "#F2876C", bg: "#FFF3EA", me: "#FFE0CC", hero: "#F09A76"}, "strawberrynight": {animal: "pig", dark: true, accent: "#F28FB0", accent2: "#f5a5c0", doodle: "#C77C96", heroDoodle: "#C77C96", face: "#F4B8C8", fdark: "#D77E9A", cheek: "#E86C90", bg: "#24161C", me: "#5A2C3E", hero: "#1A0F14"}};
-/* The other themes still get a mascot: the panda in bamboo colours (dark
-   theme: night bamboo). */
-function mascotPalette(theme) {
-  return MASCOT_THEMES[theme] || (theme === 'dark' ? MASCOT_THEMES.nightbamboo : MASCOT_THEMES.bamboo);
+/* Appearance is three separate choices (Lai, 2026-10-14: "the themes and
+   the skin and the 强调色 must work differently … each block chooses one,
+   and together three decisions handle three separate things"):
+     theme   the surfaces — bright | light | clean | dark
+     skin    the decoration — none | panda | pig (pattern + mascot)
+     accent  the colour — WhatsApp green, ten colours, and the four colour
+             families of the old panda & pig themes
+   A colour family on Light or Dark also tints the surfaces exactly as the old
+   combined theme did (CSS body.theme-light.tint-bamboo …), so a setting
+   migrated from v5 looks exactly as before (tests/e2e/appearance.mjs). Any
+   other accent tints the header and your bubbles from its own colour. */
+const ACCENT_PALETTES = {
+  default: { a: '#25D366', b: '#128C7E' },     // WhatsApp brand green
+  cyan:    { a: '#00BCD4', b: '#00838F' },
+  blue:    { a: '#2196F3', b: '#1565C0' },
+  indigo:  { a: '#5C6BC0', b: '#3949AB' },
+  violet:  { a: '#9575CD', b: '#7E57C2' },
+  pink:    { a: '#EC407A', b: '#C2185B' },
+  rose:    { a: '#EF5350', b: '#C62828' },
+  orange:  { a: '#FB8C00', b: '#E65100' },
+  amber:   { a: '#F9A825', b: '#F57F17' },
+  teal:    { a: '#26A69A', b: '#00796B' },
+  // The colour families (da/db: on Dark; doodle colours; which themes they tint).
+  bamboo:  { a: '#3E7D5A', b: '#306246', da: '#7CC99D', db: '#96d4b1', doodle: '#4E7A5A', ddoodle: '#7CB592', heroDoodle: '#FFFFFF', tint: { light: true, dark: true } },
+  ink:     { a: '#B23A2E', b: '#8b2d24', doodle: '#2A2926', heroDoodle: '#F3F1EB', tint: { light: true } },
+  sakura:  { a: '#D2577E', b: '#a44462', da: '#F28FB0', db: '#f5a5c0', doodle: '#D06F8D', ddoodle: '#C77C96', heroDoodle: '#FFFFFF', tint: { light: true, dark: true } },
+  peach:   { a: '#DE7350', b: '#ad5a3e', doodle: '#D9825F', heroDoodle: '#FFFFFF', tint: { light: true } },
+};
+const THEME_KEYS = ['bright', 'light', 'clean', 'dark'];
+const SKIN_KEYS = ['none', 'panda', 'pig'];
+/* The mascot's face per animal: light, dark, and a colour family's own. */
+const SKIN_FACES = {
+  panda: { light: { face: '#FFFFFF', fdark: '#1F2621', cheek: '#F2B6B0' }, dark: { face: '#EEF3EF', fdark: '#0E1411', cheek: '#C98F8A' }, ink: { face: '#FBFAF6', fdark: '#1C1B19', cheek: '#E9A99E' } },
+  pig:   { light: { face: '#FAC6D3', fdark: '#E58FA8', cheek: '#F07F9E' }, dark: { face: '#F4B8C8', fdark: '#D77E9A', cheek: '#E86C90' }, peach: { face: '#FFD3C2', fdark: '#EFA48A', cheek: '#F2876C' } },
+};
+/* The old combined themes → (theme, skin, accent). */
+const OLD_COMBINED_THEMES = {
+  bamboo: ['light', 'panda', 'bamboo'], ink: ['light', 'panda', 'ink'], nightbamboo: ['dark', 'panda', 'bamboo'],
+  sakura: ['light', 'pig', 'sakura'], peach: ['light', 'pig', 'peach'], strawberrynight: ['dark', 'pig', 'sakura'],
+};
+/* The accent's two colours as shown on this theme. */
+function accentColours(s) {
+  const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+  // Clean's default accent is WhatsApp's current teal (the green would be
+  // loud on its white header); any accent the reader picks still applies.
+  if (s.theme === 'clean' && s.accent === 'default') return { a: '#00a884', b: '#008069' };
+  return s.theme === 'dark' && pal.da ? { a: pal.da, b: pal.db } : { a: pal.a, b: pal.b };
+}
+/* Everything the mascot needs (skin "none" still shows the panda as the
+   app's own mark — the landing page and loading screen have no other). */
+function mascotLook(s) {
+  const animal = s.skin === 'pig' ? 'pig' : 'panda', dark = s.theme === 'dark';
+  const faces = SKIN_FACES[animal];
+  return { animal, ...((!dark && faces[s.accent]) || (dark ? faces.dark : faces.light)), accent: accentColours(s).a };
 }
 const DOODLE_MOTIFS = {
   pandaFace: '<path d="M-13.2 -4.8 A5.8 5.8 0 1 1 -4.8 -13.2 M4.8 -13.2 A5.8 5.8 0 1 1 13.2 -4.8"/><circle r="14"/><ellipse cx="-5.6" cy="1" rx="3.4" ry="4.6" transform="rotate(35 -5.6 1)"/><ellipse cx="5.6" cy="1" rx="3.4" ry="4.6" transform="rotate(-35 5.6 1)"/><circle cx="-5.2" cy="0.6" r=".7"/><circle cx="5.2" cy="0.6" r=".7"/><ellipse cy="6" rx="1.8" ry="1.2"/><path d="M-3 8.6 q1.5 1.9 3 0 q1.5 1.9 3 0"/>',
@@ -62,8 +111,8 @@ function _shadeHex(hex, f) {
 let _mascotId = 0;
 /* The mascot as an SVG string: blinking eyes, a gentle bob and, with
    `zzz`, floating Z's — all CSS, off under prefers-reduced-motion. */
-function mascotSVG(theme, size, zzz) {
-  const v = mascotPalette(theme);
+function mascotSVG(look, size, zzz) {
+  const v = look;
   const id = 'zm' + (++_mascotId);
   const grad = `<defs><radialGradient id="${id}" cx="42%" cy="36%" r="70%"><stop offset="0" stop-color="${v.face}"/><stop offset=".72" stop-color="${v.face}"/><stop offset="1" stop-color="${_shadeHex(v.face, 0.9)}"/></radialGradient></defs>`;
   const z = zzz ? `<g fill="none" stroke="${v.accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="zm-z" d="M80 20 h7 l-7 7 h7"/><path class="zm-z zm-z2" d="M85 11 h6 l-6 6 h6"/><path class="zm-z zm-z3" d="M90 3 h5 l-5 5 h5"/></g>` : '';
@@ -95,19 +144,26 @@ function mascotSVG(theme, size, zzz) {
     `<ellipse cx="19" cy="66" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".65"/><ellipse cx="81" cy="66" rx="6.5" ry="3.8" fill="${v.cheek}" opacity=".65"/>` +
     `</g></svg>`;
 }
-/* Theme → doodle tiles (chat, landing, hero) and the mascots on screen. */
-function applyMascotTheme(s) {
+/* Skin → doodle tiles (chat, landing, hero) and the mascots on screen. The
+   pattern's colour comes from the accent (colour is the accent's job); a
+   colour family keeps its own doodle colours. */
+function applySkin(s) {
   const root = document.documentElement.style;
-  const v = MASCOT_THEMES[s.theme];
-  if (v) {
+  if (s.skin === 'panda' || s.skin === 'pig') {
+    const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default, dark = s.theme === 'dark';
+    const acc = accentColours(s);
+    const doodle = dark ? (pal.ddoodle || acc.a) : (pal.doodle || acc.b);
+    // On a coloured header (Bright's, a colour family's) the hero pattern is
+    // light; on a pale or dark one it takes the pattern colour.
+    const heroDoodle = dark ? doodle : pal.tint && s.theme === 'light' ? pal.heroDoodle : s.theme === 'bright' ? '#FFFFFF' : doodle;
     const size = DOODLE_DENSITY[s.doodleDensity] || 160, line = DOODLE_LINE[s.doodleLine] || 1.8, alpha = DOODLE_STRENGTH[s.doodleStrength] || 0.3;
-    root.setProperty('--doodle-tile', doodleTile(v.animal, v.doodle, line, alpha));
-    root.setProperty('--doodle-tile-hero', doodleTile(v.animal, v.heroDoodle, line, Math.min(0.5, alpha + 0.05)));
+    root.setProperty('--doodle-tile', doodleTile(s.skin, doodle, line, alpha));
+    root.setProperty('--doodle-tile-hero', doodleTile(s.skin, heroDoodle, line, Math.min(0.5, alpha + 0.05)));
     root.setProperty('--doodle-size', size + 'px');
   } else {
     for (const p of ['--doodle-tile', '--doodle-tile-hero', '--doodle-size']) root.removeProperty(p);
   }
-  for (const el of document.querySelectorAll('.hero-mark')) el.innerHTML = mascotSVG(s.theme, 104, true);
+  for (const el of document.querySelectorAll('.hero-mark')) el.innerHTML = mascotSVG(mascotLook(s), 104, true);
 }
 
 const DEFAULT_SETTINGS = {
@@ -116,12 +172,13 @@ const DEFAULT_SETTINGS = {
   chatWidth: 980,
   density: 'normal',
   fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
-  theme: 'bamboo',          // panda · 竹林 (Lai, Phase 5); also the six MASCOT_THEMES, 'bright', 'dark', 'light', 'clean'
+  theme: 'light',           // surfaces: bright | light | clean | dark
+  skin: 'panda',            // decoration: none | panda | pig
+  accent: 'bamboo',         // colour (ACCENT_PALETTES) — light + panda + bamboo = 竹林, Lai's default since Phase 5
   doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
   doodleLine: 'medium',     //                                  thin | medium | thick
   doodleStrength: 'medium', //                                  light | medium | strong
-  settingsVersion: 5,       // bumps when stored settings need a one-time migration
-  accent: 'default',
+  settingsVersion: 6,       // bumps when stored settings need a one-time migration
   globalBg: null,
   lightboxLocate: false,
   showSearchPanel: true,    // When true, typing in search auto-opens the
@@ -139,15 +196,8 @@ function loadSettings() {
     delete parsed.wallpaper;
     delete parsed.customBackground;
     delete parsed.logRetention;   // activity logs removed (L-10)
-    // Theme migration. Every theme the viewer has is kept as it is (the
-    // review of Phase 4 found Clean reset on every reload because this list
-    // had not grown with the themes); anything unknown → the default.
-    // Once (Phase 5, Lai: "change the whole interface to the panda and
-    // pig"): Bright, the old default, becomes 竹林 · Bamboo — choosing
-    // Bright again afterwards sticks.
-    const known = ['bright', 'light', 'dark', 'clean', ...Object.keys(MASCOT_THEMES)];
-    if (!known.includes(parsed.theme)) parsed.theme = DEFAULT_SETTINGS.theme;
-    if (!(parsed.settingsVersion >= 5)) { if (parsed.theme === 'bright') parsed.theme = 'bamboo'; parsed.settingsVersion = 5; }
+    // Theme migrations (migrateSettings): v5 Bright → 竹林, v6 the three
+    // separate choices.
     // Web fonts were removed (L-04): Outfit / Inter / Roboto / 'system-ui'
     // all become the system stack (sanitizeSettings maps unknown fonts).
     return sanitizeSettings(parsed);
@@ -160,10 +210,35 @@ function loadSettings() {
    hand-edited localStorage), so every value is checked against what the
    UI could have produced before it reaches CSS or the DOM (L-11). Invalid
    values fall back to the default; report.dropped counts them. */
-const ACCENT_KEYS = ['default', 'cyan', 'blue', 'indigo', 'violet', 'pink', 'rose', 'orange', 'amber', 'teal'];
+const ACCENT_KEYS = Object.keys(ACCENT_PALETTES);
+/* Settings from an older version — stored, or inside an imported backup —
+   become today's, once:
+   v5 (Phase 5, Lai: "change the whole interface to the panda and pig"):
+      Bright, the old default, became 竹林 · Bamboo;
+   v6 (2026-10-15): one combined theme → theme + skin + accent. A panda/pig
+      theme keeps exactly its look (light + panda + bamboo = 竹林); a classic
+      theme keeps no pattern; an accent the reader had picked stays. */
+function migrateSettings(raw) {
+  const r = { ...raw };
+  const v = Number.isInteger(r.settingsVersion) ? r.settingsVersion : 0;
+  if (v < 5 && r.theme === 'bright') r.theme = 'bamboo';
+  if (v < 6) {
+    const m = OLD_COMBINED_THEMES[r.theme];
+    if (m) {
+      const own = r.accent && r.accent !== 'default' && ACCENT_PALETTES[r.accent];
+      r.theme = m[0]; r.skin = m[1]; r.accent = own ? r.accent : m[2];
+    } else if (THEME_KEYS.includes(r.theme)) {
+      r.skin = 'none';
+      if (!r.accent) r.accent = 'default';
+    }
+    r.settingsVersion = 6;
+  }
+  return r;
+}
 function sanitizeSettings(raw, report) {
   const out = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return out;
+  raw = migrateSettings(raw);
   const bad = () => { if (report) report.dropped = (report.dropped || 0) + 1; };
   const num = (k, lo, hi) => {
     if (raw[k] === undefined) return;
@@ -177,7 +252,8 @@ function sanitizeSettings(raw, report) {
   num('bubbleWidth', 45, 90);
   num('chatWidth', 600, 1600);
   oneOf('density', ['compact', 'normal', 'spacious']);
-  oneOf('theme', ['bright', 'light', 'dark', 'clean', ...Object.keys(MASCOT_THEMES)]);
+  oneOf('theme', THEME_KEYS);
+  oneOf('skin', SKIN_KEYS);
   oneOf('doodleDensity', Object.keys(DOODLE_DENSITY));
   oneOf('doodleLine', Object.keys(DOODLE_LINE));
   oneOf('doodleStrength', Object.keys(DOODLE_STRENGTH));
@@ -221,6 +297,7 @@ function sanitizeChatMeta(raw, report) {
     const c = sanitizeCorrections(out.corrections, bad);
     if (c) out.corrections = c; else delete out.corrections;
   }
+  if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
   if (out.keepsake !== undefined) {
     const k = out.keepsake;
     if (plain(k) && (k.title === undefined || (typeof k.title === 'string' && k.title.length <= 120)) && (k.note === undefined || (typeof k.note === 'string' && k.note.length <= 1000))) {
@@ -233,7 +310,7 @@ function sanitizeChatMeta(raw, report) {
 }
 
 function saveSettings(s) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (_) { /* quota / blocked storage — settings stay in-memory only */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); return true; } catch (_) { return false; /* quota / blocked storage — settings stay in-memory only */ }
 }
 
 /* ---------- Readable colours for any theme and accent (WCAG 2.1 AA) ----------
@@ -353,6 +430,38 @@ function applyReadableColors() {
   _setVar(root, '--accent-ink', ink);
 }
 
+/* The surfaces an accent colours when it isn't a colour family: Light's
+   header and your bubbles, Dark's header and bubbles, Bright's and Clean's
+   bubbles (Bright's header already IS the accent; Clean's stays white). The
+   default green keeps each theme exactly as designed. Written into one
+   stylesheet rule (body.accent-surface.accent-surface — more specific than a
+   theme, so it wins), updated in place; applyReadableColors() then checks the
+   result like any theme colour. O(1). */
+function _mixHex(a, b, t) {
+  const x = _cssRgba(a), y = _cssRgba(b);
+  return _hexOf([0, 1, 2].map(k => x[k] + (y[k] - x[k]) * t).concat(1));
+}
+let _accentRule = null;
+function applyAccentSurfaces(s, tint, acc) {
+  if (!_accentRule) {
+    const el = document.createElement('style');
+    el.id = 'accent-surface';
+    el.textContent = 'body.accent-surface.accent-surface { }';
+    document.head.appendChild(el);
+    _accentRule = el.sheet.cssRules[0];
+  }
+  const st = _accentRule.style;
+  for (const k of ['--hero-bg', '--bubble-me']) st.removeProperty(k);
+  const on = s.accent !== 'default' && !tint;
+  if (on) {
+    const a = acc.a;
+    if (s.theme === 'light') { st.setProperty('--hero-bg', _mixHex(a, '#ffffff', 0.62)); st.setProperty('--bubble-me', _mixHex(a, '#ffffff', 0.85)); }
+    else if (s.theme === 'dark') { st.setProperty('--hero-bg', _mixHex(a, '#0b141a', 0.72)); st.setProperty('--bubble-me', _mixHex(a, '#0b141a', 0.62)); }
+    else st.setProperty('--bubble-me', _mixHex(a, '#ffffff', s.theme === 'clean' ? 0.82 : 0.8));
+  }
+  document.body.classList.toggle('accent-surface', on);
+  _tokenRules = null;   // the readable-colour pass re-reads the rules
+}
 function applySettings(s) {
   document.documentElement.style.setProperty('--msg-font-size', s.fontSize + 'px');
   document.documentElement.style.setProperty('--chat-max-width', (s.chatWidth || 980) + 'px');
@@ -367,47 +476,29 @@ function applySettings(s) {
   // Density via body class
   document.body.className = document.body.className.replace(/\bdensity-\S+\b/g, '').trim();
   document.body.classList.add('density-' + (s.density || 'normal'));
-  // Theme (dark / light / bright) via body class. The root CSS variables
-  // match the Bright theme by default, so Dark needs an explicit class to
-  // override the chrome colours.
-  // Panda & pig variants sit on Light or Dark (all of that theme's contrast
-  // fixes apply) plus their own class with the variant's colours.
-  const mt = MASCOT_THEMES[s.theme];
-  document.body.classList.toggle('theme-bright', s.theme === 'bright');
-  document.body.classList.toggle('theme-dark',   s.theme === 'dark' || !!(mt && mt.dark));
-  document.body.classList.toggle('theme-light',  s.theme === 'light' || s.theme === 'clean' || !!(mt && !mt.dark));
-  document.body.classList.toggle('theme-clean',  s.theme === 'clean');
-  document.body.classList.toggle('theme-mascot', !!mt);
-  for (const id of Object.keys(MASCOT_THEMES)) document.body.classList.toggle('theme-' + id, s.theme === id);
-  
-  // Accent colours. Each accent overrides both the legacy --accent /
-  // --accent-2 (used by bubble accents, search highlights) AND the brand
-  // --brand-green / --brand-green-2 (used by hero + chrome). This way
-  // every theme picks up the colour change consistently.
-  const ACCENTS = {
-    default: { a: '#25D366', b: '#128C7E' },     // WhatsApp brand green
-    cyan:    { a: '#00BCD4', b: '#00838F' },
-    blue:    { a: '#2196F3', b: '#1565C0' },
-    indigo:  { a: '#5C6BC0', b: '#3949AB' },
-    violet:  { a: '#9575CD', b: '#7E57C2' },
-    pink:    { a: '#EC407A', b: '#C2185B' },
-    rose:    { a: '#EF5350', b: '#C62828' },
-    orange:  { a: '#FB8C00', b: '#E65100' },
-    amber:   { a: '#F9A825', b: '#F57F17' },
-    teal:    { a: '#26A69A', b: '#00796B' },
-  };
-  // Clean's default accent is WhatsApp's current teal (the green would be
-  // loud on its white header); any accent the user picks still applies.
-  // A panda/pig theme brings its own accent the same way.
-  const acc = s.theme === 'clean' && (!s.accent || s.accent === 'default') ? { a: '#00a884', b: '#008069' }
-    : mt && (!s.accent || s.accent === 'default') ? { a: mt.accent, b: mt.accent2 }
-    : (ACCENTS[s.accent] || ACCENTS.default);
+  // Theme: the surfaces (body.theme-*; Clean is built on Light, so its
+  // body carries both classes and every light-theme contrast fix applies).
+  const b = document.body, dark = s.theme === 'dark';
+  b.classList.toggle('theme-bright', s.theme === 'bright');
+  b.classList.toggle('theme-dark',   dark);
+  b.classList.toggle('theme-light',  s.theme === 'light' || s.theme === 'clean');
+  b.classList.toggle('theme-clean',  s.theme === 'clean');
+  // Skin: the decoration only.
+  b.classList.toggle('has-skin', s.skin === 'panda' || s.skin === 'pig');
+  // Accent: the colour. A colour family on Light or Dark tints the surfaces
+  // as its old combined theme did (body.theme-light.tint-bamboo …); any
+  // other accent tints the header and your bubbles from its own colour.
+  const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+  const tint = pal.tint && (dark ? pal.tint.dark : s.theme === 'light' && pal.tint.light) ? s.accent : null;
+  for (const k of ACCENT_KEYS) if (ACCENT_PALETTES[k].tint) b.classList.toggle('tint-' + k, k === tint);
+  const acc = accentColours(s);
   document.documentElement.style.setProperty('--accent',        acc.a);
   document.documentElement.style.setProperty('--accent-2',      acc.b);
   document.documentElement.style.setProperty('--brand-green',   acc.a);
   document.documentElement.style.setProperty('--brand-green-2', acc.b);
+  applyAccentSurfaces(s, tint, acc);
 
-  applyMascotTheme(s);
+  applySkin(s);
   applyReadableColors();
   // Re-apply per-chat background (if any) — depends on chatMeta which is
   // per-chat, not on global settings.
@@ -463,17 +554,8 @@ function syncSettingsUI() {
   // backward compatibility with the old top-bar button.
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
-  // Mark the active theme tile
-  $('wp-grid').querySelectorAll('.theme-tile:not(.accent-tile)').forEach(t => {
-    t.classList.toggle('active', t.dataset.theme === (settings.theme || 'dark'));
-  });
-  $('accent-grid').querySelectorAll('.accent-tile').forEach(t => {
-    t.classList.toggle('active', t.dataset.accent === (settings.accent || 'default'));
-  });
-  $('set-doodle-density').value = settings.doodleDensity || 'medium';
-  $('set-doodle-line').value = settings.doodleLine || 'medium';
-  $('set-doodle-strength').value = settings.doodleStrength || 'medium';
-  for (const el of $('wp-grid').querySelectorAll('.mascot-tile .tt-mascot')) if (!el.firstChild) el.innerHTML = mascotSVG(el.parentNode.dataset.theme, 34, false);
+  // The three appearance choices, each marked in its own grid.
+  syncAppearanceUI();
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
 }
 function closeSettings() {
@@ -523,48 +605,49 @@ $('set-font-family').addEventListener('change', e => {
 for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-line', 'doodleLine'], ['set-doodle-strength', 'doodleStrength']]) {
   $(id).addEventListener('change', e => { settings[key] = e.target.value; applySettings(settings); saveSettings(settings); });
 }
-/* Theme tile click — switch between the themes (incl. the panda & pig ones). */
-$('wp-grid').addEventListener('click', e => {
-  const tile = e.target.closest('.theme-tile:not(.accent-tile)');
-  if (!tile) return;
-  const requested = tile.dataset.theme;
-  const theme = (requested === 'light' || requested === 'bright' || requested === 'clean' || MASCOT_THEMES[requested]) ? requested : 'dark';
-  if (settings.theme === theme) return;
-  settings.theme = theme;
-  applySettings(settings);
-  saveSettings(settings);
-  $('wp-grid').querySelectorAll('.theme-tile:not(.accent-tile)').forEach(t => {
-    t.classList.toggle('active', t === tile);
+/* Theme · Skin · Accent: three grids, one choice each; a click changes only
+   its own setting. The skin tiles show the mascot in the current theme and
+   accent; the pattern controls appear only with a skin. */
+function syncAppearanceUI() {
+  for (const [grid, key] of [['wp-grid', 'theme'], ['skin-grid', 'skin'], ['accent-grid', 'accent']]) {
+    $(grid).querySelectorAll('.theme-tile').forEach(t => {
+      t.classList.toggle('active', t.dataset[key] === settings[key]);
+    });
+  }
+  for (const el of $('skin-grid').querySelectorAll('.tt-mascot')) {
+    const skin = el.parentNode.dataset.skin;
+    el.innerHTML = skin === 'none' ? '' : mascotSVG(mascotLook({ ...settings, skin }), 34, false);
+  }
+  $('set-doodle-density').value = settings.doodleDensity || 'medium';
+  $('set-doodle-line').value = settings.doodleLine || 'medium';
+  $('set-doodle-strength').value = settings.doodleStrength || 'medium';
+  $('doodle-row').hidden = settings.skin === 'none';
+}
+for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid', 'skin', SKIN_KEYS], ['accent-grid', 'accent', ACCENT_KEYS]]) {
+  $(grid).addEventListener('click', e => {
+    const tile = e.target.closest('.theme-tile');
+    if (!tile || !valid.includes(tile.dataset[key]) || settings[key] === tile.dataset[key]) return;
+    settings[key] = tile.dataset[key];
+    applySettings(settings);
+    saveSettings(settings);
+    syncAppearanceUI();
   });
-});
-
-/* Accent tile click. */
-$('accent-grid').addEventListener('click', e => {
-  const tile = e.target.closest('.accent-tile');
-  if (!tile) return;
-  const accent = tile.dataset.accent;
-  if (settings.accent === accent) return;
-  settings.accent = accent;
-  applySettings(settings);
-  saveSettings(settings);
-  $('accent-grid').querySelectorAll('.accent-tile').forEach(t => {
-    t.classList.toggle('active', t === tile);
-  });
-});
+}
 
 /* Global Wallpaper Handlers */
 $('set-global-wp').addEventListener('click', () => $('global-wp-file').click());
-$('global-wp-file').addEventListener('change', e => {
+$('global-wp-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e2 => {
-    settings.globalBg = e2.target.result;
-    applySettings(settings);
-    saveSettings(settings);
-    $('clear-global-wp').style.display = 'inline-block';
-  };
-  reader.readAsDataURL(file);
+  // Same rules as a chat's own background (L-43: it had no limit and is
+  // kept in localStorage, ~5 MB a site — a big photo silently wasn't kept).
+  if (file.size > 8 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
+  const dataUrl = await scaledJpeg(file, 1600);
+  if (!dataUrl) return;
+  settings.globalBg = dataUrl;
+  applySettings(settings);
+  if (!saveSettings(settings)) alert(t('alert.wallpaperNotKept'));
+  $('clear-global-wp').style.display = 'inline-block';
 });
 $('clear-global-wp').addEventListener('click', () => {
   settings.globalBg = null;
@@ -576,36 +659,43 @@ $('clear-global-wp').addEventListener('click', () => {
 
 /* Per-chat background uploader handler. Activated from the profile modal —
    stores the image on chatMeta.customBg and persists to IndexedDB. */
+/* A picture as a JPEG data URL at most `max` px on its longer side (null if
+   it can't be read as a picture). O(pixels), once per upload. */
+function scaledJpeg(file, max) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => resolve(null);
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 async function handleChatBgUpload(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
     alert(t('alert.imageTooBig', { mb: 8 }));
     return;
   }
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = async () => {
-      const MAX = 1600;
-      let w = img.width, h = img.height;
-      if (w > MAX || h > MAX) {
-        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
-        else { w = Math.round(w * MAX / h); h = MAX; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      if (!state.chatMeta) return;
-      state.chatMeta.customBg = dataUrl;
-      await dbPut(state.chatMeta);
-      applyChatBackground();
-      refreshChatBgPreview();
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+  const dataUrl = await scaledJpeg(file, 1600);
+  if (!dataUrl || !state.chatMeta) return;
+  state.chatMeta.customBg = dataUrl;
+  await dbPut(state.chatMeta);
+  applyChatBackground();
+  refreshChatBgPreview();
 }
 
 async function clearChatBg() {

@@ -63,27 +63,12 @@ function populateOneToOneProfileSection() {
   const meName = state.myName;
   // ---- Contact avatar + name
   $('pm-name').value = getResolvedDisplayName(contactName);
-  const av = getResolvedAvatar(contactName);
-  const letter = (getResolvedDisplayName(contactName) || '?').trim().charAt(0).toUpperCase() || '?';
-  const cpLabel = escapeHtml(t('profile.changePhoto'));
-  if (av) {
-    $('pm-avatar').innerHTML = `<img src="${safeImageSrc(av)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
-  } else {
-    $('pm-avatar').innerHTML = `<span id="pm-avatar-letter">${escapeHtml(letter)}</span><div class="pm-avatar-overlay">${cpLabel}</div>`;
-  }
-  $('pm-avatar').dataset.pending = av || '';
+  paintProfileAvatar($('pm-avatar'), contactName, getResolvedAvatar(contactName));
 
   // ---- "You" avatar + name (display only — name is controlled by the myName select)
   if (state.senders.length >= 2 && meName) {
     $('pm-me-section').style.display = '';
-    const meAv = getResolvedAvatar(meName);
-    const meLetter = (getResolvedDisplayName(meName) || '?').trim().charAt(0).toUpperCase() || '?';
-    if (meAv) {
-      $('pm-me-avatar').innerHTML = `<img src="${safeImageSrc(meAv)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
-    } else {
-      $('pm-me-avatar').innerHTML = `<span id="pm-me-avatar-letter">${escapeHtml(meLetter)}</span><div class="pm-avatar-overlay">${cpLabel}</div>`;
-    }
-    $('pm-me-avatar').dataset.pending = meAv || '';
+    paintProfileAvatar($('pm-me-avatar'), meName, getResolvedAvatar(meName));
     $('pm-me-name').textContent = getResolvedDisplayName(meName) || meName;
   } else {
     $('pm-me-section').style.display = 'none';
@@ -114,12 +99,7 @@ function populateGroupProfileSection() {
 
   // --- Group header
   const photoEl = $('pm-group-photo');
-  const photo = state.chatMeta && state.chatMeta.groupPhoto;
-  if (photo) {
-    photoEl.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
-  } else {
-    photoEl.innerHTML = `${GROUP_ICON_SVG}<div class="pp-cam">${icon('camera')}</div>`;
-  }
+  paintGroupPhoto(photoEl, state.chatMeta && state.chatMeta.groupPhoto);
   $('pm-group-name').value = getResolvedGroupName();
   $('pm-group-sub').textContent = t('profile.participantCount', { n: getGroupParticipantCount() });
 
@@ -225,16 +205,7 @@ function renderParticipantsList(senders, query) {
     // Avatar (clickable to upload)
     const avatar = document.createElement('div');
     avatar.className = 'pp-avatar';
-    const photo = getPendingAvatar(sender);
-    if (photo) {
-      avatar.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
-    } else {
-      const c = getSenderColors(sender);
-      avatar.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
-      const disp = getPendingDisplayName(sender) || sender;
-      const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
-      avatar.innerHTML = `<span>${escapeHtml(letter)}</span><div class="pp-cam">${icon('camera')}</div>`;
-    }
+    paintParticipantAvatar(avatar, sender);
     avatar.addEventListener('click', () => {
       _pendingParticipantUploadTarget = sender;
       $('pm-participant-photo-input').click();
@@ -258,6 +229,18 @@ function renderParticipantsList(senders, query) {
     stats.className = 'pp-stats';
     stats.textContent = t('userSwitcher.msgCount', { n: msgCount.toLocaleString() });
     nameWrap.appendChild(stats);
+    const rmPhoto = document.createElement('button');
+    rmPhoto.type = 'button';
+    rmPhoto.className = 'pm-photo-remove';
+    rmPhoto.textContent = t('profile.removePhoto');
+    rmPhoto.hidden = !getPendingAvatar(sender);
+    rmPhoto.addEventListener('click', () => {
+      _pendingParticipantEdits[sender] = _pendingParticipantEdits[sender] || {};
+      _pendingParticipantEdits[sender].avatar = '';
+      paintParticipantAvatar(avatar, sender);
+      rmPhoto.hidden = true;
+    });
+    nameWrap.appendChild(rmPhoto);
     if (looksLikeGroupName) {
       const hint = document.createElement('div');
       hint.className = 'pp-suspicion-hint';
@@ -346,24 +329,49 @@ function downscaleImageToDataUrl(file, callback) {
 
 // Shared avatar-upload handler: takes the file, downscales, stores as data URL
 // on the target DOM element's dataset (1-on-1 contact/"you" avatars).
-function handleAvatarUpload(file, targetEl) {
-  downscaleImageToDataUrl(file, dataUrl => {
-    targetEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
-    targetEl.dataset.pending = dataUrl;
-  });
+function handleAvatarUpload(file, targetEl, name) {
+  downscaleImageToDataUrl(file, dataUrl => paintProfileAvatar(targetEl, name, dataUrl));
+}
+
+/* The pictures the reader set are their own annotations (like a bookmark),
+   so each can be taken away again: "Remove photo" goes back to the letter
+   (or the group icon) when Save is pressed. The export is never touched. */
+function paintProfileAvatar(el, name, photo) {
+  const cp = `<div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
+  el.innerHTML = photo ? `<img src="${safeImageSrc(photo)}" alt="">${cp}`
+    : `<span id="${el.id}-letter">${escapeHtml(initialOf(getResolvedDisplayName(name)))}</span>${cp}`;
+  el.dataset.pending = photo || '';
+  $(el.id + '-remove').hidden = !photo;
+}
+function paintGroupPhoto(el, photo) {
+  el.innerHTML = `${photo ? `<img src="${safeImageSrc(photo)}" alt="">` : GROUP_ICON_SVG}<div class="pp-cam">${icon('camera')}</div>`;
+  $('pm-group-photo-remove').hidden = !photo;
+}
+function paintParticipantAvatar(el, sender) {
+  const photo = getPendingAvatar(sender);
+  if (photo) {
+    el.style.background = '';
+    el.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
+  } else {
+    const c = getSenderColors(sender);
+    el.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
+    el.innerHTML = `<span>${escapeHtml(initialOf(getPendingDisplayName(sender) || sender))}</span><div class="pp-cam">${icon('camera')}</div>`;
+  }
 }
 
 // Avatar taps → file pickers
 $('pm-avatar').addEventListener('click', () => $('pm-avatar-input').click());
 $('pm-avatar-input').addEventListener('change', e => {
-  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-avatar'));
+  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-avatar'), state.theirName);
   e.target.value = '';
 });
+$('pm-avatar-remove').addEventListener('click', () => paintProfileAvatar($('pm-avatar'), state.theirName, ''));
 $('pm-me-avatar').addEventListener('click', () => $('pm-me-avatar-input').click());
 $('pm-me-avatar-input').addEventListener('change', e => {
-  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-me-avatar'));
+  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-me-avatar'), state.myName);
   e.target.value = '';
 });
+$('pm-me-avatar-remove').addEventListener('click', () => paintProfileAvatar($('pm-me-avatar'), state.myName, ''));
 
 // ===== Group profile modal: group photo + per-participant photo uploads.
 // Both reuse downscaleImageToDataUrl; only the storage target differs.
@@ -371,10 +379,11 @@ $('pm-group-photo').addEventListener('click', () => $('pm-group-photo-input').cl
 $('pm-group-photo-input').addEventListener('change', e => {
   downscaleImageToDataUrl(e.target.files && e.target.files[0], dataUrl => {
     _pendingGroupPhoto = dataUrl;
-    $('pm-group-photo').innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
+    paintGroupPhoto($('pm-group-photo'), dataUrl);
   });
   e.target.value = '';
 });
+$('pm-group-photo-remove').addEventListener('click', () => { _pendingGroupPhoto = ''; paintGroupPhoto($('pm-group-photo'), ''); });
 $('pm-participant-photo-input').addEventListener('change', e => {
   const target = _pendingParticipantUploadTarget;
   _pendingParticipantUploadTarget = null;
@@ -386,7 +395,9 @@ $('pm-participant-photo-input').addEventListener('change', e => {
     const row = $('pm-participants').querySelector(`.pp-row[data-sender="${cssEscape(target)}"]`);
     if (row) {
       const avEl = row.querySelector('.pp-avatar');
-      if (avEl) avEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
+      if (avEl) paintParticipantAvatar(avEl, target);
+      const rm = row.querySelector('.pm-photo-remove');
+      if (rm) rm.hidden = false;
     }
   });
   e.target.value = '';
@@ -535,7 +546,7 @@ function refreshMessageAvatars(senderName) {
   // Use the resolved display name's initial so renamed participants show
   // their custom letter when no photo is set.
   const disp = getResolvedDisplayName(senderName) || senderName || '?';
-  const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
+  const letter = initialOf(disp);
   forEachRenderedRow((el, msg) => {
     if (!msg || msg.sender !== senderName) return;
     const av = el.querySelector('.msg-avatar');

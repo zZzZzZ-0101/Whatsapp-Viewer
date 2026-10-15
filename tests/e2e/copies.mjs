@@ -1,0 +1,292 @@
+#!/usr/bin/env node
+/* ============================================================
+   Photos the export contains twice (Lai, 2026-10-14: "the images are shown
+   twice … the files are already duplicated … if this cannot be removed
+   automatically at least something could be done manually").
+
+   A synthetic export with real, decodable pictures (patterns, not 1×1):
+     - a photo and its copy 2 s later at twice the size (an HD copy)
+     - a finely textured 3000 px photo and its 1200 px copy (shrinking by
+       sampling 16×16 points saw them as different: difference 9.8 > 6)
+     - an album of three sent, then the same three again (one run of six)
+     - NOT copies: two burst shots of a moving scene 1 s apart; a still
+       scene where one thing moved (low average difference, a few very
+       different cells); a copy with its own caption (hiding it would hide
+       words); the same picture from two different people; the same
+       picture 5 minutes apart
+
+     P1  once per chat, the viewer finds exactly the 5 copies, all sure,
+         keeps the SHARPER copy of each (the bigger file; the earlier one on
+         a tie), marks byte-identical files as identical, and asks — with a
+         note that floats: the chat doesn't move
+     P2  "Show each once": gallery, media count, full-screen list, search,
+         album (3 photos) and the chat drop the copies; the kept photo ends
+         its run (avatar, tail); the render-window invariant holds
+     P3  reopening the chat: not asked again; the copies stay hidden
+     P4  My corrections: "5 copies hidden" → show all again → all back
+     P5  "Find photos sent twice": 5 ticked pairs; untick one, hide the rest
+         → 4 hidden
+     P6  right-click a photo → "Hide this copy"; on an album, the photo under
+         the pointer is the one hidden, and outside a tile it isn't offered;
+         undo from My corrections
+     P7  the same export as a .zip: the same copies are found, and the
+         photos read to compare them are not kept (only what is on screen
+         stays extracted — test:zip Z1)
+     P8  zero network requests, no page errors
+
+   Usage: node tests/e2e/copies.mjs     (exit 1 on any failure)
+   ============================================================ */
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import { openViewer, loadFixture, loadZip, settle, windowState, makeChecker } from './harness.mjs';
+import { zipDir } from '../zip-writer.mjs';
+
+const { results, check } = makeChecker();
+
+/* A PNG whose pixels follow a smooth pattern of (x/w, y/h): the same seed at
+   another size is the same picture; another seed or a shift is another. */
+const crcTable = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc = b => { let c = -1; for (const x of b) c = crcTable[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const cr = Buffer.alloc(4); cr.writeUInt32BE(crc(td)); return Buffer.concat([len, td, cr]); };
+function picture(w, h, seed, shift = 0) { return png(w, h, pictureRaw(w, h, seed, shift)); }
+function pictureRaw(w, h, seed, shift = 0) {
+  const raw = Buffer.alloc(h * (1 + w * 3));
+  for (let y = 0; y < h; y++) {
+    const o = y * (1 + w * 3), v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w + shift;
+      const a = Math.sin(seed * 1.7 + u * (5 + seed)) * Math.cos(v * (3 + (seed % 4)) + seed);
+      const b = Math.sin((u + v) * (2 + seed % 3) + seed * 0.9);
+      raw[o + 1 + x * 3] = 128 + 110 * a;
+      raw[o + 2 + x * 3] = 128 + 110 * b;
+      raw[o + 3 + x * 3] = 128 + 60 * (a - b) / 2;
+    }
+  }
+  return raw;
+}
+/* Fine texture over a soft shape: like grass or fabric in a phone photo. */
+function texture(w, h) {
+  const raw = Buffer.alloc(h * (1 + w * 3));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x / w, v = y / h, g = 128 + 50 * Math.sin(u * 6 + v * 3) + 70 * Math.sin(u * 900) * Math.sin(v * 700);
+    raw.fill(Math.max(0, Math.min(255, g)), y * (1 + w * 3) + 1 + x * 3, y * (1 + w * 3) + 4 + x * 3);
+  }
+  return png(w, h, raw);
+}
+function png(w, h, raw) {
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+const DIR = 'tests/out/fx-copies';
+fs.rmSync(DIR, { recursive: true, force: true });
+fs.mkdirSync(DIR, { recursive: true });
+const MEI = 'Mei Ling', ALEX = 'Alex Tan';
+const L = [];
+let n = 0;
+const text = (d, tm, who, s) => L.push(`[0${d}/03/2026, ${tm}] ${who}: ${s}`);
+const photo = (d, tm, who, bytes, caption = '') => {
+  const name = `${String(++n).padStart(8, '0')}-PHOTO-2026-03-0${d}-${tm.replace(/:/g, '-')}.jpg`;
+  fs.writeFileSync(`${DIR}/${name}`, bytes);
+  L.push(`[0${d}/03/2026, ${tm}] ${who}: ‎<attached: ${name}>` + (caption ? ' ' + caption : ''));
+  return name;
+};
+/* The same scene with one dark thing in it, at (cx, cy). */
+function still(cx, cy) {
+  const w = 400, h = 300, raw = pictureRaw(w, h, 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (Math.hypot(x / w - cx, (y / h - cy) * 0.75) < 0.07) raw.fill(20, y * (1 + w * 3) + 1 + x * 3, y * (1 + w * 3) + 4 + x * 3);
+  }
+  return png(w, h, raw);
+}
+text(1, '09:00:00', MEI, 'good morning');
+const P1 = photo(1, '09:01:10', MEI, picture(400, 300, 1));
+const P1copy = photo(1, '09:01:12', MEI, picture(800, 600, 1));                 // the HD copy
+text(1, '09:02:00', ALEX, 'nice');
+const B1 = photo(1, '09:03:00', ALEX, picture(300, 400, 2));
+const B2 = photo(1, '09:03:01', ALEX, picture(300, 400, 2, 0.12));            // burst: the scene moved
+text(1, '09:04:00', MEI, 'the album:');
+const ALBUM = [4, 5, 6].map((s, k) => photo(1, `10:00:0${k}`, MEI, picture(360, 360, s)));
+const ALBUM2 = [4, 5, 6].map((s, k) => photo(1, `10:00:0${k + 4}`, MEI, picture(360, 360, s)));
+text(1, '10:01:00', ALEX, 'lovely');
+photo(1, '10:30:00', MEI, still(0.3, 0.5));
+photo(1, '10:30:01', MEI, still(0.6, 0.5));                                  // the cat walked across
+photo(1, '10:40:00', ALEX, picture(320, 240, 9));
+photo(1, '10:40:02', ALEX, picture(320, 240, 9), 'look again, the left side');  // a copy with words of its own
+photo(1, '11:00:00', ALEX, picture(320, 240, 7));
+photo(1, '11:00:02', MEI, picture(320, 240, 7));                             // sent back by the other person
+text(1, '11:01:00', ALEX, 'same one haha');
+const T1 = photo(2, '08:00:00', ALEX, texture(3000, 2250));
+const T1copy = photo(2, '08:00:03', ALEX, texture(1200, 900));               // a big photo's smaller copy
+text(2, '08:30:00', MEI, 'so green');
+photo(2, '09:00:00', MEI, picture(320, 240, 8));
+photo(2, '09:05:00', MEI, picture(320, 240, 8));                             // five minutes later: sent again
+for (let k = 0; k < 30; k++) text(2, `10:${String(k).padStart(2, '0')}:00`, k % 2 ? MEI : ALEX, `message ${k + 1}`);
+fs.writeFileSync(`${DIR}/_chat.txt`, L.join('\n') + '\n');
+// The sharper copy stays: the HD P1copy (bigger) over P1, T1 (3000 px) over
+// its small copy; the album's identical files tie, so the earlier ones stay.
+const COPIES = [P1, T1copy, ...ALBUM2].sort();
+const KEEPS = [P1copy, T1, ...ALBUM].sort();
+const N = COPIES.length;
+
+const { browser, page, net, errors } = await openViewer();
+const until = (fn, arg, timeout = 30000) => page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
+const hiddenFiles = () => page.evaluate(() => state.messages.filter(m => m.hiddenCopy).map(m => m.attachment).sort());
+const counts = () => page.evaluate(() => ({
+  gallery: galleryState.items.length,
+  media: state.mediaCount,
+  albums: state.bundles.map(b => b.count),
+  lightbox: state.imageList.length,
+  shownRows: [...state.chatArea.querySelectorAll('.msg-row[data-msg-idx]')].filter(r => r.offsetHeight > 0 && /PHOTO/.test(r.innerHTML)).length,
+}));
+const invariant = async () => { const w = await windowState(page); return w.refOutside === 0 && w.refMissingInside === 0 && w.detachedInside === 0 && w.visible > 0; };
+
+// P1 — found once, asked once.
+await loadFixture(page, DIR);
+const asked = await until(() => !!document.getElementById('copy-note'));
+const found = await page.evaluate(() => _copyFound && _copyFound.map(p => state.messages[p.copy].attachment).sort());
+const keepOf = await page.evaluate(() => _copyFound && _copyFound.map(p => state.messages[p.keep].attachment).sort());
+const allSure = await page.evaluate(() => _copyFound.every(p => p.sure));
+const identical = await page.evaluate(() => _copyFound.filter(p => p.same).map(p => state.messages[p.copy].attachment).sort());
+check(`P1 the ${N} copies are found (HD copies, a textured big/small pair, a doubled album), all sure, and nothing else; the reader is asked`,
+  asked && JSON.stringify(found) === JSON.stringify(COPIES) && allSure,
+  `asked=${asked} sure=${allSure} found=${JSON.stringify(found)}`);
+check('P1 the sharper copy of each stays (bigger file; earlier on a tie); identical files are marked identical',
+  JSON.stringify(keepOf) === JSON.stringify(KEEPS) && JSON.stringify(identical) === JSON.stringify(ALBUM2.slice().sort()),
+  `kept=${JSON.stringify(keepOf)} identical=${JSON.stringify(identical)}`);
+// The note appears whenever the scan ends — maybe while someone is reading.
+// (The chat's own opening animation — the newest rows slide up 15 px for
+// ~0.85 s — is let finish first: it moved the rows, not the note.)
+await page.waitForFunction(() => state.chatArea.getAnimations({ subtree: true }).length === 0, null, { timeout: 10000 }).catch(() => {});
+const moved = await page.evaluate(async () => {
+  const ca = state.chatArea, r = ca.getBoundingClientRect(), y = r.top + r.height / 2;
+  const row = [...ca.querySelectorAll('.msg-row[data-msg-idx]')].find(x => { const b = x.getBoundingClientRect(); return b.height && b.top <= y && b.bottom >= y; });
+  document.getElementById('copy-note').remove();
+  await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+  const top = row.getBoundingClientRect().top;
+  showCopyNote(_copyFound);
+  await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+  return row.getBoundingClientRect().top - top;
+});
+// (A note in the page flow moved it by its own height, ~60 px.)
+check('P1 the note appearing late does not move the chat', Math.abs(moved) < 1, `moved ${moved} px`);
+
+// P2 — "Show each once".
+const before = await counts();
+await page.click(`#copy-note .pm-btn >> text=${await page.evaluate(() => t('copies.showOnce'))}`);
+await until(n => state.messages.filter(m => m.hiddenCopy).length === n, N);
+await settle(page, 400);
+const after = await counts();
+const hid = await hiddenFiles();
+const p2 = await page.evaluate(([t1, copies]) => {
+  const at = f => state.messages.findIndex(m => m.attachment === f);
+  goToMessageByIdx(at(t1));
+  return { searchable: copies.filter(f => isSearchable(state.messages[at(f)])).length };
+}, [T1, COPIES]);
+await settle(page, 400);
+// T1 is followed by its hidden copy, then someone else: T1 ends its run.
+const p1Last = await page.evaluate(t1 => { const i = state.messages.findIndex(m => m.attachment === t1); const r = state.chatArea.querySelector(`.msg-row[data-msg-idx="${i}"]`); return !!r && r.classList.contains('last-of-run'); }, T1);
+check('P2 "Show each once": gallery, media count and album drop the copies; the chat shows each once',
+  JSON.stringify(hid) === JSON.stringify(COPIES) && after.gallery === before.gallery - N && after.media === before.media - N &&
+  JSON.stringify(before.albums) === '[6]' && JSON.stringify(after.albums) === '[3]' && after.shownRows < before.shownRows &&
+  after.lightbox === before.lightbox - N && p2.searchable === 0 && p1Last && await invariant(),
+  `before=${JSON.stringify(before)} after=${JSON.stringify(after)} searchable=${p2.searchable} keptEndsRun=${p1Last}`);
+
+// P3 — reopen: not asked again, still hidden.
+await page.reload();
+await loadFixture(page, DIR);
+await page.waitForTimeout(2500);
+const askedAgain = await page.evaluate(() => !!document.getElementById('copy-note'));
+check('P3 reopening the chat: not asked again; the copies stay hidden',
+  !askedAgain && JSON.stringify(await hiddenFiles()) === JSON.stringify(COPIES) && JSON.stringify((await counts()).albums) === '[3]',
+  `askedAgain=${askedAgain}`);
+
+// P4 — My corrections: count, show all again.
+await page.evaluate(() => openCorrModal());
+await page.waitForSelector('#corr-copies');
+const line = await page.textContent('#corr-copies');
+await page.click(`#corr-copies .pm-btn >> text=${await page.evaluate(() => t('copies.showAll'))}`);
+await until(() => !state.messages.some(m => m.hiddenCopy));
+await settle(page, 300);
+const back = await counts();
+check(`P4 My corrections lists "${N} copies hidden"; "Show them all again" brings every copy back`,
+  line.includes(await page.evaluate(n => t('copies.hiddenN', { n: String(n) }), N)) && back.gallery === before.gallery && back.lightbox === before.lightbox && JSON.stringify(back.albums) === '[6]' && await invariant(),
+  JSON.stringify(back));
+
+// P5 — find, untick one, hide the rest.
+await page.click(`#corr-copies .pm-btn >> text=${await page.evaluate(() => t('copies.find'))}`);
+await page.waitForSelector('#corr-copies .copy-pair', { timeout: 30000 });
+const pairs = await page.$$eval('#corr-copies .copy-pair input[type=checkbox]', els => els.map(e => e.checked));
+// Pictures load as they come into view (not all at once, not kept).
+await page.evaluate(() => document.querySelector('#corr-copies .copy-pairs').scrollIntoView({ block: 'start' }));
+const thumbsShown = await until(() => {
+  const box = document.getElementById('corr-modal-inner').getBoundingClientRect();
+  const seen = [...document.querySelectorAll('#corr-copies .copy-thumb')].filter(i => { const b = i.getBoundingClientRect(); return b.bottom > box.top && b.top < box.bottom; });
+  return seen.length >= 2 && seen.every(i => i.complete && i.naturalWidth > 0);
+}, null, 10000);
+await page.click('#corr-copies .copy-pair >> nth=0');          // untick the first (the HD copy)
+await page.click(`#corr-copies .pm-btn >> text=${await page.evaluate(() => t('copies.hideTicked'))}`);
+await until(n => state.messages.filter(m => m.hiddenCopy).length === n - 1, N);
+const hid5 = await hiddenFiles();
+check(`P5 "Find photos sent twice": ${N} ticked pairs with both pictures; unticking one hides only the other ${N - 1}`,
+  pairs.length === N && pairs.every(Boolean) && thumbsShown && JSON.stringify(hid5) === JSON.stringify(COPIES.filter(f => f !== P1)),
+  `pairs=${pairs.length} thumbs=${thumbsShown} hidden=${JSON.stringify(hid5)}`);
+await page.evaluate(() => closeCorrModal());
+
+// P6 — by hand: a single photo, then one photo of an album.
+async function rightClickOn(selector) {
+  const el = await page.$(selector);
+  await el.scrollIntoViewIfNeeded();
+  await settle(page, 300);
+  const box = await el.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+  await page.waitForSelector('#msg-menu.open');
+  await page.click(`#msg-menu .ctx-item >> text=${await page.evaluate(() => t('corr.menu.hideCopy'))}`);
+}
+const idxOf = name => page.evaluate(nm => state.messages.findIndex(m => m.attachment === nm), name);
+await page.evaluate(i => goToMessageByIdx(i), await idxOf(B2));
+await settle(page, 500);
+await rightClickOn(`#chat-area .msg-row[data-msg-idx="${await idxOf(B2)}"] .bubble`);
+const b2hidden = await until(nm => state.messages.some(m => m.attachment === nm && m.hiddenCopy), B2);
+await settle(page, 400);
+// Outside a tile (the album's time line), no photo is named: not offered.
+const meta = await page.$(`#chat-area .msg-row[data-msg-idx="${await idxOf(ALBUM[0])}"] .album-meta`);
+await meta.scrollIntoViewIfNeeded();
+await settle(page, 200);
+const mb = await meta.boundingBox();
+await page.mouse.click(mb.x + 4, mb.y + mb.height / 2, { button: 'right' });
+await page.waitForSelector('#msg-menu.open');
+const offTile = await page.$$eval('#msg-menu .ctx-item', (els, w) => els.some(e => e.textContent === w), await page.evaluate(() => t('corr.menu.hideCopy')));
+await page.keyboard.press('Escape');
+await page.evaluate(() => closeMsgMenu());
+await rightClickOn(`#chat-area .album-tile[data-photo-idx="${await idxOf(ALBUM[1])}"]`);
+const tileHidden = await until(nm => state.messages.some(m => m.attachment === nm && m.hiddenCopy), ALBUM[1]);
+await settle(page, 400);
+const albumNow = (await counts()).albums;
+await page.evaluate(() => openCorrModal());
+const undoRow = await page.$$eval('#corr-modal .corr-item', (els, w) => els.findIndex(e => e.textContent.includes(w)), await page.evaluate(() => t('corr.ch.copy')));
+await page.click(`#corr-modal .corr-item >> nth=${undoRow} >> .pm-btn >> text=${await page.evaluate(() => t('corr.undo'))}`);
+await until(n0 => state.messages.filter(m => m.hiddenCopy).length === n0 - 1, (await hiddenFiles()).length);
+await page.evaluate(() => closeCorrModal());
+await settle(page, 300);
+check('P6 right-click → "Hide this copy" hides that photo (on an album, the one under the pointer); undo in My corrections',
+  b2hidden && tileHidden && !offTile && JSON.stringify(albumNow) === '[]' && (await hiddenFiles()).length === N && await invariant(),
+  `b2=${b2hidden} tile=${tileHidden} offeredOffTile=${offTile} albums=${JSON.stringify(albumNow)} hidden=${(await hiddenFiles()).length}`);
+
+// P7 — the same export as a zip, in a fresh browser profile.
+const zipPath = 'tests/out/fx-copies.zip';
+fs.writeFileSync(zipPath, zipDir(DIR, { prefix: 'WhatsApp Chat - Alex Tan/' }));
+const z = await openViewer();
+await loadZip(z.page, zipPath);
+await z.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 60000 }).catch(() => {});
+await settle(z.page, 300);
+const zs = await z.page.evaluate(() => ({ ...zipStats, found: state.chatMeta.copyScan && state.chatMeta.copyScan.n, mounted: document.querySelectorAll('#chat-area [data-mounted="1"]').length }));
+check('P7 from a .zip: the same copies found; the photos compared are not kept extracted',
+  zs.found === N && zs.peeked > 0 && zs.extracted <= zs.mounted + 1 && z.net.length === 0 && z.errors.length === 0, JSON.stringify(zs));
+await z.browser.close();
+
+check('P8 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
+await browser.close();
+const failed = results.filter(r => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

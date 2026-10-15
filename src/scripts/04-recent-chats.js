@@ -80,7 +80,7 @@ function buildRecentChatCard(meta) {
       avatarHTML = `<img src="${safeImageSrc(avatar)}" alt="">`;
     } else {
       const hue = getSenderHue(contactSender);
-      const letter = escapeHtml((displayName || '?').trim().charAt(0).toUpperCase() || '?');
+      const letter = escapeHtml(initialOf(displayName));
       avatarHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,hsl(${hue},60%,50%),hsl(${hue},70%,35%))">${letter}</div>`;
     }
   }
@@ -124,8 +124,11 @@ function buildRecentChatCard(meta) {
   pinBtn.title = meta.pinned ? t('library.unpin') : t('library.pin');
   pinBtn.addEventListener('click', async e => {
     e.stopPropagation();
+    // Only this field, on what is stored now (the card may be older than
+    // the last save: a backup import, the open chat's bookmarks).
     meta.pinned = !meta.pinned;
-    await dbPut(meta);
+    await dbUpdate(meta.chatId, r => { r.pinned = meta.pinned; });
+    if (state.chatMeta && state.chatMeta.chatId === meta.chatId) state.chatMeta.pinned = meta.pinned;
     refreshRecentChats();
   });
 
@@ -137,7 +140,7 @@ function buildRecentChatCard(meta) {
   rmBtn.addEventListener('click', async e => {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
-    await dbPut(meta);
+    await dbUpdate(meta.chatId, r => { r.hiddenFromRecents = true; });
     refreshRecentChats();
   });
 

@@ -318,7 +318,7 @@ function updateContactDisplayInHeader() {
   const av = $('avatar');
   av.classList.remove('group-default');
   const photo = getResolvedAvatar(realName);
-  setAvatarDisplay((display || '?').trim().charAt(0).toUpperCase() || '?', photo);
+  setAvatarDisplay(initialOf(display), photo);
 }
 
 /* ============================================================
@@ -412,7 +412,7 @@ function openUserSwitcher(anchorEl) {
       const c = getSenderColors(s);
       av.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
       const disp = getResolvedDisplayName(s) || s;
-      av.textContent = (disp.trim().charAt(0).toUpperCase()) || '?';
+      av.textContent = initialOf(disp);
     }
     row.appendChild(av);
     // Name + msg count

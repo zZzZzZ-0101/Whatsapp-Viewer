@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+/* ============================================================
+   What the screen says, it does (L-43; the user manual relies on these).
+   Each line here was a place where the screen, the ⓘ panel and the code
+   disagreed before the manual was written.
+
+     T1  "How this viewer works" is in the ⋮ menu with a chat open and opens
+         the ⓘ panel
+     T2  B bookmarks the message in the middle of the chat — but not while
+         something covers the chat (Settings, Memories), not with Ctrl/⌘+B,
+         and never a system line
+     T3  in Chinese, the date dividers are written the Chinese way (and go
+         back when the language goes back); "Back" is translated
+     T4  the photo viewer names the sender as the reader renamed them
+     T5  a big wallpaper is made smaller before it is kept (≤ 1600 px); if
+         the browser can't keep it, the reader is told
+     T6  a photo the reader set for a contact, themselves, the group or a
+         participant can be removed again (their own annotation)
+     T7  a word in the word cloud closes Memories and searches the chat
+     T8  zero network requests, no page errors
+
+   Usage: node tests/e2e/truth.mjs     (exit 1 on any failure)
+   ============================================================ */
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { openViewer, loadFixture, settle, makeChecker } from './harness.mjs';
+
+const { results, check } = makeChecker();
+const FX = 'tests/out/fx-truth', FXG = 'tests/out/fx-truth-group';
+if (!fs.existsSync(FX + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FX, '--messages', '800', '--media', '20'], { stdio: 'ignore' });
+if (!fs.existsSync(FXG + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FXG, '--messages', '800', '--group', '--media', '10'], { stdio: 'ignore' });
+
+const { browser, page, net, errors } = await openViewer();
+const dialogs = [];
+page.on('dialog', d => { dialogs.push(d.message()); d.accept().catch(() => {}); });
+await loadFixture(page, FX);
+await settle(page, 600);
+
+// T1 — the ⓘ panel from the ⋮ menu.
+console.log('\nT1  "How this viewer works" in the menu');
+await page.click('#refresh-menu-btn');
+await page.click('#about-item');
+await settle(page, 300);
+const t1 = await page.evaluate(() => ({ info: $('info-modal').classList.contains('open'), menu: $('refresh-dropdown').classList.contains('open') }));
+check('T1 the menu item opens the ⓘ panel and closes the menu', t1.info && !t1.menu, JSON.stringify(t1));
+await page.keyboard.press('Escape');
+await settle(page, 200);
+
+// T2 — the B shortcut.
+console.log('\nT2  B bookmarks only what the reader can see');
+const bmCount = () => page.evaluate(() => Object.keys(state.chatMeta.bookmarks || {}).length);
+await page.evaluate(() => document.activeElement && document.activeElement.blur());
+const b0 = await bmCount();
+await page.keyboard.press('b');
+await settle(page, 200);
+const b1 = await bmCount();
+const added = await page.evaluate(() => { const bm = state.chatMeta.bookmarks || {}; const k = Object.keys(bm).sort((a, b) => bm[b].added - bm[a].added)[0]; const m = k != null && state.messages[+k]; return m ? { sender: !!m.sender, kind: m.kind || 'text', event: isEventKind(m.kind) } : null; });
+check('T2 B bookmarks the message in the middle of the chat (someone\'s words)', b1 === b0 + 1 && added && added.sender && !added.event, JSON.stringify({ b0, b1, added }));
+await page.evaluate(() => openSettings());
+await settle(page, 200);
+await page.evaluate(() => document.activeElement && document.activeElement.blur());
+await page.keyboard.press('b');
+await settle(page, 150);
+const b2 = await bmCount();
+await page.evaluate(() => closeSettings());
+await page.evaluate(() => openAnalytics('today'));
+await settle(page, 300);
+await page.evaluate(() => document.activeElement && document.activeElement.blur());
+await page.keyboard.press('b');
+await settle(page, 150);
+const b3 = await bmCount();
+await page.evaluate(() => closeAnalytics());
+await page.keyboard.press('Control+b');
+await settle(page, 150);
+const b4 = await bmCount();
+check('T2 B does nothing behind Settings or Memories, nor as Ctrl+B', b2 === b1 && b3 === b1 && b4 === b1, JSON.stringify({ b1, b2, b3, b4 }));
+
+// T3 — Chinese dates.
+console.log('\nT3  Chinese dates and labels');
+const dividers = () => page.evaluate(() => [...state.chatArea.querySelectorAll('.date-divider[data-date] > span')].slice(0, 3).map(e => e.textContent));
+const enDiv = await dividers();
+await page.evaluate(() => setLanguage('zh'));
+await settle(page, 200);
+const zhDiv = await dividers();
+const zhPill = await page.evaluate(() => t('pill.back'));
+await page.evaluate(() => setLanguage('en'));
+await settle(page, 200);
+const enAgain = await dividers();
+check('T3 date dividers are written the Chinese way in Chinese (年月日), and back in English',
+  enDiv.length > 0 && zhDiv.every(s => /^\d{4}年\d{1,2}月\d{1,2}日$/.test(s)) && JSON.stringify(enAgain) === JSON.stringify(enDiv) && !/年/.test(enDiv.join('')),
+  JSON.stringify({ enDiv, zhDiv, enAgain }));
+check('T3 "Back" is translated', zhPill === '返回', zhPill);
+
+// T4 — the photo viewer uses the reader's name for a sender.
+console.log('\nT4  the photo viewer uses the name the reader gave');
+const t4 = await page.evaluate(async () => {
+  const item = state.imageList[0];
+  if (!item) return { none: true };
+  const sender = state.messages[item.msgIdx].sender;
+  state.chatMeta.displayNames = state.chatMeta.displayNames || {};
+  state.chatMeta.displayNames[sender] = 'Renamed Person';
+  invalidateNameAvatarCache();
+  openLightboxFor(item.filename);
+  await new Promise(r => setTimeout(r, 300));
+  const title = $('lb-title').textContent;
+  closeLightbox();
+  delete state.chatMeta.displayNames[sender];
+  invalidateNameAvatarCache();
+  return { title, sender };
+});
+check('T4 the photo viewer title shows the renamed sender', !t4.none && t4.title.startsWith('Renamed Person'), JSON.stringify(t4));
+
+// T5 — the wallpaper.
+console.log('\nT5  a big wallpaper is made smaller; a failure is said');
+const bigPng = await page.evaluate(async () => {
+  const c = document.createElement('canvas'); c.width = 4000; c.height = 3000;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 40; i++) { g.fillStyle = `hsl(${i * 9},70%,60%)`; g.fillRect(i * 100, 0, 100, 3000); }
+  const b = await new Promise(r => c.toBlob(r, 'image/png'));
+  return Array.from(new Uint8Array(await b.arrayBuffer()));
+});
+const setWp = async () => {
+  await page.setInputFiles('#global-wp-file', { name: 'wall.png', mimeType: 'image/png', buffer: Buffer.from(bigPng) });
+  await page.waitForFunction(() => settings.globalBg && settings.globalBg.startsWith('data:image/jpeg'), null, { timeout: 10000 }).catch(() => {});
+  await settle(page, 200);
+};
+await page.evaluate(() => openSettings());
+await setWp();
+const t5 = await page.evaluate(async () => {
+  const src = settings.globalBg || '';
+  const img = new Image(); img.src = src; await img.decode().catch(() => {});
+  return { jpeg: src.startsWith('data:image/jpeg'), w: img.naturalWidth, h: img.naturalHeight, kept: (localStorage.getItem(SETTINGS_KEY) || '').includes(src.slice(-40)) };
+});
+check('T5 a 4000×3000 wallpaper is kept as a JPEG at most 1600 px', t5.jpeg && Math.max(t5.w, t5.h) === 1600 && t5.kept, JSON.stringify(t5));
+await page.evaluate(() => { settings.globalBg = null; window.__realSet = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; });
+dialogs.length = 0;
+await setWp();
+await page.evaluate(() => { Storage.prototype.setItem = window.__realSet; });
+const told = await page.evaluate(() => t('alert.wallpaperNotKept'));
+check('T5 when the browser can\'t keep it, the reader is told', dialogs.includes(told), JSON.stringify(dialogs));
+await page.evaluate(() => { $('clear-global-wp').click(); closeSettings(); });
+
+// T6 — removing a photo the reader set.
+console.log('\nT6  a photo the reader set can be removed');
+const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const t6a = await page.evaluate(async dot => {
+  state.chatMeta.avatars = state.chatMeta.avatars || {};
+  state.chatMeta.avatars[state.theirName] = dot;
+  state.chatMeta.avatars[state.myName] = dot;
+  invalidateNameAvatarCache();
+  await dbPut(state.chatMeta);
+  openProfileModal();
+  await new Promise(r => setTimeout(r, 200));
+  const shown = [$('pm-avatar-remove').hidden, $('pm-me-avatar-remove').hidden];
+  $('pm-avatar-remove').click(); $('pm-me-avatar-remove').click();
+  const letters = [!!$('pm-avatar').querySelector('#pm-avatar-letter'), !!$('pm-me-avatar').querySelector('#pm-me-avatar-letter')];
+  const hiddenAfter = [$('pm-avatar-remove').hidden, $('pm-me-avatar-remove').hidden];
+  $('pm-save').click();
+  await new Promise(r => setTimeout(r, 400));
+  const saved = await dbGet(state.chatId);
+  return { shown, letters, hiddenAfter, mem: Object.keys(state.chatMeta.avatars || {}).length, db: Object.keys((saved && saved.avatars) || {}).length };
+}, DOT);
+check('T6 contact and "you": Remove photo shows only with a photo, goes back to the letter, and Save forgets it',
+  JSON.stringify(t6a.shown) === '[false,false]' && JSON.stringify(t6a.letters) === '[true,true]' && JSON.stringify(t6a.hiddenAfter) === '[true,true]' && t6a.mem === 0 && t6a.db === 0,
+  JSON.stringify(t6a));
+const t6b = await page.evaluate(async () => {
+  openProfileModal();
+  await new Promise(r => setTimeout(r, 200));
+  const r = [$('pm-avatar-remove').hidden, $('pm-me-avatar-remove').hidden];
+  $('pm-cancel').click();
+  return r;
+});
+check('T6 with no photo, there is nothing to remove', JSON.stringify(t6b) === '[true,true]', JSON.stringify(t6b));
+
+await page.reload(); await page.waitForSelector('#in-folder', { state: 'attached' });
+await loadFixture(page, FXG);
+await settle(page, 600);
+const t6c = await page.evaluate(async dot => {
+  const someone = state.senders.find(s => s !== state.myName);
+  state.chatMeta.groupPhoto = dot;
+  state.chatMeta.avatars = state.chatMeta.avatars || {};
+  state.chatMeta.avatars[someone] = dot;
+  invalidateNameAvatarCache();
+  await dbPut(state.chatMeta);
+  openProfileModal();
+  await new Promise(r => setTimeout(r, 200));
+  const row = $('pm-participants').querySelector(`.pp-row[data-sender="${CSS.escape(someone)}"]`);
+  const btn = row.querySelector('.pm-photo-remove');
+  const others = [...$('pm-participants').querySelectorAll('.pp-row')].filter(r => r !== row && !r.querySelector('.pm-photo-remove').hidden).length;
+  const shown = [$('pm-group-photo-remove').hidden, btn.hidden, others];
+  $('pm-group-photo-remove').click(); btn.click();
+  const after = [!!$('pm-group-photo').querySelector('svg.group-icon'), !row.querySelector('.pp-avatar img'), btn.hidden, $('pm-group-photo-remove').hidden];
+  $('pm-save').click();
+  await new Promise(r => setTimeout(r, 400));
+  const saved = await dbGet(state.chatId);
+  return { shown, after, mem: [!!state.chatMeta.groupPhoto, someone in (state.chatMeta.avatars || {})], db: [!!saved.groupPhoto, someone in (saved.avatars || {})] };
+}, DOT);
+check('T6 group photo and a participant\'s photo: Remove photo shows only where there is one, and Save forgets them',
+  JSON.stringify(t6c.shown) === '[false,false,0]' && JSON.stringify(t6c.after) === '[true,true,true,true]' && JSON.stringify(t6c.mem) === '[false,false]' && JSON.stringify(t6c.db) === '[false,false]',
+  JSON.stringify(t6c));
+const zhRemove = await page.evaluate(() => { setLanguage('zh'); const s = $('pm-group-photo-remove').textContent; setLanguage('en'); return s; });
+check('T6 "Remove photo" is in Chinese too', zhRemove === '移除照片', zhRemove);
+
+// T7 — the word cloud.
+console.log('\nT7  the word cloud searches the chat');
+await page.evaluate(() => openAnalytics('numbers'));
+await page.waitForSelector('#analytics .wc-word', { timeout: 15000 });
+const word = await page.$eval('#analytics .wc-word', el => el.innerText);
+await page.click('#analytics .wc-word');
+await settle(page, 600);
+const t7 = await page.evaluate(() => ({ open: $('analytics').classList.contains('open'), q: $('search-input').value, n: state.matches.length }));
+check('T7 a word in the word cloud closes Memories and searches for it', !t7.open && t7.q === word && t7.n > 0, JSON.stringify({ ...t7, word }));
+
+check('T8 zero network requests', net.length === 0, net.join(', '));
+check('T8 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+await browser.close();
+const failed = results.filter(r => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

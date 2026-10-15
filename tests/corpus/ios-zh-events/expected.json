@@ -72,6 +72,10 @@
   {
    "kind": "text",
    "line": "NEGATIVE: 位置不错"
+  },
+  {
+   "kind": "omitted",
+   "line": "图像已忽略 (seen in a real iOS export, 2026-10-14; the line only, nothing else from it)"
   }
  ]
 }

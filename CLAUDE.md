@@ -86,6 +86,10 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   lands; the thumb then stays put (`_thumbHold`). Lazy loads are `background`
   queue ops and must never cancel a jump. Test timeline changes with
   `test:glitch` (real mouse) — synthetic events hid these glitches for months.
+- **Nothing moves under the reader.** Anything that changes size after it
+  is in the chat (a photo, a video) goes through `keepReaderPlace`; photos
+  are decoded before they replace their placeholder. Fixtures with 1×1
+  pictures can't show this — `test:steady` uses real shapes.
 - O(log n) on scroll-frame paths; yield to the UI every ~10k lines when parsing;
   heavy indexes (word index) in `requestIdleCallback`.
 - A builder that throws must never silently abort navigation: errors inside a
@@ -98,12 +102,17 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   `markup/`, `scripts/` (one shared scope, load order). Map: `src/README.md`;
   function-level map: `docs/ARCHITECTURE.md`.
 - `开始这里.md` — Lai's from-zero setup guide (GitHub + Claude Code), Chinese.
+- `docs/MANUAL.md`, `docs/使用手册.md` — the user manual (EN / ZH). A change
+  users can see updates both, and `test:truth` covers what they promise.
 - `docs/ROADMAP.md` — the phased plan Lai follows (Chinese guide + prompts).
 - `docs/LEGACY_ISSUES.md` — every issue ever raised, with status and evidence.
 - `docs/EDGE_CASES.md` — every WhatsApp line type and how it must render.
 - `docs/MARKET.md` — competitors and the bar this project must clear.
 - `docs/DECISIONS.md` — decisions and failed approaches (read before redesigning).
 - `docs/HANDOVER.md` — session log. Newest entry at the top.
+- `docs/FOR_THE_NEXT_MODEL.md` — what is load-bearing vs replaceable, known
+  weak spots, how to prove an overhaul is safe. Read before redesigning.
+- `docs/AI_BRIDGE.md` — the rules any outside (AI) connection must keep.
 - `tests/` — static checks, fixture generator, real-browser suites, corpus,
   `coverage-report.mjs` (which functions no test runs).
 - `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
@@ -143,6 +152,19 @@ npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, wit
                      #   the search panel open, right after Memories / a bookmark /
                      #   a search result, fast taps — thumb under the pointer, chat
                      #   keeping up, no twitch on release (--messages 500000)  (~5 min)
+npm run test:steady  # scrolling with the real wheel through photos of real shapes:
+                     #   the chat never jumps under the reader (120 & 400 px) (~2 min)
+npm run test:copies  # photos the export holds twice: found (sure / look-alike),
+                     #   asked once, hidden as a correction everywhere, undo,
+                     #   menu, .zip without keeping photos                   (~1 min)
+npm run test:torture # the hardest text WhatsApp can export through every surface:
+                     #   newest emoji, CJK Ext B–I, RTL marks, UTF-16, 100k chars (~1 min)
+npm run test:personas # five kinds of users with real input (grieving reader, tapper,
+                     #   archivist 500k, first-timer, multilingual): nothing breaks (~5 min)
+npm run test:appearance # Theme · Skin · Accent: old themes migrate pixel-for-pixel,
+                     #   each choice changes only its own area, 168 mixes readable (~1 min)
+npm run test:truth   # what the screen (and the manual) says, it does: ⓘ in the menu,
+                     #   B key, Chinese dates, wallpaper size, remove a photo  (~1 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

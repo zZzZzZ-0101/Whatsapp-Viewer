@@ -120,7 +120,22 @@ async function dbGet(chatId) {
 /* Returns true when saved, false when the browser refused (quota, private
    mode…) — callers that tell the user "saved" check it. The open chat's
    bookmarks are stored by message fingerprint (see bookmarksFromStore). */
+/* Ask the browser, once, to keep what is saved here (bookmarks, notes,
+   names, photos, corrections) instead of clearing it first when the device
+   runs low on space — "best-effort" storage can be evicted silently.
+   Chrome decides by itself (no prompt), Firefox may ask. Local only; a
+   refusal changes nothing. Called on the first save of each page load. */
+let _persistAsked = false;
+function askToKeepStorage() {
+  if (_persistAsked) return;
+  _persistAsked = true;
+  try {
+    const s = navigator.storage;
+    if (s && s.persist && s.persisted) s.persisted().then(p => p || s.persist()).catch(() => {});
+  } catch (_) { /* no Storage API: nothing to ask */ }
+}
 async function dbPut(meta) {
+  askToKeepStorage();
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
@@ -131,6 +146,25 @@ async function dbPut(meta) {
     });
     return true;
   } catch (e) { console.warn('dbPut failed', e); return false; }
+}
+
+/* Change one stored record in ONE transaction. A separate dbGet + dbPut can
+   be split by another save — a backup import landing between them was
+   undone by the photo-copies scan (smoke R-L11, 1 run in 2). IndexedDB runs
+   readwrite transactions on a store one at a time, so nothing lands between
+   this read and this write. `change(rec)` edits the record in place. */
+async function dbUpdate(chatId, change) {
+  try {
+    const db = await getDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite'), store = tx.objectStore(DB_STORE);
+      const req = store.get(chatId);
+      req.onsuccess = () => { if (req.result) { change(req.result); store.put(req.result); } };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch (e) { console.warn('dbUpdate failed', e); return false; }
 }
 
 /* ---- Bookmarks by fingerprint (L-25) ----

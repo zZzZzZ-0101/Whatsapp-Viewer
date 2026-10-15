@@ -384,13 +384,13 @@ console.log('\nT17  combined exports');
 console.log('\nMR  regression scenarios from the independent review');
 {
   // MR1 a chosen theme survives a reload (Clean and the panda/pig themes).
-  for (const th of ['clean', 'sakura']) {
-    await page.evaluate(th => { settings.theme = th; applySettings(settings); saveSettings(settings); }, th);
+  for (const [th, sk, ac, cls] of [['clean', 'none', 'default', 'theme-clean'], ['light', 'pig', 'sakura', 'tint-sakura']]) {
+    await page.evaluate(([th, sk, ac]) => { settings.theme = th; settings.skin = sk; settings.accent = ac; applySettings(settings); saveSettings(settings); }, [th, sk, ac]);
     await page.reload();
-    const r = await page.evaluate(() => ({ s: settings.theme, cls: document.body.className }));
-    check(`MR1 theme "${th}" survives a reload`, r.s === th && r.cls.includes('theme-' + th), JSON.stringify(r));
+    const r = await page.evaluate(() => ({ s: [settings.theme, settings.skin, settings.accent].join('+'), cls: document.body.className }));
+    check(`MR1 "${th} + ${sk} + ${ac}" survives a reload`, r.s === [th, sk, ac].join('+') && r.cls.includes(cls), JSON.stringify(r));
   }
-  await page.evaluate(() => { settings.theme = 'bamboo'; applySettings(settings); saveSettings(settings); });
+  await page.evaluate(() => { settings.theme = 'light'; settings.skin = 'panda'; settings.accent = 'bamboo'; applySettings(settings); saveSettings(settings); });
   await page.clock.setFixedTime(new Date(2026, 9, 11, 10, 0, 0));
   await open(page);
   // MR2 the keepsake page offers no ♥ (a click there must not delete a note);

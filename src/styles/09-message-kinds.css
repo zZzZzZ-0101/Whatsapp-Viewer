@@ -68,6 +68,17 @@
   .msg-row.jumbo-2 .msg-text { font-size: 2.6em; }
   .msg-row.jumbo-3 .msg-text { font-size: 2.1em; }
 
+  /* "Couldn't open this": readable on every theme (the old fixed pink was
+     1.6:1 on the light themes — found by tests/e2e/personas.mjs U4). */
+  .load-error { color: #b3261e; }
+  body.theme-dark .load-error { color: #f9a8a8; }
+  .parse-diag { padding: 30px; color: var(--text); font-size: 14px; line-height: 1.6; overflow: auto; }
+  .parse-diag p, .parse-diag ul { color: var(--text-dim); }
+  .parse-diag .pd-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; }
+  .parse-diag .pd-line { display: flex; gap: 10px; padding: 2px 0; border-bottom: 1px solid var(--border); }
+  .parse-diag .pd-no { color: var(--text-faint); width: 24px; text-align: right; }
+  .parse-diag code, .parse-diag pre { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--text); }
+
   /* One-time note about media the export doesn't contain */
   .media-note {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -77,6 +88,12 @@
     flex-shrink: 0;
   }
   .media-note span { flex: 1; min-width: 200px; }
+  /* Floats over the bottom of the chat: appearing late, it moves nothing. */
+  .media-note.copy-note {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    width: max-content; max-width: min(620px, calc(100% - 24px)); margin: 0;
+    z-index: var(--z-chat-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
   code.wa-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; white-space: pre-wrap; }
   .who-note .who-q { flex-basis: 100%; font-weight: 600; }
   .who-note .who-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }

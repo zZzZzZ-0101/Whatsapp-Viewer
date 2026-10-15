@@ -30,6 +30,12 @@ function wireChatChromeOnce() {
     // 1-on-1: instant swap
     switchActiveUser(state.theirName);
   };
+  // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
+  $('about-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    $('refresh-dropdown').classList.remove('open');
+    openInfoModal();
+  });
   $('reset-btn').addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     location.reload();
@@ -455,7 +461,7 @@ function doSearch(query, opts = {}) {
     return;
   }
 
-  let ql = query.toLowerCase().trim();
+  let ql = searchFold(query).trim();
   const seenBundle = new Set();
 
   let filterSender = null;
@@ -491,7 +497,7 @@ function doSearch(query, opts = {}) {
         }
 
         if (ql) {
-          const hay = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
+          const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
           if (!hay.includes(ql)) continue;
         }
         
@@ -560,18 +566,15 @@ function doSearch(query, opts = {}) {
 }
 
 function applyInlineHighlight(textEl, text, query) {
-  const lt = text.toLowerCase();
-  const lq = query.toLowerCase();
   textEl.innerHTML = '';
   let last = 0;
-  let i;
-  while ((i = lt.indexOf(lq, last)) !== -1) {
+  for (const [i, end] of foldedRanges(text, searchFold(query))) {   // exact letters, whole characters
     if (i > last) textEl.appendChild(document.createTextNode(text.slice(last, i)));
     const span = document.createElement('span');
     span.className = 'highlight';
-    span.textContent = text.slice(i, i + query.length);
+    span.textContent = text.slice(i, end);
     textEl.appendChild(span);
-    last = i + query.length;
+    last = end;
   }
   if (last < text.length) textEl.appendChild(document.createTextNode(text.slice(last)));
 }

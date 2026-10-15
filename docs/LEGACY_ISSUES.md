@@ -348,7 +348,7 @@ before the fix), `tests/e2e/app.mjs` P4.
 Hard-coded string in the result card; now the same `msg.deleted*` wording
 as the chat, in both languages.
 
-## L-36 "The same photo is shown twice" (Lai, 2026-10-14) — **INVESTIGATED, waiting on Lai**
+## L-36 "The same photo is shown twice" (Lai, 2026-10-14) — **ANSWERED: the export has them twice; handled in L-42**
 
 Could not be reproduced as a viewer bug. `tests/e2e/media-once.mjs` (21
 checks) builds iPhone and Android exports of one chat (captions on the same
@@ -363,7 +363,7 @@ exports don't cover. **How Lai can tell:** tap each copy — the full-screen
 viewer shows the file name at the bottom. Two different names → the export
 has it twice; the same name twice → the viewer, please note the date.
 
-## L-37 A fast flick reads ~12 % fewer messages than in Phase 4 — **OPEN (cause not found)**
+## L-37 A fast flick reads ~12 % fewer messages than in Phase 4 — **EXPLAINED 2026-10-14 (not a loader regression)**
 
 `test:scrub` S8 (wheel 3,000 px every 16 ms for 4 s) asks for > 2,000 messages
 read back. Same VM, alternating runs: Phase 4 file ~104 frames / 2,270–2,570
@@ -378,6 +378,15 @@ same total main-thread work. Side find, fixed: the ~30 rows animated in at
 open kept their finished animation (and a compositor layer) forever. The S8
 bar was **not** lowered. Next: a per-frame trace of both files side by side
 (input → frame latency), on a quieter machine.
+**Explained:** per rendered frame the two files read the same — Phase 4
+22.8–22.9 messages/frame, now 23.0–24.9. The machine drew fewer frames in the
+4 s; the absolute "> 2,000" bar measured the machine (a fresh clone failed it
+at 1,968, a CI runner would too). S8 now asks for ≥ 18 messages per rendered
+frame and ≥ 1,000 in all, next to "never blank" and "never stuck at the top".
+**Retracted in part (2026-10-15):** per frame was noisy too — the same build
+read the same 2,827 messages in 119–161 frames (17.6–24.2 per frame) and
+failed once at 17.6 on a fast-drawing run. S8 now passes on ≥ 2,000 messages
+OR ≥ 18 per frame (with ≥ 1,000): a real regression lowers both.
 
 ## L-38 The timeline glitched on fast drags, after other pages, with the search panel open — **FIXED 2026-10-14**
 
@@ -426,6 +435,213 @@ specific internal word ids that a synthetic chat can't target — fixed by
 reading the code, noted honestly. Not changed (noted): `installedApp()` runs
 on any https host (gating it needs a marker that would make the app file
 differ from the single file); the worker's "Offline" text is English.
+
+## L-41 The chat "flinched" while scrolling — **FIXED 2026-10-14**
+
+Lai: "if you scroll, the contents keep flinching … looks unstable". No suite
+could see it: every fixture used 1×1 pictures, which never change size.
+`tests/e2e/scroll-steady.mjs` uses photos of real shapes (3:4, 9:16, 16:9,
+1:1), scrolls with the real wheel and checks every frame that the message in
+the middle moved exactly as far as the wheel scrolled. Old file, scrolling
+up: 38 lasting jumps, worst 509 px, 36 of them a photo finishing loading.
+**Causes:** (1) a photo's 4:3 placeholder was swapped for an image whose size
+was unknown until it loaded — the row collapsed, then grew: two jumps;
+(2) the chat turns the browser's scroll anchoring off (it fought the window
+swaps), so a row above the reader that changed height pushed everything.
+**Fix:** photos are decoded before they replace the placeholder (one size
+change, straight to the real shape; videos wait for their metadata);
+`keepReaderPlace` scrolls by exactly the size change in the same frame when
+the row lies wholly above the middle of the chat. **Evidence:**
+`test:steady`: 0 jumps up and down at 120 and 400 px per wheel step.
+**Open:** at 800 px per step (~50 screens a second, beyond a real flick) 2
+jumps in ~180 frames remain.
+**2026-10-15, CI red on PR #3** (`test:steady` at 400 px: one 400 px jump,
+scrolling down). Two more causes, both reproduced locally:
+(3) rows leave the render window and are rebuilt when scrolled back to — a
+rebuilt row restarted at the 4:3 placeholder, so every photo already seen
+jumped a SECOND time (F5 on the old file: placeholder vs photo differs by
+45–434 px); (4) a photo straddling the middle grew downward when it finished
+decoding after scrolling into view (434 px). The test also anchored on the
+row AT the middle, whose own top rightly moves when keepReaderPlace keeps the
+middle still (a false 292 px "jump"); it now anchors on the first message
+below the middle. **Fix:** each picture's real size is remembered on first
+decode (`_mediaShape`, per chat) and a rebuilt placeholder takes exactly that
+box; media starts loading 1,200 px ahead instead of 400. **Evidence:** F5
+height differences 0 px (old 45–434); 7/7 runs at 120 and 400 px pass.
+On CI, once more at 400 px scrolling down: one "jump" of exactly one wheel
+step (400 px) — the wheel turned and the chat didn't move for that step
+(the end of the loaded messages, a frame before the next ones were added, on
+a slower runner at ~24,000 px/s). Nothing moved under the reader: the test
+now counts such **stalls** apart (≤ 2 per direction) and keeps jumps at 0.
+
+## L-42 Photos the export contains twice — **HANDLED 2026-10-14 (find, ask once, hide as a correction)**
+
+Lai's own unzipped export (L-36) holds two files per photo, ~2 s apart,
+although the photo was sent once (sending in HD is a likely cause — not
+proven). The viewer showed what the export says. Lai chose "find and ask
+once", plus a manual way. **Done:** `25-photo-copies.js`. Once per chat, when
+idle, photos from the same person ≤ 60 s and ≤ 6 messages apart — the later
+one with no caption or reactions of its own — are compared as 16×16 grey
+thumbnails (decoded 128 px wide, area-averaged) plus the aspect ratio:
+**identical** = byte for byte the same file; **sure** = mean difference < 3
+and no cell ≥ 30; **maybe** = mean < 6 and no cell ≥ 60. Matches form groups
+(union–find); each group keeps its **sharper copy** — the larger file, the
+earlier one on a tie (Lai's choice, 2026-10-14) — and never hides a copy
+with a caption or reactions of its own. A note floating over the chat (it moves nothing) asks "Show each
+once" (sure pairs only) / "Let me check" / "Not now"; My corrections finds
+pairs again (side by side, sure ones ticked, look-alikes not) and shows all
+again; every photo's menu has "Hide this copy" (on an album only the tile
+under the pointer). A hidden copy is the user's correction `copy: 'hidden'` —
+the export is untouched, backups carry it, undo works; it is a ghost row like
+an album member, and albums, gallery, search, counts, Numbers, Rewind, the
+full-screen list, the keepsake and Memories skip it; neighbours' avatars and
+tails step over it. Photos read for comparing are never kept (`zipEntryBlob
+(…, { keep: false })`).
+**Measured (synthetic):** HD copy mean 0.4 / cell 1; textured 3000 px vs
+1200 px copy 0.7 / 2 (sampling 16×16 points instead of averaging: 9.8 —
+missed); burst of a moving scene 27.8 / 57; **a still scene where one thing
+moved: mean 2.3 but one cell 79** — a mean-only rule would have hidden a real,
+different photo; the per-cell cap rejects it.
+**Independent review** (3 must-fix, 10 should-fix, all fixed): the
+full-screen list was not rebuilt after a correction; the note pushed the chat
+down when the scan ended late; "Find" could store one chat's pairs for
+another; search, Numbers, Rewind and the keepsake still showed copies; the
+kept photo lost its avatar/tail; a copy's caption or reactions could be
+hidden; mean-only matching; a correction aborted the scan; a hidden first
+message could be jumped to; the menu could hide the wrong album photo or a
+sticker; the pairs list extracted every picture at once.
+**Evidence:** `test:copies` 10/10 (kept: the HD copy over the small one,
+the 3000 px over the 1200 px; identical album files marked identical) (5 copies found, all sure; negatives: burst,
+still scene, captioned copy, other sender, 5 min apart; the note moves the
+chat < 2 px; gallery/count/lightbox/search drop the copies; kept photo ends
+its run; reopen not asked again; show all; tick/untick; menu on a tile and
+off a tile; the same from a .zip with nothing kept extracted).
+**Found by smoke R-L11:** the background scan wrote back the chat record it
+started with, undoing anything saved meanwhile (an imported backup); it now
+re-reads the stored record and adds only its mark.
+**Open:** JPEG re-encoding was not measured on real HD/normal pairs
+(synthetic PNGs only) — if Lai's real pairs come out "maybe", the thresholds
+can move with evidence. Hiding an album's first photo by hand moves the
+album's first message (a split or bookmark keyed to it then refers to the
+hidden copy); a day whose only message is a hidden copy still shows its date
+divider.
+
+## L-43 Where the screen and the code disagree — **FIXED 2026-10-15** (found the same day)
+
+Found while listing every feature for the user manual (each with file:line
+in the inventory). To fix before the manual is written, so the manual can
+be true:
+1. The ★ button "shows everything you've saved across all chats" (`info.save`)
+   — it lists only the open chat's bookmarks.
+2. Recent chats' empty state: a chat appears "after you set a name or profile
+   photo" — every chat is saved on first open.
+3. The ⓘ panel opens only from the landing page; once a chat is open it can't
+   be reached until another chat is loaded.
+4. "Auto-locate image in chat when opened" acts when the full-screen view is
+   **closed**, and only if it was opened from a bubble.
+5. The search panel's toggle and × are always hidden: it closes only by
+   clearing the search or via Settings.
+6. The header language button is never shown (only Settings changes language).
+7. The **B** shortcut (bookmark) isn't in the ⓘ panel, ignores open overlays,
+   and can bookmark a system line.
+8. Not translated: "+ N more" (links), the Back pill's "Back", "System" in the
+   player title; date dividers always show English month names; the
+   full-screen title shows the export's raw name, not the name the reader set.
+9. Clicking a word in Numbers searches but leaves Memories open over the chat
+   (the right-click "Search for" closes it first).
+10. "Chat files are never stored" (`info.backup`, `settings.dataHint`) is true
+    of the files, but bookmarked messages' text, correction snippets and names
+    are stored in IndexedDB and go into backups — the wording must say so.
+11. A photo set for a person, "you", the group or a participant can be replaced
+    but never removed.
+12. The global wallpaper has no size limit and is saved in localStorage (about
+    5 MB per site): a large photo can silently fail to be kept.
+13. The ⓘ panel's "Keyboard shortcuts" lists Ctrl/Cmd+F, Esc, the gallery and
+    lightbox keys only — not B, Enter / Shift+Enter in search, the note keys
+    or Memories' Enter/Space (CLAUDE.md rule 6).
+By design, not to "fix" (the manual must say it): the search panel closes by
+clearing the search or with the Settings switch (its × was removed on
+purpose, see the comment by `showSearchPanel`); the language is changed in
+Settings (the header button stays hidden).
+
+**Fixed (2026-10-15).** 1, 2, 10: the wording now says what is true
+(`info.save`: the ★ lists this chat's bookmarks, with B and long-press;
+`library.emptyDetail`: every opened chat is listed, files are picked again;
+`info.backup` / `settings.dataHint`: bookmarked messages' text, corrections
+and names are kept and go into backups). 3: "How this viewer works" in the ⋮
+menu (`#about-item`). 4: the setting is named for what it does ("Jump to the
+photo in the chat when I close it"). 7: B ignores Ctrl/⌘/Alt, select boxes
+and editable text, does nothing while any overlay in `OVERLAY_PRIORITY` is
+open, and only picks rows someone said (no system line, no hidden copy).
+8: `pill.back`, `analytics.moreLinks`, `lightbox.system` translated;
+`formatDate` writes 2025年1月10日 in Chinese (cached per language) and the
+dividers are relabelled on a language change; the full-screen title uses
+`getResolvedDisplayName`. 9: a word-cloud click closes Memories first.
+11: "Remove photo" under the contact / you / group photo and in each
+participant's row, shown only when there is a photo; Save forgets it (the
+reader's own annotation, like a bookmark — rule 3 is about the export).
+12: the global wallpaper is checked (8 MB), scaled to ≤ 1600 px JPEG like a
+chat's own background (shared `scaledJpeg`), and if localStorage can't keep
+it the reader is told (`alert.wallpaperNotKept`). 13: `info.keys` lists B,
+Enter / Shift+Enter in search, Esc, the note keys, Memories' Enter/Space and
+Tab. 5, 6: by design, see above.
+Evidence: `npm run test:truth` (T1–T8, 15 checks) — every fix above that
+changes behaviour has a check. Reproduced before fixing by reading the code
+paths with file:line in the manual inventory; the suite itself was written
+after the fixes (honest note: no failing run on the old build was recorded).
+
+## L-44 Five kinds of users, and the torture text — **FIXED 2026-10-15 (first runs)**
+
+Lai: "the tests we do are generally conducted under ideal conditions …
+imagine four or five different types of users … what glitches might occur".
+`tests/e2e/personas.mjs`: the grieving reader (phone, slow, reloads), the
+impatient tapper (no pauses, mashing, a second chat while one loads), the
+archivist (500k messages), the first-timer (small phone, wrong files first,
+biggest text, accidental long presses), the multilingual switcher (Chinese
+Android group, language switched back and forth). Seeded, real mouse / touch
+/ keyboard, every action followed by checks (no error, no network, queue
+settles within 6 s, a frame within 1 s, never blank, render window intact);
+each persona must really do ≥ 60 % of its actions.
+**Found (first runs):** every "couldn't open this" message was 1.6:1 contrast
+on the light themes (fixed pink meant for dark) — unreadable in the default
+theme; an empty chat file and a text file that isn't a chat got no plain
+message (the diagnostic page used fixed dark-theme greys and had no way back).
+Fixed: readable colours per theme (5.6:1), a plain sentence for an empty
+file, a "try again" button. The other four kinds of users broke nothing.
+`tests/e2e/torture.mjs` (Phase 6 step 1), first run 8/13, now 13/13: direction
+marks inside Hebrew/Arabic words kept (fingerprints ignore them); search
+highlight exact where lower-casing changes length (İstanbul) and never half an
+emoji; 3 of the longest emoji shown large; avatar letters never half a
+character (`initialOf`, 15 places); UTF-16 without a byte-order mark opens.
+Also fixed (the grieving reader's run, both reproduced on the old file): the
+app now asks the browser once to keep its storage (`askToKeepStorage`, on the
+first save) — "best-effort" storage can be cleared silently when a phone runs
+low on space, taking bookmarks and notes with it; and the chat's opening
+slide-in / fade are skipped when the device asks for reduced motion.
+The multilingual switcher never switched language in the first runs (the
+header button is hidden, L-43 #6): it now uses Settings.
+
+## L-45 Theme, skin and accent overlapped — **FIXED 2026-10-15**
+
+Lai (with a screenshot of Settings): "the 3 different blocks must have
+distinct functions … each block chooses 1, and together 3 decisions handle
+3 separate things". Before: one "theme" list mixed surfaces, decoration and
+colour (竹林 = light surfaces + panda + green tint); the accent block then
+overrode part of it, and the Light theme's header stayed pastel green under a
+pink accent. Now: **Theme** = surfaces (bright / light / clean / dark),
+**Skin** = decoration (none / panda / pig: pattern behind the chat and the
+mascot; it never changes a colour), **Accent** = colour (14: green, ten
+colours, and the four colour families, which on Light and Dark also tint the
+surfaces exactly as the old themes did). Settings v6 migrates every old
+choice (竹林 → Light + Panda + Bamboo …; an accent picked next to an old theme
+is kept), stored settings and imported backups alike.
+**Evidence:** `test:appearance` 21/21 — the ten old looks reproduced token for
+token (every colour, the pattern and its colour, against
+`tests/appearance-reference.json` captured from the file before the split);
+the skin changes no colour, the theme no skin or accent, the accent no theme
+or skin; all 168 mixes ≥ 4.5:1 for header, chat, bubbles and accent text;
+each Settings click changes only its own choice; Chinese names. `test:a11y`
+over 14 looks (the ten old + four new mixes): 0 critical/serious.
 
 ## Retracted — do not redo without new evidence
 

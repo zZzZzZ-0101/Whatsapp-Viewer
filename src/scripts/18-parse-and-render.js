@@ -77,7 +77,7 @@ async function parseChatText(text) {
           };
         } else {
           senderSet.add(sender);
-          current = { date: m[1], time: m[2], sender, text: body, attachment: null, isSystem: false };
+          current = { date: m[1], time: m[2], sender, text: bodyWithMarks(raw, body), attachment: null, isSystem: false };
           if (lk) { current.kind = lk.kind; current.meta = lk.meta; if (!lk.verified) current.meta.unverified = true; }
           if (att) { current.attachment = att.filename; current.text = att.caption; mediaCount++; }
           else if (isMediaOmitted) {
@@ -94,8 +94,8 @@ async function parseChatText(text) {
           current = { date: m[1], time: m[2], sender: null, text: m[3].trim(), attachment: null, isSystem: true,
                       kind: sk ? sk.kind : 'system', meta: (sk && sk.meta) || {} };
         } else if (current) {
-          // Continuation line
-          current.text += (current.text ? '\n' : '') + line;
+          // Continuation line (someone's own direction marks kept, as above)
+          current.text += (current.text ? '\n' : '') + (current.isSystem ? line : bodyWithMarks(raw, line));
         }
       }
     }
@@ -424,6 +424,10 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   const days = new Set(messages.map(m => m.date)).size;
 
   // ----- DIAGNOSTIC: if nothing parsed, show useful info instead of empty UI -----
+  if (messages.length === 0 && !text.trim()) {   // an empty file: say so plainly
+    showError(t('parse.emptyFile', { file: filename }));
+    return;
+  }
   if (messages.length === 0) {
     const sampleLines = text.split(/\r?\n/).slice(0, 20);
     // Build a hex preview of the first 64 bytes for encoding diagnosis
@@ -436,21 +440,21 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
       if ((i + 1) % 16 === 0) hex += '\n';
     }
     const lineDisplay = sampleLines.map((l, i) =>
-      `<div style="display:flex;gap:10px;padding:2px 0;border-bottom:1px solid #2a3942">
-         <span style="color:#667781;width:24px;text-align:right">${i+1}</span>
-         <code style="color:#e9edef;white-space:pre-wrap;word-break:break-all">${escapeHtml(l).slice(0, 220)}</code>
-       </div>`
+      `<div class="pd-line"><span class="pd-no">${i+1}</span><code>${escapeHtml(graphemeCut(l, 220))}</code></div>`
     ).join('');
 
+    // Theme colours (the fixed dark-theme greys were unreadable on light
+    // themes), and a way to try another file.
     mainStage.innerHTML = `
-      <div style="padding:30px;color:#e9edef;font-size:14px;line-height:1.6;overflow:auto">
-        <h2 style="color:#f9a8a8;font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.error', { file: filename }))}</h2>
-        <p style="color:#8696a0;margin-bottom:18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
-        <div style="background:#0b141a;border:1px solid #2f3b43;border-radius:8px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;margin-bottom:18px">${lineDisplay || `<em style="color:#667781">${escapeHtml(t('parse.fileEmpty'))}</em>`}</div>
-        <h3 style="color:#00a884;font-size:12px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">${escapeHtml(t('parse.firstBytes'))}</h3>
-        <pre style="background:#0b141a;border:1px solid #2f3b43;border-radius:8px;padding:12px 14px;font-size:11.5px;color:#8696a0;overflow:auto">${hex.trim()}</pre>
-        <p style="color:#8696a0;margin-top:18px;font-size:13px">${escapeHtml(t('parse.diagReasons'))}</p>
-        <ul style="color:#8696a0;padding-left:22px;margin-top:6px;font-size:13px">${t('parse.diagReasonList')}</ul>
+      <div class="parse-diag">
+        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.error', { file: filename }))}</h2>
+        <p style="margin-bottom:18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
+        <div class="pd-box" style="font-size:12.5px">${lineDisplay || `<em>${escapeHtml(t('parse.fileEmpty'))}</em>`}</div>
+        <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">${escapeHtml(t('parse.firstBytes'))}</h3>
+        <pre class="pd-box" style="font-size:11.5px;overflow:auto">${hex.trim()}</pre>
+        <p style="margin-top:18px;font-size:13px">${escapeHtml(t('parse.diagReasons'))}</p>
+        <ul style="padding-left:22px;margin-top:6px;font-size:13px">${t('parse.diagReasonList')}</ul>
+        <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
       </div>`;
     return;
   }
@@ -554,5 +558,8 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
+  // Photos the export contains twice: looked for once per chat, when idle.
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
+  else setTimeout(scanPhotoCopiesOnce, 1500);
 }
 

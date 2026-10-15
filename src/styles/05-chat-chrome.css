@@ -134,6 +134,7 @@
     animation: fadeInChat 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   }
   @keyframes fadeInChat { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #chat-area { opacity: 1; animation: none; } }
   @keyframes slideFadeIn {
     0% { opacity: 0; transform: translateY(15px) scale(0.98); }
     100% { opacity: 1; transform: translateY(0) scale(1); }

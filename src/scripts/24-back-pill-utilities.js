@@ -24,7 +24,7 @@ function showChatBackPill(context) {
   if (context === 'memories') {
     label.textContent = t('rewindBackPill');
   } else {
-    label.textContent = 'Back';
+    label.textContent = t('pill.back');
   }
   pill.hidden = false;
 }
@@ -102,6 +102,16 @@ function graphemeCut(s, max) {
   return s.slice(0, end);
 }
 /* Shorten for display: whole characters + "…" when anything was cut. */
+/* The first whole character of a name, for an avatar letter: never half of
+   an emoji or of a rare Han character like 𠮷 (charAt(0) cut them — the
+   torture test found a lone surrogate in avatars); WhatsApp's direction marks
+   around phone numbers are skipped. O(1) graphemes. */
+function initialOf(name) {
+  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  if (!s) return '?';
+  const first = _graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0));
+  return first.toUpperCase();
+}
 function truncateText(s, max) {
   s = String(s || '');
   return s.length > max ? graphemeCut(s, max) + '…' : s;
@@ -197,16 +207,17 @@ function renderRichText(el, text) {
 const _formatDateCache = new Map();
 function formatDate(d) {
   if (!d) return '';
-  const cached = _formatDateCache.get(d);
+  const key = CURRENT_LANG + '|' + d;   // in the reader's language (L-43: always English months)
+  const cached = _formatDateCache.get(key);
   if (cached !== undefined) return cached;
   const p = dateParts(d);
   if (!p || p[1] < 0 || p[1] > 11) {
-    _formatDateCache.set(d, d);
+    _formatDateCache.set(key, d);
     return d;
   }
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const out = `${months[p[1]]} ${p[2]}, ${p[0]}`;
-  _formatDateCache.set(d, out);
+  const out = CURRENT_LANG === 'zh' ? `${p[0]}年${p[1] + 1}月${p[2]}日` : `${months[p[1]]} ${p[2]}, ${p[0]}`;
+  _formatDateCache.set(key, out);
   return out;
 }
 

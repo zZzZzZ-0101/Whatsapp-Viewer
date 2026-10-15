@@ -33,7 +33,7 @@ function memMonthLabel(y, mo, long) {
   return new Intl.DateTimeFormat(_memLocale(), long ? { year: 'numeric', month: 'long' } : { month: 'short' }).format(new Date(y, mo, 1));
 }
 /* Something someone said (not a call, notice, divider or reaction line). */
-function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord; }
+function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy; }   // a hidden second copy was not "said" twice
 /* photo / video / audio / sticker / document / null — also for "omitted". */
 function memMediaType(m) {
   if (m.attachment) return getMediaType(m.attachment);
@@ -1122,7 +1122,7 @@ function memPagePeople() {
   for (const p of model.people.slice(0, 60)) {
     const name = getResolvedDisplayName(p.name) || p.name, c = getSenderColors(p.name);
     const avatar = getResolvedAvatar(p.name);
-    const initial = (name.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(name);
     let topYear = null, topN = 0;
     for (const [y, n] of p.years) if (n > topN) { topN = n; topYear = y; }
     let replies = null, rn = 0;
@@ -1186,7 +1186,7 @@ function memPageKeepsake() {
     if (bi !== undefined && bi >= 0 && state.bundles[bi]) {
       const bu = state.bundles[bi];
       h += '<div class="mem-book-photos">';
-      for (let j = bu.firstIdx; j <= bu.lastIdx && j < bu.firstIdx + 12; j++) {
+      for (const j of bu.members.slice(0, 12)) {   // the photos it shows (not a hidden copy)
         const f = state.messages[j].attachment;
         if (f && hasMedia(f)) h += `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
       }

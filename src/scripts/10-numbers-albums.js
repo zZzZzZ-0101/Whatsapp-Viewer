@@ -52,7 +52,9 @@ function openBundleGallery(bundle) {
   $('bg-meta').textContent = t('album.photos', { n: bundle.count }) + ' · ' + formatDate(first.date);
   const grid = document.createElement('div');
   grid.className = 'bg-grid';
-  for (let i = bundle.firstIdx; i <= bundle.lastIdx; i++) {
+  const shown = bundle.members || [];
+  for (let n = 0; n < shown.length; n++) {
+    const i = shown[n];
     const m = state.messages[i];
     if (!m || !m.attachment) continue;
     const tile = document.createElement('div');
@@ -70,7 +72,7 @@ function openBundleGallery(bundle) {
     // Number badge in the corner
     const num = document.createElement('div');
     num.className = 'bg-tile-num';
-    num.textContent = `${i - bundle.firstIdx + 1} / ${bundle.count}`;
+    num.textContent = `${n + 1} / ${bundle.count}`;
     tile.appendChild(num);
     tile.addEventListener('click', () => {
       // Hide the album view; closeLightbox will reopen this exact bundle
@@ -144,7 +146,7 @@ function renderAnalytics() {
 
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || isEventKind(m)) continue;   // calls, pins, notices: not "said"
+    if (m.isSystem || isEventKind(m) || m.hiddenCopy) continue;   // calls, pins, notices: not "said"; a hidden copy: said once
     if (periods && inHiddenPeriod(m, periods)) continue;
     const sender = m.sender || '?';
     senders[sender] = (senders[sender] || 0) + 1;
@@ -427,7 +429,7 @@ function renderAnalytics() {
       for (const link of sampleLinks) {
         html += `<a href="${escapeHtml(link)}" target="_blank" style="color: var(--accent-ink, var(--accent)); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(link)}</a>`;
       }
-      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">+ ${item.urls.length - 3} more</div>`;
+      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">${escapeHtml(t('analytics.moreLinks', { n: (item.urls.length - 3).toLocaleString() }))}</div>`;
       html += `</div>`;
     }
     html += '</div>';
@@ -574,7 +576,7 @@ function renderAnalytics() {
       const c = getSenderColors(w);                  // deterministic from word
       const opacity = (0.55 + ratio * 0.45).toFixed(2);
       const hoverCSS = `onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"`;
-      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
+      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="closeAnalytics(); const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
     }
     html += `</div>`;
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
@@ -772,7 +774,7 @@ function renderReplyNetworkSVG(data) {
   const nodeMarkup = nodes.map((n, i) => {
     const c = getSenderColors(n.sender);
     const name = getResolvedDisplayName(n.sender) || n.sender;
-    const initial = (name.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(name);
     const labelDx = (n.x - cx) * 0.18;
     const labelDy = (n.y - cy) * 0.18;
     return `<g class="rn-node">` +
@@ -801,7 +803,7 @@ function pickRewindMessages(n) {
       && state.rewindCache.every(p => state.messages[p.idx] === p.msg)) {
     // A memory the user just hid (or a corrected message that is no longer
     // something someone said) is replaced; the others stay where they were.
-    keep = state.rewindCache.filter(p => !p.msg.isSystem && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
+    keep = state.rewindCache.filter(p => !p.msg.isSystem && !p.msg.hiddenCopy && !isEventKind(p.msg) && !isRewindHidden(p.idx) && !(periods && inHiddenPeriod(p.msg, periods)));
     if (keep.length === state.rewindCache.length) return state.rewindCache;
   }
   const kept = new Set(keep.map(p => p.idx));
@@ -809,7 +811,7 @@ function pickRewindMessages(n) {
   const pool = [];
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted || isEventKind(m)) continue;
+    if (m.isSystem || m.isDeleted || m.hiddenCopy || isEventKind(m)) continue;
     if (kept.has(i) || (hid.size && hid.has(state.fps[i])) || (periods && inHiddenPeriod(m, periods))) continue;   // the user's choice
     if (!m.text && !m.attachment) continue;
     pool.push(i);
@@ -849,7 +851,7 @@ function buildRewindBodyHTML() {
     const isMe = msg.sender === state.myName;
     const senderName = getResolvedDisplayName(msg.sender) || msg.sender || '?';
     const avatarSrc = getResolvedAvatar(msg.sender);
-    const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(senderName);
     const avatarHTML = avatarSrc
       ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
       : escapeHtml(initial);

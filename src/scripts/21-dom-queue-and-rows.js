@@ -409,6 +409,24 @@ const TRIM_THRESHOLD  = 5500;   // trim once we exceed this
 const NEAR_EDGE_PX    = 1200;   // load more when within this many px of an edge
 let isLoadingBackward = false;
 
+/* The full-screen viewer's list of pictures, in chat order. Rebuilt on load
+   and after every correction (a hidden copy leaves it, a shown one returns).
+   O(N). */
+function buildImageList() {
+  state.imageList = [];
+  for (let i = 0; i < state.messages.length; i++) {
+    const m = state.messages[i];
+    if (m.attachment && isImageExt(m.attachment) && !m.hiddenCopy) {
+      state.imageList.push({ filename: m.attachment, msgIdx: i });
+    }
+  }
+}
+/* A neighbour as the reader sees it: hidden second copies are stepped over. */
+function shownNeighbour(idx, dir) {
+  let j = idx + dir;
+  while (j >= 0 && j < state.messages.length && state.messages[j].hiddenCopy) j += dir;
+  return j;
+}
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -417,13 +435,7 @@ async function renderAllMessages() {
   state.highlightedMsgs = new Set();
   isLoadingBackward = false;
 
-  // Pre-collect image list for lightbox
-  for (let i = 0; i < state.messages.length; i++) {
-    const m = state.messages[i];
-    if (m.attachment && isImageExt(m.attachment)) {
-      state.imageList.push({ filename: m.attachment, msgIdx: i });
-    }
-  }
+  buildImageList();
 
   const chatArea = document.createElement('div');
   chatArea.id = 'chat-area';
@@ -502,8 +514,10 @@ async function renderAllMessages() {
   requestAnimationFrame(() => {
     chatArea.scrollTop = chatArea.scrollHeight;
     
-    // Add staggered entrance animations to the initially visible bubbles
-    const visibleRows = Array.from(chatArea.querySelectorAll('.msg-row')).slice(-30);
+    // Add staggered entrance animations to the initially visible bubbles —
+    // not when the device asks for reduced motion.
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const visibleRows = calm ? [] : Array.from(chatArea.querySelectorAll('.msg-row')).slice(-30);
     visibleRows.forEach((row, idx) => {
       row.style.animation = `slideFadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both`;
       row.style.animationDelay = `${idx * 15}ms`;
@@ -1113,18 +1127,28 @@ function buildMessageEl(msg, idx) {
     return ghost;
   }
 
+  // A second copy the reader chose not to see: kept in the DOM (the render
+  // window's indexing stays valid) but takes no space, like an album ghost.
+  if (msg.hiddenCopy) {
+    const ghost = document.createElement('div');
+    ghost.className = 'msg-row bundle-ghost copy-ghost';
+    ghost.style.display = 'none';
+    return ghost;
+  }
+
   const isMe = msg.sender === state.myName;
   // First/last message of a consecutive run from the same sender on the same
   // date? Tail (pointed corner) uses first-of-run, avatar uses last-of-run
   // (this matches how real WhatsApp positions them).
   let isFirstOfRun = true;
-  if (typeof idx === 'number' && idx > 0) {
-    const prev = state.messages[idx - 1];
+  const prevIdx = typeof idx === 'number' ? shownNeighbour(idx, -1) : -1;
+  if (prevIdx >= 0) {
+    const prev = state.messages[prevIdx];
     if (prev && prev.sender === msg.sender && prev.date === msg.date &&
         !!prev.isSystem === !!msg.isSystem) {
       // Bundle boundary: if the previous message was part of a different bundle
       // (or no bundle vs bundle), treat current as first-of-run.
-      const prevBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx - 1] !== undefined && state.bundleByMsgIdx[idx - 1] !== -1) ? state.bundleByMsgIdx[idx - 1] : undefined;
+      const prevBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[prevIdx] !== undefined && state.bundleByMsgIdx[prevIdx] !== -1) ? state.bundleByMsgIdx[prevIdx] : undefined;
       const curBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) ? state.bundleByMsgIdx[idx] : undefined;
       if (prevBundle === curBundle) {
         isFirstOfRun = false;
@@ -1132,12 +1156,13 @@ function buildMessageEl(msg, idx) {
     }
   }
   let isLastOfRun = true;
-  if (typeof idx === 'number' && idx < state.messages.length - 1) {
-    const next = state.messages[idx + 1];
+  const nextIdx = typeof idx === 'number' ? shownNeighbour(idx, 1) : state.messages.length;
+  if (nextIdx < state.messages.length) {
+    const next = state.messages[nextIdx];
     if (next && next.sender === msg.sender && next.date === msg.date &&
         !!next.isSystem === !!msg.isSystem) {
       const curBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx] !== undefined && state.bundleByMsgIdx[idx] !== -1) ? state.bundleByMsgIdx[idx] : undefined;
-      const nextBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[idx + 1] !== undefined && state.bundleByMsgIdx[idx + 1] !== -1) ? state.bundleByMsgIdx[idx + 1] : undefined;
+      const nextBundle = (state.bundleByMsgIdx && state.bundleByMsgIdx[nextIdx] !== undefined && state.bundleByMsgIdx[nextIdx] !== -1) ? state.bundleByMsgIdx[nextIdx] : undefined;
       if (curBundle === nextBundle) {
         isLastOfRun = false;
       }
@@ -1186,7 +1211,7 @@ function buildMessageEl(msg, idx) {
       // Use the resolved display name's initial so renamed participants
       // show their custom letter, not the raw export name.
       const dispForLetter = getResolvedDisplayName(msg.sender) || msg.sender || '?';
-      avatarEl.textContent = (dispForLetter.trim().charAt(0).toUpperCase()) || '?';
+      avatarEl.textContent = initialOf(dispForLetter);
       if (!isMe) {
         const c = getSenderColors(msg.sender);
         avatarEl.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
