@@ -1,4 +1,14 @@
 /* ---------- Media placeholder + observer ---------- */
+/* Each photo's / video's real size, learnt the first time it is shown.
+   Rows leave the render window and are rebuilt when scrolled back to; a
+   rebuilt row's placeholder then already has the picture's own shape, so it
+   doesn't change size a second time (test:steady F2 on CI: a 400 px jump
+   scrolling back down through photos already seen). One small entry per
+   picture shown, for this chat (cleared on load). */
+const _mediaShape = new Map();   // file name (lower case) → { w, h }
+function _rememberShape(filename, w, h) {
+  if (w > 0 && h > 0) _mediaShape.set(filename.toLowerCase(), { w, h });
+}
 function buildMediaPlaceholder(filename) {
   const wrap = document.createElement('div');
   const isSticker = /STICKER/i.test(filename);
@@ -9,6 +19,15 @@ function buildMediaPlaceholder(filename) {
   if (isImageExt(filename)) ph.className = isSticker ? 'media-placeholder sticker' : 'media-placeholder image';
   else if (isVideoExt(filename)) ph.className = 'media-placeholder video';
   else ph.className = 'media-placeholder';
+  // Seen before: the placeholder takes the picture's exact box (the same
+  // rule as .media-img / .media-video: its own width up to 320 / 360 px).
+  const shape = !isSticker && _mediaShape.get(filename.toLowerCase());
+  if (shape) {
+    ph.style.width = Math.min(shape.w, isVideoExt(filename) ? 360 : 320) + 'px';
+    ph.style.maxWidth = '100%';
+    ph.style.aspectRatio = `${shape.w} / ${shape.h}`;
+    ph.style.minHeight = '0';
+  }
   const spinner = document.createElement('div');
   spinner.className = 'media-spinner';
   ph.appendChild(spinner);
@@ -32,7 +51,7 @@ function setupMediaObserver(root) {
         state.observer.unobserve(el);
       }
     }
-  }, { root, rootMargin: '400px 0px' });
+  }, { root, rootMargin: '1200px 0px' });   // ~1.5 screens ahead: decoded before it is seen, at reading and scrolling speeds
 
   root.querySelectorAll('.media-wrap').forEach(el => state.observer.observe(el));
   root.querySelectorAll('.album-tile').forEach(el => state.observer.observe(el));
@@ -107,6 +126,7 @@ async function mountMedia(wrap) {
     // image first, then grow — two jumps per photo).
     let failed = false;
     try { await el.decode(); } catch (_) { failed = true; }
+    if (!failed) _rememberShape(filename, el.naturalWidth, el.naturalHeight);
     if (failed) {
       keepReaderPlace(wrap, () => { wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`; });
       return;
@@ -119,6 +139,7 @@ async function mountMedia(wrap) {
     el.className = 'media-video';
     // Its height is known only once the metadata has arrived.
     await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
+    _rememberShape(filename, el.videoWidth, el.videoHeight);
   } else if (isAudioExt(filename)) {
     el = document.createElement('audio');
     el.controls = true;

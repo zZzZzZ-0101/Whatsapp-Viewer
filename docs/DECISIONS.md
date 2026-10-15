@@ -5,6 +5,7 @@ already tried. Newest first.
 
 | Date | Decision | Why / what happened |
 |---|---|---|
+| 2026-10-15 | A picture's **real size is remembered per chat** (`_mediaShape`) and a rebuilt row's placeholder takes it; media loads **1,200 px ahead** | Rows are rebuilt when scrolled back into the window; each rebuild restarted at 4:3 and the photo jumped again (45–434 px). Cheaper than reading sizes from file headers (that needs the file, i.e. the zip extraction anyway) |
 | 2026-10-14 | Timeline drag rebuilt as **one scrub session**: latest-wins renders into an 80-row preview window, session ends when the release render lands, thumb held until the user scrolls; lazy loads are background ops that can't cancel a jump | Lai: glitches on fast drags, after other pages, with the search panel open. Measured with the real mouse (`test:glitch`): old file — chat matched the thumb in 36–45 % of frames, frames up to 383 ms, 6–7 renders per drag; now 100 %, ≤ 83 ms (≤ 150 ms at 500k), 117–226 renders. The 120 ms debounce, the 1,000-row live jump and pointerup-clears-the-flag are retired |
 | 2026-10-14 | **"Share → app" removed** from the phone app | Review: Android delivers a share as an upload (POST) to the app's address; with the service worker gone (cleared data, evicted storage) the chat would reach the web server — rule 1. Chats open with the picker; leftovers of old shares are deleted. Lai may choose to bring it back knowing the risk |
 | 2026-10-14 | Stress test default **500k messages** (was 123k) | Lai: "123k threshold is too low" |

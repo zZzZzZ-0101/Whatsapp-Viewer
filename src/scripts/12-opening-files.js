@@ -46,6 +46,7 @@ function resetState() {
   state.messages = [];
   state.fileMap = new Map();
   state.urlCache = new Map();
+  _mediaShape.clear();           // picture sizes belong to the chat that was open
   state.myName = '';
   state.theirName = '';
   state.senders = [];

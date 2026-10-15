@@ -451,6 +451,19 @@ the row lies wholly above the middle of the chat. **Evidence:**
 `test:steady`: 0 jumps up and down at 120 and 400 px per wheel step.
 **Open:** at 800 px per step (~50 screens a second, beyond a real flick) 2
 jumps in ~180 frames remain.
+**2026-10-15, CI red on PR #3** (`test:steady` at 400 px: one 400 px jump,
+scrolling down). Two more causes, both reproduced locally:
+(3) rows leave the render window and are rebuilt when scrolled back to — a
+rebuilt row restarted at the 4:3 placeholder, so every photo already seen
+jumped a SECOND time (F5 on the old file: placeholder vs photo differs by
+45–434 px); (4) a photo straddling the middle grew downward when it finished
+decoding after scrolling into view (434 px). The test also anchored on the
+row AT the middle, whose own top rightly moves when keepReaderPlace keeps the
+middle still (a false 292 px "jump"); it now anchors on the first message
+below the middle. **Fix:** each picture's real size is remembered on first
+decode (`_mediaShape`, per chat) and a rebuilt placeholder takes exactly that
+box; media starts loading 1,200 px ahead instead of 400. **Evidence:** F5
+height differences 0 px (old 45–434); 7/7 runs at 120 and 400 px pass.
 
 ## L-42 Photos the export contains twice — **HANDLED 2026-10-14 (find, ask once, hide as a correction)**
 

@@ -9,9 +9,10 @@
    could see a jump). Scrolled with the REAL mouse wheel, smooth scrolling
    off, at a steady speed, up through the chat and back down.
 
-   Every animation frame: the message in the middle of the chat is the
-   anchor; it must move on screen by exactly what the wheel scrolled since
-   the previous frame. Anything else is the chat jumping under the reader.
+   Every animation frame: the first message below the middle of the chat is
+   the anchor; it must move on screen by exactly what the wheel scrolled
+   since the previous frame. Anything else is the chat jumping under the
+   reader.
 
      F1  scrolling up: the chat never shifts by more than 24 px beyond what
          the wheel moved, lastingly (photos loading above, older messages
@@ -19,6 +20,8 @@
      F2  scrolling down: the same
      F3  never blank; the render-window invariant holds
      F4  zero network requests, no page errors
+     F5  a photo seen before comes back at its own size: a rebuilt row's
+         placeholder has the picture's height (it used to restart at 4:3)
 
    Usage: node tests/e2e/scroll-steady.mjs [--px 120]   (exit 1 on any failure)
    ============================================================ */
@@ -72,9 +75,14 @@ await page.evaluate(() => {
   ca.addEventListener('load', () => { R.loads++; }, true);   // a photo finished loading
   ca.addEventListener('wheel', e => { R.wheel += e.deltaY; }, { passive: true, capture: true });
   let anchor = null, lastTop = 0;
+  // The anchor is the first message that starts below the middle line: what
+  // the reader is looking at. (Not the row AT the middle: when a tall photo
+  // in that row finishes loading above the middle, keepReaderPlace keeps the
+  // middle still and the row's own top rightly moves up — 292 px for a 9:16
+  // screenshot, which the old anchor counted as a jump.)
   const mid = () => {
-    const r = ca.getBoundingClientRect(), y = r.top + r.height / 2;
-    for (const row of ca.querySelectorAll('.msg-row[data-msg-idx]')) { const b = row.getBoundingClientRect(); if (b.height && b.top <= y && b.bottom >= y) return row; }
+    const r = ca.getBoundingClientRect(), y = r.top + ca.clientHeight / 2;
+    for (const row of ca.querySelectorAll('.msg-row[data-msg-idx]')) { const b = row.getBoundingClientRect(); if (b.height && b.top >= y && b.top < r.bottom) return row; }
     return null;
   };
   const tick = () => {
@@ -138,6 +146,21 @@ blanks += judge('F2 down', await run(1, 7000));
 await settle(page, 300);
 const w = await windowState(page);
 check('F3 never blank, render-window invariant', blanks === 0 && w.refOutside === 0 && w.refMissingInside === 0 && w.detachedInside === 0 && w.visible > 0, JSON.stringify({ blanks, o: w.refOutside, m: w.refMissingInside, d: w.detachedInside }));
+// F5: a photo seen before comes back already at its size. Build its
+// placeholder (what a rebuilt row gets) next to the photo; same height.
+const f5 = await page.evaluate(() => {
+  const imgs = [...state.chatArea.querySelectorAll('.media-wrap img.media-img')].filter(i => i.complete && i.naturalWidth).slice(0, 8);
+  return imgs.map(img => {
+    const wrap = img.closest('.media-wrap');
+    const ph = buildMediaPlaceholder(wrap.dataset.fname);
+    ph.style.position = 'absolute'; ph.style.visibility = 'hidden'; ph.style.left = '0'; ph.style.top = '0';
+    wrap.parentNode.appendChild(ph);
+    const d = Math.abs(ph.firstChild.getBoundingClientRect().height - img.getBoundingClientRect().height);
+    ph.remove();
+    return Math.round(d * 10) / 10;
+  });
+});
+check('F5 a photo seen before comes back at its own size (no second jump)', f5.length >= 3 && f5.every(d => d <= 1), `height differences ${JSON.stringify(f5)} px`);
 check('F4 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;
