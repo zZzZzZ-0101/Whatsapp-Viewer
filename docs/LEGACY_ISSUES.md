@@ -669,6 +669,20 @@ word that merely looks like a name is the accepted side. Evidence:
 Copy for AI itself (Step 0) is built: `src/scripts/26-copy-for-ai.js`,
 `npm run test:ai` (15 checks), manual §7.
 
+## L-49 The Story wall looked the same on every visit — **DONE 2026-10-15**
+
+Lai: "if there's some surprise when someone opens it for the first time, by
+the 100th time it probably won't be so exciting anymore … since this is
+something that already happened in the past, it makes sense to keep it
+unchanged." Lai approved the plan ("go Story"). The facts stay fixed; the
+window changes: per-month pools (lines of the 5 busiest days, all photos),
+three lenses (busy days / this date in that month / a first), a seeded
+generator (chat + date + month: the same wall all day), unseen first
+(≤ 2,000 fingerprints remembered per chat in `chatMeta.story`, sanitised in
+backups), 📌 per month, and Settings → "Story shows different moments each
+day" (off = the exact old wall). Evidence: `npm run test:story` (15 checks,
+real clock days via Playwright's clock).
+
 ## L-48 Importing a backup while that chat is open — **OPEN (found 2026-10-15)**
 
 Settings → Import backup writes the imported records to IndexedDB, but the

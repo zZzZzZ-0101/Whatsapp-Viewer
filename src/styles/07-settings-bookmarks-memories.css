@@ -457,6 +457,9 @@
   .mem-link { border: 0; background: none; color: var(--accent-ink, var(--accent-2)); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: none; }
   .mem-link:hover { text-decoration: underline; }
   .mem-link.mem-ai { margin-left: 16px; }
+  .mem-month-lens { font-size: 11.5px; color: var(--text-faint); margin: 6px 0 -2px; }
+  .mem-pin { opacity: 0.55; }
+  .mem-pin.on { opacity: 1; color: var(--accent-ink, var(--accent)); }
   .mem-firsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
   .an-card.mem-first { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 14px; }
   .mem-first-ic { font-size: 20px; width: 26px; text-align: center; }

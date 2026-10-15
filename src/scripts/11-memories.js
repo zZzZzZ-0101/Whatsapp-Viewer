@@ -84,7 +84,7 @@ function memModel() {
   const [y0, m0] = _memYMD(d0), [yN, mN] = _memYMD(d1);
   const M = (yN - y0) * 12 + (mN - m0) + 1;
   const months = model.months = new Array(M);
-  for (let k = 0; k < M; k++) months[k] = { k, y: y0 + Math.floor((m0 + k) / 12), mo: (m0 + k) % 12, said: 0, photos: 0, videos: 0, voice: 0, busiest: -1, busiestN: 0, photoIdx: -1, quoteIdx: -1, hiddenMsgs: 0 };
+  for (let k = 0; k < M; k++) months[k] = { k, y: y0 + Math.floor((m0 + k) / 12), mo: (m0 + k) % 12, said: 0, photos: 0, videos: 0, voice: 0, busiest: -1, busiestN: 0, photoIdx: -1, quoteIdx: -1, hiddenMsgs: 0, photoPool: [], quotePool: [] };
   const monthOfDay = n => { const [y, mo] = _memYMD(n); return (y - y0) * 12 + (mo - m0); };
   // Firsts: the first of each kind of thing (memories hidden by the user are
   // left out rather than replaced — "first" means first).
@@ -114,7 +114,7 @@ function memModel() {
     mon.said++;
     const fpHidden = hidFp.size > 0 && hidFp.has(state.fps[i]);
     const mt = m.isDeleted ? null : memMediaType(m);
-    if (mt === 'photo') { photos++; mon.photos++; if (mon.photoIdx < 0 && m.attachment && !fpHidden) mon.photoIdx = i; }
+    if (mt === 'photo') { photos++; mon.photos++; if (m.attachment && !fpHidden) { if (mon.photoIdx < 0) mon.photoIdx = i; mon.photoPool.push(i); } }
     else if (mt === 'video') mon.videos++;
     else if (mt === 'audio') mon.voice++;
     // The true first of each kind is recorded even when the user hid it; a
@@ -170,14 +170,29 @@ function memModel() {
     const mon = months[monthOfDay(n + d0)];
     if (said[n] > mon.busiestN) { mon.busiestN = said[n]; mon.busiest = n + d0; }
   }
+  // The Story's changing wall (2026-10-15) draws from more than that one
+  // moment: every quotable line of the month's five busiest days
+  // (quotePool) and every photo (photoPool). Days per month ≤ 31, so the
+  // sort is O(1) per month; the whole pass stays O(n).
+  const quotable = i => {
+    const m = msgs[i];
+    if (!_memSaid(m) || m.isDeleted || !m.text || (m.kind && m.kind !== 'text') || (hidFp.size && hidFp.has(state.fps[i]))) return false;
+    return m.text.length >= 12 && m.text.length <= 600;
+  };
+  model.quotable = quotable;
   for (const mon of months) {
     if (mon.busiest < 0) continue;
+    const a = Math.max(_memDayNo(mon.y, mon.mo, 1), d0), b = Math.min(_memDayNo(mon.y, mon.mo + 1, 1), d0 + D);
+    const days = [];
+    for (let n = a; n < b; n++) if (said[n - d0]) days.push(n);
+    days.sort((x, y) => said[y - d0] - said[x - d0] || x - y);
     let best = -1, bestLen = 0;
-    for (let i = first[mon.busiest - d0]; i >= 0 && i < N && msgDay[i] === mon.busiest; i++) {
-      const m = msgs[i];
-      if (!_memSaid(m) || m.isDeleted || !m.text || (m.kind && m.kind !== 'text') || (hidFp.size && hidFp.has(state.fps[i]))) continue;
-      const L = m.text.length;
-      if (L >= 12 && L <= 600 && L > bestLen) { best = i; bestLen = L; }
+    for (const day of days.slice(0, 5)) {
+      for (let i = first[day - d0]; i >= 0 && i < N && msgDay[i] === day; i++) {
+        if (!quotable(i)) continue;
+        mon.quotePool.push(i);
+        if (day === mon.busiest && msgs[i].text.length > bestLen) { best = i; bestLen = msgs[i].text.length; }
+      }
     }
     mon.quoteIdx = best;
   }
@@ -886,15 +901,17 @@ function memPageStory() {
   if (model.years.length > 1) h += '<div class="mem-tabs">' + model.years.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
   const burstAt = new Map();
   for (const b of model.bursts) { const [y, mo] = _memYMD(b.from); burstAt.set(y * 12 + mo, b); }
+  const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
       `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div></div><div class="mem-months">`;
-    for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo));
+    for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
   }
   return h;
 }
-function memMonthCard(model, mon, w, burst) {
+function memMonthCard(model, mon, w, burst, pick) {
+  pick = pick || { q: mon.quoteIdx, p: mon.photoIdx, lens: null, pinned: false };
   const label = memMonthLabel(mon.y, mon.mo);
   if (!mon.said) {
     if (mon.hiddenMsgs) return `<div class="mem-month mem-hidden"><div class="mem-month-h">${_ME(label)} <span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
@@ -909,17 +926,23 @@ function memMonthCard(model, mon, w, burst) {
     const k = n - model.d0, v = k >= 0 && k < model.D ? model.said[k] : 0;
     bars += `<i style="height:${v ? Math.max(8, Math.round(v / max * 100)) : 2}%"></i>`;
   }
-  const go = mon.quoteIdx >= 0 ? mon.quoteIdx : model.first[mon.busiest - model.d0];
+  const go = pick.q >= 0 ? pick.q : model.first[mon.busiest - model.d0];
   let h = `<div class="mem-month" data-mem-go="${go}"><div class="mem-month-h"><button type="button" class="mem-open" data-mem-go="${go}">${_ME(label)}</button> <span>${mon.said.toLocaleString()}</span></div>`;
   h += `<div class="mem-spark" aria-hidden="true">${bars}</div>`;
   const word = w && w.monthWord.get(mon.k);
   if (word) h += `<div class="mem-month-w">${_ME(t('mem.story.word'))} <b>${_ME(word)}</b></div>`;
-  if (mon.photoIdx >= 0) {
-    const f = state.messages[mon.photoIdx].attachment;
+  if (pick.p >= 0) {
+    const f = state.messages[pick.p].attachment;
     if (hasMedia(f)) h += `<img class="mem-month-img" alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }
-  if (mon.quoteIdx >= 0) {
-    h += `<div class="mem-month-q">“${_ME(truncateText(state.messages[mon.quoteIdx].text, 110))}”${memHideBtn('data-mem-hide-idx', mon.quoteIdx, 'corr.rewindHide')}</div>`;
+  if (pick.q >= 0) {
+    const lens = pick.pinned ? t('mem.story.pinned') : pick.lens === 'date' ? t('mem.story.lensDate', { date: memDayLabel(model.msgDay[pick.q]) })
+      : pick.lens === 'first' ? t('mem.story.lensFirst', { what: memFirstLabel(pick.firstKey) }) : pick.lens === 'busy' ? t('mem.story.lensBusy') : '';
+    if (lens) h += `<div class="mem-month-lens">${_ME(lens)}</div>`;
+    const pinLabel = t(pick.pinned ? 'mem.story.unpin' : 'mem.story.pin');
+    h += `<div class="mem-month-q">“${_ME(truncateText(state.messages[pick.q].text, 110))}”` +
+      `<button type="button" class="mem-x mem-pin${pick.pinned ? ' on' : ''}" data-mem-pin="${_ME(memMonthKey(mon))}" data-mem-pin-idx="${pick.q}" aria-pressed="${pick.pinned}" title="${_ME(pinLabel)}" aria-label="${_ME(pinLabel)}">${icon('pin')}</button>` +
+      `${memHideBtn('data-mem-hide-idx', pick.q, 'corr.rewindHide')}</div>`;
   }
   const extra = [];
   // The icons are decorative; a screen reader hears what they stand for.
@@ -929,6 +952,103 @@ function memMonthCard(model, mon, w, burst) {
   if (mon.voice) extra.push(icon('mic') + said('gallery.audio') + ' ' + mon.voice.toLocaleString());
   if (extra.length) h += `<div class="mem-month-x">${extra.join('<span class="mem-sep">·</span>')}</div>`;
   return h + '</div>';
+}
+
+/* ---------- Story: the same past, a different window each day ----------
+   Lai (2026-10-15): the wall "always feels the same every time you look at
+   it". The facts stay fixed (counts, bars, the word of the month); what
+   changes is which real moment stands for each month:
+   - a pool per month: lines from its 5 busiest days, all its photos;
+   - three lenses: those busy days / this date in that month / a "first";
+   - a seeded generator (chat + today's date + month) — the same wall all
+     day, other moments tomorrow; nothing jumps between visits of one day;
+   - unseen first: what earlier days showed is remembered (capped at
+     STORY_SEEN_MAX fingerprints per chat) and avoided until a pool is used
+     up, so the 100th visit still shows something new;
+   - the reader decides: 📌 keeps a line for its month (their own choice,
+     stored like a correction), ✕ hides a moment for good, and Settings →
+     "Story shows different moments each day" off brings back the fixed wall.
+   Cost per render O(months + pool sizes); the pools come from memModel's
+   O(n) pass. Everything shown is a real message, never generated text. */
+const STORY_SEEN_MAX = 2000;
+function memMonthKey(mon) { return `${mon.y}-${String(mon.mo + 1).padStart(2, '0')}`; }
+function _memToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/* mulberry32 (public domain): a tiny seeded generator, uniform in [0, 1). */
+function _mulberry32(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function memStoryPicks(model) {
+  const meta = state.chatMeta;
+  const st = (meta && meta.story) || {};
+  const pins = st.pins || {};
+  const fixed = settings.storyChanges === false;
+  const today = _memToday(), dom = new Date().getDate();
+  const fpKey = i => 'f' + state.fps[i].toString(36);
+  // A new day: what the last day showed joins "seen".
+  let seen = Array.isArray(st.seen) ? st.seen : [];
+  const newDay = !fixed && st.day !== today;
+  if (newDay && Array.isArray(st.shown)) seen = seen.concat(st.shown).slice(-STORY_SEEN_MAX);
+  const seenSet = new Set(seen);
+  let byFp = null;
+  if (Object.keys(pins).length) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
+  const choose = (pool, rnd) => {
+    const fresh = pool.filter(i => !seenSet.has(fpKey(i)));
+    const from = fresh.length ? fresh : pool;
+    return from[Math.floor(rnd() * from.length)];
+  };
+  const out = new Map(), shown = [];
+  for (const y of model.years) for (const mon of y.months) {
+    if (!mon.said) continue;
+    const pick = { q: mon.quoteIdx, p: mon.photoIdx, lens: null, pinned: false };
+    const pinIdx = byFp && pins[memMonthKey(mon)] !== undefined ? byFp.get(pins[memMonthKey(mon)]) : undefined;
+    if (pinIdx !== undefined && model.quotable(pinIdx)) { pick.q = pinIdx; pick.pinned = true; }
+    if (!fixed) {
+      const rnd = _mulberry32(cyrb53(`${state.chatId}|${today}|${memMonthKey(mon)}`));
+      if (!pick.pinned && mon.quotePool.length) {
+        const lenses = [['busy', mon.quotePool, 3]];
+        // This date in that month (the nearest day with words, ±3).
+        const last = new Date(Date.UTC(mon.y, mon.mo + 1, 0)).getUTCDate();
+        const want = _memDayNo(mon.y, mon.mo, Math.min(dom, last));
+        for (const off of [0, 1, -1, 2, -2, 3, -3]) {
+          const n = want + off, k = n - model.d0;
+          if (k < 0 || k >= model.D || !model.said[k] || _memYMD(n)[1] !== mon.mo) continue;
+          const pool = [];
+          for (let i = model.first[k]; i >= 0 && i < model.N && model.msgDay[i] === n; i++) if (model.quotable(i)) pool.push(i);
+          if (pool.length) lenses.push(['date', pool, 2]);
+          break;
+        }
+        const firsts = model.firsts.filter(f => { const [fy, fm] = _memYMD(model.msgDay[f.idx]); return fy === mon.y && fm === mon.mo && model.quotable(f.idx); });
+        if (firsts.length) lenses.push(['first', firsts.map(f => f.idx), 1]);
+        let r = rnd() * lenses.reduce((s, l) => s + l[2], 0), lens = lenses[0];
+        for (const l of lenses) { if ((r -= l[2]) < 0) { lens = l; break; } }
+        pick.lens = lens[0];
+        pick.q = choose(lens[1], rnd);
+        if (lens[0] === 'first') pick.firstKey = firsts.find(f => f.idx === pick.q).key;
+      }
+      const photos = mon.photoPool.filter(i => hasMedia(state.messages[i].attachment));
+      if (photos.length) pick.p = choose(photos, rnd);
+    }
+    if (pick.q >= 0 && !pick.pinned) shown.push(fpKey(pick.q));
+    if (pick.p >= 0) shown.push(fpKey(pick.p));
+    out.set(mon.k, pick);
+  }
+  // Remember the new day's wall once (only its first render of the day).
+  if (newDay && meta) {
+    meta.story = { ...st, day: today, seen, shown };
+    dbUpdate(meta.chatId, r => { r.story = meta.story; });
+  }
+  return out;
+}
+/* 📌: keep this line for its month, or let it change again. */
+function memTogglePin(monthKey, idx) {
+  const meta = state.chatMeta;
+  if (!meta || !state.fps || idx < 0) return;
+  const st = meta.story = { ...(meta.story || {}) };
+  const pins = st.pins = { ...(st.pins || {}) };
+  const k = 'f' + state.fps[idx].toString(36);
+  if (pins[monthKey] === k) delete pins[monthKey]; else pins[monthKey] = k;
+  dbUpdate(meta.chatId, r => { r.story = meta.story; });
+  refreshAnalyticsBody();
 }
 
 /* ---------- Our words ---------- */
@@ -1252,7 +1372,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
@@ -1313,6 +1433,7 @@ function memGoTo(idx, day) {
     if (d.memPage !== undefined) { memShowPage(d.memPage); return; }
     if (d.memRetry !== undefined) { _mem.wordsError = -1; renderMemPage(); return; }
     if (d.memScroll !== undefined) { const s = $(d.memScroll); if (s) body.scrollTop = s.offsetTop - body.offsetTop - 8; return; }
+    if (d.memPin !== undefined) { memTogglePin(d.memPin, parseInt(d.memPinIdx, 10)); return; }
     if (d.memAiDay !== undefined) {
       const day = parseInt(d.memAiDay, 10);
       openAiCopy(aiDay(day), t('ai.whatDay', { day: memDayLabel(day, true) }));

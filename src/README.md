@@ -69,5 +69,6 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/23-media-lightbox.js` | media mounting, lightbox, in-place player |
 | `scripts/24-back-pill-utilities.js` | "Back to …" pill, text utilities (`graphemeCut`, `truncateText`) |
 | `scripts/25-photo-copies.js` | photos the export contains twice: find look-alike pairs, ask once, hide copies (a correction) |
+| `scripts/26-copy-for-ai.js` | Copy for AI (AI_BRIDGE Step 0): an anonymised excerpt in a preview; copies, never sends |
 
 Find a built-file line in the sources: `node tools/build.mjs --where 12345`.

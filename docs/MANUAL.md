@@ -389,7 +389,15 @@ hid (§12) are left out.
   (days with far more messages than usual), and **Rewind**: random moments,
   with **Shuffle**.
 - **Story** — the chat month by month: how much was said, a word of the
-  month, a photo, and a quote from the busiest day.
+  month, a photo and a line someone wrote. The numbers never change, but the
+  photo and the line do — **a different real moment each day**: from the
+  month's busiest days, from this same date in that month, or one of its
+  "firsts" (a small label says which). The wall stays the same all day, and
+  moments you have already seen come back only after the others. **📌** keeps
+  a line for its month; **✕** hides a moment for good. Settings → **Story shows
+  different moments each day** off brings back the fixed wall (the longest
+  line of the busiest day). Nothing is ever made up: every line is a real
+  message you can tap to see in the chat.
 - **Our words** — phrases that keep coming back, the words of each year, and
   what each person says more than anyone. Worked out on your device. Click one
   to search for it.
@@ -540,8 +548,9 @@ The default is Light + Panda + Bamboo. Every combination keeps text readable
 you are told. **Clear wallpaper** removes it. A chat's own background (§11)
 wins over this one.
 
-**Behaviour:** **Jump to the photo in the chat when I close it**, and **Show
-search results panel when typing**.
+**Behaviour:** **Jump to the photo in the chat when I close it**, **Show
+search results panel when typing**, and **Story shows different moments each
+day** (on by default; see §10).
 
 **Your data:** **Export backup** and **Import backup** (§16).
 
