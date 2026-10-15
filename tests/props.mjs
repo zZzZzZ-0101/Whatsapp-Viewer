@@ -16,8 +16,8 @@
      Q4  sanitizeChatMeta: never throws; an image that survives is always
          a data:image/…;base64 or blob: URL (L-11)
      Q5  formatTime never shows seconds; memTokens/memJoin never throw
-     Q6  doodleTile and mascotSVG produce well-formed SVG for every theme
-         and pattern setting
+     Q6  doodleTile and mascotSVG produce well-formed SVG for every theme,
+         skin, accent and pattern setting; no pattern without a skin
      Q7  regressions found by the other suites (sender colours with no
          participants yet; theme colours read from the stylesheet = the
          browser's own)
@@ -124,18 +124,21 @@ await prop('Q5 formatTime never shows seconds; memTokens/memJoin never throw', f
 });
 
 console.log('\nQ6  themes');
-await prop('Q6 doodle tiles and mascots are well-formed SVG for every theme and setting', fc.tuple(
-  fc.constantFrom(...['bright', 'dark', 'light', 'clean', 'bamboo', 'ink', 'nightbamboo', 'sakura', 'peach', 'strawberrynight']),
+await prop('Q6 doodle tiles and mascots are well-formed SVG for every theme, skin, accent and pattern setting', fc.tuple(
+  fc.constantFrom('bright', 'light', 'clean', 'dark'), fc.constantFrom('none', 'panda', 'pig'),
+  fc.constantFrom('default', 'cyan', 'blue', 'indigo', 'violet', 'pink', 'rose', 'orange', 'amber', 'teal', 'bamboo', 'ink', 'sakura', 'peach'),
   fc.constantFrom('sparse', 'medium', 'dense'), fc.constantFrom('thin', 'medium', 'thick'), fc.constantFrom('light', 'medium', 'strong'), fc.integer({ min: 16, max: 200 }), fc.boolean()),
-([theme, d, l, s, size, zzz]) => {
+([theme, skin, accent, d, l, s, size, zzz]) => {
   const p = new DOMParser();
-  const m = mascotSVG(theme, size, zzz);
-  if (p.parseFromString(m, 'image/svg+xml').querySelector('parsererror')) return `mascot ${theme} not well-formed`;
-  const v = MASCOT_THEMES[theme];
-  if (v) {
-    const u = doodleTile(v.animal, v.doodle, DOODLE_LINE[l], DOODLE_STRENGTH[s]);
+  const set = { ...settings, theme, skin, accent, doodleDensity: d, doodleLine: l, doodleStrength: s };
+  const m = mascotSVG(mascotLook(set), size, zzz);
+  if (p.parseFromString(m, 'image/svg+xml').querySelector('parsererror')) return `mascot ${theme}/${skin}/${accent} not well-formed`;
+  applySkin(set);
+  for (const k of ['--doodle-tile', '--doodle-tile-hero']) {
+    const u = document.documentElement.style.getPropertyValue(k);
+    if (skin === 'none') { if (u) return `${k} set without a skin`; continue; }
     const svg = decodeURIComponent(u.slice('url("data:image/svg+xml,'.length, -2));
-    if (p.parseFromString(svg, 'image/svg+xml').querySelector('parsererror')) return `doodle ${theme} not well-formed`;
+    if (p.parseFromString(svg, 'image/svg+xml').querySelector('parsererror')) return `doodle ${theme}/${skin}/${accent} not well-formed`;
   }
   return true;
 }, 60);
