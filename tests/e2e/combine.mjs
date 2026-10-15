@@ -150,6 +150,13 @@ console.log('\nM13  add another export to an open chat');
   const n = await page.evaluate(() => state.messages.filter(m => !m.isSystem).length);
   // (M11 turned one message into a notice, so one fewer is "said".)
   check('M13 "Add another export of this chat" combines with the open one', n === truth.messages - 1, `${n}`);
+  // L-48: a backup import of this chat re-opens it — combined, both exports.
+  const re = await page.evaluate(async () => {
+    const before = { n: state.messages.length, ex: state.combineReport && state.combineReport.exports };
+    const ok = await reopenCurrentChat();
+    return { ok, before, after: { n: state.messages.length, ex: state.combineReport && state.combineReport.exports } };
+  });
+  check('M13 re-opening a combined chat (after a backup import) keeps it combined', re.ok && re.after.ex === 2 && re.after.n === re.before.n, JSON.stringify(re));
 }
 
 /* ---------------------------------------------------------------- M12 */

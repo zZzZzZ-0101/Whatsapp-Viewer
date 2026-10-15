@@ -290,4 +290,40 @@ export async function regressionScenarios({ check }) {
     check('R-L11 no request to the attacker host', !net.some(u => u.startsWith(evil)), net.join(', '));
     await browser.close();
   });
+
+  // ---- R-L48 importing a backup while that same chat is open ---------------
+  // The open chat kept its old copy in memory: the import didn't show, and
+  // the next save (a bookmark) wrote the old copy back over the import.
+  await block(check, async () => {
+    console.log('\nR-L48 import a backup while the chat is open');
+    const { browser, page } = await openViewer();
+    page.on('dialog', d => d.accept());
+    await loadFixture(page, 'tests/out/fx-ios');
+    await page.waitForTimeout(400);
+    // The reader is somewhere in the middle of the chat.
+    const where = await page.evaluate(async () => {
+      const i = Math.floor(state.messages.length / 2);
+      await navigateTo(i);
+      return { i, fp: state.fps[i] };
+    });
+    await page.waitForTimeout(300);
+    const base = await page.evaluate(async () => ({ chatId: state.chatId, contact: state.theirName, meta: await dbGet(state.chatId) }));
+    const chat = { ...base.meta, displayNames: { [base.contact]: 'Imported Name' } };
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings-modal.open');
+    await page.setInputFiles('#data-import-file', { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ type: 'whatsapp-viewer-backup', version: 1, chats: [chat] })) });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { if ($('settings-modal').classList.contains('open')) closeSettings(); });
+    await page.waitForTimeout(800);
+    const shown = await page.evaluate(() => ({ header: $('contact-name').textContent, mem: getResolvedDisplayName(state.theirName) }));
+    check('R-L48 the open chat shows the imported names right away', shown.header === 'Imported Name' && shown.mem === 'Imported Name', JSON.stringify(shown));
+    const back = await page.evaluate(w => { const top = topVisibleIdx(); return { top, near: top >= 0 && Math.abs(top - w.i) <= 30 }; }, where);
+    check('R-L48 …and the reader is still where they were reading', back.near, JSON.stringify({ was: where.i, now: back.top }));
+    // A save in the open chat must not write the old copy back.
+    await page.evaluate(async () => { const i = state.messages.findIndex(m => m.sender && !m.isSystem && m.text); await toggleBookmark(i); });
+    await page.waitForTimeout(400);
+    const stored = await page.evaluate(async c => ((await dbGet(c)) || {}).displayNames || {}, base.chatId);
+    check('R-L48 a bookmark made afterwards keeps the imported names in storage', stored[base.contact] === 'Imported Name', JSON.stringify(stored));
+    await browser.close();
+  });
 }

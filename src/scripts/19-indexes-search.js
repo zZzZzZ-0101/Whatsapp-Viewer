@@ -507,6 +507,7 @@ function renderSearchPanel(query) {
   list.innerHTML = '';
   state.searchPanelRendered = 0;
 
+  $('sp-ai').hidden = true;
   if (!query) {
     countEl.textContent = '—';
     empty.hidden = false;
@@ -523,6 +524,7 @@ function renderSearchPanel(query) {
     return;
   }
   empty.hidden = true;
+  $('sp-ai').hidden = false;
   countEl.textContent = t(total === 1 ? 'search.resultsCount' : 'search.resultsCountMany', { n: total.toLocaleString() });
   appendSearchPanelResults(query);
 }

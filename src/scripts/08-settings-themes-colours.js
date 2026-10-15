@@ -181,6 +181,7 @@ const DEFAULT_SETTINGS = {
   settingsVersion: 6,       // bumps when stored settings need a one-time migration
   globalBg: null,
   lightboxLocate: false,
+  storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -261,7 +262,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -298,6 +299,17 @@ function sanitizeChatMeta(raw, report) {
     if (c) out.corrections = c; else delete out.corrections;
   }
   if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
+  // The Story's memory (L-49): which day, what it showed, what was seen, pins.
+  if (out.story !== undefined) {
+    const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
+    if (plain(s) && (s.day === undefined || /^\d{4}-\d{2}-\d{2}$/.test(s.day)) &&
+        (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
+        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(fp))) &&
+        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v))))) {
+      out.story = {};
+      for (const f of ['day', 'shown', 'seen', 'pins']) if (s[f] !== undefined) out.story[f] = s[f];
+    } else { delete out.story; bad(); }
+  }
   if (out.keepsake !== undefined) {
     const k = out.keepsake;
     if (plain(k) && (k.title === undefined || (typeof k.title === 'string' && k.title.length <= 120)) && (k.note === undefined || (typeof k.note === 'string' && k.note.length <= 1000))) {
@@ -554,6 +566,7 @@ function syncSettingsUI() {
   // backward compatibility with the old top-bar button.
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
+  $('set-story-changes').checked = settings.storyChanges !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
@@ -741,6 +754,11 @@ if ($('set-language')) {
    When unchecked we also close the panel immediately so the change is
    visible. When checked back on, the next keystroke (or the current
    query, if any) re-opens it via doSearch. */
+$('set-story-changes').addEventListener('change', e => {
+  settings.storyChanges = e.target.checked;
+  saveSettings(settings);
+  if ($('analytics').classList.contains('open')) refreshAnalyticsBody();
+});
 if ($('set-show-search-panel')) {
   $('set-show-search-panel').addEventListener('change', e => {
     settings.showSearchPanel = e.target.checked;
@@ -809,13 +827,16 @@ $('data-import-file').addEventListener('change', async e => {
       applySettings(settings);
       syncSettingsUI();   // L-12: the open Settings dialog shows the import
     }
-    let imported = 0;
+    let imported = 0, openChatImported = false;
     for (const raw of chats) {
       const meta = sanitizeChatMeta(raw, report);
-      if (meta) { await dbPut(meta); imported++; }
+      if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
     alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
+    // The open chat was in the backup: open it again from its own files so
+    // the import shows now and its old copy in memory is gone (L-48).
+    if (openChatImported) { closeSettings(); await reopenCurrentChat(); }
   } catch (err) {
     alert(t('alert.importFailed', { msg: err.message }));
   }

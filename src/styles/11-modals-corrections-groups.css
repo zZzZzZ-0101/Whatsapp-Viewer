@@ -78,6 +78,20 @@
     .corr-row > span:first-child { flex-basis: 100%; min-width: 0; }
     .corr-inner { padding: 16px 16px 14px; }
   }
+  /* Copy for AI — the preview of exactly what would be copied */
+  .ai-inner { max-width: 640px; }
+  .ai-note { font-size: 13px; line-height: 1.5; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border-2); color: var(--text); }
+  .ai-check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 36px; cursor: pointer; }
+  .ai-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .ai-text { width: 100%; box-sizing: border-box; min-height: 200px; max-height: 45vh; resize: vertical;
+    font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text);
+    background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 10px; padding: 10px 12px; }
+  .ai-text:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sp-ai { margin: 0 12px 10px; padding: 7px 12px; min-height: 36px; border-radius: 8px; font: inherit; font-size: 13px;
+    background: transparent; color: var(--accent-ink, var(--accent)); border: 1px solid var(--border-2); cursor: pointer; text-align: left; }
+  .sp-ai:hover { background: var(--panel-2); }
+  .sp-ai[hidden] { display: none; }
   .corr-hint { font-size: 12.5px; color: var(--text-faint); margin: 2px 0 8px; }
   .wc-hint { margin-top: 10px; }
   .corr-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }

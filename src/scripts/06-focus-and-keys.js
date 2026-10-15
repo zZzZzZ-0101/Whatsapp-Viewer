@@ -157,6 +157,7 @@ const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
+  ['#ai-modal',       () => closeAiCopy()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],

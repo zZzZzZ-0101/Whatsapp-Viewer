@@ -643,6 +643,70 @@ or skin; all 168 mixes ≥ 4.5:1 for header, chat, bubbles and accent text;
 each Settings click changes only its own choice; Chinese names. `test:a11y`
 over 14 looks (the ten old + four new mixes): 0 critical/serious.
 
+## L-46 A save could undo a backup import — **FIXED 2026-10-15**
+
+Smoke R-L11 failed 1 run in 2 after the L-43 changes (and could on any
+build): the photo-copies scan read the stored record (`dbGet`), a backup
+import was saved, then the scan wrote back what it had read (`dbPut`) —
+the imported names and photos were gone. Traced by logging every write
+(import at 162 ms, the scan's stale write at 164 ms). Fix: `dbUpdate(chatId,
+change)` reads and writes in ONE readwrite transaction (IndexedDB runs them
+one at a time per store). Recent chats' pin / ✕ had the same shape and use
+it too. Regression (smoke): a backup saved at the same moment as the scan's
+write survives, and two updates started together are both kept; the old
+get-then-put pattern fails both, deterministically.
+
+## L-47 "Copy line for a report" left first names in the text — **FIXED 2026-10-15**
+
+Found while building Copy for AI (AI_BRIDGE Step 0): the anonymiser replaced
+full sender names ("Mei Ling") but not the first names people actually write
+("see you Mei"), nor the names the reader typed in Profile. `_anonScrubber`
+(shared by both features) now maps a first name that belongs to only one
+person, and the reader's names, to the same Person letter. Over-masking a
+word that merely looks like a name is the accepted side. Evidence:
+`test:ai` C1 ("Hi Mei" → "Hi Person B").
+
+Copy for AI itself (Step 0) is built: `src/scripts/26-copy-for-ai.js`,
+`npm run test:ai` (15 checks), manual §7.
+
+## L-49 The Story wall looked the same on every visit — **DONE 2026-10-15**
+
+Lai: "if there's some surprise when someone opens it for the first time, by
+the 100th time it probably won't be so exciting anymore … since this is
+something that already happened in the past, it makes sense to keep it
+unchanged." Lai approved the plan ("go Story"). The facts stay fixed; the
+window changes: per-month pools (lines of the 5 busiest days, all photos),
+three lenses (busy days / this date in that month / a first), a seeded
+generator (chat + date + month: the same wall all day), unseen first
+(≤ 2,000 fingerprints remembered per chat in `chatMeta.story`, sanitised in
+backups), 📌 per month, and Settings → "Story shows different moments each
+day" (off = the exact old wall). Evidence: `npm run test:story` (15 checks,
+real clock days via Playwright's clock).
+
+## L-48 Importing a backup while that chat is open — **FIXED 2026-10-15** (found the same day)
+
+Settings → Import backup writes the imported records to IndexedDB, but the
+open chat's `state.chatMeta` (names, bookmarks, corrections in memory) is not
+reloaded. The import shows only after re-opening the chat, and if the reader
+first makes any save in the open chat (a bookmark, a name) the old in-memory
+record is written back over the import. Smoke R-L11 re-opens the chat after
+importing, so it does not see this. Fix to design: after an import that
+contains the open chat's id, re-run the load path for chatMeta (sanitise →
+bookmarksFromStore → apply corrections → soft refresh) — or simply ask
+"Re-open this chat now to see the imported names and bookmarks?" and reload.
+Needs a regression scenario: import with the chat open, bookmark something,
+re-open, the imported names must be there.
+
+**Fixed:** reproduced first (smoke R-L48 on the old build: the header kept
+"Alex Tan", and after one bookmark the stored names were `{}`). Now an
+import that contains the open chat re-opens it from its own files
+(`reopenCurrentChat`: one export or a combined chat, the real load path —
+sanitise, bookmarks, corrections, header) and returns to the message being
+read (its fingerprint, after the opening's own scroll frame). Evidence:
+smoke R-L48 ×3 (imported names shown at once, kept after a bookmark, reader
+within a few messages of where they were), combine M13 (a combined chat
+re-opens combined).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

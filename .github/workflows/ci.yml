@@ -38,4 +38,6 @@ jobs:
       - run: npm run test:personas
       - run: npm run test:appearance
       - run: npm run test:truth
+      - run: npm run test:ai
+      - run: npm run test:story
       - run: npm run test:corpus -- --strict

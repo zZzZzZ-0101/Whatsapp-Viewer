@@ -2206,6 +2206,10 @@
   .an-card > .mem-x { position: absolute; top: 8px; right: 8px; }
   .mem-link { border: 0; background: none; color: var(--accent-ink, var(--accent-2)); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: none; }
   .mem-link:hover { text-decoration: underline; }
+  .mem-link.mem-ai { margin-left: 16px; }
+  .mem-month-lens { font-size: 11.5px; color: var(--text-faint); margin: 6px 0 -2px; }
+  .mem-pin { opacity: 0.55; }
+  .mem-pin.on { opacity: 1; color: var(--accent-ink, var(--accent)); }
   .mem-firsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
   .an-card.mem-first { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 14px; }
   .mem-first-ic { font-size: 20px; width: 26px; text-align: center; }
@@ -4100,6 +4104,20 @@
     .corr-row > span:first-child { flex-basis: 100%; min-width: 0; }
     .corr-inner { padding: 16px 16px 14px; }
   }
+  /* Copy for AI — the preview of exactly what would be copied */
+  .ai-inner { max-width: 640px; }
+  .ai-note { font-size: 13px; line-height: 1.5; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border-2); color: var(--text); }
+  .ai-check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 36px; cursor: pointer; }
+  .ai-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .ai-text { width: 100%; box-sizing: border-box; min-height: 200px; max-height: 45vh; resize: vertical;
+    font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text);
+    background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 10px; padding: 10px 12px; }
+  .ai-text:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sp-ai { margin: 0 12px 10px; padding: 7px 12px; min-height: 36px; border-radius: 8px; font: inherit; font-size: 13px;
+    background: transparent; color: var(--accent-ink, var(--accent)); border: 1px solid var(--border-2); cursor: pointer; text-align: left; }
+  .sp-ai:hover { background: var(--panel-2); }
+  .sp-ai[hidden] { display: none; }
   .corr-hint { font-size: 12.5px; color: var(--text-faint); margin: 2px 0 8px; }
   .wc-hint { margin-top: 10px; }
   .corr-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
@@ -5310,6 +5328,7 @@
         </select>
       </div>
     </div>
+    <button type="button" class="sp-ai" id="sp-ai" data-i18n="ai.fromSearch" hidden>Copy these results for AI…</button>
     <div id="sp-list" class="sp-list"></div>
     <div id="sp-empty" class="sp-empty" hidden>
       <span data-i18n="search.panelEmpty">Type in the search box to start.</span>
@@ -5521,6 +5540,22 @@
 <!-- ============ Corrections (Phase 3): menu, sheet, list, notice ============ -->
 <div id="msg-menu" class="ctx-menu" role="menu"></div>
 <div class="modal-backdrop" id="corr-sheet" role="dialog" aria-modal="true" data-i18n-aria="corr.title" aria-label="Not right?"><div class="corr-inner" id="corr-sheet-inner"></div></div>
+<!-- Copy for AI (Step 0 of docs/AI_BRIDGE.md): a preview, nothing is sent -->
+<div class="modal-backdrop" id="ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+  <div class="corr-inner ai-inner">
+    <h2 class="corr-title" id="ai-title" data-i18n="ai.title">Copy for AI</h2>
+    <p class="corr-intro" id="ai-what"></p>
+    <p class="ai-note" data-i18n="ai.note">This stays on your device until you paste it somewhere. Anything you paste into an online AI is sent to that company.</p>
+    <label class="ai-check"><input type="checkbox" id="ai-names" checked> <span data-i18n="ai.hideNames">Hide names (Person A, Person B…)</span></label>
+    <p class="corr-hint" data-i18n="ai.alwaysHidden">E-mail addresses, phone numbers, the digits in links, places and contact cards are always left out.</p>
+    <textarea id="ai-text" class="ai-text" rows="12" spellcheck="false" data-i18n-aria="ai.textLabel" aria-label="The text to copy — you can change it"></textarea>
+    <div class="corr-hint" id="ai-size" aria-live="polite"></div>
+    <div class="pm-actions">
+      <button type="button" class="pm-btn" id="ai-cancel" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="pm-btn primary" id="ai-copy" data-i18n="ai.copy">Copy</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 
@@ -5730,6 +5765,10 @@
     <div class="setting-row">
       <label for="set-show-search-panel" data-i18n="settings.showSearchPanel">Show search results panel when typing</label>
       <input type="checkbox" id="set-show-search-panel" />
+    </div>
+    <div class="setting-row">
+      <label for="set-story-changes" data-i18n="settings.storyChanges">Story shows different moments each day</label>
+      <input type="checkbox" id="set-story-changes" />
     </div>
 
     <h3 data-i18n="settings.yourData">Your data</h3>
@@ -6030,7 +6069,7 @@ const STRINGS = {
     'info.section.backup': 'Your data, your machine',
     'info.backup': 'The chat files themselves (the text and the photos) are <strong>never stored</strong>. What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
-    'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.',
+    'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.section.keys': 'Keyboard shortcuts',
     'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button.',
     'info.signoff': '<strong>~ Lai</strong>',
@@ -6073,6 +6112,40 @@ const STRINGS = {
     'profile.you': 'You',
     'profile.changePhoto': 'Change photo',
     'profile.removePhoto': 'Remove photo',
+    'settings.storyChanges': 'Story shows different moments each day',
+    'mem.story.lensBusy': 'From its busiest days',
+    'mem.story.lensDate': 'On {date}',
+    'mem.story.lensFirst': 'A first: {what}',
+    'mem.story.pinned': 'Kept by you for this month',
+    'mem.story.pin': 'Keep this line for this month',
+    'mem.story.unpin': 'Let this month change again',
+    'ai.title': 'Copy for AI',
+    'ai.menu': 'Copy for AI…',
+    'ai.fromSearch': 'Copy these results for AI…',
+    'ai.fromDay': 'Copy this day for AI…',
+    'ai.whatAround': 'This message and up to 20 messages before and after it.',
+    'ai.whatDay': 'Every message of {day}.',
+    'ai.whatSearch': 'The {n} search results, in chat order.',
+    'ai.note': 'This stays on your device until you paste it somewhere. Anything you paste into an online AI is sent to that company.',
+    'ai.hideNames': 'Hide names (Person A, Person B…)',
+    'ai.alwaysHidden': 'E-mail addresses, phone numbers, the digits in links, places, contact cards and file names are always left out.',
+    'ai.textLabel': 'The text to copy — you can change it',
+    'ai.copy': 'Copy',
+    'ai.size': '{n} messages · {chars} characters',
+    'ai.cut': 'Cut short: at most {max} messages or {chars} characters are copied at once (of {total} chosen), so a whole chat is never copied by accident.',
+    'ai.copied': 'Copied — paste it into the AI you use. Read it once before you send it.',
+    'ai.copyFailed': 'Couldn\u2019t copy by itself — the text is selected: press Ctrl+C (⌘C on a Mac).',
+    'ai.header': 'An exported WhatsApp chat, anonymised: the people are called Person A, Person B…; e-mails, phone numbers and places are hidden.',
+    'ai.headerNames': 'An exported WhatsApp chat (e-mails, phone numbers and places are hidden).',
+    'ai.replyTo': 'replying to {who}:',
+    'ai.ph.photo': '<photo>',
+    'ai.ph.video': '<video>',
+    'ai.ph.voice': '<voice message>',
+    'ai.ph.sticker': '<sticker>',
+    'ai.ph.file': '<file>',
+    'ai.ph.deleted': '<deleted message>',
+    'ai.ph.location': '<location>',
+    'ai.ph.contact': '<contact card>',
     'info.section.manual': 'The full manual',
     'info.manual': 'Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).',
     'profile.uploadContact': 'Click to upload a profile picture',
@@ -6341,7 +6414,7 @@ const STRINGS = {
     'mem.ms.oneYear': 'One year of this chat',
     'mem.ms.years': '{n} years of this chat',
     'mem.story.title': 'Story',
-    'mem.story.lead': 'The chat as chapters. Each month: how much you talked, a word of its own, and one moment from its busiest day.',
+    'mem.story.lead': 'The chat as chapters. Each month: how much you talked, a word of its own, and one real moment — a different one each day. 📌 keeps a line for its month.',
     'mem.story.yearSub': '{n} messages · {p} photos',
     'mem.story.word': 'word:',
     'mem.words.title': 'Our words',
@@ -6652,7 +6725,7 @@ const STRINGS = {
     'info.section.backup': '你的数据，你的电脑',
     'info.backup': '聊天文件本身（文字和照片）<strong>从不保存</strong>。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
-    'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。',
+    'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.section.keys': '键盘快捷键',
     'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong> 关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。',
     'info.signoff': '<strong>~ Lai</strong>',
@@ -6695,6 +6768,40 @@ const STRINGS = {
     'profile.you': '你',
     'profile.changePhoto': '更改照片',
     'profile.removePhoto': '移除照片',
+    'settings.storyChanges': '故事每天展示不同的瞬间',
+    'mem.story.lensBusy': '来自最热闹的几天',
+    'mem.story.lensDate': '{date}',
+    'mem.story.lensFirst': '第一次：{what}',
+    'mem.story.pinned': '你为这个月保留的',
+    'mem.story.pin': '这个月一直显示这句话',
+    'mem.story.unpin': '让这个月重新变化',
+    'ai.title': '复制给 AI',
+    'ai.menu': '复制给 AI…',
+    'ai.fromSearch': '把这些结果复制给 AI…',
+    'ai.fromDay': '把这一天复制给 AI…',
+    'ai.whatAround': '这条消息，以及它前后各最多 20 条消息。',
+    'ai.whatDay': '{day} 的全部消息。',
+    'ai.whatSearch': '这 {n} 个搜索结果，按聊天顺序。',
+    'ai.note': '在你把它粘贴到别处之前，它一直留在你的设备上。你粘贴到在线 AI 里的任何内容，都会发送给那家公司。',
+    'ai.hideNames': '隐藏名字（Person A、Person B…）',
+    'ai.alwaysHidden': '邮箱地址、电话号码、链接里的数字、地点、联系人名片和文件名总是不会被包含。',
+    'ai.textLabel': '要复制的文字——你可以修改',
+    'ai.copy': '复制',
+    'ai.size': '{n} 条消息 · {chars} 个字符',
+    'ai.cut': '已截短：一次最多复制 {max} 条消息或 {chars} 个字符（共选了 {total} 条），这样不会不小心复制整个聊天。',
+    'ai.copied': '已复制——粘贴到你使用的 AI 里。发送前请先读一遍。',
+    'ai.copyFailed': '无法自动复制——文字已选中：请按 Ctrl+C（Mac 上按 ⌘C）。',
+    'ai.header': '一段导出的 WhatsApp 聊天，已匿名：人物称为 Person A、Person B…；邮箱、电话号码和地点已隐藏。',
+    'ai.headerNames': '一段导出的 WhatsApp 聊天（邮箱、电话号码和地点已隐藏）。',
+    'ai.replyTo': '回复 {who}：',
+    'ai.ph.photo': '<照片>',
+    'ai.ph.video': '<视频>',
+    'ai.ph.voice': '<语音>',
+    'ai.ph.sticker': '<贴纸>',
+    'ai.ph.file': '<文件>',
+    'ai.ph.deleted': '<已删除的消息>',
+    'ai.ph.location': '<位置>',
+    'ai.ph.contact': '<联系人名片>',
     'info.section.manual': '完整手册',
     'info.manual': '更详细的说明——查看器绝不会做的事、它是怎么工作的、每一个功能，以及出问题时怎么办——都在随附的使用手册里：<code>docs/使用手册.md</code>（中文）和 <code>docs/MANUAL.md</code>（English）。',
     'profile.uploadContact': '点击上传头像',
@@ -6963,7 +7070,7 @@ const STRINGS = {
     'mem.ms.oneYear': '这个聊天一周年',
     'mem.ms.years': '这个聊天 {n} 周年',
     'mem.story.title': '故事',
-    'mem.story.lead': '把聊天分成一章一章。每个月:聊了多少、这个月自己的一个词、以及最热闹那天里的一个瞬间。',
+    'mem.story.lead': '把聊天分成一章一章。每个月:聊了多少、这个月自己的一个词、以及一个真实的瞬间——每天都不一样。📌 可以为这个月留住一句话。',
     'mem.story.yearSub': '{n} 条消息 · {p} 张照片',
     'mem.story.word': '关键词:',
     'mem.words.title': '我们的话',
@@ -8836,6 +8943,7 @@ const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
+  ['#ai-modal',       () => closeAiCopy()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],
@@ -9683,6 +9791,7 @@ const DEFAULT_SETTINGS = {
   settingsVersion: 6,       // bumps when stored settings need a one-time migration
   globalBg: null,
   lightboxLocate: false,
+  storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -9763,7 +9872,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -9800,6 +9909,17 @@ function sanitizeChatMeta(raw, report) {
     if (c) out.corrections = c; else delete out.corrections;
   }
   if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
+  // The Story's memory (L-49): which day, what it showed, what was seen, pins.
+  if (out.story !== undefined) {
+    const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
+    if (plain(s) && (s.day === undefined || /^\d{4}-\d{2}-\d{2}$/.test(s.day)) &&
+        (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
+        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(fp))) &&
+        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v))))) {
+      out.story = {};
+      for (const f of ['day', 'shown', 'seen', 'pins']) if (s[f] !== undefined) out.story[f] = s[f];
+    } else { delete out.story; bad(); }
+  }
   if (out.keepsake !== undefined) {
     const k = out.keepsake;
     if (plain(k) && (k.title === undefined || (typeof k.title === 'string' && k.title.length <= 120)) && (k.note === undefined || (typeof k.note === 'string' && k.note.length <= 1000))) {
@@ -10056,6 +10176,7 @@ function syncSettingsUI() {
   // backward compatibility with the old top-bar button.
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
+  $('set-story-changes').checked = settings.storyChanges !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
@@ -10243,6 +10364,11 @@ if ($('set-language')) {
    When unchecked we also close the panel immediately so the change is
    visible. When checked back on, the next keystroke (or the current
    query, if any) re-opens it via doSearch. */
+$('set-story-changes').addEventListener('change', e => {
+  settings.storyChanges = e.target.checked;
+  saveSettings(settings);
+  if ($('analytics').classList.contains('open')) refreshAnalyticsBody();
+});
 if ($('set-show-search-panel')) {
   $('set-show-search-panel').addEventListener('change', e => {
     settings.showSearchPanel = e.target.checked;
@@ -10311,13 +10437,16 @@ $('data-import-file').addEventListener('change', async e => {
       applySettings(settings);
       syncSettingsUI();   // L-12: the open Settings dialog shows the import
     }
-    let imported = 0;
+    let imported = 0, openChatImported = false;
     for (const raw of chats) {
       const meta = sanitizeChatMeta(raw, report);
-      if (meta) { await dbPut(meta); imported++; }
+      if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
     alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
+    // The open chat was in the backup: open it again from its own files so
+    // the import shows now and its old copy in memory is gone (L-48).
+    if (openChatImported) { closeSettings(); await reopenCurrentChat(); }
   } catch (err) {
     alert(t('alert.importFailed', { msg: err.message }));
   }
@@ -11729,7 +11858,7 @@ function memModel() {
   const [y0, m0] = _memYMD(d0), [yN, mN] = _memYMD(d1);
   const M = (yN - y0) * 12 + (mN - m0) + 1;
   const months = model.months = new Array(M);
-  for (let k = 0; k < M; k++) months[k] = { k, y: y0 + Math.floor((m0 + k) / 12), mo: (m0 + k) % 12, said: 0, photos: 0, videos: 0, voice: 0, busiest: -1, busiestN: 0, photoIdx: -1, quoteIdx: -1, hiddenMsgs: 0 };
+  for (let k = 0; k < M; k++) months[k] = { k, y: y0 + Math.floor((m0 + k) / 12), mo: (m0 + k) % 12, said: 0, photos: 0, videos: 0, voice: 0, busiest: -1, busiestN: 0, photoIdx: -1, quoteIdx: -1, hiddenMsgs: 0, photoPool: [], quotePool: [] };
   const monthOfDay = n => { const [y, mo] = _memYMD(n); return (y - y0) * 12 + (mo - m0); };
   // Firsts: the first of each kind of thing (memories hidden by the user are
   // left out rather than replaced — "first" means first).
@@ -11759,7 +11888,7 @@ function memModel() {
     mon.said++;
     const fpHidden = hidFp.size > 0 && hidFp.has(state.fps[i]);
     const mt = m.isDeleted ? null : memMediaType(m);
-    if (mt === 'photo') { photos++; mon.photos++; if (mon.photoIdx < 0 && m.attachment && !fpHidden) mon.photoIdx = i; }
+    if (mt === 'photo') { photos++; mon.photos++; if (m.attachment && !fpHidden) { if (mon.photoIdx < 0) mon.photoIdx = i; mon.photoPool.push(i); } }
     else if (mt === 'video') mon.videos++;
     else if (mt === 'audio') mon.voice++;
     // The true first of each kind is recorded even when the user hid it; a
@@ -11815,14 +11944,29 @@ function memModel() {
     const mon = months[monthOfDay(n + d0)];
     if (said[n] > mon.busiestN) { mon.busiestN = said[n]; mon.busiest = n + d0; }
   }
+  // The Story's changing wall (2026-10-15) draws from more than that one
+  // moment: every quotable line of the month's five busiest days
+  // (quotePool) and every photo (photoPool). Days per month ≤ 31, so the
+  // sort is O(1) per month; the whole pass stays O(n).
+  const quotable = i => {
+    const m = msgs[i];
+    if (!_memSaid(m) || m.isDeleted || !m.text || (m.kind && m.kind !== 'text') || (hidFp.size && hidFp.has(state.fps[i]))) return false;
+    return m.text.length >= 12 && m.text.length <= 600;
+  };
+  model.quotable = quotable;
   for (const mon of months) {
     if (mon.busiest < 0) continue;
+    const a = Math.max(_memDayNo(mon.y, mon.mo, 1), d0), b = Math.min(_memDayNo(mon.y, mon.mo + 1, 1), d0 + D);
+    const days = [];
+    for (let n = a; n < b; n++) if (said[n - d0]) days.push(n);
+    days.sort((x, y) => said[y - d0] - said[x - d0] || x - y);
     let best = -1, bestLen = 0;
-    for (let i = first[mon.busiest - d0]; i >= 0 && i < N && msgDay[i] === mon.busiest; i++) {
-      const m = msgs[i];
-      if (!_memSaid(m) || m.isDeleted || !m.text || (m.kind && m.kind !== 'text') || (hidFp.size && hidFp.has(state.fps[i]))) continue;
-      const L = m.text.length;
-      if (L >= 12 && L <= 600 && L > bestLen) { best = i; bestLen = L; }
+    for (const day of days.slice(0, 5)) {
+      for (let i = first[day - d0]; i >= 0 && i < N && msgDay[i] === day; i++) {
+        if (!quotable(i)) continue;
+        mon.quotePool.push(i);
+        if (day === mon.busiest && msgs[i].text.length > bestLen) { best = i; bestLen = msgs[i].text.length; }
+      }
     }
     mon.quoteIdx = best;
   }
@@ -12483,7 +12627,8 @@ function memPageToday() {
       h += `<div class="mem-otd-when"><b>${_ME(t(e.ago === 1 ? 'mem.otd.yearAgo' : 'mem.otd.yearsAgo', { n: e.ago }))}</b> · ${_ME(memDayLabel(e.day, true))} · ${_ME(memNMsgs(e.n))}</div>`;
       if (e.offset) h += `<div class="mem-hint">${_ME(t(e.offset > 0 ? 'mem.otd.later' : 'mem.otd.earlier', { n: Math.abs(e.offset) }))}</div>`;
       h += '<div class="mem-bubbles">' + items.map(i => memBubble(i)).join('') + '</div>';
-      h += `<button type="button" class="mem-link" data-mem-day="${e.day}">${_ME(t('mem.openDay'))} →</button></div>`;
+      h += `<button type="button" class="mem-link" data-mem-day="${e.day}">${_ME(t('mem.openDay'))} →</button>` +
+        `<button type="button" class="mem-link mem-ai" data-mem-ai-day="${e.day}">${_ME(t('ai.fromDay'))}</button></div>`;
     }
     h += '</div>';
   }
@@ -12530,15 +12675,17 @@ function memPageStory() {
   if (model.years.length > 1) h += '<div class="mem-tabs">' + model.years.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
   const burstAt = new Map();
   for (const b of model.bursts) { const [y, mo] = _memYMD(b.from); burstAt.set(y * 12 + mo, b); }
+  const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
       `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div></div><div class="mem-months">`;
-    for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo));
+    for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
   }
   return h;
 }
-function memMonthCard(model, mon, w, burst) {
+function memMonthCard(model, mon, w, burst, pick) {
+  pick = pick || { q: mon.quoteIdx, p: mon.photoIdx, lens: null, pinned: false };
   const label = memMonthLabel(mon.y, mon.mo);
   if (!mon.said) {
     if (mon.hiddenMsgs) return `<div class="mem-month mem-hidden"><div class="mem-month-h">${_ME(label)} <span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
@@ -12553,17 +12700,23 @@ function memMonthCard(model, mon, w, burst) {
     const k = n - model.d0, v = k >= 0 && k < model.D ? model.said[k] : 0;
     bars += `<i style="height:${v ? Math.max(8, Math.round(v / max * 100)) : 2}%"></i>`;
   }
-  const go = mon.quoteIdx >= 0 ? mon.quoteIdx : model.first[mon.busiest - model.d0];
+  const go = pick.q >= 0 ? pick.q : model.first[mon.busiest - model.d0];
   let h = `<div class="mem-month" data-mem-go="${go}"><div class="mem-month-h"><button type="button" class="mem-open" data-mem-go="${go}">${_ME(label)}</button> <span>${mon.said.toLocaleString()}</span></div>`;
   h += `<div class="mem-spark" aria-hidden="true">${bars}</div>`;
   const word = w && w.monthWord.get(mon.k);
   if (word) h += `<div class="mem-month-w">${_ME(t('mem.story.word'))} <b>${_ME(word)}</b></div>`;
-  if (mon.photoIdx >= 0) {
-    const f = state.messages[mon.photoIdx].attachment;
+  if (pick.p >= 0) {
+    const f = state.messages[pick.p].attachment;
     if (hasMedia(f)) h += `<img class="mem-month-img" alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }
-  if (mon.quoteIdx >= 0) {
-    h += `<div class="mem-month-q">“${_ME(truncateText(state.messages[mon.quoteIdx].text, 110))}”${memHideBtn('data-mem-hide-idx', mon.quoteIdx, 'corr.rewindHide')}</div>`;
+  if (pick.q >= 0) {
+    const lens = pick.pinned ? t('mem.story.pinned') : pick.lens === 'date' ? t('mem.story.lensDate', { date: memDayLabel(model.msgDay[pick.q]) })
+      : pick.lens === 'first' ? t('mem.story.lensFirst', { what: memFirstLabel(pick.firstKey) }) : pick.lens === 'busy' ? t('mem.story.lensBusy') : '';
+    if (lens) h += `<div class="mem-month-lens">${_ME(lens)}</div>`;
+    const pinLabel = t(pick.pinned ? 'mem.story.unpin' : 'mem.story.pin');
+    h += `<div class="mem-month-q">“${_ME(truncateText(state.messages[pick.q].text, 110))}”` +
+      `<button type="button" class="mem-x mem-pin${pick.pinned ? ' on' : ''}" data-mem-pin="${_ME(memMonthKey(mon))}" data-mem-pin-idx="${pick.q}" aria-pressed="${pick.pinned}" title="${_ME(pinLabel)}" aria-label="${_ME(pinLabel)}">${icon('pin')}</button>` +
+      `${memHideBtn('data-mem-hide-idx', pick.q, 'corr.rewindHide')}</div>`;
   }
   const extra = [];
   // The icons are decorative; a screen reader hears what they stand for.
@@ -12573,6 +12726,103 @@ function memMonthCard(model, mon, w, burst) {
   if (mon.voice) extra.push(icon('mic') + said('gallery.audio') + ' ' + mon.voice.toLocaleString());
   if (extra.length) h += `<div class="mem-month-x">${extra.join('<span class="mem-sep">·</span>')}</div>`;
   return h + '</div>';
+}
+
+/* ---------- Story: the same past, a different window each day ----------
+   Lai (2026-10-15): the wall "always feels the same every time you look at
+   it". The facts stay fixed (counts, bars, the word of the month); what
+   changes is which real moment stands for each month:
+   - a pool per month: lines from its 5 busiest days, all its photos;
+   - three lenses: those busy days / this date in that month / a "first";
+   - a seeded generator (chat + today's date + month) — the same wall all
+     day, other moments tomorrow; nothing jumps between visits of one day;
+   - unseen first: what earlier days showed is remembered (capped at
+     STORY_SEEN_MAX fingerprints per chat) and avoided until a pool is used
+     up, so the 100th visit still shows something new;
+   - the reader decides: 📌 keeps a line for its month (their own choice,
+     stored like a correction), ✕ hides a moment for good, and Settings →
+     "Story shows different moments each day" off brings back the fixed wall.
+   Cost per render O(months + pool sizes); the pools come from memModel's
+   O(n) pass. Everything shown is a real message, never generated text. */
+const STORY_SEEN_MAX = 2000;
+function memMonthKey(mon) { return `${mon.y}-${String(mon.mo + 1).padStart(2, '0')}`; }
+function _memToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/* mulberry32 (public domain): a tiny seeded generator, uniform in [0, 1). */
+function _mulberry32(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function memStoryPicks(model) {
+  const meta = state.chatMeta;
+  const st = (meta && meta.story) || {};
+  const pins = st.pins || {};
+  const fixed = settings.storyChanges === false;
+  const today = _memToday(), dom = new Date().getDate();
+  const fpKey = i => 'f' + state.fps[i].toString(36);
+  // A new day: what the last day showed joins "seen".
+  let seen = Array.isArray(st.seen) ? st.seen : [];
+  const newDay = !fixed && st.day !== today;
+  if (newDay && Array.isArray(st.shown)) seen = seen.concat(st.shown).slice(-STORY_SEEN_MAX);
+  const seenSet = new Set(seen);
+  let byFp = null;
+  if (Object.keys(pins).length) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
+  const choose = (pool, rnd) => {
+    const fresh = pool.filter(i => !seenSet.has(fpKey(i)));
+    const from = fresh.length ? fresh : pool;
+    return from[Math.floor(rnd() * from.length)];
+  };
+  const out = new Map(), shown = [];
+  for (const y of model.years) for (const mon of y.months) {
+    if (!mon.said) continue;
+    const pick = { q: mon.quoteIdx, p: mon.photoIdx, lens: null, pinned: false };
+    const pinIdx = byFp && pins[memMonthKey(mon)] !== undefined ? byFp.get(pins[memMonthKey(mon)]) : undefined;
+    if (pinIdx !== undefined && model.quotable(pinIdx)) { pick.q = pinIdx; pick.pinned = true; }
+    if (!fixed) {
+      const rnd = _mulberry32(cyrb53(`${state.chatId}|${today}|${memMonthKey(mon)}`));
+      if (!pick.pinned && mon.quotePool.length) {
+        const lenses = [['busy', mon.quotePool, 3]];
+        // This date in that month (the nearest day with words, ±3).
+        const last = new Date(Date.UTC(mon.y, mon.mo + 1, 0)).getUTCDate();
+        const want = _memDayNo(mon.y, mon.mo, Math.min(dom, last));
+        for (const off of [0, 1, -1, 2, -2, 3, -3]) {
+          const n = want + off, k = n - model.d0;
+          if (k < 0 || k >= model.D || !model.said[k] || _memYMD(n)[1] !== mon.mo) continue;
+          const pool = [];
+          for (let i = model.first[k]; i >= 0 && i < model.N && model.msgDay[i] === n; i++) if (model.quotable(i)) pool.push(i);
+          if (pool.length) lenses.push(['date', pool, 2]);
+          break;
+        }
+        const firsts = model.firsts.filter(f => { const [fy, fm] = _memYMD(model.msgDay[f.idx]); return fy === mon.y && fm === mon.mo && model.quotable(f.idx); });
+        if (firsts.length) lenses.push(['first', firsts.map(f => f.idx), 1]);
+        let r = rnd() * lenses.reduce((s, l) => s + l[2], 0), lens = lenses[0];
+        for (const l of lenses) { if ((r -= l[2]) < 0) { lens = l; break; } }
+        pick.lens = lens[0];
+        pick.q = choose(lens[1], rnd);
+        if (lens[0] === 'first') pick.firstKey = firsts.find(f => f.idx === pick.q).key;
+      }
+      const photos = mon.photoPool.filter(i => hasMedia(state.messages[i].attachment));
+      if (photos.length) pick.p = choose(photos, rnd);
+    }
+    if (pick.q >= 0 && !pick.pinned) shown.push(fpKey(pick.q));
+    if (pick.p >= 0) shown.push(fpKey(pick.p));
+    out.set(mon.k, pick);
+  }
+  // Remember the new day's wall once (only its first render of the day).
+  if (newDay && meta) {
+    meta.story = { ...st, day: today, seen, shown };
+    dbUpdate(meta.chatId, r => { r.story = meta.story; });
+  }
+  return out;
+}
+/* 📌: keep this line for its month, or let it change again. */
+function memTogglePin(monthKey, idx) {
+  const meta = state.chatMeta;
+  if (!meta || !state.fps || idx < 0) return;
+  const st = meta.story = { ...(meta.story || {}) };
+  const pins = st.pins = { ...(st.pins || {}) };
+  const k = 'f' + state.fps[idx].toString(36);
+  if (pins[monthKey] === k) delete pins[monthKey]; else pins[monthKey] = k;
+  dbUpdate(meta.chatId, r => { r.story = meta.story; });
+  refreshAnalyticsBody();
 }
 
 /* ---------- Our words ---------- */
@@ -12896,7 +13146,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
@@ -12957,6 +13207,12 @@ function memGoTo(idx, day) {
     if (d.memPage !== undefined) { memShowPage(d.memPage); return; }
     if (d.memRetry !== undefined) { _mem.wordsError = -1; renderMemPage(); return; }
     if (d.memScroll !== undefined) { const s = $(d.memScroll); if (s) body.scrollTop = s.offsetTop - body.offsetTop - 8; return; }
+    if (d.memPin !== undefined) { memTogglePin(d.memPin, parseInt(d.memPinIdx, 10)); return; }
+    if (d.memAiDay !== undefined) {
+      const day = parseInt(d.memAiDay, 10);
+      openAiCopy(aiDay(day), t('ai.whatDay', { day: memDayLabel(day, true) }));
+      return;
+    }
     if (d.memDay !== undefined) {
       const model = memModel(), k = parseInt(d.memDay, 10) - model.d0;
       if (k >= 0 && k < model.D) memGoTo(model.first[k], true);
@@ -13429,6 +13685,26 @@ async function openChatSource(src) {
     (e instanceof ZipError ? console.warn : console.error)(e);
     showError(zipErrorMessage(e));
   }
+}
+
+/* Open the chat that is open now again, from the same files (one export or
+   a combined chat), and come back to the message being read. After a backup
+   import replaced its stored record (L-48), this shows the imported names,
+   bookmarks and corrections at once — and the old in-memory copy can no
+   longer be written back over them. O(parse); rare (an import). */
+async function reopenCurrentChat() {
+  const c = chatSources.current;
+  if (!c || !state.messages.length) return false;
+  const top = topVisibleIdx();
+  const fp = state.fps && top >= 0 ? state.fps[top] : undefined;
+  if (c.combined) await openCombinedSources(c.combined.slice()); else await openChatSource(c);
+  if (fp !== undefined && state.fps) {
+    const i = state.fps.indexOf(fp);
+    // After the opening's own "newest message" scroll (one frame later).
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (i >= 0) await navigateTo(i);
+  }
+  return true;
 }
 
 function zipErrorMessage(e) {
@@ -15041,6 +15317,7 @@ function openMsgMenu(idx, x, y, photoIdx) {
     const hidden = isRewindHidden(idx);
     items.push({ label: t(hidden ? 'corr.menu.showRewind' : 'corr.menu.hideRewind'), run: () => setRewindHidden(idx, !hidden) });
   }
+  items.push({ label: t('ai.menu'), run: () => openAiCopy(aiAround(idx), t('ai.whatAround')) });
   items.push({ label: t('corr.menu.report'), run: async () => showCorrToast(t(await copyToClipboard(anonymisedLine(idx)) ? 'corr.copied' : 'corr.copyFailed')) });
   items.push({ label: t('corr.menu.all'), run: () => openCorrModal() });
   openMiniMenu(items, x, y);
@@ -15569,20 +15846,35 @@ function _corrListRow(label, goIdx, undo, missing) {
    in memory), with names → Person A/B…, e-mails, phone numbers and the
    digits in links replaced; plus what the viewer detected. Clipboard only —
    nothing is sent anywhere. */
-function anonymisedLine(idx) {
-  const m = state.messages[idx];
-  const o = m._orig || m;
+/* Names → Person A/B…, e-mails, phone numbers and the digits in links
+   masked. Shared by "Copy line for a report" and "Copy for AI" (26).
+   Names: every sender, the people named in `msgs` (actors, quoted senders),
+   merged aliases, and the names the reader typed in (a "Mum" is a name too).
+   `names: false` keeps the names (the reader unticked "hide names") and
+   masks the rest. Build O(P) for P names; scrub O(length) per text. */
+function _anonScrubber(msgs, { names: hideNames = true } = {}) {
   const names = new Set(state.senders);
-  for (const msg of [m, o]) for (const n of [msg.sender, msg.actor, msg._wasSender, msg.quotedSender]) if (n) names.add(n);
+  for (const m of msgs) for (const msg of [m, m._orig || m]) for (const n of [msg.sender, msg.actor, msg._wasSender, msg.quotedSender]) if (n) names.add(n);
   const c = corrStore(false);
   if (c) for (const [a, e] of Object.entries(c.aliases)) { names.add(a); names.add(e.to); }
+  const typed = (state.chatMeta && state.chatMeta.displayNames) || {};
   const alias = new Map();
   [...names].forEach((n, k) => alias.set(n, 'Person ' + String.fromCharCode(65 + (k % 26)) + (k >= 26 ? Math.floor(k / 26) : '')));
+  for (const [raw, shown] of Object.entries(typed)) if (shown && alias.has(raw) && !alias.has(shown)) alias.set(shown, alias.get(raw));
+  // People are called by their first name in the text ("see you Mei"): a
+  // first word shared by no other name maps to the same Person. Masking a
+  // word that only looks like a name is the safe mistake here.
+  const firstOf = new Map();
+  for (const n of [...alias.keys()]) {
+    const w = n.trim().split(/\s+/)[0];
+    if (w && w !== n && w.length >= 2 && /\p{L}/u.test(w)) firstOf.set(w, firstOf.has(w) && firstOf.get(w) !== alias.get(n) ? null : alias.get(n));
+  }
+  for (const [w, a] of firstOf) if (a && !alias.has(w)) alias.set(w, a);
   // One pass over the text, longest name first, whole words only — so a
   // short name never hits the inside of another word, and an inserted
   // "Person A" is never rewritten by a later name.
   const byLength = [...alias.keys()].sort((a, b) => b.length - a.length);
-  const nameRe = byLength.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + byLength.map(_escapeRe).join('|') + ')(?![\\p{L}\\p{N}])', 'gu') : null;
+  const nameRe = hideNames && byLength.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + byLength.map(_escapeRe).join('|') + ')(?![\\p{L}\\p{N}])', 'gu') : null;
   const scrub = s => {
     let out = String(s || '');
     if (nameRe) out = out.replace(nameRe, n => alias.get(n));
@@ -15591,11 +15883,18 @@ function anonymisedLine(idx) {
     out = out.replace(/\+?\d[\d\s().-]{6,}\d/g, p => p.replace(/\d/g, '0'));
     return out;
   };
+  const who = n => !n ? '' : hideNames ? (alias.get(n) || 'Person ?') : (getResolvedDisplayName(n) || n);
+  return { scrub, who };
+}
+function anonymisedLine(idx) {
+  const m = state.messages[idx];
+  const o = m._orig || m;
+  const { scrub, who: name } = _anonScrubber([m]);
   const who = o.sender || o.actor || m._wasSender || '';
   let body = m.raw != null ? m.raw : (o.text || '');
   if (m.attachment) body = `<attached: ${m.attachment.replace(/\d/g, '0')}>` + (body ? ' ' + body : '');
   if (m.quotedText) body = m.quotedText.split('\n').map(l => '> ' + l).join('\n') + '\n' + body;
-  const line = `[${m.date}, ${m.time}] ${who ? alias.get(who) + ': ' : ''}${scrub(body)}`;
+  const line = `[${m.date}, ${m.time}] ${who ? name(who) + ': ' : ''}${scrub(body)}`;
   const meta = o.meta && Object.keys(o.meta).length ? ' ' + JSON.stringify(o.meta) : '';
   const fixed = m._orig ? ` → ${m.kind}` : '';
   return `${line}\n-- kind: ${o.kind || '?'}${meta}${fixed} · date order: ${state.dateFieldOrder}`;
@@ -17079,6 +17378,7 @@ function renderSearchPanel(query) {
   list.innerHTML = '';
   state.searchPanelRendered = 0;
 
+  $('sp-ai').hidden = true;
   if (!query) {
     countEl.textContent = '—';
     empty.hidden = false;
@@ -17095,6 +17395,7 @@ function renderSearchPanel(query) {
     return;
   }
   empty.hidden = true;
+  $('sp-ai').hidden = false;
   countEl.textContent = t(total === 1 ? 'search.resultsCount' : 'search.resultsCountMany', { n: total.toLocaleString() });
   appendSearchPanelResults(query);
 }
@@ -20658,6 +20959,123 @@ function renderCopiesSection(inner) {
   }
   inner.appendChild(sec);
 }
+/* ============================================================
+   COPY FOR AI — Step 0 of docs/AI_BRIDGE.md (Lai approved, 2026-10-14)
+
+   The reader picks some messages (around one message, one day in Memories,
+   or the search results) and gets a block of text to paste into an AI they
+   already use. The viewer itself sends NOTHING: this file has no network
+   code, the text only reaches the clipboard when the reader presses Copy,
+   and they see (and can edit) every character first.
+
+   Least data (AI_BRIDGE rule 4): names → Person A/B… (on by default),
+   e-mails, phone numbers and the digits in links always masked
+   (`_anonScrubber`, shared with "Copy line for a report"); photos, places
+   and contact cards become placeholders; hidden photo copies are left out.
+   At most AI_MAX_MSGS messages / AI_MAX_CHARS characters, cut on whole
+   characters, and the dialog says when it was cut.
+   Cost: O(k + total text) for k chosen messages.
+   ============================================================ */
+const AI_MAX_MSGS = 2000, AI_MAX_CHARS = 200000;
+let _aiIdx = [];            // the chosen messages, in chat order
+
+/* One message as one line: "[date time] Person A: text". */
+function aiLine(m, scrub, who) {
+  const when = `[${m.date} ${m.time}]`;
+  if (m.isSystem || isEventKind(m)) {
+    const what = (m.kind && m.kind !== 'text' && typeof kindPreview === 'function' && kindPreview(m)) || m.text || '';
+    return `${when} (${scrub(what).replace(/\s*\n\s*/g, ' ')})`;
+  }
+  let body;
+  if (m.isDeleted) body = t('ai.ph.deleted');
+  else if (m.kind === 'location') body = t('ai.ph.location');
+  else if (m.kind === 'contact') body = t('ai.ph.contact');
+  else {
+    const mt = memMediaType(m);
+    const ph = mt === 'photo' ? 'ai.ph.photo' : mt === 'video' ? 'ai.ph.video' : mt === 'audio' ? 'ai.ph.voice'
+      : mt === 'sticker' ? 'ai.ph.sticker' : mt ? 'ai.ph.file' : null;
+    const text = m.kind && m.kind !== 'text' && !m.text && typeof kindPreview === 'function' ? (kindPreview(m) || '') : (m.text || '');
+    body = (ph ? t(ph) + (text ? ' ' : '') : '') + scrub(text);
+  }
+  if (m.quotedText) body = `(${t('ai.replyTo', { who: who(m.quotedSender) || '?' })} "${truncateText(scrub(m.quotedText).replace(/\s+/g, ' '), 80)}") ` + body;
+  // A message of several lines stays one entry: its later lines are indented.
+  return `${when} ${who(m.sender) || '?'}: ${body.replace(/\n/g, '\n    ')}`;
+}
+
+/* The text for the chosen messages. `names` true = keep real names. */
+function aiExcerpt(indices, { names = false } = {}) {
+  const msgs = [];
+  for (const i of indices) { const m = state.messages[i]; if (m && !m.hiddenCopy) msgs.push(m); }
+  const { scrub, who } = _anonScrubber(msgs, { names: !names });
+  const head = t(names ? 'ai.headerNames' : 'ai.header');
+  const out = [head, ''];
+  let chars = head.length + 1, n = 0, cut = false;
+  for (const m of msgs) {
+    if (n >= AI_MAX_MSGS) { cut = true; break; }
+    const line = aiLine(m, scrub, who);
+    if (chars + 1 + line.length > AI_MAX_CHARS) {
+      const room = AI_MAX_CHARS - chars - 1;
+      if (room > 40) { out.push(graphemeCut(line, room)); n++; }
+      cut = true;
+      break;
+    }
+    out.push(line); chars += 1 + line.length; n++;
+  }
+  const text = out.join('\n');
+  return { text, n, total: msgs.length, chars: text.length, cut };
+}
+
+/* ---- the three ways in ---- */
+function aiAround(idx, before = 20, after = 20) {
+  const from = Math.max(0, idx - before), to = Math.min(state.messages.length - 1, idx + after);
+  const out = [];
+  for (let i = from; i <= to; i++) out.push(i);
+  return out;
+}
+function aiDay(day) {
+  const model = memModel(), k = day - model.d0, out = [];
+  if (k < 0 || k >= model.D) return out;
+  for (let i = model.first[k]; i >= 0 && i < model.N && model.msgDay[i] === day; i++) out.push(i);
+  return out;
+}
+
+/* ---- the preview ---- */
+function openAiCopy(indices, what) {
+  if (!indices || !indices.length) return;
+  _aiIdx = indices.slice().sort((a, b) => a - b);
+  $('ai-what').textContent = what;
+  $('ai-names').checked = true;
+  renderAiCopy();
+  $('ai-modal').classList.add('open');
+  trapFocus($('ai-modal'));
+  $('ai-copy').focus({ preventScroll: true });
+}
+function renderAiCopy() {
+  const x = aiExcerpt(_aiIdx, { names: !$('ai-names').checked });
+  $('ai-text').value = x.text;
+  $('ai-text').scrollTop = 0;
+  let size = t('ai.size', { n: x.n.toLocaleString(), chars: x.chars.toLocaleString() });
+  if (x.cut) size += ' ' + t('ai.cut', { total: x.total.toLocaleString(), max: AI_MAX_MSGS.toLocaleString(), chars: AI_MAX_CHARS.toLocaleString() });
+  $('ai-size').textContent = size;
+}
+function closeAiCopy() {
+  releaseFocusTrap();
+  $('ai-modal').classList.remove('open');
+  $('ai-text').value = '';       // nothing kept once the dialog is closed
+  _aiIdx = [];
+}
+$('ai-names').addEventListener('change', renderAiCopy);
+$('ai-cancel').addEventListener('click', closeAiCopy);
+$('ai-modal').addEventListener('click', e => { if (e.target === $('ai-modal')) closeAiCopy(); });
+$('ai-copy').addEventListener('click', async () => {
+  // What is copied is what the reader sees — including their own edits.
+  if (await copyToClipboard($('ai-text').value)) { closeAiCopy(); showCorrToast(t('ai.copied')); }
+  else { $('ai-text').focus(); $('ai-text').select(); showCorrToast(t('ai.copyFailed')); }
+});
+$('sp-ai').addEventListener('click', () => {
+  const view = state.searchPanelMatchesView || [];
+  openAiCopy(view, t('ai.whatSearch', { n: view.length.toLocaleString() }));
+});
 </script>
 </body>
 </html>

@@ -389,6 +389,26 @@ async function openChatSource(src) {
   }
 }
 
+/* Open the chat that is open now again, from the same files (one export or
+   a combined chat), and come back to the message being read. After a backup
+   import replaced its stored record (L-48), this shows the imported names,
+   bookmarks and corrections at once — and the old in-memory copy can no
+   longer be written back over them. O(parse); rare (an import). */
+async function reopenCurrentChat() {
+  const c = chatSources.current;
+  if (!c || !state.messages.length) return false;
+  const top = topVisibleIdx();
+  const fp = state.fps && top >= 0 ? state.fps[top] : undefined;
+  if (c.combined) await openCombinedSources(c.combined.slice()); else await openChatSource(c);
+  if (fp !== undefined && state.fps) {
+    const i = state.fps.indexOf(fp);
+    // After the opening's own "newest message" scroll (one frame later).
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (i >= 0) await navigateTo(i);
+  }
+  return true;
+}
+
 function zipErrorMessage(e) {
   const code = e && e.code;
   if (code === 'notZip') return t('zip.notZip');
