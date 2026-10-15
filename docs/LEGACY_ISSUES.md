@@ -743,6 +743,20 @@ redraws all three. The browser's own empty date box ("日/月/年") follows the
 computer's language and cannot be changed by a page — the manual says so.
 Evidence: `test:truth` T3 (both directions; failed before the fix).
 
+## L-53 Thousands of photos: fast and stable on every later visit — **DONE 2026-10-15**
+
+Lai: "cache for some time to ensure a fast and stable experience later on …
+viewing thousands of photos"; chose small previews, auto-forgotten.
+`27-preview-cache.js`: grids (gallery, Collections, albums, Memories) show a
+≤ 320 px preview made once per photo (3 at a time) and kept per chat with
+the photo's real size and the copies fingerprint, in a database of its own;
+a reopened chat reads the sizes before drawing (placeholders already the
+right shape); the copies search reuses fingerprints. 30 days unopened →
+forgotten; Settings shows MB and can forget all. Evidence: `test:cache`
+11/11 — 2nd visit: 0 files unpacked for the gallery's tiles, 48/48 shapes
+known, the copies search decodes 0 (39 the first time) and finds the same
+24; a backup holds no preview; full-screen stays 1600 px.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

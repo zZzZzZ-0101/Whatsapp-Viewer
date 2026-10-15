@@ -63,9 +63,10 @@ It is one HTML file. There is nothing to install and no account.
 - **It never changes or deletes your export.** The `.zip`, the folder and the
   files in it are only read. Everything you add (names, bookmarks, notes,
   corrections) is stored separately, as your own notes on top of the chat.
-- **It never stores the chat itself.** The chat text and the photos are read
-  from your files each time you open them. That is why, to open a chat again,
-  you pick its files again.
+- **It never stores the chat itself.** The chat text and the full photos are
+  read from your files each time you open them. That is why, to open a chat
+  again, you pick its files again. (Only small previews of photos are kept for
+  speed — see below.)
 - **It has no "delete everything" button.** You can remove things you added
   one at a time (a bookmark, a photo you set, a background, a correction), but
   there is no bulk delete of chats or memories.
@@ -79,6 +80,16 @@ notes, the Keepsake title and dedication, and a few counts (number of
 messages, first and last date, when you last opened it). Settings (theme,
 text size…) are kept too. None of it leaves the device unless you export a
 backup yourself (see §16).
+
+**Small photo previews, for speed.** When you look through photos (the
+gallery, Collections, albums), the viewer keeps a small preview of each one
+(at most 320 px wide, a few KB to a few tens of KB), each photo's size, and
+the duplicate check's results — so photos open at once next time and nothing
+jumps while they load. They are kept in a separate place on this device:
+**never in a backup**, never sent anywhere, and a chat's previews are
+**forgotten by themselves after 30 days** without opening it. Settings → Your
+data shows how much is kept and has **Forget cached previews**. The chat
+itself and the full-screen viewer always show the full photo from your export.
 
 The viewer asks the browser to keep this storage permanently (Chrome decides
 by itself; Firefox may ask you). If you clear your browser's site data, it is
@@ -578,8 +589,9 @@ day** (on by default; see §10).
 ### Where it lives
 
 In this browser on this device: one record per chat in the browser's database
-(IndexedDB) and your settings in its local storage. See §2 for exactly what is
-kept. Another browser, or a private window, starts empty.
+(IndexedDB), small photo previews in a second database of their own (see §2),
+and your settings in its local storage. See §2 for exactly what is kept.
+Another browser, or a private window, starts empty.
 
 ### Backups
 

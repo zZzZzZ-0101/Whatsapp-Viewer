@@ -5783,6 +5783,10 @@
     <div class="data-hint" data-i18n="settings.dataHint">
       Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
     </div>
+    <div class="data-hint" id="preview-line" aria-live="polite"></div>
+    <div class="data-row">
+      <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
+    </div>
 
     <div class="pm-actions" style="margin-top:20px">
       <button class="pm-btn primary" id="set-close" data-i18n="btn.done">Done</button>
@@ -5964,6 +5968,11 @@ const STRINGS = {
     'copies.hiddenOne': 'One second copy hidden — undo any time in My corrections',
     'copies.hiddenNOne': '1 copy hidden',
     'copies.showOnce': 'Show each once',
+    'cache.line': 'Small previews of {n} photos ({mb} MB, {chats} chats) are kept on this device so photos open faster. They are never in a backup, and a chat\u2019s previews are forgotten after {days} days unopened.',
+    'cache.none': 'No photo previews kept yet. When you look through photos, small previews are kept on this device so they open faster next time (forgotten after {days} days unopened, never in a backup).',
+    'cache.lineOne': 'Small previews of {n} photos ({mb} MB, 1 chat) are kept on this device so photos open faster. They are never in a backup, and a chat\u2019s previews are forgotten after {days} days unopened.',
+    'cache.forget': 'Forget cached previews',
+    'cache.forgotten': '{n} cached previews forgotten. Your photos are still in your export.',
     'copies.scanning': 'Looking for photos this export holds twice… {pct}%',
     'copies.plusAlike': '{m} more only look alike — they stay until you check them.',
     'copies.seeThem': 'See them',
@@ -6084,7 +6093,7 @@ const STRINGS = {
     'info.section.recent': 'Recent chats & library',
     'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
     'info.section.backup': 'Your data, your machine',
-    'info.backup': 'The chat files themselves (the text and the photos) are <strong>never stored</strong>. What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
+    'info.backup': 'The chat files themselves (the text and the full photos) are <strong>never stored</strong> — only small previews of photos you looked through, for speed (never in a backup, forgotten after 30 days unopened). What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.section.keys': 'Keyboard shortcuts',
@@ -6634,6 +6643,11 @@ const STRINGS = {
     'copies.hiddenOne': '已隐藏一份重复照片——随时可在“我的更正”中撤销',
     'copies.hiddenNOne': '已隐藏 1 份',
     'copies.showOnce': '每张只显示一次',
+    'cache.line': '为了让照片打开得更快，这台设备上保存了 {n} 张照片的小预览（{mb} MB，{chats} 个聊天）。它们从不进入备份；一个聊天 {days} 天没有打开，它的预览就会被自动忘记。',
+    'cache.none': '还没有保存照片预览。浏览照片时，会在这台设备上保存小预览，下次打开更快（{days} 天没有打开就自动忘记，从不进入备份）。',
+    'cache.lineOne': '为了让照片打开得更快，这台设备上保存了 {n} 张照片的小预览（{mb} MB，1 个聊天）。它们从不进入备份；一个聊天 {days} 天没有打开，它的预览就会被自动忘记。',
+    'cache.forget': '忘记缓存的预览',
+    'cache.forgotten': '已忘记 {n} 个缓存的预览。你的照片仍在导出文件里。',
     'copies.scanning': '正在查找这份导出里出现两次的照片… {pct}%',
     'copies.plusAlike': '另有 {m} 张只是看起来很像——在你确认之前会保留。',
     'copies.seeThem': '查看',
@@ -6754,7 +6768,7 @@ const STRINGS = {
     'info.section.recent': '最近聊天和资料库',
     'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
     'info.section.backup': '你的数据，你的电脑',
-    'info.backup': '聊天文件本身（文字和照片）<strong>从不保存</strong>。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
+    'info.backup': '聊天文件本身（文字和完整的照片）<strong>从不保存</strong>——只保存你浏览过的照片的小预览，为了速度（从不进入备份，30 天没有打开就自动忘记）。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.section.keys': '键盘快捷键',
@@ -9201,8 +9215,8 @@ function _hydrateGallery(body) {
   if (!lazy.length) return;
   const fill = el => {
     el.removeAttribute('data-lazy');
-    const now = getMediaUrl(el.dataset.fname);
-    (now ? Promise.resolve(now) : getMediaUrlAsync(el.dataset.fname)).then(url => {
+    // Grid tiles show the small cached preview (27), not the full photo.
+    getPreviewUrl(el.dataset.fname).then(url => {
       if (url) el.src = url;
       else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
     });
@@ -10196,6 +10210,7 @@ try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* stora
 
 function openSettings() {
   syncSettingsUI();
+  refreshPreviewLine();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -10928,9 +10943,7 @@ function openBundleGallery(bundle) {
     img.loading = 'lazy';
     img.alt = '';
     if (hasMedia(m.attachment)) {
-      const url = getMediaUrl(m.attachment);
-      if (url) img.src = url;
-      else getMediaUrlAsync(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
+      getPreviewUrl(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
     } else { tile.classList.add('bg-tile-missing'); img.alt = '?'; }
     tile.appendChild(img);
     // Number badge in the corner
@@ -12603,9 +12616,7 @@ let _memIO = null;
 function _memLoadImg(img) {
   const fn = img.dataset.memSrc;
   if (!fn || img.getAttribute('src')) return Promise.resolve();
-  const u = getMediaUrl(fn);
-  if (u) { img.src = u; return Promise.resolve(); }
-  return getMediaUrlAsync(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+  return getPreviewUrl(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
 }
 function memHydrate(all) {
   const body = $('an-body');
@@ -16825,6 +16836,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
   invalidateNameAvatarCache();
+  // Photos seen on an earlier visit get their real box before the chat is
+  // drawn (cached previews, 27); never wait long for it.
+  await Promise.race([previewsOpenChat(), new Promise(r => setTimeout(r, 400))]);
 
   // Apply per-chat custom background (from chatMeta.customBg) now that
   // chatMeta has been resolved.
@@ -19937,6 +19951,12 @@ const _mediaShape = new Map();   // file name (lower case) → { w, h }
 function _rememberShape(filename, w, h) {
   if (w > 0 && h > 0) _mediaShape.set(filename.toLowerCase(), { w, h });
 }
+/* …and kept across visits (cached previews, 27): a reopened chat gives each
+   photo its box before it loads. */
+function _rememberShapeSeen(filename, w, h) {
+  _rememberShape(filename, w, h);
+  rememberShapeForLater(filename, w, h);
+}
 function buildMediaPlaceholder(filename) {
   const wrap = document.createElement('div');
   const isSticker = /STICKER/i.test(filename);
@@ -20054,7 +20074,7 @@ async function mountMedia(wrap) {
     // image first, then grow — two jumps per photo).
     let failed = false;
     try { await el.decode(); } catch (_) { failed = true; }
-    if (!failed) _rememberShape(filename, el.naturalWidth, el.naturalHeight);
+    if (!failed) _rememberShapeSeen(filename, el.naturalWidth, el.naturalHeight);
     if (failed) {
       keepReaderPlace(wrap, () => { wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`; });
       return;
@@ -20067,7 +20087,7 @@ async function mountMedia(wrap) {
     el.className = 'media-video';
     // Its height is known only once the metadata has arrived.
     await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
-    _rememberShape(filename, el.videoWidth, el.videoHeight);
+    _rememberShapeSeen(filename, el.videoWidth, el.videoHeight);
   } else if (isAudioExt(filename)) {
     el = document.createElement('audio');
     el.controls = true;
@@ -20774,6 +20794,9 @@ async function _copyThumb(name) {
   if (_copyThumbsGen !== state.loadGen) { _copyThumbs.clear(); _copyThumbsGen = state.loadGen; }
   const key = name.toLowerCase();
   if (_copyThumbs.has(key)) return _copyThumbs.get(key);
+  // Kept from an earlier search of this chat (cached previews): no decode.
+  const kept = await cachedCopyThumb(name);
+  if (kept) { _copyThumbs.set(key, kept); return kept; }
   let out = null;
   try {
     const blob = await getMediaBlob(name, { keep: false });   // not kept in memory after this
@@ -20795,6 +20818,7 @@ async function _copyThumb(name) {
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
+  storeCopyThumb(name, out);
   return out;
 }
 /* Byte for byte the same file? Read again (not kept) only when the sizes
@@ -21302,6 +21326,257 @@ $('sp-ai').addEventListener('click', () => {
   const view = state.searchPanelMatchesView || [];
   openAiCopy(view, t('ai.whatSearch', { n: view.length.toLocaleString() }));
 });
+/* ============================================================
+   CACHED PREVIEWS (Lai, 2026-10-15: "I'm willing for it to cache for some
+   time to ensure a fast and stable experience later on … viewing thousands
+   of photos"; chose "small previews, auto-forgotten").
+
+   What is kept, per chat, in a database of its own (never in a backup, never
+   mixed with names, bookmarks or corrections):
+     - a small preview of each photo shown in a grid (gallery, Collections,
+       albums, Memories) — JPEG, at most PREVIEW_W px wide, ~15–30 KB;
+     - each photo's real width and height (so a reopened chat gives every
+       photo its exact box before it loads: nothing moves under the reader);
+     - the photo-copies search's 16×16 fingerprint (so it is instant later).
+   Full photos (the chat, the full-screen viewer, downloads) still come from
+   the export, at full quality.
+   Forgotten by itself: a chat's previews go when it hasn't been opened for
+   PREVIEW_TTL_DAYS; Settings → Your data shows the size and can forget them
+   all at once (they are a copy the viewer made, not the reader's memories —
+   rule 3 is about the export and what the reader saved).
+   Key: chat id + file name + file size, so another export's file of the same
+   name never gets this one's preview. Grid previews are made from one decode
+   each, PREVIEW_PARALLEL at a time.
+   ============================================================ */
+const PREVIEW_DB = 'wa-viewer-previews-v1', PREVIEW_W = 320, PREVIEW_TTL_DAYS = 30, PREVIEW_PARALLEL = 3;
+let _pvDb = null;
+const _pvUrls = new Map();       // name (lower case) → object URL, this chat
+let _pvGen = -1;
+function _pvOpen() {
+  if (_pvDb) return _pvDb;
+  _pvDb = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(PREVIEW_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        const pics = db.createObjectStore('pics', { keyPath: 'k' });
+        pics.createIndex('chat', 'chat');
+        db.createObjectStore('chats', { keyPath: 'chat' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+  return _pvDb;
+}
+function _pvSize(name) {
+  const v = state.fileMap.get(name.toLowerCase());
+  return !v ? -1 : v instanceof Blob ? v.size : (v.usize || 0);
+}
+function _pvKey(name) { return `${state.chatId}\u0001${name.toLowerCase()}\u0001${_pvSize(name)}`; }
+function _pvReset() {
+  if (_pvGen === state.loadGen) return;
+  for (const u of _pvUrls.values()) URL.revokeObjectURL(u);
+  _pvUrls.clear();
+  _pvGen = state.loadGen;
+}
+/* Read one record (or null). */
+async function _pvGet(name) {
+  const db = await _pvOpen();
+  if (!db || !state.chatId) return null;
+  return new Promise(resolve => {
+    try {
+      const req = db.transaction('pics', 'readonly').objectStore('pics').get(_pvKey(name));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+}
+/* Add fields to one record, in one transaction (read + write together). */
+async function _pvMerge(name, fields) {
+  const db = await _pvOpen();
+  if (!db || !state.chatId || _pvSize(name) < 0) return;
+  const k = _pvKey(name), chat = state.chatId, n = name.toLowerCase();
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction('pics', 'readwrite'), st = tx.objectStore('pics');
+      const req = st.get(k);
+      req.onsuccess = () => st.put({ ...(req.result || { k, chat, n }), ...fields });
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+}
+
+/* ---- previews for grids ---- */
+let _pvRunning = 0;
+const _pvQueue = [];
+function _pvSlot(job) {
+  return new Promise(resolve => {
+    const run = async () => {
+      _pvRunning++;
+      try { resolve(await job()); } catch (_) { resolve(null); }
+      _pvRunning--;
+      const next = _pvQueue.shift();
+      if (next) next();
+    };
+    if (_pvRunning < PREVIEW_PARALLEL) run(); else _pvQueue.push(run);
+  });
+}
+/* A small picture for a grid tile: the cached preview, or one made now from
+   the export (and kept), or — if it can't be made (a format the browser
+   can't draw) — the full photo as before. Stickers keep their full file
+   (their transparency). → object URL or null. */
+async function getPreviewUrl(name) {
+  if (!name || !hasMedia(name)) return null;
+  _pvReset();
+  const key = name.toLowerCase();
+  if (_pvUrls.has(key)) return _pvUrls.get(key);
+  if (!isImageExt(name) || /STICKER|\.webp$/i.test(name)) return getMediaUrlAsync(name);
+  const gen = state.loadGen;
+  const rec = await _pvGet(name);
+  let blob = rec && rec.blob;
+  if (rec && rec.w) _rememberShape(name, rec.w, rec.h);
+  if (!blob) blob = await _pvSlot(() => _pvMake(name));
+  if (gen !== state.loadGen) return null;
+  if (!blob) return getMediaUrlAsync(name);
+  if (_pvUrls.has(key)) return _pvUrls.get(key);
+  const url = URL.createObjectURL(blob);
+  _pvUrls.set(key, url);
+  return url;
+}
+async function _pvMake(name) {
+  const src = await getMediaBlob(name, { keep: false });
+  if (!src) return null;
+  let bmp;
+  try { bmp = await createImageBitmap(src); } catch (_) { return null; }
+  const w = bmp.width, h = bmp.height;
+  const pw = Math.min(PREVIEW_W, w), ph = Math.max(1, Math.round(h * pw / w));
+  const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(pw, ph) : Object.assign(document.createElement('canvas'), { width: pw, height: ph });
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, pw, ph);
+  if (bmp.close) bmp.close();
+  const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 })
+    : await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+  if (!blob) return null;
+  _rememberShape(name, w, h);
+  await _pvMerge(name, { blob, w, h, at: Date.now() });
+  return blob;
+}
+
+/* ---- the photo-copies fingerprint ---- */
+async function cachedCopyThumb(name) {
+  const rec = await _pvGet(name);
+  return rec && rec.g ? { g: rec.g, ar: rec.ar, size: rec.size } : null;
+}
+function storeCopyThumb(name, th) {
+  if (th) _pvMerge(name, { g: th.g, ar: th.ar, size: th.size });
+}
+
+/* ---- photo shapes: remembered as the chat shows them, read on open ---- */
+const _pvShapesPending = new Map();
+let _pvShapesTimer = 0;
+function rememberShapeForLater(name, w, h) {
+  if (!state.chatId || !(w > 0 && h > 0)) return;
+  _pvShapesPending.set(name, [w, h]);
+  if (!_pvShapesTimer) _pvShapesTimer = setTimeout(_pvFlushShapes, 2000);
+}
+async function _pvFlushShapes() {
+  _pvShapesTimer = 0;
+  const batch = [..._pvShapesPending];
+  _pvShapesPending.clear();
+  for (const [name, [w, h]] of batch) await _pvMerge(name, { w, h });
+}
+/* On opening a chat: mark it used now, and give every photo already known
+   its real shape before the chat is drawn. O(records of this chat). */
+async function previewsOpenChat() {
+  _pvReset();
+  const db = await _pvOpen();
+  if (!db || !state.chatId) return;
+  const chat = state.chatId;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(['pics', 'chats'], 'readwrite');
+      tx.objectStore('chats').put({ chat, used: Date.now() });
+      const req = tx.objectStore('pics').index('chat').openCursor(IDBKeyRange.only(chat));
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        const r = c.value;
+        if (r.w && r.h && r.n) _mediaShape.set(r.n, { w: r.w, h: r.h });
+        c.continue();
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+}
+/* Forget the previews of chats not opened for PREVIEW_TTL_DAYS (or all of
+   them). → number of pictures forgotten. */
+async function forgetPreviews(all) {
+  const db = await _pvOpen();
+  if (!db) return 0;
+  const cutoff = Date.now() - PREVIEW_TTL_DAYS * 86400000;
+  let n = 0;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(['pics', 'chats'], 'readwrite');
+      const chats = tx.objectStore('chats'), pics = tx.objectStore('pics');
+      const used = new Map();
+      chats.openCursor().onsuccess = e => {
+        const c = e.target.result;
+        if (c) { used.set(c.value.chat, c.value.used); c.continue(); return; }
+        pics.openCursor().onsuccess = ev => {
+          const p = ev.target.result;
+          if (!p) return;
+          const u = used.get(p.value.chat);
+          if (all || !(u >= cutoff)) { p.delete(); n++; }
+          p.continue();
+        };
+        for (const [chat, u] of used) if (all || !(u >= cutoff)) chats.delete(chat);
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+  if (all) _pvReset();
+  return n;
+}
+/* What is kept, for Settings: pictures, bytes, chats. O(records). */
+async function previewStats() {
+  const db = await _pvOpen();
+  const out = { pics: 0, bytes: 0, chats: 0 };
+  if (!db) return out;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(['pics', 'chats'], 'readonly');
+      tx.objectStore('chats').count().onsuccess = e => { out.chats = e.target.result; };
+      tx.objectStore('pics').openCursor().onsuccess = e => {
+        const c = e.target.result;
+        if (!c) return;
+        if (c.value.blob) { out.pics++; out.bytes += c.value.blob.size; }
+        c.continue();
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+  return out;
+}
+async function refreshPreviewLine() {
+  const el = $('preview-line');
+  if (!el) return;
+  const s = await previewStats();
+  el.textContent = s.pics
+    ? t(s.chats === 1 ? 'cache.lineOne' : 'cache.line', { mb: (s.bytes / 1048576).toFixed(1), n: s.pics.toLocaleString(), chats: s.chats.toLocaleString(), days: PREVIEW_TTL_DAYS })
+    : t('cache.none', { days: PREVIEW_TTL_DAYS });
+  $('preview-forget').hidden = !s.pics;
+}
+$('preview-forget').addEventListener('click', async () => {
+  const n = await forgetPreviews(true);
+  await refreshPreviewLine();
+  showCorrToast(t('cache.forgotten', { n: n.toLocaleString() }));
+});
+// Once per page load, when idle: forget chats not opened for a while.
+(typeof requestIdleCallback === 'function' ? requestIdleCallback : f => setTimeout(f, 3000))(() => forgetPreviews(false));
 </script>
 </body>
 </html>

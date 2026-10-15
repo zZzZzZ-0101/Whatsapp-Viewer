@@ -169,6 +169,8 @@ npm run test:ai      # Copy for AI (AI_BRIDGE Step 0): nothing identifying in th
                      #   exactly what is previewed is copied, limits, no network (~1 min)
 npm run test:story   # Memories → Story: same wall all day, other real moments the next,
                      #   unseen first, 📌 pin, ✕ for good, the fixed-wall switch (~2 min)
+npm run test:cache   # cached previews: second visit unpacks nothing for grids, shapes known,
+                     #   copies search instant, 30-day forget, Settings, no backup (~1 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

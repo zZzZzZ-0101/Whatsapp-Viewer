@@ -9,6 +9,12 @@ const _mediaShape = new Map();   // file name (lower case) → { w, h }
 function _rememberShape(filename, w, h) {
   if (w > 0 && h > 0) _mediaShape.set(filename.toLowerCase(), { w, h });
 }
+/* …and kept across visits (cached previews, 27): a reopened chat gives each
+   photo its box before it loads. */
+function _rememberShapeSeen(filename, w, h) {
+  _rememberShape(filename, w, h);
+  rememberShapeForLater(filename, w, h);
+}
 function buildMediaPlaceholder(filename) {
   const wrap = document.createElement('div');
   const isSticker = /STICKER/i.test(filename);
@@ -126,7 +132,7 @@ async function mountMedia(wrap) {
     // image first, then grow — two jumps per photo).
     let failed = false;
     try { await el.decode(); } catch (_) { failed = true; }
-    if (!failed) _rememberShape(filename, el.naturalWidth, el.naturalHeight);
+    if (!failed) _rememberShapeSeen(filename, el.naturalWidth, el.naturalHeight);
     if (failed) {
       keepReaderPlace(wrap, () => { wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`; });
       return;
@@ -139,7 +145,7 @@ async function mountMedia(wrap) {
     el.className = 'media-video';
     // Its height is known only once the metadata has arrived.
     await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
-    _rememberShape(filename, el.videoWidth, el.videoHeight);
+    _rememberShapeSeen(filename, el.videoWidth, el.videoHeight);
   } else if (isAudioExt(filename)) {
     el = document.createElement('audio');
     el.controls = true;

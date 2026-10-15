@@ -66,6 +66,9 @@ async function _copyThumb(name) {
   if (_copyThumbsGen !== state.loadGen) { _copyThumbs.clear(); _copyThumbsGen = state.loadGen; }
   const key = name.toLowerCase();
   if (_copyThumbs.has(key)) return _copyThumbs.get(key);
+  // Kept from an earlier search of this chat (cached previews): no decode.
+  const kept = await cachedCopyThumb(name);
+  if (kept) { _copyThumbs.set(key, kept); return kept; }
   let out = null;
   try {
     const blob = await getMediaBlob(name, { keep: false });   // not kept in memory after this
@@ -87,6 +90,7 @@ async function _copyThumb(name) {
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
+  storeCopyThumb(name, out);
   return out;
 }
 /* Byte for byte the same file? Read again (not kept) only when the sizes

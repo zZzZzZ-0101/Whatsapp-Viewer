@@ -64,9 +64,7 @@ function openBundleGallery(bundle) {
     img.loading = 'lazy';
     img.alt = '';
     if (hasMedia(m.attachment)) {
-      const url = getMediaUrl(m.attachment);
-      if (url) img.src = url;
-      else getMediaUrlAsync(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
+      getPreviewUrl(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
     } else { tile.classList.add('bg-tile-missing'); img.alt = '?'; }
     tile.appendChild(img);
     // Number badge in the corner

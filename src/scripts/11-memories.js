@@ -788,9 +788,7 @@ let _memIO = null;
 function _memLoadImg(img) {
   const fn = img.dataset.memSrc;
   if (!fn || img.getAttribute('src')) return Promise.resolve();
-  const u = getMediaUrl(fn);
-  if (u) { img.src = u; return Promise.resolve(); }
-  return getMediaUrlAsync(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+  return getPreviewUrl(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
 }
 function memHydrate(all) {
   const body = $('an-body');

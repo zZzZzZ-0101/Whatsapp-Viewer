@@ -152,8 +152,8 @@ function _hydrateGallery(body) {
   if (!lazy.length) return;
   const fill = el => {
     el.removeAttribute('data-lazy');
-    const now = getMediaUrl(el.dataset.fname);
-    (now ? Promise.resolve(now) : getMediaUrlAsync(el.dataset.fname)).then(url => {
+    // Grid tiles show the small cached preview (27), not the full photo.
+    getPreviewUrl(el.dataset.fname).then(url => {
       if (url) el.src = url;
       else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
     });
