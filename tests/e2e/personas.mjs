@@ -239,7 +239,18 @@ async function runPersona(P) {
       await A.close();
       return 'settings';
     },
-    async lang() { return (await press('#lang-btn')) ? 'language' : null; },
+    async lang() {
+      if (await press('#lang-btn')) return 'language (header)';
+      // The header button is hidden (L-43): Settings → Language, as a person would.
+      if (!(await press('#settings-btn'))) return null;
+      const sel = await page.$('#set-language');
+      if (!sel) { await A.close(); return null; }
+      await sel.scrollIntoViewIfNeeded().catch(() => {});
+      const cur = await sel.inputValue();
+      await sel.selectOption(cur === 'zh' ? 'en' : 'zh');
+      await A.close();
+      return `language → ${cur === 'zh' ? 'en' : 'zh'} (Settings)`;
+    },
     async swap() { return (await press('#swap-btn')) ? 'swap sides' : null; },
     async keys() {
       const k = pick(['PageUp', 'PageDown', 'Home', 'End', 'Escape', 'Control+f', 'ArrowUp', 'Tab']);
