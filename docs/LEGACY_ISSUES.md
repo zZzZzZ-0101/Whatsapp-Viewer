@@ -549,6 +549,15 @@ be true:
     are stored in IndexedDB and go into backups — the wording must say so.
 11. A photo set for a person, "you", the group or a participant can be replaced
     but never removed.
+12. The global wallpaper has no size limit and is saved in localStorage (about
+    5 MB per site): a large photo can silently fail to be kept.
+13. The ⓘ panel's "Keyboard shortcuts" lists Ctrl/Cmd+F, Esc, the gallery and
+    lightbox keys only — not B, Enter / Shift+Enter in search, the note keys
+    or Memories' Enter/Space (CLAUDE.md rule 6).
+By design, not to "fix" (the manual must say it): the search panel closes by
+clearing the search or with the Settings switch (its × was removed on
+purpose, see the comment by `showSearchPanel`); the language is changed in
+Settings (the header button stays hidden).
 
 ## L-44 Five kinds of users, and the torture text — **FIXED 2026-10-15 (first runs)**
 
@@ -580,6 +589,28 @@ low on space, taking bookmarks and notes with it; and the chat's opening
 slide-in / fade are skipped when the device asks for reduced motion.
 The multilingual switcher never switched language in the first runs (the
 header button is hidden, L-43 #6): it now uses Settings.
+
+## L-45 Theme, skin and accent overlapped — **FIXED 2026-10-15**
+
+Lai (with a screenshot of Settings): "the 3 different blocks must have
+distinct functions … each block chooses 1, and together 3 decisions handle
+3 separate things". Before: one "theme" list mixed surfaces, decoration and
+colour (竹林 = light surfaces + panda + green tint); the accent block then
+overrode part of it, and the Light theme's header stayed pastel green under a
+pink accent. Now: **Theme** = surfaces (bright / light / clean / dark),
+**Skin** = decoration (none / panda / pig: pattern behind the chat and the
+mascot; it never changes a colour), **Accent** = colour (14: green, ten
+colours, and the four colour families, which on Light and Dark also tint the
+surfaces exactly as the old themes did). Settings v6 migrates every old
+choice (竹林 → Light + Panda + Bamboo …; an accent picked next to an old theme
+is kept), stored settings and imported backups alike.
+**Evidence:** `test:appearance` 21/21 — the ten old looks reproduced token for
+token (every colour, the pattern and its colour, against
+`tests/appearance-reference.json` captured from the file before the split);
+the skin changes no colour, the theme no skin or accent, the accent no theme
+or skin; all 168 mixes ≥ 4.5:1 for header, chat, bubbles and accent text;
+each Settings click changes only its own choice; Chinese names. `test:a11y`
+over 14 looks (the ten old + four new mixes): 0 critical/serious.
 
 ## Retracted — do not redo without new evidence
 

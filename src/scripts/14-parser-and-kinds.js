@@ -11,7 +11,7 @@ function showLoading(label) {
     mainStage.innerHTML = `
       <div id="loading">
         <div class="loading-hero">
-          <div class="loading-hero-mark" aria-hidden="true">${mascotSVG(settings.theme, 76, false)}</div>
+          <div class="loading-hero-mark" aria-hidden="true">${mascotSVG(mascotLook(settings), 76, false)}</div>
           <div class="loading-pill" id="loading-label"></div>
         </div>
         <div class="progress-bar"><div class="progress-fill indet" id="loading-fill"></div></div>
@@ -32,7 +32,7 @@ function showLoadingProgress(label, done, total) {
     mainStage.innerHTML = `
       <div id="loading">
         <div class="loading-hero">
-          <div class="loading-hero-mark" aria-hidden="true">${mascotSVG(settings.theme, 76, false)}</div>
+          <div class="loading-hero-mark" aria-hidden="true">${mascotSVG(mascotLook(settings), 76, false)}</div>
           <div class="loading-pill" id="loading-label"></div>
         </div>
         <div class="progress-bar"><div class="progress-fill" id="loading-fill"></div></div>

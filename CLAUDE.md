@@ -159,6 +159,8 @@ npm run test:torture # the hardest text WhatsApp can export through every surfac
                      #   newest emoji, CJK Ext B–I, RTL marks, UTF-16, 100k chars (~1 min)
 npm run test:personas # five kinds of users with real input (grieving reader, tapper,
                      #   archivist 500k, first-timer, multilingual): nothing breaks (~5 min)
+npm run test:appearance # Theme · Skin · Accent: old themes migrate pixel-for-pixel,
+                     #   each choice changes only its own area, 168 mixes readable (~1 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

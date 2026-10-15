@@ -26,7 +26,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 
 | File | What is in it |
 |---|---|
-| `styles/01-tokens-and-themes.css` | colour/size tokens; Bright, Dark, Light, Clean, the six panda & pig themes |
+| `styles/01-tokens-and-themes.css` | colour/size tokens; the themes Bright, Dark, Light, Clean; the colour families' tints (bamboo, ink, sakura, peach on Light/Dark) |
 | `styles/02-topbar-toolbar-timeline.css` | header (incl. phones: three buttons + ⋮), search bar, date picker, timeline slider |
 | `styles/03-search-panel.css` | the search results side panel |
 | `styles/04-chat-area.css` | chat area, drop zone, date dividers |

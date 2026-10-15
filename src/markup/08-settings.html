@@ -42,23 +42,25 @@
       </select>
     </div>
 
+    <!-- Appearance = three separate choices: Theme (surfaces) · Skin (decoration) · Accent (colour) -->
     <h3 data-i18n="settings.wallpaper">Theme</h3>
+    <p class="setting-hint" data-i18n="settings.themeHint">The surfaces: light or dark, and how the header and panels look.</p>
     <div class="wp-grid" id="wp-grid">
-      <div class="wp-group" data-i18n="theme.groupMascot">Panda &amp; pig</div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-theme="bamboo" style="background:linear-gradient(180deg,#4F8A66 30%,#EEF3EA 30%)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="theme.bamboo">Bamboo</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-theme="ink" style="background:linear-gradient(180deg,#262522 30%,#F3F1EB 30%)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="theme.ink">Ink wash</span></div>
-      <div class="theme-tile mascot-tile" data-theme="nightbamboo" style="background:linear-gradient(180deg,#0C1511 30%,#121D18 30%)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="theme.nightbamboo">Night bamboo</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-theme="sakura" style="background:linear-gradient(180deg,#E07A98 30%,#FCEEF2 30%)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="theme.sakura">Sakura</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-theme="peach" style="background:linear-gradient(180deg,#F09A76 30%,#FFF3EA 30%)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="theme.peach">Peach cream</span></div>
-      <div class="theme-tile mascot-tile" data-theme="strawberrynight" style="background:linear-gradient(180deg,#1A0F14 30%,#24161C 30%)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="theme.strawberrynight">Strawberry night</span></div>
-      <div class="wp-group" data-i18n="theme.groupClassic">Classic</div>
       <div class="theme-tile theme-bright-tile" data-theme="bright" style="background:linear-gradient(180deg,#25D366 50%,#F2EFE5 50%)"><span class="theme-tile-label" data-i18n="theme.bright">Bright</span></div>
-      <div class="theme-tile" data-theme="dark" style="background:#0b141a"><span class="theme-tile-label" data-i18n="theme.dark">Dark</span></div>
       <div class="theme-tile theme-light-tile" data-theme="light" style="background:#efeae2"><span class="theme-tile-label" data-i18n="theme.light">Light</span></div>
       <div class="theme-tile theme-light-tile" data-theme="clean" style="background:linear-gradient(180deg,#ffffff 34%,#e3e8eb 34%,#e3e8eb 36%,#f5f7f9 36%)"><span class="theme-tile-label" data-i18n="theme.clean">Clean</span></div>
+      <div class="theme-tile" data-theme="dark" style="background:#0b141a"><span class="theme-tile-label" data-i18n="theme.dark">Dark</span></div>
     </div>
-    <div class="setting-row doodle-row">
-      <label for="set-doodle-density" data-i18n="settings.doodle">Panda &amp; pig pattern</label>
+
+    <h3 data-i18n="settings.skin">Skin</h3>
+    <p class="setting-hint" data-i18n="settings.skinHint">The decoration: a pattern behind the chat and the mascot. It never changes colours.</p>
+    <div class="wp-grid" id="skin-grid">
+      <div class="theme-tile mascot-tile theme-light-tile" data-skin="none" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.none">None</span></div>
+      <div class="theme-tile mascot-tile theme-light-tile" data-skin="panda" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.panda">Panda</span></div>
+      <div class="theme-tile mascot-tile theme-light-tile" data-skin="pig" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.pig">Pig</span></div>
+    </div>
+    <div class="setting-row doodle-row" id="doodle-row">
+      <label for="set-doodle-density" data-i18n="settings.doodle">Pattern</label>
       <span class="doodle-ctl">
         <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
           <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
@@ -79,6 +81,7 @@
     </div>
 
     <h3 data-i18n="settings.accent">Accent colour</h3>
+    <p class="setting-hint" data-i18n="settings.accentHint">The colour: header, your bubbles, buttons and the pattern. Bamboo, ink, sakura and peach also tint the background on Light and Dark.</p>
     <div class="wp-grid" id="accent-grid">
       <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
       <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
@@ -90,6 +93,10 @@
       <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
       <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
       <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
+      <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
+      <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
+      <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
+      <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
     </div>
 
     <h3 data-i18n="settings.wallpaperOverride">Wallpaper</h3>

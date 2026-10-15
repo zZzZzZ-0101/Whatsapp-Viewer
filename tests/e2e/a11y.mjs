@@ -40,14 +40,21 @@ const audit = async label => {
 const found = [];
 const run = async label => { found.push(...await audit(label)); };
 
-const THEMES = ['bright', 'dark', 'light', 'clean', 'bamboo', 'ink', 'nightbamboo', 'sakura', 'peach', 'strawberrynight'];
-const setTheme = (theme, accent = 'default') => page.evaluate(([th, ac]) => { settings.theme = th; settings.accent = ac; applySettings(settings); }, [theme, accent]);
+// Theme · skin · accent (three separate choices since 2026-10-15): the ten
+// looks that existed before the split, and four new mixes across all three.
+const THEMES = ['bright/none/default', 'dark/none/default', 'light/none/default', 'clean/none/default',
+  'light/panda/bamboo', 'light/panda/ink', 'dark/panda/bamboo', 'light/pig/sakura', 'light/pig/peach', 'dark/pig/sakura',
+  'light/none/pink', 'dark/pig/teal', 'bright/panda/sakura', 'clean/pig/violet'];
+const setTheme = (combo, accent) => page.evaluate(([c, ac]) => {
+  const [th, sk, a] = c.split('/');
+  settings.theme = th; settings.skin = sk || 'none'; settings.accent = ac || a || 'default'; applySettings(settings);
+}, [combo, accent]);
 for (const theme of THEMES) {
   await setTheme(theme);
   await page.waitForTimeout(150);
   await run(`${theme} · landing`);
 }
-await page.evaluate(() => { settings.theme = 'bamboo'; applySettings(settings); });
+await setTheme('light/panda/bamboo');
 await loadFixture(page, FX);
 await page.addScriptTag({ content: AXE });
 await page.evaluate(() => { const b = document.querySelector('.who-note .who-btn'); if (b) b.click(); });
@@ -58,11 +65,11 @@ for (const theme of THEMES) {
   await run(`${theme} · group chat`);
 }
 for (const accent of ['amber', 'cyan', 'violet']) {
-  await setTheme('bright', accent);
+  await setTheme('bright/none/default', accent);
   await page.waitForTimeout(150);
   await run(`bright + ${accent} · group chat`);
 }
-for (const theme of ['bamboo', 'dark']) {
+for (const theme of ['light/panda/bamboo', 'dark/none/default']) {
   await setTheme(theme);
   for (const p of ['today', 'story', 'words', 'days', 'collections', 'people', 'numbers', 'keepsake']) {
     await page.evaluate(p => openAnalytics(p), p);

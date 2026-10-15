@@ -28,7 +28,7 @@ after the app itself might not.
 | **Memories** | **On this day** in earlier years, firsts and milestones, the chat as a **story** month by month, **our words** (the phrases that are yours, English and Chinese), every **day** on a calendar with the ones that mattered, collections of photos, voice messages, places and links, people in groups, the numbers — and a **keepsake** book from your bookmarks to print or save as PDF. Gentle by default: nothing pops up, anything can be hidden. |
 | **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery. |
 | **Private** | No account, no server, no upload. The page makes **zero network requests** — no web fonts, no CDN, the ZIP reader is built in. Your export is never modified. |
-| **Looks like home** | WhatsApp's own look, or one of Lai's panda & pig themes with line-doodle wallpapers; one set of hand-drawn line icons. Every theme passes WCAG 2.1 AA contrast (checked with axe-core). |
+| **Looks like home** | Three separate choices: a theme (Bright, Light, Clean, Dark), a skin (none, Lai's panda or pig with line-doodle wallpapers) and an accent colour (14, including the bamboo, ink, sakura and peach families); one set of hand-drawn line icons. All 168 combinations pass WCAG 2.1 AA contrast (checked with axe-core and `test:appearance`). |
 | **Fast** | A 123,000-message chat opens in about 2–3 s in the benchmark (a shared cloud machine); only what is on screen is drawn. |
 | **Bilingual** | English and 简体中文 throughout. |
 
