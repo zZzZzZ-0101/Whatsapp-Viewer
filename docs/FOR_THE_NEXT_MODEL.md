@@ -28,8 +28,10 @@ You are welcome to replace almost everything. Keep the promises.
 6. `docs/ARCHITECTURE.md` and `src/README.md`: where each function lives.
 7. As needed:
    - `docs/EDGE_CASES.md`: WhatsApp's line types;
-   - `docs/AI_BRIDGE.md`: the rules for any outside connection;
-   - `docs/MANUAL.md`: what the user is told.
+   - `docs/AI_BRIDGE.md`: the rules for any outside connection (Step 0,
+     "Copy for AI", is built; Steps 1–2 need Lai to change rule 1);
+   - `docs/MANUAL.md` / `docs/使用手册.md`: what the user is told. A visible
+     change updates both; `test:truth` checks the promises they make.
 
 ## 2. Load-bearing: change only with Lai's own words
 
@@ -60,19 +62,27 @@ Each row: what it is, why it was chosen, what proves a replacement is better.
 | Duplicate photos (L-42) | 16×16 averaged grey thumbnails, per-cell cap, sure/maybe tiers; always asks | Measured on synthetic pictures only | `test:copies`. **Better is possible**: on-device image embeddings, if small enough to ship offline. Keep "ask, hide as a correction, undo" |
 | Memories | Kleinberg bursts (important days), Dunning G² (our words), `Intl.Segmenter` | Plain counts favour busy years and "ok/the" | `test:memories` |
 | Search | CSR trigram index in typed arrays, built after first paint | 100–1000× faster than scanning | `test:smoke`, `test:props` |
+| Anonymising (report line, Copy for AI) | `_anonScrubber`: names (full, unique first names, the reader's own) → Person A/B…; e-mails, phones, link digits masked; places, contacts, file names → placeholders | Least data (AI_BRIDGE rule 4); first names were a real leak (L-47) | `test:ai` (C1–C2 list every kind of leak), `test:corrections` (report line) |
 | Readable colours | Computed to WCAG AA after a theme/accent is applied | Fixed tables rot as themes grow | `test:a11y` (every theme) |
 | Build | Plain concatenation of `src/` | Behaviour cannot change in the build step | A bundler or modules are fine if the output is still one offline file and `npm run check` still compares it |
 | Storage | IndexedDB for chats' metadata, localStorage for settings; backups as JSON | Simple, offline | `test:corrections` (backups), `test:props` (backup round-trips) |
 
-## 4. Where it is weak (honest list, 2026-10-14)
+## 4. Where it is weak (honest list, updated 2026-10-15)
 
 - **Everything runs on the main thread.** Parsing 500k lines takes ~13 s and
   a correction re-renders for ~1 s at that size. A Web Worker parser and an
   incremental correction pass are the obvious next steps.
-- **Stored data may be evicted by the browser.** The app does not yet ask for
-  persistent storage (`navigator.storage.persist()`); a phone low on space
-  may delete IndexedDB. Bookmarks and notes are the most precious data here.
-  Backups exist, but people don't make them.
+- **Stored data may be evicted by the browser.** Since 2026-10-15 the app asks
+  for persistent storage (`navigator.storage.persist()`, on the first save),
+  but the browser decides; Safari may still evict after weeks unused.
+  Bookmarks and notes are the most precious data here. Backups exist, but
+  people don't make them.
+- **Whole-record writes.** `dbPut(state.chatMeta)` writes the open chat's
+  whole record from memory. Anything that changes the stored record behind
+  the open chat's back is overwritten by the next save. Two cases were found
+  and fixed with `dbUpdate` (one-transaction read-modify-write, L-46); one is
+  still open: importing a backup *while that chat is open* (L-48). New code
+  that touches a stored record it did not load must use `dbUpdate`.
 - **Tests run in headless Chromium on a VM.** Safari, Firefox, old Android
   phones and real fingers are not tested. Every scroll/drag fix was verified
   with the real mouse in Chromium only.

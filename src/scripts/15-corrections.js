@@ -517,6 +517,7 @@ function openMsgMenu(idx, x, y, photoIdx) {
     const hidden = isRewindHidden(idx);
     items.push({ label: t(hidden ? 'corr.menu.showRewind' : 'corr.menu.hideRewind'), run: () => setRewindHidden(idx, !hidden) });
   }
+  items.push({ label: t('ai.menu'), run: () => openAiCopy(aiAround(idx), t('ai.whatAround')) });
   items.push({ label: t('corr.menu.report'), run: async () => showCorrToast(t(await copyToClipboard(anonymisedLine(idx)) ? 'corr.copied' : 'corr.copyFailed')) });
   items.push({ label: t('corr.menu.all'), run: () => openCorrModal() });
   openMiniMenu(items, x, y);
@@ -1045,20 +1046,35 @@ function _corrListRow(label, goIdx, undo, missing) {
    in memory), with names → Person A/B…, e-mails, phone numbers and the
    digits in links replaced; plus what the viewer detected. Clipboard only —
    nothing is sent anywhere. */
-function anonymisedLine(idx) {
-  const m = state.messages[idx];
-  const o = m._orig || m;
+/* Names → Person A/B…, e-mails, phone numbers and the digits in links
+   masked. Shared by "Copy line for a report" and "Copy for AI" (26).
+   Names: every sender, the people named in `msgs` (actors, quoted senders),
+   merged aliases, and the names the reader typed in (a "Mum" is a name too).
+   `names: false` keeps the names (the reader unticked "hide names") and
+   masks the rest. Build O(P) for P names; scrub O(length) per text. */
+function _anonScrubber(msgs, { names: hideNames = true } = {}) {
   const names = new Set(state.senders);
-  for (const msg of [m, o]) for (const n of [msg.sender, msg.actor, msg._wasSender, msg.quotedSender]) if (n) names.add(n);
+  for (const m of msgs) for (const msg of [m, m._orig || m]) for (const n of [msg.sender, msg.actor, msg._wasSender, msg.quotedSender]) if (n) names.add(n);
   const c = corrStore(false);
   if (c) for (const [a, e] of Object.entries(c.aliases)) { names.add(a); names.add(e.to); }
+  const typed = (state.chatMeta && state.chatMeta.displayNames) || {};
   const alias = new Map();
   [...names].forEach((n, k) => alias.set(n, 'Person ' + String.fromCharCode(65 + (k % 26)) + (k >= 26 ? Math.floor(k / 26) : '')));
+  for (const [raw, shown] of Object.entries(typed)) if (shown && alias.has(raw) && !alias.has(shown)) alias.set(shown, alias.get(raw));
+  // People are called by their first name in the text ("see you Mei"): a
+  // first word shared by no other name maps to the same Person. Masking a
+  // word that only looks like a name is the safe mistake here.
+  const firstOf = new Map();
+  for (const n of [...alias.keys()]) {
+    const w = n.trim().split(/\s+/)[0];
+    if (w && w !== n && w.length >= 2 && /\p{L}/u.test(w)) firstOf.set(w, firstOf.has(w) && firstOf.get(w) !== alias.get(n) ? null : alias.get(n));
+  }
+  for (const [w, a] of firstOf) if (a && !alias.has(w)) alias.set(w, a);
   // One pass over the text, longest name first, whole words only — so a
   // short name never hits the inside of another word, and an inserted
   // "Person A" is never rewritten by a later name.
   const byLength = [...alias.keys()].sort((a, b) => b.length - a.length);
-  const nameRe = byLength.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + byLength.map(_escapeRe).join('|') + ')(?![\\p{L}\\p{N}])', 'gu') : null;
+  const nameRe = hideNames && byLength.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + byLength.map(_escapeRe).join('|') + ')(?![\\p{L}\\p{N}])', 'gu') : null;
   const scrub = s => {
     let out = String(s || '');
     if (nameRe) out = out.replace(nameRe, n => alias.get(n));
@@ -1067,11 +1083,18 @@ function anonymisedLine(idx) {
     out = out.replace(/\+?\d[\d\s().-]{6,}\d/g, p => p.replace(/\d/g, '0'));
     return out;
   };
+  const who = n => !n ? '' : hideNames ? (alias.get(n) || 'Person ?') : (getResolvedDisplayName(n) || n);
+  return { scrub, who };
+}
+function anonymisedLine(idx) {
+  const m = state.messages[idx];
+  const o = m._orig || m;
+  const { scrub, who: name } = _anonScrubber([m]);
   const who = o.sender || o.actor || m._wasSender || '';
   let body = m.raw != null ? m.raw : (o.text || '');
   if (m.attachment) body = `<attached: ${m.attachment.replace(/\d/g, '0')}>` + (body ? ' ' + body : '');
   if (m.quotedText) body = m.quotedText.split('\n').map(l => '> ' + l).join('\n') + '\n' + body;
-  const line = `[${m.date}, ${m.time}] ${who ? alias.get(who) + ': ' : ''}${scrub(body)}`;
+  const line = `[${m.date}, ${m.time}] ${who ? name(who) + ': ' : ''}${scrub(body)}`;
   const meta = o.meta && Object.keys(o.meta).length ? ' ' + JSON.stringify(o.meta) : '';
   const fixed = m._orig ? ` → ${m.kind}` : '';
   return `${line}\n-- kind: ${o.kind || '?'}${meta}${fixed} · date order: ${state.dateFieldOrder}`;

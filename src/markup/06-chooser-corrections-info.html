@@ -11,6 +11,22 @@
 <!-- ============ Corrections (Phase 3): menu, sheet, list, notice ============ -->
 <div id="msg-menu" class="ctx-menu" role="menu"></div>
 <div class="modal-backdrop" id="corr-sheet" role="dialog" aria-modal="true" data-i18n-aria="corr.title" aria-label="Not right?"><div class="corr-inner" id="corr-sheet-inner"></div></div>
+<!-- Copy for AI (Step 0 of docs/AI_BRIDGE.md): a preview, nothing is sent -->
+<div class="modal-backdrop" id="ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+  <div class="corr-inner ai-inner">
+    <h2 class="corr-title" id="ai-title" data-i18n="ai.title">Copy for AI</h2>
+    <p class="corr-intro" id="ai-what"></p>
+    <p class="ai-note" data-i18n="ai.note">This stays on your device until you paste it somewhere. Anything you paste into an online AI is sent to that company.</p>
+    <label class="ai-check"><input type="checkbox" id="ai-names" checked> <span data-i18n="ai.hideNames">Hide names (Person A, Person B…)</span></label>
+    <p class="corr-hint" data-i18n="ai.alwaysHidden">E-mail addresses, phone numbers, the digits in links, places and contact cards are always left out.</p>
+    <textarea id="ai-text" class="ai-text" rows="12" spellcheck="false" data-i18n-aria="ai.textLabel" aria-label="The text to copy — you can change it"></textarea>
+    <div class="corr-hint" id="ai-size" aria-live="polite"></div>
+    <div class="pm-actions">
+      <button type="button" class="pm-btn" id="ai-cancel" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="pm-btn primary" id="ai-copy" data-i18n="ai.copy">Copy</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 

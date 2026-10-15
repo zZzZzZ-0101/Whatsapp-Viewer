@@ -165,6 +165,8 @@ npm run test:appearance # Theme · Skin · Accent: old themes migrate pixel-for-
                      #   each choice changes only its own area, 168 mixes readable (~1 min)
 npm run test:truth   # what the screen (and the manual) says, it does: ⓘ in the menu,
                      #   B key, Chinese dates, wallpaper size, remove a photo  (~1 min)
+npm run test:ai      # Copy for AI (AI_BRIDGE Step 0): nothing identifying in the text,
+                     #   exactly what is previewed is copied, limits, no network (~1 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

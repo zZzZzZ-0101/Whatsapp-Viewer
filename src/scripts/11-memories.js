@@ -838,7 +838,8 @@ function memPageToday() {
       h += `<div class="mem-otd-when"><b>${_ME(t(e.ago === 1 ? 'mem.otd.yearAgo' : 'mem.otd.yearsAgo', { n: e.ago }))}</b> · ${_ME(memDayLabel(e.day, true))} · ${_ME(memNMsgs(e.n))}</div>`;
       if (e.offset) h += `<div class="mem-hint">${_ME(t(e.offset > 0 ? 'mem.otd.later' : 'mem.otd.earlier', { n: Math.abs(e.offset) }))}</div>`;
       h += '<div class="mem-bubbles">' + items.map(i => memBubble(i)).join('') + '</div>';
-      h += `<button type="button" class="mem-link" data-mem-day="${e.day}">${_ME(t('mem.openDay'))} →</button></div>`;
+      h += `<button type="button" class="mem-link" data-mem-day="${e.day}">${_ME(t('mem.openDay'))} →</button>` +
+        `<button type="button" class="mem-link mem-ai" data-mem-ai-day="${e.day}">${_ME(t('ai.fromDay'))}</button></div>`;
     }
     h += '</div>';
   }
@@ -1251,7 +1252,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
@@ -1312,6 +1313,11 @@ function memGoTo(idx, day) {
     if (d.memPage !== undefined) { memShowPage(d.memPage); return; }
     if (d.memRetry !== undefined) { _mem.wordsError = -1; renderMemPage(); return; }
     if (d.memScroll !== undefined) { const s = $(d.memScroll); if (s) body.scrollTop = s.offsetTop - body.offsetTop - 8; return; }
+    if (d.memAiDay !== undefined) {
+      const day = parseInt(d.memAiDay, 10);
+      openAiCopy(aiDay(day), t('ai.whatDay', { day: memDayLabel(day, true) }));
+      return;
+    }
     if (d.memDay !== undefined) {
       const model = memModel(), k = parseInt(d.memDay, 10) - model.d0;
       if (k >= 0 && k < model.D) memGoTo(model.first[k], true);

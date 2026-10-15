@@ -80,7 +80,19 @@ next, and network last, only if it is still wanted.
 
 ## The steps
 
-### Step 0 — "Copy for AI" (approved; no network)
+### Step 0 — "Copy for AI" (approved; **built 2026-10-15**, no network)
+
+Built in `src/scripts/26-copy-for-ai.js` (+ `_anonScrubber` in
+`15-corrections.js`), tested by `npm run test:ai` (15 checks). Differences
+from the sketch below, all toward less data:
+- first names used in the text ("see you Mei") are masked too when unique;
+  so are the names the reader typed in (Profile);
+- places, contact cards and file names are always placeholders;
+- the dialog's textarea is editable and Copy copies exactly what it shows;
+  closing the dialog clears it.
+The person can still untick "Hide names"; e-mails, phone numbers and link
+digits stay masked either way.
+
 
 The person chooses some messages and the viewer prepares a block of text to
 paste into any AI the person already uses. The viewer itself sends nothing.

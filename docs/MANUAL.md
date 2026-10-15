@@ -281,6 +281,28 @@ To close the panel, clear the search.
   phrase to search for it.
 - **The gallery** for media only (§8).
 
+### Asking an AI about part of the chat: Copy for AI
+
+The viewer never talks to an AI itself. If you want to ask one (for example
+"what did we decide about the trip?"), it prepares the text for you to paste
+into the AI you already use:
+
+- right-click / long-press a message → **Copy for AI…** (that message and up
+  to 20 before and after it);
+- Memories → On this day → **Copy this day for AI…**;
+- the search results panel → **Copy these results for AI…**.
+
+A preview shows **exactly** the text that will be copied. By default people
+are called Person A, Person B… (their full names, first names and the names
+you typed in are all replaced). E-mail addresses, phone numbers, the digits in
+links, places, contact cards and file names are always left out; photos and
+voice messages become `<photo>`, `<voice message>`… You can untick **Hide
+names**, and you can edit the text. **Copy** copies what you see; nothing is
+kept afterwards. At most 2,000 messages or 200,000 characters go at once.
+
+Remember: whatever you paste into an online AI is sent to that company. Read
+the text once before you send it.
+
 ## 8. Photos, videos, voice messages and files
 
 ### The photo viewer
@@ -432,6 +454,7 @@ is never changed — and every correction can be undone.
   exactly this wording** applies it to every identical line.
 - **Hide this copy** — on a photo the export holds twice (§13).
 - **Hide from Memories** / **Show in Memories again**.
+- **Copy for AI…** — see §7.
 - **Copy line for a report** — copies the line with names, numbers, e-mails
   and links replaced, to report a problem without sharing the chat. Check it
   before sharing.
@@ -540,7 +563,9 @@ somewhere private: it contains the text of your bookmarked messages.
 
 **Import backup** restores such a file (it asks first; a chat already here is
 replaced by the one in the file). Everything in the file is checked first;
-anything unsafe is skipped and you are told how much.
+anything unsafe is skipped and you are told how much. Import **before** you
+open a chat (or re-open it right after importing): a chat that is already open
+keeps showing what it had until it is opened again.
 
 ### Moving to a new computer or phone
 

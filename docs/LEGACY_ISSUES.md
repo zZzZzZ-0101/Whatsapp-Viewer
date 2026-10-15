@@ -643,6 +643,46 @@ or skin; all 168 mixes ≥ 4.5:1 for header, chat, bubbles and accent text;
 each Settings click changes only its own choice; Chinese names. `test:a11y`
 over 14 looks (the ten old + four new mixes): 0 critical/serious.
 
+## L-46 A save could undo a backup import — **FIXED 2026-10-15**
+
+Smoke R-L11 failed 1 run in 2 after the L-43 changes (and could on any
+build): the photo-copies scan read the stored record (`dbGet`), a backup
+import was saved, then the scan wrote back what it had read (`dbPut`) —
+the imported names and photos were gone. Traced by logging every write
+(import at 162 ms, the scan's stale write at 164 ms). Fix: `dbUpdate(chatId,
+change)` reads and writes in ONE readwrite transaction (IndexedDB runs them
+one at a time per store). Recent chats' pin / ✕ had the same shape and use
+it too. Regression (smoke): a backup saved at the same moment as the scan's
+write survives, and two updates started together are both kept; the old
+get-then-put pattern fails both, deterministically.
+
+## L-47 "Copy line for a report" left first names in the text — **FIXED 2026-10-15**
+
+Found while building Copy for AI (AI_BRIDGE Step 0): the anonymiser replaced
+full sender names ("Mei Ling") but not the first names people actually write
+("see you Mei"), nor the names the reader typed in Profile. `_anonScrubber`
+(shared by both features) now maps a first name that belongs to only one
+person, and the reader's names, to the same Person letter. Over-masking a
+word that merely looks like a name is the accepted side. Evidence:
+`test:ai` C1 ("Hi Mei" → "Hi Person B").
+
+Copy for AI itself (Step 0) is built: `src/scripts/26-copy-for-ai.js`,
+`npm run test:ai` (15 checks), manual §7.
+
+## L-48 Importing a backup while that chat is open — **OPEN (found 2026-10-15)**
+
+Settings → Import backup writes the imported records to IndexedDB, but the
+open chat's `state.chatMeta` (names, bookmarks, corrections in memory) is not
+reloaded. The import shows only after re-opening the chat, and if the reader
+first makes any save in the open chat (a bookmark, a name) the old in-memory
+record is written back over the import. Smoke R-L11 re-opens the chat after
+importing, so it does not see this. Fix to design: after an import that
+contains the open chat's id, re-run the load path for chatMeta (sanitise →
+bookmarksFromStore → apply corrections → soft refresh) — or simply ask
+"Re-open this chat now to see the imported names and bookmarks?" and reload.
+Needs a regression scenario: import with the chat open, bookmark something,
+re-open, the imported names must be there.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
