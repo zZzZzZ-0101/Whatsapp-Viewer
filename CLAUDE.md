@@ -102,6 +102,8 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   `markup/`, `scripts/` (one shared scope, load order). Map: `src/README.md`;
   function-level map: `docs/ARCHITECTURE.md`.
 - `开始这里.md` — Lai's from-zero setup guide (GitHub + Claude Code), Chinese.
+- `docs/MANUAL.md`, `docs/使用手册.md` — the user manual (EN / ZH). A change
+  users can see updates both, and `test:truth` covers what they promise.
 - `docs/ROADMAP.md` — the phased plan Lai follows (Chinese guide + prompts).
 - `docs/LEGACY_ISSUES.md` — every issue ever raised, with status and evidence.
 - `docs/EDGE_CASES.md` — every WhatsApp line type and how it must render.
@@ -161,6 +163,8 @@ npm run test:personas # five kinds of users with real input (grieving reader, ta
                      #   archivist 500k, first-timer, multilingual): nothing breaks (~5 min)
 npm run test:appearance # Theme · Skin · Accent: old themes migrate pixel-for-pixel,
                      #   each choice changes only its own area, 168 mixes readable (~1 min)
+npm run test:truth   # what the screen (and the manual) says, it does: ⓘ in the menu,
+                     #   B key, Chinese dates, wallpaper size, remove a photo  (~1 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

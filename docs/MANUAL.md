@@ -1,0 +1,640 @@
+# WhatsApp Viewer-Zzz — User manual
+
+*English · [中文版：使用手册](使用手册.md)*
+
+This manual explains what the viewer can and cannot do, how it works, and how
+to use every function. It is written for the person reading their own chats,
+not for developers.
+
+If you only want to start: open `whatsapp_viewer.html` in a browser, drop your
+WhatsApp export (the `.zip` or its folder) on the page, and read.
+
+---
+
+## Contents
+
+1. [What this is](#1-what-this-is)
+2. [The boundaries — what it will never do, and its limits](#2-the-boundaries)
+3. [How it works](#3-how-it-works)
+4. [Getting your chat out of WhatsApp](#4-getting-your-chat-out-of-whatsapp)
+5. [Opening a chat](#5-opening-a-chat)
+6. [Reading the chat](#6-reading-the-chat)
+7. [Finding things](#7-finding-things)
+8. [Photos, videos, voice messages and files](#8-photos-videos-voice-messages-and-files)
+9. [Bookmarks, notes and the Keepsake book](#9-bookmarks-notes-and-the-keepsake-book)
+10. [Memories](#10-memories)
+11. [Names, photos and "who is me"](#11-names-photos-and-who-is-me)
+12. [When something is shown wrongly: corrections](#12-when-something-is-shown-wrongly-corrections)
+13. [Photos the export contains twice](#13-photos-the-export-contains-twice)
+14. [Two exports of the same chat: combining](#14-two-exports-of-the-same-chat-combining)
+15. [Settings](#15-settings)
+16. [Your data: where it is kept, backups, a new device](#16-your-data)
+17. [On a phone, and the installable app](#17-on-a-phone-and-the-installable-app)
+18. [Keyboard shortcuts](#18-keyboard-shortcuts)
+19. [When something goes wrong](#19-when-something-goes-wrong)
+20. [Numbers and limits at a glance](#20-numbers-and-limits-at-a-glance)
+
+---
+
+## 1. What this is
+
+WhatsApp can export a chat as a text file plus its photos, videos and voice
+messages. On its own that export is hard to read: one long text file and a
+folder of files with numbers for names. This viewer turns it back into
+something that looks and feels like WhatsApp — bubbles, photos in place,
+voice messages you can play, replies, reactions, calls — on a computer or a
+phone.
+
+It is made for people who have lost access to their chat history (a lost or
+broken phone, a lost backup, a person who is gone) and want to read it again,
+calmly, without anything leaving their device.
+
+It is one HTML file. There is nothing to install and no account.
+
+## 2. The boundaries
+
+### What it will never do
+
+- **It never sends anything anywhere.** No upload, no server, no analytics,
+  no fonts or scripts from the internet, no update checks. It works the same
+  with Wi-Fi switched off. (The only things that leave the viewer are links
+  *you* click in a message, "Open in Maps", and links in Memories — they open
+  in your browser, outside the viewer.)
+- **It never changes or deletes your export.** The `.zip`, the folder and the
+  files in it are only read. Everything you add (names, bookmarks, notes,
+  corrections) is stored separately, as your own notes on top of the chat.
+- **It never stores the chat itself.** The chat text and the photos are read
+  from your files each time you open them. That is why, to open a chat again,
+  you pick its files again.
+- **It has no "delete everything" button.** You can remove things you added
+  one at a time (a bookmark, a photo you set, a background, a correction), but
+  there is no bulk delete of chats or memories.
+
+### What is kept in your browser (on this device only)
+
+So that your additions survive closing the page, the browser keeps, per chat:
+the names and photos you set, which side is "you", your corrections,
+**your bookmarks together with the text of each bookmarked message**, your
+notes, the Keepsake title and dedication, and a few counts (number of
+messages, first and last date, when you last opened it). Settings (theme,
+text size…) are kept too. None of it leaves the device unless you export a
+backup yourself (see §16).
+
+The viewer asks the browser to keep this storage permanently (Chrome decides
+by itself; Firefox may ask you). If you clear your browser's site data, it is
+gone — keep a backup.
+
+### What it cannot do
+
+- **It cannot get messages that are not in the export.** If WhatsApp did not
+  include something, the viewer cannot show it. In particular, WhatsApp only
+  includes media files for roughly the **most recent 10,000 messages**; older
+  photos appear as "not included in this export".
+- **It cannot read encrypted WhatsApp backups** (the `msgstore.db.crypt`
+  files on Android or iCloud backups). Only the "Export chat" output.
+- **It does not read text inside photos** (no OCR) and does not recognise
+  faces. "Photos the export contains twice" compares pictures by their pixels
+  only, on your device (§13).
+- **The viewer's own screens are in English and Simplified Chinese.** The
+  chat itself can be in any language; WhatsApp's own wording for calls,
+  notices and so on is recognised in 104 languages.
+- **Tested browsers.** It is made for current Chrome, Edge, Safari and Firefox,
+  but the automated tests run in Chromium (Chrome/Edge). Safari, Firefox and
+  old Android phones are not tested automatically.
+
+## 3. How it works
+
+In plain words, when you drop an export:
+
+1. **Finding the chat.** The viewer looks through the files you gave it. A
+   `.zip` is read with a built-in ZIP reader (ZIPs inside ZIPs up to 3 levels
+   deep); nothing is unpacked yet. The chat is the `.txt` named like a chat
+   (`_chat.txt`, `WhatsApp Chat with …`, `聊天…`), or else the largest `.txt`.
+2. **Reading the text.** UTF-8 and UTF-16 files are both understood. Each line
+   is recognised as iPhone (`[date, time] Name: text`) or Android
+   (`date, time - Name: text`) format, with any date order, 12- or 24-hour
+   clock, and Chinese time words (上午, 下午, 晚上…). Whether dates are written
+   day-first or month-first is worked out once for the whole file.
+3. **Understanding each line.** Every line gets a *kind*: a message someone
+   wrote, a call, a WhatsApp notice (encryption, someone joined…), a poll, a
+   location, a contact card, a deleted message, media that is missing… Event
+   lines are never counted as someone speaking: they are left out of search,
+   statistics and Memories.
+4. **Showing it.** Only the part of the chat near where you are reading is
+   built on screen (a "window" of at most a few thousand rows), so even a chat
+   of hundreds of thousands of messages scrolls smoothly. Photos are taken
+   out of the ZIP the first time they come near the screen, and their space is
+   kept so the chat does not jump while you read.
+5. **Your additions.** Names, bookmarks, corrections and so on are stored in
+   the browser's own database, keyed by the chat (its people and first date)
+   and by a fingerprint of each message — so they find their message again in
+   a newer export of the same chat.
+
+Everything happens inside the page. A 123,000-message chat opens in about two
+to three seconds on an ordinary computer.
+
+## 4. Getting your chat out of WhatsApp
+
+In WhatsApp on the phone that still has the chat:
+
+- **iPhone:** open the chat → tap the name at the top → **Export Chat** →
+  **Attach Media** (or **Without Media**) → save to Files, or send it to
+  yourself.
+- **Android:** open the chat → ⋮ → **More** → **Export chat** → **Include
+  media** (or **Without media**) → save or send it to yourself.
+
+You get a `.zip` (iPhone) or a `.txt` plus files (Android; often also a
+`.zip`). Keep it somewhere safe. Give the viewer the `.zip` as it is, or the
+folder you unpacked it into.
+
+"Include media" is what makes photos, videos and voice messages appear. Even
+then, WhatsApp leaves out media older than about the last 10,000 messages.
+
+## 5. Opening a chat
+
+### The first page
+
+- **Drop** the `.zip` or the export folder anywhere on the page, or use
+  **Choose folder** / **Pick ZIP**. You can pick several ZIPs at once.
+- **ⓘ** (top right) opens "How this viewer works", a short version of this
+  manual. Once a chat is open it is in the ⋮ / refresh menu as **How this
+  viewer works**.
+- While it opens you see the mascot and a progress pill (looking through
+  files, reading, building the search index…).
+
+### Recent chats
+
+The right-hand column lists every chat you have opened in this browser, with
+its photo, name, number of messages, bookmarks and when you last opened it.
+
+- **Click a card** to open that chat again. Because the chat itself is never
+  stored, you are asked to pick its files again; your names, bookmarks and
+  corrections come back by themselves.
+- **Pin** keeps a chat at the top.
+- **✕** removes the card from this list. Nothing is deleted: open the chat
+  again and the card comes back with everything you added.
+- With three or more chats, a filter box finds a chat by name.
+
+### A drop with more than one chat
+
+If the files contain several chats, **Which chat?** lists them. Pick one. You
+can switch with the **Switch chat** button (two speech bubbles) in the header
+until you close the page. If they are exports of the *same* chat (for example
+yours and a friend's), use **These are the same chat — combine all** (§14).
+
+### "Which one are you?"
+
+Often a chat was exported by the other person, so the viewer cannot know which
+side is you. The first time, a banner asks **Which one are you?** with a
+button per person, and **None of these — I'm just reading** (everything then
+shows on the left). Your answer is remembered. You can change it any time with
+**⇄** in the header.
+
+## 6. Reading the chat
+
+### The header
+
+- **Photo and name** — click either to open Contact info / Group info (§11).
+- Under the name: number of messages, days and media files; in a group, the
+  members.
+- Buttons: **Gallery**, **Memories** (heart), **Bookmarks** (★),
+  **Settings**, **⇄** (which side is me), and the **menu** with **Refresh chat
+  view** (rebuilds the visible part if something ever looks stuck), **How this
+  viewer works**, and **Load a different chat** (reloads the page). On a
+  phone, Settings, ⇄ and Switch chat move into **⋮**.
+
+### Moving around
+
+- **Scroll** as in WhatsApp. The chat opens at the newest messages.
+- **The timeline** (the slider under the toolbar) runs from the first to the
+  last day. Drag it and the chat follows; a label shows the date and time. It
+  also works with the arrow keys.
+- Under it, a strip shows the date and the first visible message.
+- **Jump to date** opens the nearest day that has messages.
+- **↓** (bottom right) takes you back to the newest message.
+- After jumping in from Memories, a **Back to Memories** pill takes you back
+  to the same place in Memories.
+
+### What you see
+
+- **Your messages** on the right, everyone else's on the left. In groups each
+  person has their own colour and their name on the first bubble of a run.
+- **Formatting** as in WhatsApp: `*bold*`, `_italic_`, `~strikethrough~`,
+  ```` ```monospace``` ````. Links are clickable and open in your browser.
+- **Short emoji-only messages** (1–3 emoji) are shown large.
+- **Edited** and **deleted** messages are marked as WhatsApp marks them.
+- **Replies** show the quoted message above; click it to go to the original
+  (when it can be found nearby).
+- **Reactions** show under the bubble; hover to see who reacted.
+- **Calls** show as a small card: missed / voice / video / group, with the
+  duration or why it was not answered.
+- **Notices** (encryption, someone joined or left, disappearing messages,
+  pinned messages, business account) are centred grey lines.
+- **Polls** show the question, each option with its votes, and the total.
+- **Locations** show a pin, the place and coordinates, and **Open in Maps ↗**
+  (opens outside the viewer). No map is loaded.
+- **Contact cards** show names, numbers and e-mails.
+- **Photos** appear in place; several photos in a row without captions are
+  shown as an **album** (a grid with "+N"). Videos and voice messages play in
+  place. Documents show a card to open or save.
+- **Missing media** says why: not included in this export, not found among
+  the dropped files, could not be read from the ZIP, or the browser cannot
+  display it (for example HEIC photos in most browsers).
+- A one-time note explains when WhatsApp left older media out of the export.
+- **Dates** between days are written in the viewer's language
+  (Jan 5, 2024 · 2024年1月5日).
+
+## 7. Finding things
+
+### Search
+
+Type in **Search messages…** — it searches as you type, through every
+message's text and the sender's name, ignoring upper/lower case. It finds any
+character: Chinese, emoji (even a family emoji or a flag), Arabic, Hebrew,
+accented letters typed either way.
+
+- **Enter** / **Shift+Enter** (or the arrows) go to the next / previous match.
+  **Esc** in the box clears the search.
+- **Ctrl+F** (⌘F on a Mac) in a chat goes to this search box. The browser's
+  own Find would only see the part of the chat that is on screen.
+- **Filters** you can type: `from:Name` (one word), `has:link`, `has:media`.
+  They combine with words, e.g. `from:Mum has:media`.
+- **Word suggestions** appear under the box once the word index is ready;
+  click one to search for it.
+- Calls, notices and hidden photo copies are never found — they are not
+  something someone said. An album counts as one result.
+
+### The results panel
+
+When there are matches, a panel opens beside the chat (turn this off in
+Settings → **Show search results panel when typing**). It lists every match
+with a line of context. Sort by oldest, newest, longest or shortest; filter by
+sender or by type (text, photos, videos, audio, links). Click a result to go
+there. Drag the panel's edge to make it wider; double-click the edge to reset.
+To close the panel, clear the search.
+
+### Other ways to find
+
+- **Jump to date** and **the timeline** (§6).
+- **Memories → Days**: a calendar of the whole chat; click a day (§10).
+- **Memories → Our words** and the **word cloud** in Numbers: click a word or
+  phrase to search for it.
+- **The gallery** for media only (§8).
+
+## 8. Photos, videos, voice messages and files
+
+### The photo viewer
+
+Click a photo in the chat to see it full-screen. **←** / **→** step through
+every picture in the chat; **Esc** or a click outside closes it. The title
+shows who sent it (with the name you gave them) and when.
+
+- **Locate in chat** jumps to the message.
+- **Download** saves the file (with a save dialog in Chrome/Edge, otherwise to
+  Downloads).
+- Settings → **Jump to the photo in the chat when I close it**: when on,
+  closing a photo you opened from the chat moves the chat to that photo.
+
+### Videos and voice messages
+
+They play in place. From the gallery they open in a player with **Locate in
+chat** and **Download**.
+
+### Albums
+
+Click an album to see all its photos with "k / n"; click one to view it
+large.
+
+### The gallery
+
+The **Gallery** button shows every media file in the chat. Filter by Photos,
+Videos, Stickers, Audio or Docs; sort by newest, oldest or type. Arrow keys
+move between tiles; Enter opens.
+
+**Select** lets you tick several files and **Download** them as one `.zip`
+(made on your device; files missing from the export are skipped).
+
+## 9. Bookmarks, notes and the Keepsake book
+
+### Bookmarking
+
+- On a computer: hover a message and click **☆**.
+- On a phone: long-press the message → **Bookmark**.
+- Keyboard: **B** bookmarks the message in the middle of the screen (not
+  while typing, and not while a panel such as Memories or Settings is open).
+- In Memories: **♡** on any memory.
+
+### The ★ list
+
+**★** in the header lists this chat's bookmarks. Sort by when you bookmarked
+or by chat date. Each shows the sender, date, text or photo, and your note.
+Click to go to the message; **×** removes the bookmark.
+
+**Notes:** click **＋ add a note** (or an existing note), write, and press
+Enter or **Save** (Esc cancels).
+
+**Save bookmarks as JSON / Restore bookmarks from JSON** move bookmarks
+between devices or versions. Restoring matches each bookmark by date, time,
+sender and the start of the text, adds them, and never overwrites a note you
+already have.
+
+Bookmarks follow their message: in a newer export of the same chat, or in a
+combined chat, they find it again. Bookmarks on messages that are not in the
+export you opened are kept, not lost.
+
+### The Keepsake book
+
+**Memories → Keepsake** turns your bookmarks into a small book: a cover (a
+title, the dates, a dedication you write), then the bookmarked messages by
+year, with photos and your notes. Untick **In the book** to leave one out.
+**Print or save as PDF** opens the print dialog — choose "Save as PDF" to
+keep a file. Every other Memories page can be printed the same way.
+
+## 10. Memories
+
+The **heart** button opens Memories. It reopens where you left it. Clicking
+any message, card or day in Memories takes you to it in the chat, with a pill
+to come back.
+
+Everywhere in Memories: **♡** keeps a memory (adds a bookmark), **✕** hides
+it (undo in My corrections). Calls and notices never count. Periods you
+hid (§12) are left out.
+
+- **Today** — *On this day*: what was said on today's date in earlier years
+  (or the nearest day within three days), with **Another day** to pick a
+  date. Then **Firsts** (first message, photo, voice message, call…),
+  **Milestones** (the 1,000th message, years of the chat…), **Important days**
+  (days with far more messages than usual), and **Rewind**: random moments,
+  with **Shuffle**.
+- **Story** — the chat month by month: how much was said, a word of the
+  month, a photo, and a quote from the busiest day.
+- **Our words** — phrases that keep coming back, the words of each year, and
+  what each person says more than anyone. Worked out on your device. Click one
+  to search for it.
+- **Days** — a calendar of every day, darker where more was said. Click a day
+  to open it.
+- **Collections** — all photos by month, voice messages (play here), places,
+  and links by website.
+- **People** — groups only: each person's share, first message, busiest year,
+  who they reply to most, and their phrases.
+- **Numbers** — totals, streaks, message types, response times, who starts
+  conversations, links, emoji, activity by month / hour / weekday, busiest
+  days, a reply network (groups), and the word cloud. Click a word to search
+  for it (Memories closes); right-click or long-press a word to hide it.
+- **Keepsake** — see §9.
+
+## 11. Names, photos and "who is me"
+
+Click the name or photo in the header.
+
+**One-to-one chat (Contact info):**
+
+- Click the contact's photo circle to choose a picture (up to 6 MB; it is cut
+  to a small square). **Remove photo** under it takes it away again.
+- Type a name to show instead of the one in the export; empty goes back to
+  the export's name.
+- **You**: your own photo, likewise with **Remove photo**.
+- **Which side is "you" in this chat?** — the same as ⇄.
+
+**Group (Group info):**
+
+- Group photo (click to choose, **Remove photo** to take it away) and group
+  name.
+- **Filter participants…** finds a person. For each: their photo (click to
+  choose; **Remove photo** when one is set), a name you can change, their
+  number of messages, and **Set as me**.
+- **⛔ Not a real person** — when a "person" is really the group name or a
+  notice that WhatsApp exported as a sender. Their lines become notices; undo
+  in My corrections.
+
+**Both:**
+
+- **Chat background** — a picture just for this chat (up to 8 MB; made
+  smaller to at most 1600 px). **Remove** takes it away.
+- **View media, links and docs**, **My corrections**, **＋ Add another export
+  of this chat** (§14).
+- Name and photo changes apply when you press **Save**.
+
+## 12. When something is shown wrongly: corrections
+
+The viewer has to guess some things: which kind a line is, who sent it, which
+message a reply quotes, whether dates are day-first. When a guess is wrong,
+you correct it. A correction is your own note on top of the chat — the export
+is never changed — and every correction can be undone.
+
+**The message menu:** right-click a message (long-press on a phone):
+
+- **Bookmark** / **Remove bookmark**, **Copy text**, **Save file**.
+- **Not right?…** — opens a sheet where you can say what the line really is
+  (a message someone wrote, a call, a WhatsApp notice, a deleted message,
+  media that isn't in the export), who sent it, which message it quotes, or
+  that an album should be shown photo by photo. **Also the other lines with
+  exactly this wording** applies it to every identical line.
+- **Hide this copy** — on a photo the export holds twice (§13).
+- **Hide from Memories** / **Show in Memories again**.
+- **Copy line for a report** — copies the line with names, numbers, e-mails
+  and links replaced, to report a problem without sharing the chat. Check it
+  before sharing.
+- **My corrections…**
+
+After every correction a note says **Saved** with **Undo** for a few seconds.
+
+**My corrections** (from the menu, or Contact info → My corrections) lists
+everything you corrected, with **Go to** and **Undo**, and lets you set:
+
+- whether the chat is a group or one-to-one, whether it is a business account,
+  and how dates are written (day first, month first, year first);
+- **Same person, two names** — merge two names that are one person;
+- **Hidden from analytics and Rewind** — leave a period out of Memories (the
+  chat still shows everything);
+- words and phrases hidden from the word cloud and Our words;
+- people marked as not real, days not shown as a memory, and photo copies
+  (§13).
+
+Corrections are included in backups.
+
+## 13. Photos the export contains twice
+
+Sometimes an export holds the same photo twice — sent twice, or once as a
+small and once as a full-size copy. After a chat opens, the viewer quietly
+compares photos that the same person sent within a minute of each other, by
+their pixels, on your device.
+
+If it finds some, a note at the bottom asks once per chat:
+
+- **Show each once** hides the copies it is sure about. The sharper copy
+  (the larger file) stays.
+- **Let me check** shows the pairs side by side in My corrections — sure
+  pairs are ticked, look-alikes are not; tick what you want hidden.
+- **Not now** leaves everything as it is.
+
+A copy with its own caption or reactions is never hidden. Hidden copies are
+corrections: **Show them all again** in My corrections, or right-click a photo
+→ **Hide this copy** yourself.
+
+## 14. Two exports of the same chat: combining
+
+If you and someone else both exported the same chat (or you have an older and
+a newer export), combine them into one timeline:
+
+- drop them together and press **These are the same chat — combine all**, or
+- open one, then Contact info → **＋ Add another export of this chat**.
+
+The viewer works out if the two phones' clocks were set apart, pairs the names
+(each phone may call people differently), and keeps each message once —
+preferring the version that has the photo over "media omitted". A note tells
+you how many messages were in both and which names were paired. Lines in the
+chat mark where each export begins and ends.
+
+If the names were paired wrongly, My corrections → **Not the same person**.
+If the exports are not the same chat, the viewer says so and leaves the first
+one open.
+
+## 15. Settings
+
+The gear button (in ⋮ on a phone). Every change applies at once.
+
+**Appearance:** message text size, bubble width, chat column width, density
+(compact / normal / spacious), font (System or Serif — both use fonts already
+on your device), and **language** (English / 中文).
+
+**Theme · Skin · Accent** — three separate choices:
+
+- **Theme** — the surfaces: **Bright**, **Light**, **Clean** or **Dark**.
+- **Skin** — the decoration: **None**, **Panda** or **Pig** (a pattern behind
+  the chat and the mascot). The skin never changes colours. With a skin, the
+  **Pattern** row sets its density, line weight and strength.
+- **Accent** — the colour of the header, your bubbles and buttons: green,
+  cyan, blue, indigo, violet, pink, rose, orange, amber, teal, and **Bamboo**,
+  **Ink**, **Sakura**, **Peach**, which also tint the background on Light and
+  Dark.
+
+The default is Light + Panda + Bamboo. Every combination keeps text readable
+(WCAG AA contrast).
+
+**Wallpaper:** **Upload image** sets one picture behind every chat (up to
+8 MB; made smaller to at most 1600 px). If the browser has no room to keep it,
+you are told. **Clear wallpaper** removes it. A chat's own background (§11)
+wins over this one.
+
+**Behaviour:** **Jump to the photo in the chat when I close it**, and **Show
+search results panel when typing**.
+
+**Your data:** **Export backup** and **Import backup** (§16).
+
+## 16. Your data
+
+### Where it lives
+
+In this browser on this device: one record per chat in the browser's database
+(IndexedDB) and your settings in its local storage. See §2 for exactly what is
+kept. Another browser, or a private window, starts empty.
+
+### Backups
+
+Settings → **Export backup** saves one `.json` file with everything kept in
+this browser: for every chat the names, photos, "me" choice, corrections,
+bookmarks with the text of each bookmarked message, notes and Keepsake text —
+and your settings. **It does not contain the chats or the photos.** Keep it
+somewhere private: it contains the text of your bookmarked messages.
+
+**Import backup** restores such a file (it asks first; a chat already here is
+replaced by the one in the file). Everything in the file is checked first;
+anything unsafe is skipped and you are told how much.
+
+### Moving to a new computer or phone
+
+1. On the old device: Settings → Export backup.
+2. On the new device: open the viewer, Settings → Import backup.
+3. Open your export (the `.zip` or folder) — names, bookmarks and corrections
+   appear on it.
+
+### Removing things
+
+You can remove anything you added, one at a time: a bookmark (×), a note, a
+photo you set (**Remove photo**), a chat background (**Remove**), the global
+wallpaper, any correction (**Undo**), a card in Recent chats (✕ hides it). To
+erase everything, clear this site's data in your browser's settings — do that
+only with a backup.
+
+## 17. On a phone, and the installable app
+
+The same file works on a phone. The header keeps Gallery, Memories and
+Bookmarks; the rest is under **⋮**. Long-press a message for its menu. The
+header buttons are at least 40 px to tap.
+
+When the viewer is served from a web address (https), it can be **installed**
+("Add to Home screen"). The installed app keeps only itself for offline use —
+never your chats. Open an export with its pickers: save the export to Files
+first, then open it from the app. There is deliberately no "Share → app":
+sharing would mean uploading.
+
+If your device asks to reduce motion, the viewer leaves out its opening
+animation.
+
+## 18. Keyboard shortcuts
+
+| Key | Where | What it does |
+|---|---|---|
+| Ctrl+F / ⌘F | a chat is open | Go to the search box |
+| Enter / Shift+Enter | search box | Next / previous match |
+| Esc | search box | Clear the search |
+| Esc | anywhere | Close the topmost panel (menu, photo, Settings, Memories…) |
+| B | the chat | Bookmark the message in the middle of the screen |
+| Enter / Esc | a bookmark note | Save / cancel |
+| ← / → | photo viewer | Previous / next picture |
+| Arrows, Enter | gallery | Move between tiles, open one |
+| Enter / Space | Memories | Open the focused memory |
+| Arrow keys, Home / End | timeline | Move through the chat |
+| Tab / Shift+Tab | any dialog | Move between controls (focus stays in the dialog) |
+
+## 19. When something goes wrong
+
+- **"No chat .txt file found"** — you dropped something without the chat
+  text. Drop the export `.zip` itself, or the folder that contains the
+  `.txt`.
+- **"This file is not a ZIP archive"**, **"This ZIP is damaged"** — the file
+  was cut short or is not an export. Export or copy it again.
+- **"This ZIP uses encryption or a compression method the viewer cannot
+  read"** — unpack it with your computer first and drop the folder.
+- **"This browser cannot unpack ZIP files by itself"** — use a current Chrome,
+  Edge, Firefox or Safari, or unpack it first and drop the folder.
+- **"… is empty — there is nothing in it to show"** — the `.txt` has nothing
+  in it (the export may not have finished); export again.
+- **"Parsed 0 messages"** — the viewer could not recognise the lines. It shows
+  the first lines as it read them and the most common reasons. If you report
+  it, describe the format or replace the names and numbers yourself — never
+  send the chat.
+- **Photos say "not included in this export"** — WhatsApp left them out
+  (export "Without media", or older than the last ~10,000 messages).
+- **A photo says "failed to display"** — usually a HEIC photo the browser
+  cannot show. **Download** still saves it.
+- **Something on screen looks stuck** — menu → **Refresh chat view**.
+- **My bookmarks are gone** — the browser's site data was cleared, or you are
+  in another browser or a private window. Import your backup.
+- **Times are a few hours off in a combined chat** — the viewer corrects the
+  phones' clock difference in 15-minute steps; if it is wrong, open the
+  exports separately and report it.
+
+## 20. Numbers and limits at a glance
+
+| | |
+|---|---|
+| Chat size | tested with 500,000 messages; 123,000 open in about 2–3 s |
+| Media in an export | WhatsApp includes files for about the last 10,000 messages |
+| ZIP | stored or deflated, ZIP64; ZIPs inside ZIPs up to 3 levels; no encrypted ZIPs |
+| Text files | UTF-8 or UTF-16, iPhone or Android format |
+| WhatsApp's wording | recognised in 104 languages |
+| The viewer's own language | English, Simplified Chinese |
+| Contact / group photo | up to 6 MB, stored as a small square |
+| Chat background, wallpaper | up to 8 MB, stored at most 1600 px |
+| Display name | up to 200 characters |
+| Keepsake title / dedication | 120 / 1,000 characters |
+| Replies and reactions | matched up to 80 messages back |
+| Hidden periods | up to 200 |
+| Rows on screen at once | at most a few thousand (so the browser's Ctrl+F is redirected) |
+
+---
+
+*Something here not true of what you see? That is a bug in the manual or in
+the viewer — please report it.* ~ Lai

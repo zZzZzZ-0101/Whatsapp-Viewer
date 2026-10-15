@@ -44,6 +44,10 @@ after the app itself might not.
 3. Double-click `whatsapp_viewer.html` and drag the .zip (or the unzipped folder) onto it.
    Several exports at once (or a zip of zips) work too — you choose which chat to open.
 
+The user manual — what the viewer will never do, how it works, every function,
+what to do when something goes wrong — is [`docs/MANUAL.md`](docs/MANUAL.md)
+(中文：[`docs/使用手册.md`](docs/使用手册.md)).
+
 Made for current Chrome, Edge, Safari and Firefox (the automated tests run in
 Chromium). Phones: the same file is also an installable offline app (`app/`,
 published with GitHub Pages): open it once, add it to the home screen, and it
