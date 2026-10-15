@@ -210,7 +210,9 @@ shows on the left). Your answer is remembered. You can change it any time with
   last day. Drag it and the chat follows; a label shows the date and time. It
   also works with the arrow keys.
 - Under it, a strip shows the date and the first visible message.
-- **Jump to date** opens the nearest day that has messages.
+- **Jump to date** opens the nearest day that has messages. (The empty date
+  box, e.g. "dd/mm/yyyy", is drawn by your browser in your computer's
+  language; the viewer cannot change it.)
 - **↓** (bottom right) takes you back to the newest message.
 - After jumping in from Memories, a **Back to Memories** pill takes you back
   to the same place in Memories.
@@ -489,9 +491,12 @@ Corrections are included in backups.
 Sometimes an export holds the same photo twice — sent twice, or once as a
 small and once as a full-size copy. After a chat opens, the viewer quietly
 compares photos that the same person sent within a minute of each other, by
-their pixels, on your device.
+their pixels, on your device. While it looks, a small line at the bottom says
+"Looking for photos this export holds twice… 40%" (it can take a few minutes
+for thousands of photos; you can keep reading).
 
-If it finds some, a note at the bottom asks once per chat:
+If it finds some, a note at the bottom asks once per chat. It says how many
+it is **sure** about and how many only **look alike**:
 
 - **Show each once** hides the copies it is sure about. The sharper copy
   (the larger file) stays.
@@ -499,9 +504,23 @@ If it finds some, a note at the bottom asks once per chat:
   pairs are ticked, look-alikes are not; tick what you want hidden.
 - **Not now** leaves everything as it is.
 
+**See exactly what was hidden.** After hiding, the confirmation has **See
+them**; any time later, My corrections → "Photos the export contains twice"
+shows the same list. Each hidden copy (right, faded) stands beside the photo
+that stays (left), with when it was sent and why it was taken for a copy
+("identical file", "the same picture", "looked alike — you chose to hide it",
+"hidden by you"), and its own **Show again**. Nothing is deleted.
+Memories → Collections → Photos says the same: still looking, how many appear
+twice, or how many are hidden, with **See them**.
+
 A copy with its own caption or reactions is never hidden. Hidden copies are
 corrections: **Show them all again** in My corrections, or right-click a photo
 → **Hide this copy** yourself.
+
+If the viewer misses copies or picks wrong ones, **Copy numbers for a report**
+(in the same section, after a search) copies only numbers about the pairs it
+compared — seconds apart, file sizes, how different they looked — never a
+picture, a name or a date, so the rule can be tuned without sharing your chat.
 
 ## 14. Two exports of the same chat: combining
 

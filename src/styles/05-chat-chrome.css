@@ -92,8 +92,10 @@
     border-color: var(--hero-info-border);
   }
   .gal-filter button.active {
+    /* Inverted: the header's own pair (kept ≥ 4.5:1 by applyReadableColors);
+       the accent ink was light on this light pill in Dark (a11y). */
     background: var(--hero-text);
-    color: var(--accent-ink, var(--brand-green-2));
+    color: var(--hero-bg);
     border-color: var(--hero-text);
   }
   .gal-filter button:hover,

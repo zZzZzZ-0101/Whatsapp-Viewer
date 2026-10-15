@@ -364,6 +364,10 @@ function sanitizeCorrections(raw, bad) {
     if (r.album !== undefined) { if (r.album === 'split') o.album = 'split'; else bad(); }
     if (r.rewind !== undefined) { if (r.rewind === 'hidden') o.rewind = 'hidden'; else bad(); }
     if (r.copy !== undefined) { if (r.copy === 'hidden') o.copy = 'hidden'; else bad(); }
+    // Which photo stayed, and why this one was taken for a copy (shown to
+    // the reader beside it — every hidden copy says why).
+    if (r.keep !== undefined) { if (typeof r.keep === 'string' && FP.test(r.keep)) o.keep = r.keep; else bad(); }
+    if (r.why !== undefined) { if (['same', 'sure', 'maybe', 'manual'].includes(r.why)) o.why = r.why; else bad(); }
     if (r.snippet !== undefined) { if (typeof r.snippet === 'string' && r.snippet.length <= 200) o.snippet = r.snippet; else bad(); }
     if (Object.keys(o).length > 1) out.msgs[fp] = o;
   }
@@ -429,9 +433,15 @@ function _snippet(m) {
 
 /* ---- Undo notice ---- */
 let _corrToastTimer = null;
-function showCorrToast(text, undoFn) {
+function showCorrToast(text, undoFn, extra) {
   const el = $('corr-toast');
   el.replaceChildren(_corrEl('span', 'corr-toast-text', text));
+  // An optional second action, e.g. "See them" after hiding photo copies.
+  if (extra) {
+    const b = _corrEl('button', 'corr-toast-undo', extra.label);
+    b.addEventListener('click', () => { el.classList.remove('open'); extra.run(); });
+    el.appendChild(b);
+  }
   if (undoFn) {
     const b = _corrEl('button', 'corr-toast-undo', t('corr.undo'));
     b.addEventListener('click', () => { el.classList.remove('open'); undoFn(); });
@@ -442,7 +452,7 @@ function showCorrToast(text, undoFn) {
   _corrToastTimer = setTimeout(() => el.classList.remove('open'), 6000);
 }
 /* Run a change to the corrections, persist + re-apply, offer Undo. */
-async function changeCorrections(mutate, savedText) {
+async function changeCorrections(mutate, savedText, extra) {
   const c = corrStore(true);
   const before = JSON.stringify(c);
   mutate(c);
@@ -456,7 +466,7 @@ async function changeCorrections(mutate, savedText) {
     state.chatMeta.corrections = sanitizeCorrections(JSON.parse(before), () => {});
     await commitCorrections();
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
-  });
+  }, extra);
 }
 
 async function copyToClipboard(text) {

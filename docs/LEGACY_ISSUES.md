@@ -707,6 +707,42 @@ smoke R-L48 ×3 (imported names shown at once, kept after a bookmark, reader
 within a few messages of where they were), combine M13 (a combined chat
 re-opens combined).
 
+## L-50 Photos twice: "I don't know what the 150 removed are" — **FIXED 2026-10-15**
+
+Lai, on the real export: the scan found and hid 150 copies after ~5 minutes,
+with nothing on screen while it looked, a note that counted only the sure
+ones, and no way to see which photos were hidden ("make every operation
+transparent and readable"). Now: a quiet progress line while it looks (also
+in Collections); the note says how many are sure and how many only look
+alike; each hidden copy is remembered with the photo that stayed (`keep`)
+and why (`why`: same / sure / maybe / manual — validated in backups), and
+"See them" (on the confirmation, in My corrections and in Collections) lists
+every hidden copy beside the kept photo, with its reason and its own "Show
+again"; "Copy numbers for a report" copies only numbers per compared pair to
+tune the rule on real exports. Speed: pictures decoded 4 at a time, each
+once — 600 synthetic photos 9.9 s → 6.0 s on a 4-core VM (1.65×); the gain
+on real multi-MB phone photos is expected to be larger but is **not
+measured** (no real data here). Evidence: `test:copies` 17/17 (P9 ×8).
+
+## L-51 The gallery's ✕ and title were invisible — **FIXED 2026-10-15**
+
+Lai: "the cross is white with the white background". `12-gallery.css`
+repainted the gallery header `var(--panel)` while the shared header rule
+gives its title and ✕ the header text colour (white on most themes) — the
+same bug `.ov-header` had. Contrast measured 1.34:1. The gallery header now
+takes its colours from the shared rule — and so do its count, filters, sort and Select (they were styled for a white header; `test:a11y` caught them, and the selected filter on Dark, once the header was coloured). Evidence: `test:a11y` 3/3, `test:truth` T9 — ✕ ≥ 3:1
+and title ≥ 4.5:1 on every theme × four accents (fails on the old build).
+
+## L-52 Switching to English left the top of the chat in Chinese — **FIXED 2026-10-15**
+
+Lai: "even when I change to the English version the top left remains
+Chinese". The header's second line, the timeline's two end dates and the
+"you are here" strip were written once at load; the strip also read the
+dividers' text from `dividerCache`. `refreshTranslatedMessageBits` now
+redraws all three. The browser's own empty date box ("日/月/年") follows the
+computer's language and cannot be changed by a page — the manual says so.
+Evidence: `test:truth` T3 (both directions; failed before the fix).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

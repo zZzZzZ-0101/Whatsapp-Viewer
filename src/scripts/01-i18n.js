@@ -116,6 +116,20 @@ const STRINGS = {
     'copies.hiddenOne': 'One second copy hidden — undo any time in My corrections',
     'copies.hiddenNOne': '1 copy hidden',
     'copies.showOnce': 'Show each once',
+    'copies.scanning': 'Looking for photos this export holds twice… {pct}%',
+    'copies.plusAlike': '{m} more only look alike — they stay until you check them.',
+    'copies.seeThem': 'See them',
+    'copies.hiddenListHint': 'Each hidden copy (right, faded) beside the photo that stays (left). Nothing is deleted — "Show again" brings one back.',
+    'copies.why.same': 'identical file',
+    'copies.why.sure': 'the same picture',
+    'copies.why.maybe': 'looked alike — you chose to hide it',
+    'copies.why.manual': 'hidden by you',
+    'copies.showAgain': 'Show again',
+    'copies.showAgainLabel': 'Show the copy from {date} {time} again',
+    'copies.showMore': 'Show {n} more',
+    'copies.report': 'Copy numbers for a report',
+    'copies.reportCopied': 'Copied — only numbers: no photo, name or date.',
+    'copies.colFound': '{n} photos here appear twice in the export.',
     'copies.review': 'Let me check',
     'copies.notNow': 'Not now',
     'copies.hidden': '{n} second copies hidden — undo any time in My corrections',
@@ -772,6 +786,20 @@ const STRINGS = {
     'copies.hiddenOne': '已隐藏一份重复照片——随时可在“我的更正”中撤销',
     'copies.hiddenNOne': '已隐藏 1 份',
     'copies.showOnce': '每张只显示一次',
+    'copies.scanning': '正在查找这份导出里出现两次的照片… {pct}%',
+    'copies.plusAlike': '另有 {m} 张只是看起来很像——在你确认之前会保留。',
+    'copies.seeThem': '查看',
+    'copies.hiddenListHint': '每份被隐藏的副本（右，变淡）旁边是保留的那张照片（左）。什么都没有删除——点"重新显示"就能恢复。',
+    'copies.why.same': '完全相同的文件',
+    'copies.why.sure': '同一张照片',
+    'copies.why.maybe': '看起来很像——你选择了隐藏',
+    'copies.why.manual': '你手动隐藏的',
+    'copies.showAgain': '重新显示',
+    'copies.showAgainLabel': '重新显示 {date} {time} 的副本',
+    'copies.showMore': '再显示 {n} 个',
+    'copies.report': '复制数字用于反馈',
+    'copies.reportCopied': '已复制——只有数字：没有照片、名字或日期。',
+    'copies.colFound': '这里有 {n} 张照片在导出中出现了两次。',
     'copies.review': '让我看看',
     'copies.notNow': '以后再说',
     'copies.hidden': '已隐藏 {n} 份重复照片——随时可在“我的更正”中撤销',
@@ -1429,6 +1457,16 @@ function refreshTranslatedMessageBits() {
   state.chatArea.querySelectorAll('.date-divider[data-date] > span').forEach(el => {
     el.textContent = formatDate(el.parentNode.dataset.date);
   });
+  // The header's second line, the timeline's two ends and the "you are
+  // here" strip were written once, at load, in the old language (Lai,
+  // 2026-10-15). The strip reads the dividers' text from dividerCache: refresh it.
+  if (state.messages.length) {
+    updateContactDisplayInHeader();
+    $('tl-start').textContent = formatDate(state.messages[0].date);
+    $('tl-end').textContent = formatDate(state.messages[state.messages.length - 1].date);
+    dividerCache.dirty = true;
+    updateScrollDateIndicator();
+  }
   // Media-missing notices
   state.chatArea.querySelectorAll('.media-missing').forEach(el => {
     el.textContent = t('msg.mediaMissing');

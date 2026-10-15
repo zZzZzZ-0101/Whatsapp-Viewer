@@ -115,3 +115,15 @@
   .cc-name { font-weight: 600; font-size: 15px; }
   .cc-sub { font-size: 12px; color: var(--text-dim); word-break: break-all; }
 
+
+  /* Photos twice: the quiet progress line, the hidden list, Collections. */
+  .copy-progress { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: var(--z-fab);
+    max-width: calc(100% - 32px); padding: 6px 14px; border-radius: 999px; font-size: 12.5px;
+    background: var(--panel); color: var(--text-dim); border: 1px solid var(--border-2); box-shadow: 0 4px 14px rgba(0,0,0,0.12); pointer-events: none; }
+  .copy-pair-hidden { grid-template-columns: 1fr 1fr; cursor: default; }
+  .copy-pair-hidden > .corr-hint, .copy-pair-hidden > .pm-btn { grid-column: 1 / -1; margin: 0; }
+  .copy-thumb-hidden { opacity: 0.45; }
+  .copy-thumb-none { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; background: var(--bg-2); }
+  .copy-hidden { margin: 6px 0 12px; }
+  .mem-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; padding: 8px 12px;
+    border-radius: 10px; background: var(--card-bg, var(--panel)); color: var(--text-dim); font-size: 13px; }

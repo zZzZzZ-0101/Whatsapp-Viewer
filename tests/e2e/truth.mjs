@@ -90,6 +90,19 @@ check('T3 date dividers are written the Chinese way in Chinese (年月日), and 
   enDiv.length > 0 && zhDiv.every(s => /^\d{4}年\d{1,2}月\d{1,2}日$/.test(s)) && JSON.stringify(enAgain) === JSON.stringify(enDiv) && !/年/.test(enDiv.join('')),
   JSON.stringify({ enDiv, zhDiv, enAgain }));
 check('T3 "Back" is translated', zhPill === '返回', zhPill);
+// The rest of the chat view follows a language change too (Lai, 2026-10-15:
+// "when I change to the English version the top left remains Chinese").
+const chrome = () => page.evaluate(() => ({ sub: $('contact-sub').textContent, start: $('tl-start').textContent, end: $('tl-end').textContent, strip: $('ps-date').textContent }));
+await page.evaluate(() => setLanguage('zh'));
+await settle(page, 300);
+const zhC = await chrome();
+await page.evaluate(() => setLanguage('en'));
+await settle(page, 300);
+const enC = await chrome();
+const han = s => /[\u4e00-\u9fff]/.test(s);
+check('T3 header line, timeline ends and date strip switch language both ways',
+  han(zhC.sub) && han(zhC.start) && han(zhC.end) && han(zhC.strip) && !han(enC.sub) && !han(enC.start) && !han(enC.end) && !han(enC.strip),
+  JSON.stringify({ zhC, enC }));
 
 // T4 — the photo viewer uses the reader's name for a sender.
 console.log('\nT4  the photo viewer uses the name the reader gave');
@@ -210,6 +223,35 @@ await page.click('#analytics .wc-word');
 await settle(page, 600);
 const t7 = await page.evaluate(() => ({ open: $('analytics').classList.contains('open'), q: $('search-input').value, n: state.matches.length }));
 check('T7 a word in the word cloud closes Memories and searches for it', !t7.open && t7.q === word && t7.n > 0, JSON.stringify({ ...t7, word }));
+
+// T9 — the gallery's ✕ and title are visible on every look (Lai, 2026-10-15:
+// "the cross is white with the white background").
+console.log('\nT9  the gallery header can be read on every theme');
+const t9 = await page.evaluate(async () => {
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+  // The colour actually behind an element: the first ancestor with a solid background.
+  const behind = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.9)) return c; } return [255, 255, 255]; };
+  openGallery();
+  // Colours are read at rest: the ✕ fades its colour on a theme change.
+  const still = document.createElement('style');
+  still.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.appendChild(still);
+  await new Promise(r => setTimeout(r, 200));
+  const bad = [];
+  for (const th of THEME_KEYS) for (const ac of ['default', 'bamboo', 'sakura', 'blue']) {
+    settings.theme = th; settings.accent = ac; applySettings(settings);
+    for (const [what, el, min] of [['close', $('gal-close'), 3], ['title', document.querySelector('.gal-title'), 4.5]]) {
+      const r = ratio(rgb(getComputedStyle(el).color), behind(el));
+      if (r < min) bad.push(`${th}+${ac} ${what} ${r.toFixed(2)}`);
+    }
+  }
+  still.remove();
+  closeGallery();
+  return bad;
+});
+check('T9 the gallery\'s ✕ (≥ 3:1) and title (≥ 4.5:1) stand out on every theme and accent', t9.length === 0, t9.slice(0, 6).join(' | '));
 
 check('T8 zero network requests', net.length === 0, net.join(', '));
 check('T8 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
