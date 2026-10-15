@@ -383,6 +383,10 @@ bar was **not** lowered. Next: a per-frame trace of both files side by side
 4 s; the absolute "> 2,000" bar measured the machine (a fresh clone failed it
 at 1,968, a CI runner would too). S8 now asks for ≥ 18 messages per rendered
 frame and ≥ 1,000 in all, next to "never blank" and "never stuck at the top".
+**Retracted in part (2026-10-15):** per frame was noisy too — the same build
+read the same 2,827 messages in 119–161 frames (17.6–24.2 per frame) and
+failed once at 17.6 on a fast-drawing run. S8 now passes on ≥ 2,000 messages
+OR ≥ 18 per frame (with ≥ 1,000): a real regression lowers both.
 
 ## L-38 The timeline glitched on fast drags, after other pages, with the search panel open — **FIXED 2026-10-14**
 

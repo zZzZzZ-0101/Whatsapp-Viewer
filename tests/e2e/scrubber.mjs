@@ -212,9 +212,14 @@ console.log('\nS8  Fast flick upward (L-14)');
   // 4 s") measured the machine instead: the same file read 1,917–2,423 here,
   // and a slower CI runner draws fewer frames. Same-VM A/B, 2026-10-14:
   // Phase 4 file 22.8–22.9 per frame, this one 23.2–24.9. The floor catches
-  // a loader that stopped.
+  // a loader that stopped. (2026-10-15: per frame alone was noisy too —
+  // see below.)
   const perFrame = readBack / Math.max(1, f.frames);
-  check('S8 the flick reads far back (≥ 18 messages per frame, ≥ 1,000 in all)', perFrame >= 18 && readBack >= 1000, `readBack=${readBack} messages in ${f.frames} frames = ${perFrame.toFixed(1)}/frame`);
+  // Either measure alone is unfair: the total depends on the machine (1,968
+  // on one fresh clone), the per-frame rate on how many frames that run got
+  // (119–161 for the same build, same 2,827 messages). A real regression
+  // lowers both, so either one passing is enough.
+  check('S8 the flick reads far back (≥ 2,000 messages, or ≥ 18 per frame on a slower machine)', readBack >= 2000 || (perFrame >= 18 && readBack >= 1000), `readBack=${readBack} messages in ${f.frames} frames = ${perFrame.toFixed(1)}/frame`);
   check('S8 invariant after the flick', invariantOk(w), invDetail(w));
 }
 
