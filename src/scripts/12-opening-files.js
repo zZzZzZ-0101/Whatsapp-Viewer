@@ -459,13 +459,20 @@ async function readTextWithEncoding(file) {
   if (b[0] === 0xFE && b[1] === 0xFF) {
     return new TextDecoder('utf-16be').decode(buf.slice(2));
   }
-  // No BOM — check if it *looks* like UTF-16LE (lots of zero bytes in odd positions)
-  let zeros = 0;
-  const sample = Math.min(b.length, 200);
-  for (let i = 1; i < sample; i += 2) if (b[i] === 0) zeros++;
-  if (sample > 40 && zeros > sample * 0.4) {
-    return new TextDecoder('utf-16le').decode(buf);
+  // No BOM. Valid UTF-8 without a zero byte is UTF-8 (UTF-16 text of any
+  // script has zero bytes or isn't valid UTF-8). Otherwise the line breaks
+  // decide the byte order — "\n" is 0A 00 in UTF-16 LE, 00 0A in BE, and a
+  // chat has many. (The old test counted zero bytes, which a Chinese chat in
+  // UTF-16 barely has: it opened as nothing — torture K6.) O(bytes).
+  if (b.indexOf(0) === -1) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { /* not UTF-8: try UTF-16 below */ }
   }
-  return new TextDecoder('utf-8').decode(buf);
+  let le = 0, be = 0;
+  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i += 2) {
+    if (b[i] === 0x0A && b[i + 1] === 0) le++;
+    else if (b[i] === 0 && b[i + 1] === 0x0A) be++;
+  }
+  if (le || be) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
+  return new TextDecoder('utf-8').decode(buf);   // invalid bytes show as �, never a crash
 }
 

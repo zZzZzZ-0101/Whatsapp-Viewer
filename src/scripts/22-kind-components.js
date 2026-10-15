@@ -193,7 +193,7 @@ function buildContactCard(msg) {
     for (const c of list.slice(0, 3)) {
       const row = _el('div', 'contact-row');
       const name = c.name || fallback || t('kind.contact');
-      row.appendChild(_el('div', 'contact-avatar', (name.trim().charAt(0) || '?').toUpperCase()));
+      row.appendChild(_el('div', 'contact-avatar', initialOf(name)));
       const info = _el('div', 'contact-info');
       info.appendChild(_el('div', 'contact-name', name));
       if (c.org) info.appendChild(_el('div', 'contact-sub', c.org));
@@ -263,7 +263,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
     avatarEl.innerHTML = `<img src="${safeImageSrc(avSrc)}" alt="">`;
   } else {
     const dispForLetter = getResolvedDisplayName(firstMsg.sender) || firstMsg.sender || '?';
-    avatarEl.textContent = (dispForLetter.trim().charAt(0).toUpperCase()) || '?';
+    avatarEl.textContent = initialOf(dispForLetter);
   }
   if (!isMe) row.appendChild(avatarEl);
 

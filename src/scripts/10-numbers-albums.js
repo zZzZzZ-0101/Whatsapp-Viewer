@@ -774,7 +774,7 @@ function renderReplyNetworkSVG(data) {
   const nodeMarkup = nodes.map((n, i) => {
     const c = getSenderColors(n.sender);
     const name = getResolvedDisplayName(n.sender) || n.sender;
-    const initial = (name.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(name);
     const labelDx = (n.x - cx) * 0.18;
     const labelDy = (n.y - cy) * 0.18;
     return `<g class="rn-node">` +
@@ -851,7 +851,7 @@ function buildRewindBodyHTML() {
     const isMe = msg.sender === state.myName;
     const senderName = getResolvedDisplayName(msg.sender) || msg.sender || '?';
     const avatarSrc = getResolvedAvatar(msg.sender);
-    const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(senderName);
     const avatarHTML = avatarSrc
       ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
       : escapeHtml(initial);

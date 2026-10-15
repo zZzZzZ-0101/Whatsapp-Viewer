@@ -77,7 +77,7 @@ async function parseChatText(text) {
           };
         } else {
           senderSet.add(sender);
-          current = { date: m[1], time: m[2], sender, text: body, attachment: null, isSystem: false };
+          current = { date: m[1], time: m[2], sender, text: bodyWithMarks(raw, body), attachment: null, isSystem: false };
           if (lk) { current.kind = lk.kind; current.meta = lk.meta; if (!lk.verified) current.meta.unverified = true; }
           if (att) { current.attachment = att.filename; current.text = att.caption; mediaCount++; }
           else if (isMediaOmitted) {
@@ -94,8 +94,8 @@ async function parseChatText(text) {
           current = { date: m[1], time: m[2], sender: null, text: m[3].trim(), attachment: null, isSystem: true,
                       kind: sk ? sk.kind : 'system', meta: (sk && sk.meta) || {} };
         } else if (current) {
-          // Continuation line
-          current.text += (current.text ? '\n' : '') + line;
+          // Continuation line (someone's own direction marks kept, as above)
+          current.text += (current.text ? '\n' : '') + (current.isSystem ? line : bodyWithMarks(raw, line));
         }
       }
     }

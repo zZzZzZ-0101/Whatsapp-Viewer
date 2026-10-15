@@ -80,7 +80,7 @@ function buildRecentChatCard(meta) {
       avatarHTML = `<img src="${safeImageSrc(avatar)}" alt="">`;
     } else {
       const hue = getSenderHue(contactSender);
-      const letter = escapeHtml((displayName || '?').trim().charAt(0).toUpperCase() || '?');
+      const letter = escapeHtml(initialOf(displayName));
       avatarHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,hsl(${hue},60%,50%),hsl(${hue},70%,35%))">${letter}</div>`;
     }
   }

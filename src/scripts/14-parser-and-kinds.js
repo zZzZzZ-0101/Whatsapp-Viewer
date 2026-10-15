@@ -497,7 +497,8 @@ const _segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Se
 const _EMOJI_G = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]️?⃣)(?:[️\u{1F3FB}-\u{1F3FF}‍\p{Extended_Pictographic}⃣\u{E0020}-\u{E007F}])*$/u;
 function emojiOnlyCount(text) {
   const t = String(text || '').trim();
-  if (!t || t.length > 40 || /[\p{L}\p{N}]/u.test(t.replace(/[0-9#*]️?⃣/g, ''))) return 0;
+  // 3 of the longest emoji (a kiss with two skin tones: 15 code units) fit.
+  if (!t || t.length > 100 || /[\p{L}\p{N}]/u.test(t.replace(/[0-9#*]️?⃣/g, ''))) return 0;
   const parts = _segmenter ? Array.from(_segmenter.segment(t.replace(/\s+/g, '')), s => s.segment) : Array.from(t.replace(/\s+/g, ''));
   if (!parts.length || parts.length > 3) return 0;
   return parts.every(g => _EMOJI_G.test(g)) ? parts.length : 0;
@@ -660,6 +661,23 @@ function looksLikeDeletedMessage(text) {
 // Strip BOM and bidi marks for parsing
 function cleanLine(line) {
   return line.replace(/[\uFEFF\u200E\u200F\u202A-\u202E]/g, '');
+}
+/* The body as the person typed it. cleanLine() drops every direction mark so
+   the header (date, time, name) and WhatsApp's own wording can be read; but
+   marks INSIDE someone's words are theirs — a Hebrew or Arabic keyboard puts
+   them there, and without them "hello ‏שלום‏ 2026" can show its words in
+   the wrong order (torture K1). Take the same body from the raw line (the
+   shortest suffix with as many non-mark characters), then drop WhatsApp's
+   own marks: at the start, and the U+200E it puts before "<attached:…>" /
+   "<This message was edited>". Falls back to the clean body if anything
+   doesn't line up. O(line). */
+const _DIR_MARK_RE = /[\uFEFF\u200E\u200F\u202A-\u202E]/;
+function bodyWithMarks(raw, cleanBody) {
+  const r = String(raw).replace(/[\s\uFEFF]+$/, '');
+  let need = cleanBody.length, i = r.length;
+  while (i > 0 && need > 0) { i--; if (!_DIR_MARK_RE.test(r[i])) need--; }
+  const out = r.slice(i).replace(/^[\u200E\u200F\u202A-\u202E]+/, '').replace(/\u200E(?=<)/g, '');
+  return out.replace(/[\uFEFF\u200E\u200F\u202A-\u202E]/g, '') === cleanBody ? out : cleanBody;
 }
 
 // Attachment patterns — multi-language safe:

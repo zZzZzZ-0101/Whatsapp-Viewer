@@ -64,7 +64,7 @@ function populateOneToOneProfileSection() {
   // ---- Contact avatar + name
   $('pm-name').value = getResolvedDisplayName(contactName);
   const av = getResolvedAvatar(contactName);
-  const letter = (getResolvedDisplayName(contactName) || '?').trim().charAt(0).toUpperCase() || '?';
+  const letter = initialOf(getResolvedDisplayName(contactName));
   const cpLabel = escapeHtml(t('profile.changePhoto'));
   if (av) {
     $('pm-avatar').innerHTML = `<img src="${safeImageSrc(av)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
@@ -77,7 +77,7 @@ function populateOneToOneProfileSection() {
   if (state.senders.length >= 2 && meName) {
     $('pm-me-section').style.display = '';
     const meAv = getResolvedAvatar(meName);
-    const meLetter = (getResolvedDisplayName(meName) || '?').trim().charAt(0).toUpperCase() || '?';
+    const meLetter = initialOf(getResolvedDisplayName(meName));
     if (meAv) {
       $('pm-me-avatar').innerHTML = `<img src="${safeImageSrc(meAv)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
     } else {
@@ -232,7 +232,7 @@ function renderParticipantsList(senders, query) {
       const c = getSenderColors(sender);
       avatar.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
       const disp = getPendingDisplayName(sender) || sender;
-      const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
+      const letter = initialOf(disp);
       avatar.innerHTML = `<span>${escapeHtml(letter)}</span><div class="pp-cam">${icon('camera')}</div>`;
     }
     avatar.addEventListener('click', () => {
@@ -535,7 +535,7 @@ function refreshMessageAvatars(senderName) {
   // Use the resolved display name's initial so renamed participants show
   // their custom letter when no photo is set.
   const disp = getResolvedDisplayName(senderName) || senderName || '?';
-  const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
+  const letter = initialOf(disp);
   forEachRenderedRow((el, msg) => {
     if (!msg || msg.sender !== senderName) return;
     const av = el.querySelector('.msg-avatar');

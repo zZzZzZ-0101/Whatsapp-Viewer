@@ -47,7 +47,11 @@ function assignFingerprints(messages) {
   const seen = new Map();                       // hash → times seen
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${m.raw != null ? m.raw : (m.text || '')}\u0001${m.attachment || ''}`);
+    // Direction marks don't count: the text keeps the ones people typed
+    // (2026-10-15), and every fingerprint stays what it was before — so
+    // bookmarks and corrections saved earlier still find their message.
+    const body = (m.raw != null ? m.raw : (m.text || '')).replace(/[\u200E\u200F\u202A-\u202E]/g, '');
+    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${body}\u0001${m.attachment || ''}`);
     const n = seen.get(h) || 0;
     seen.set(h, n + 1);
     fps[i] = n ? cyrb53(h.toString(36) + '#' + n) : h;

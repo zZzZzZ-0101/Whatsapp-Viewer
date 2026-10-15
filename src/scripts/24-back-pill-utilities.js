@@ -102,6 +102,16 @@ function graphemeCut(s, max) {
   return s.slice(0, end);
 }
 /* Shorten for display: whole characters + "…" when anything was cut. */
+/* The first whole character of a name, for an avatar letter: never half of
+   an emoji or of a rare Han character like 𠮷 (charAt(0) cut them — the
+   torture test found a lone surrogate in avatars); WhatsApp's direction marks
+   around phone numbers are skipped. O(1) graphemes. */
+function initialOf(name) {
+  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  if (!s) return '?';
+  const first = _graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0));
+  return first.toUpperCase();
+}
 function truncateText(s, max) {
   s = String(s || '');
   return s.length > max ? graphemeCut(s, max) + '…' : s;

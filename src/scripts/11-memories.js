@@ -1122,7 +1122,7 @@ function memPagePeople() {
   for (const p of model.people.slice(0, 60)) {
     const name = getResolvedDisplayName(p.name) || p.name, c = getSenderColors(p.name);
     const avatar = getResolvedAvatar(p.name);
-    const initial = (name.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(name);
     let topYear = null, topN = 0;
     for (const [y, n] of p.years) if (n > topN) { topN = n; topYear = y; }
     let replies = null, rn = 0;

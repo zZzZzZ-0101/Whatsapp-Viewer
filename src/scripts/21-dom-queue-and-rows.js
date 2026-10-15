@@ -1209,7 +1209,7 @@ function buildMessageEl(msg, idx) {
       // Use the resolved display name's initial so renamed participants
       // show their custom letter, not the raw export name.
       const dispForLetter = getResolvedDisplayName(msg.sender) || msg.sender || '?';
-      avatarEl.textContent = (dispForLetter.trim().charAt(0).toUpperCase()) || '?';
+      avatarEl.textContent = initialOf(dispForLetter);
       if (!isMe) {
         const c = getSenderColors(msg.sender);
         avatarEl.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;

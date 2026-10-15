@@ -7624,7 +7624,7 @@ function updateContactDisplayInHeader() {
   const av = $('avatar');
   av.classList.remove('group-default');
   const photo = getResolvedAvatar(realName);
-  setAvatarDisplay((display || '?').trim().charAt(0).toUpperCase() || '?', photo);
+  setAvatarDisplay(initialOf(display), photo);
 }
 
 /* ============================================================
@@ -7718,7 +7718,7 @@ function openUserSwitcher(anchorEl) {
       const c = getSenderColors(s);
       av.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
       const disp = getResolvedDisplayName(s) || s;
-      av.textContent = (disp.trim().charAt(0).toUpperCase()) || '?';
+      av.textContent = initialOf(disp);
     }
     row.appendChild(av);
     // Name + msg count
@@ -7871,7 +7871,7 @@ function buildRecentChatCard(meta) {
       avatarHTML = `<img src="${safeImageSrc(avatar)}" alt="">`;
     } else {
       const hue = getSenderHue(contactSender);
-      const letter = escapeHtml((displayName || '?').trim().charAt(0).toUpperCase() || '?');
+      const letter = escapeHtml(initialOf(displayName));
       avatarHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,hsl(${hue},60%,50%),hsl(${hue},70%,35%))">${letter}</div>`;
     }
   }
@@ -8038,7 +8038,7 @@ function populateOneToOneProfileSection() {
   // ---- Contact avatar + name
   $('pm-name').value = getResolvedDisplayName(contactName);
   const av = getResolvedAvatar(contactName);
-  const letter = (getResolvedDisplayName(contactName) || '?').trim().charAt(0).toUpperCase() || '?';
+  const letter = initialOf(getResolvedDisplayName(contactName));
   const cpLabel = escapeHtml(t('profile.changePhoto'));
   if (av) {
     $('pm-avatar').innerHTML = `<img src="${safeImageSrc(av)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
@@ -8051,7 +8051,7 @@ function populateOneToOneProfileSection() {
   if (state.senders.length >= 2 && meName) {
     $('pm-me-section').style.display = '';
     const meAv = getResolvedAvatar(meName);
-    const meLetter = (getResolvedDisplayName(meName) || '?').trim().charAt(0).toUpperCase() || '?';
+    const meLetter = initialOf(getResolvedDisplayName(meName));
     if (meAv) {
       $('pm-me-avatar').innerHTML = `<img src="${safeImageSrc(meAv)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
     } else {
@@ -8206,7 +8206,7 @@ function renderParticipantsList(senders, query) {
       const c = getSenderColors(sender);
       avatar.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
       const disp = getPendingDisplayName(sender) || sender;
-      const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
+      const letter = initialOf(disp);
       avatar.innerHTML = `<span>${escapeHtml(letter)}</span><div class="pp-cam">${icon('camera')}</div>`;
     }
     avatar.addEventListener('click', () => {
@@ -8509,7 +8509,7 @@ function refreshMessageAvatars(senderName) {
   // Use the resolved display name's initial so renamed participants show
   // their custom letter when no photo is set.
   const disp = getResolvedDisplayName(senderName) || senderName || '?';
-  const letter = (disp.trim().charAt(0).toUpperCase()) || '?';
+  const letter = initialOf(disp);
   forEachRenderedRow((el, msg) => {
     if (!msg || msg.sender !== senderName) return;
     const av = el.querySelector('.msg-avatar');
@@ -11251,7 +11251,7 @@ function renderReplyNetworkSVG(data) {
   const nodeMarkup = nodes.map((n, i) => {
     const c = getSenderColors(n.sender);
     const name = getResolvedDisplayName(n.sender) || n.sender;
-    const initial = (name.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(name);
     const labelDx = (n.x - cx) * 0.18;
     const labelDy = (n.y - cy) * 0.18;
     return `<g class="rn-node">` +
@@ -11328,7 +11328,7 @@ function buildRewindBodyHTML() {
     const isMe = msg.sender === state.myName;
     const senderName = getResolvedDisplayName(msg.sender) || msg.sender || '?';
     const avatarSrc = getResolvedAvatar(msg.sender);
-    const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(senderName);
     const avatarHTML = avatarSrc
       ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
       : escapeHtml(initial);
@@ -12550,7 +12550,7 @@ function memPagePeople() {
   for (const p of model.people.slice(0, 60)) {
     const name = getResolvedDisplayName(p.name) || p.name, c = getSenderColors(p.name);
     const avatar = getResolvedAvatar(p.name);
-    const initial = (name.trim().charAt(0) || '?').toUpperCase();
+    const initial = initialOf(name);
     let topYear = null, topN = 0;
     for (const [y, n] of p.years) if (n > topN) { topN = n; topYear = y; }
     let replies = null, rn = 0;
@@ -13284,14 +13284,21 @@ async function readTextWithEncoding(file) {
   if (b[0] === 0xFE && b[1] === 0xFF) {
     return new TextDecoder('utf-16be').decode(buf.slice(2));
   }
-  // No BOM — check if it *looks* like UTF-16LE (lots of zero bytes in odd positions)
-  let zeros = 0;
-  const sample = Math.min(b.length, 200);
-  for (let i = 1; i < sample; i += 2) if (b[i] === 0) zeros++;
-  if (sample > 40 && zeros > sample * 0.4) {
-    return new TextDecoder('utf-16le').decode(buf);
+  // No BOM. Valid UTF-8 without a zero byte is UTF-8 (UTF-16 text of any
+  // script has zero bytes or isn't valid UTF-8). Otherwise the line breaks
+  // decide the byte order — "\n" is 0A 00 in UTF-16 LE, 00 0A in BE, and a
+  // chat has many. (The old test counted zero bytes, which a Chinese chat in
+  // UTF-16 barely has: it opened as nothing — torture K6.) O(bytes).
+  if (b.indexOf(0) === -1) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { /* not UTF-8: try UTF-16 below */ }
   }
-  return new TextDecoder('utf-8').decode(buf);
+  let le = 0, be = 0;
+  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i += 2) {
+    if (b[i] === 0x0A && b[i + 1] === 0) le++;
+    else if (b[i] === 0 && b[i + 1] === 0x0A) be++;
+  }
+  if (le || be) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
+  return new TextDecoder('utf-8').decode(buf);   // invalid bytes show as �, never a crash
 }
 
 /* ---------- ZIP (built in — no library, no network) ----------
@@ -14047,7 +14054,8 @@ const _segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Se
 const _EMOJI_G = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]️?⃣)(?:[️\u{1F3FB}-\u{1F3FF}‍\p{Extended_Pictographic}⃣\u{E0020}-\u{E007F}])*$/u;
 function emojiOnlyCount(text) {
   const t = String(text || '').trim();
-  if (!t || t.length > 40 || /[\p{L}\p{N}]/u.test(t.replace(/[0-9#*]️?⃣/g, ''))) return 0;
+  // 3 of the longest emoji (a kiss with two skin tones: 15 code units) fit.
+  if (!t || t.length > 100 || /[\p{L}\p{N}]/u.test(t.replace(/[0-9#*]️?⃣/g, ''))) return 0;
   const parts = _segmenter ? Array.from(_segmenter.segment(t.replace(/\s+/g, '')), s => s.segment) : Array.from(t.replace(/\s+/g, ''));
   if (!parts.length || parts.length > 3) return 0;
   return parts.every(g => _EMOJI_G.test(g)) ? parts.length : 0;
@@ -14211,6 +14219,23 @@ function looksLikeDeletedMessage(text) {
 function cleanLine(line) {
   return line.replace(/[\uFEFF\u200E\u200F\u202A-\u202E]/g, '');
 }
+/* The body as the person typed it. cleanLine() drops every direction mark so
+   the header (date, time, name) and WhatsApp's own wording can be read; but
+   marks INSIDE someone's words are theirs — a Hebrew or Arabic keyboard puts
+   them there, and without them "hello ‏שלום‏ 2026" can show its words in
+   the wrong order (torture K1). Take the same body from the raw line (the
+   shortest suffix with as many non-mark characters), then drop WhatsApp's
+   own marks: at the start, and the U+200E it puts before "<attached:…>" /
+   "<This message was edited>". Falls back to the clean body if anything
+   doesn't line up. O(line). */
+const _DIR_MARK_RE = /[\uFEFF\u200E\u200F\u202A-\u202E]/;
+function bodyWithMarks(raw, cleanBody) {
+  const r = String(raw).replace(/[\s\uFEFF]+$/, '');
+  let need = cleanBody.length, i = r.length;
+  while (i > 0 && need > 0) { i--; if (!_DIR_MARK_RE.test(r[i])) need--; }
+  const out = r.slice(i).replace(/^[\u200E\u200F\u202A-\u202E]+/, '').replace(/\u200E(?=<)/g, '');
+  return out.replace(/[\uFEFF\u200E\u200F\u202A-\u202E]/g, '') === cleanBody ? out : cleanBody;
+}
 
 // Attachment patterns — multi-language safe:
 //   <attached: file.jpg>    English iOS
@@ -14329,7 +14354,11 @@ function assignFingerprints(messages) {
   const seen = new Map();                       // hash → times seen
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${m.raw != null ? m.raw : (m.text || '')}\u0001${m.attachment || ''}`);
+    // Direction marks don't count: the text keeps the ones people typed
+    // (2026-10-15), and every fingerprint stays what it was before — so
+    // bookmarks and corrections saved earlier still find their message.
+    const body = (m.raw != null ? m.raw : (m.text || '')).replace(/[\u200E\u200F\u202A-\u202E]/g, '');
+    const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${body}\u0001${m.attachment || ''}`);
     const n = seen.get(h) || 0;
     seen.set(h, n + 1);
     fps[i] = n ? cyrb53(h.toString(36) + '#' + n) : h;
@@ -15838,7 +15867,7 @@ async function parseChatText(text) {
           };
         } else {
           senderSet.add(sender);
-          current = { date: m[1], time: m[2], sender, text: body, attachment: null, isSystem: false };
+          current = { date: m[1], time: m[2], sender, text: bodyWithMarks(raw, body), attachment: null, isSystem: false };
           if (lk) { current.kind = lk.kind; current.meta = lk.meta; if (!lk.verified) current.meta.unverified = true; }
           if (att) { current.attachment = att.filename; current.text = att.caption; mediaCount++; }
           else if (isMediaOmitted) {
@@ -15855,8 +15884,8 @@ async function parseChatText(text) {
           current = { date: m[1], time: m[2], sender: null, text: m[3].trim(), attachment: null, isSystem: true,
                       kind: sk ? sk.kind : 'system', meta: (sk && sk.meta) || {} };
         } else if (current) {
-          // Continuation line
-          current.text += (current.text ? '\n' : '') + line;
+          // Continuation line (someone's own direction marks kept, as above)
+          current.text += (current.text ? '\n' : '') + (current.isSystem ? line : bodyWithMarks(raw, line));
         }
       }
     }
@@ -16385,6 +16414,38 @@ async function buildIndices(opts = {}) {
    123k messages). Query: rarest list first, then galloping intersection,
    O(k·log(n/k)) for lists of k ≤ n entries instead of O(k + n). Until the
    index is ready, searchCandidates() returns null and doSearch scans. */
+/* Search compares FOLDED text: lower case, direction marks ignored (a Hebrew
+   or Arabic writer's keyboard puts them inside words), Greek final ς as σ.
+   A highlight is found in the folded text and mapped back to the original —
+   lower-casing can change the length (İ → i̇, two code units), so mapping by
+   position marked the wrong letters and cut emoji in half (torture K3/K5).
+   searchFold: O(length). foldedRanges: O(length), for the few texts shown. */
+const _SEARCH_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+function searchFold(s) { return String(s || '').toLowerCase().replace(_SEARCH_MARKS, '').replace(/ς/g, 'σ'); }
+/* → [[start, end), …] in the ORIGINAL text, whole characters, at most `max`. */
+function foldedRanges(text, q, max = Infinity) {
+  text = String(text || '');
+  if (!q) return [];
+  let fs = '';
+  const starts = [], ends = [];
+  for (let i = 0; i < text.length;) {
+    const ch = String.fromCodePoint(text.codePointAt(i)), n = ch.length;
+    _SEARCH_MARKS.lastIndex = 0;
+    if (!_SEARCH_MARKS.test(ch)) {
+      const low = ch.toLowerCase().replace(/ς/g, 'σ');
+      for (let k = 0; k < low.length; k++) { starts.push(i); ends.push(i + n); }
+      fs += low;
+    }
+    i += n;
+  }
+  const out = [];
+  let from = 0, at;
+  while (out.length < max && (at = fs.indexOf(q, from)) !== -1) {
+    out.push([graphemeFloor(text, starts[at]), graphemeCeil(text, ends[at + q.length - 1])]);
+    from = at + q.length;
+  }
+  return out;
+}
 function isSearchable(m) {
   // Calls, notices, pins and other events are not "said" — WhatsApp's own
   // search doesn't find them either (Lai, Phase 2 decision 4).
@@ -16403,7 +16464,7 @@ async function buildSearchIndex(gen) {
   for (let i = 0; i < N; i++) {
     const m = msgs[i];
     if (isSearchable(m)) {
-      const hay = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
+      const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
       for (let p = 0, L = hay.length - 2; p < L; p++) {
         const key = _tgKey(hay, p);
         let id = ids.get(key);
@@ -16716,7 +16777,7 @@ function buildResultCard(matchIdx, query) {
   if (!msg) return '';
   const senderName = getResolvedDisplayName(msg.sender) || msg.sender || '?';
   const avatarSrc = getResolvedAvatar(msg.sender);
-  const initial = (senderName.trim().charAt(0) || '?').toUpperCase();
+  const initial = initialOf(senderName);
   const avatarHTML = avatarSrc
     ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
     : escapeHtml(initial);
@@ -16764,13 +16825,12 @@ function buildResultCard(matchIdx, query) {
    wrapped in <mark>. ~80-char window with a leading "…" if we clipped. */
 function buildResultSnippetHTML(text, query) {
   if (!query) return escapeHtml(text);
-  const lower = text.toLowerCase();
-  const q = query.toLowerCase();
-  const hit = lower.indexOf(q);
-  if (hit < 0) return escapeHtml(text);
+  const r = foldedRanges(text, searchFold(query), 1)[0];
+  if (!r) return escapeHtml(text);
+  const [hit, hitEnd] = r;
   const before = 50, after = 80;
   let start = Math.max(0, hit - before);
-  let end = Math.min(text.length, hit + q.length + after);
+  let end = Math.min(text.length, hitEnd + after);
   // Round start to word boundary if we trimmed
   if (start > 0) {
     const wb = text.lastIndexOf(' ', start + 12);
@@ -16782,8 +16842,8 @@ function buildResultSnippetHTML(text, query) {
   const prefix = start > 0 ? '…' : '';
   const suffix = end < text.length ? '…' : '';
   const head = text.slice(start, hit);
-  const match = text.slice(hit, hit + q.length);
-  const tail = text.slice(hit + q.length, end);
+  const match = text.slice(hit, hitEnd);
+  const tail = text.slice(hitEnd, end);
   return prefix + escapeHtml(head) + '<mark>' + escapeHtml(match) + '</mark>' + escapeHtml(tail) + suffix;
 }
 
@@ -17431,7 +17491,7 @@ function doSearch(query, opts = {}) {
     return;
   }
 
-  let ql = query.toLowerCase().trim();
+  let ql = searchFold(query).trim();
   const seenBundle = new Set();
 
   let filterSender = null;
@@ -17467,7 +17527,7 @@ function doSearch(query, opts = {}) {
         }
 
         if (ql) {
-          const hay = ((m.text || '') + ' ' + (m.sender || '')).toLowerCase();
+          const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
           if (!hay.includes(ql)) continue;
         }
         
@@ -17536,18 +17596,15 @@ function doSearch(query, opts = {}) {
 }
 
 function applyInlineHighlight(textEl, text, query) {
-  const lt = text.toLowerCase();
-  const lq = query.toLowerCase();
   textEl.innerHTML = '';
   let last = 0;
-  let i;
-  while ((i = lt.indexOf(lq, last)) !== -1) {
+  for (const [i, end] of foldedRanges(text, searchFold(query))) {   // exact letters, whole characters
     if (i > last) textEl.appendChild(document.createTextNode(text.slice(last, i)));
     const span = document.createElement('span');
     span.className = 'highlight';
-    span.textContent = text.slice(i, i + query.length);
+    span.textContent = text.slice(i, end);
     textEl.appendChild(span);
-    last = i + query.length;
+    last = end;
   }
   if (last < text.length) textEl.appendChild(document.createTextNode(text.slice(last)));
 }
@@ -18763,7 +18820,7 @@ function buildMessageEl(msg, idx) {
       // Use the resolved display name's initial so renamed participants
       // show their custom letter, not the raw export name.
       const dispForLetter = getResolvedDisplayName(msg.sender) || msg.sender || '?';
-      avatarEl.textContent = (dispForLetter.trim().charAt(0).toUpperCase()) || '?';
+      avatarEl.textContent = initialOf(dispForLetter);
       if (!isMe) {
         const c = getSenderColors(msg.sender);
         avatarEl.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
@@ -19118,7 +19175,7 @@ function buildContactCard(msg) {
     for (const c of list.slice(0, 3)) {
       const row = _el('div', 'contact-row');
       const name = c.name || fallback || t('kind.contact');
-      row.appendChild(_el('div', 'contact-avatar', (name.trim().charAt(0) || '?').toUpperCase()));
+      row.appendChild(_el('div', 'contact-avatar', initialOf(name)));
       const info = _el('div', 'contact-info');
       info.appendChild(_el('div', 'contact-name', name));
       if (c.org) info.appendChild(_el('div', 'contact-sub', c.org));
@@ -19188,7 +19245,7 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
     avatarEl.innerHTML = `<img src="${safeImageSrc(avSrc)}" alt="">`;
   } else {
     const dispForLetter = getResolvedDisplayName(firstMsg.sender) || firstMsg.sender || '?';
-    avatarEl.textContent = (dispForLetter.trim().charAt(0).toUpperCase()) || '?';
+    avatarEl.textContent = initialOf(dispForLetter);
   }
   if (!isMe) row.appendChild(avatarEl);
 
@@ -19939,6 +19996,16 @@ function graphemeCut(s, max) {
   return s.slice(0, end);
 }
 /* Shorten for display: whole characters + "…" when anything was cut. */
+/* The first whole character of a name, for an avatar letter: never half of
+   an emoji or of a rare Han character like 𠮷 (charAt(0) cut them — the
+   torture test found a lone surrogate in avatars); WhatsApp's direction marks
+   around phone numbers are skipped. O(1) graphemes. */
+function initialOf(name) {
+  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  if (!s) return '?';
+  const first = _graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0));
+  return first.toUpperCase();
+}
 function truncateText(s, max) {
   s = String(s || '');
   return s.length > max ? graphemeCut(s, max) + '…' : s;

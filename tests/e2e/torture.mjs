@@ -29,12 +29,17 @@
      K9  zero network requests, no page errors
 
    Usage: node tests/e2e/torture.mjs     (exit 1 on any failure)
-   STATUS (2026-10-14): written, NOT YET RUN, not in npm test / CI — Phase 6
-   step 1; run it, reproduce what it finds, fix, then wire it in.
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
 
 const { results, check } = makeChecker();
+/* Where two strings first differ, shown by whole characters (a detail line
+   cut mid-emoji would itself print a broken character). */
+const firstDiff = (a, b) => {
+  const A = [...a], B = [...b];
+  let k = 0; while (k < A.length && k < B.length && A[k] === B[k]) k++;
+  return `first difference at character ${k}: before …${A.slice(Math.max(0, k - 12), k + 12).join('')}… after …${B.slice(Math.max(0, k - 12), k + 12).join('')}… (lengths ${A.length} / ${B.length})`;
+};
 const { browser, page, net, errors } = await openViewer();
 
 const NEW_EMOJI = ['🫨', '🩷', '🪿', '🫎', '🐦‍🔥', '🍋‍🟩', '🙂‍↔️', '🧑‍🧑‍🧒', '🚶‍➡️', '🫩', '🫆', '🪾', '🫜', '🪉', '🪏', '🫟', '🇨🇶'];
@@ -156,6 +161,7 @@ console.log('\nK3  search');
   // Highlight exactness where lower-casing changes length.
   const hl = await page.evaluate(async () => {
     const q = 'buluşalım';
+    $('search-input').value = q;   // as typed: the chat's highlight reads the box
     doSearch(q, {});
     for (let k = 0; k < 40 && !state.matches.length; k++) await new Promise(r => setTimeout(r, 50));
     await goToMatch(0);
@@ -197,6 +203,7 @@ console.log('\nK5  no broken characters on any surface');
     const ids = state.messages.map((m, i) => i).filter(i => !state.messages[i].isSystem).slice(0, 30);
     for (const i of ids) await toggleBookmark(i);
     for (const i of ids.slice(0, 10)) state.chatMeta.bookmarks[i].note = 'note ' + state.messages[i].text;
+    await dbPut(state.chatMeta);   // as the note editor saves a note
     openBookmarks();
   });
   await settle(page, 400); await look('bookmarks');
@@ -231,7 +238,7 @@ console.log('\nK8  backup round trip');
     const meta = await dbGet(state.chatId);
     return JSON.stringify(Object.values((meta && meta.bookmarks) || state.chatMeta.bookmarks).map(b => [b.preview, b.note || '']));
   });
-  check('K8 bookmarks and notes with torture text come back exactly from a backup', before === after && before.length > 20, before === after ? `${JSON.parse(before).length} bookmarks` : `before ${before.slice(0, 80)} after ${after.slice(0, 80)}`);
+  check('K8 bookmarks and notes with torture text come back exactly from a backup', before === after && before.length > 20, before === after ? `${JSON.parse(before).length} bookmarks` : firstDiff(before, after));
 }
 
 /* ---------------------------------------------------------------- K6 */
