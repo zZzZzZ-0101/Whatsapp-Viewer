@@ -30,6 +30,12 @@ function wireChatChromeOnce() {
     // 1-on-1: instant swap
     switchActiveUser(state.theirName);
   };
+  // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
+  $('about-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    $('refresh-dropdown').classList.remove('open');
+    openInfoModal();
+  });
   $('reset-btn').addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     location.reload();

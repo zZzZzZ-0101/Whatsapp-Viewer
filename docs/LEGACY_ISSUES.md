@@ -526,7 +526,7 @@ album's first message (a split or bookmark keyed to it then refers to the
 hidden copy); a day whose only message is a hidden copy still shows its date
 divider.
 
-## L-43 Where the screen and the code disagree — **OPEN (found 2026-10-15)**
+## L-43 Where the screen and the code disagree — **FIXED 2026-10-15** (found the same day)
 
 Found while listing every feature for the user manual (each with file:line
 in the inventory). To fix before the manual is written, so the manual can
@@ -563,6 +563,32 @@ By design, not to "fix" (the manual must say it): the search panel closes by
 clearing the search or with the Settings switch (its × was removed on
 purpose, see the comment by `showSearchPanel`); the language is changed in
 Settings (the header button stays hidden).
+
+**Fixed (2026-10-15).** 1, 2, 10: the wording now says what is true
+(`info.save`: the ★ lists this chat's bookmarks, with B and long-press;
+`library.emptyDetail`: every opened chat is listed, files are picked again;
+`info.backup` / `settings.dataHint`: bookmarked messages' text, corrections
+and names are kept and go into backups). 3: "How this viewer works" in the ⋮
+menu (`#about-item`). 4: the setting is named for what it does ("Jump to the
+photo in the chat when I close it"). 7: B ignores Ctrl/⌘/Alt, select boxes
+and editable text, does nothing while any overlay in `OVERLAY_PRIORITY` is
+open, and only picks rows someone said (no system line, no hidden copy).
+8: `pill.back`, `analytics.moreLinks`, `lightbox.system` translated;
+`formatDate` writes 2025年1月10日 in Chinese (cached per language) and the
+dividers are relabelled on a language change; the full-screen title uses
+`getResolvedDisplayName`. 9: a word-cloud click closes Memories first.
+11: "Remove photo" under the contact / you / group photo and in each
+participant's row, shown only when there is a photo; Save forgets it (the
+reader's own annotation, like a bookmark — rule 3 is about the export).
+12: the global wallpaper is checked (8 MB), scaled to ≤ 1600 px JPEG like a
+chat's own background (shared `scaledJpeg`), and if localStorage can't keep
+it the reader is told (`alert.wallpaperNotKept`). 13: `info.keys` lists B,
+Enter / Shift+Enter in search, Esc, the note keys, Memories' Enter/Space and
+Tab. 5, 6: by design, see above.
+Evidence: `npm run test:truth` (T1–T8, 15 checks) — every fix above that
+changes behaviour has a check. Reproduced before fixing by reading the code
+paths with file:line in the manual inventory; the suite itself was written
+after the fixes (honest note: no failing run on the old build was recorded).
 
 ## L-44 Five kinds of users, and the torture text — **FIXED 2026-10-15 (first runs)**
 

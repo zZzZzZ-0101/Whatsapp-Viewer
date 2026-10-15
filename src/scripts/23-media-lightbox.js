@@ -354,7 +354,7 @@ async function showLightboxAt(idx) {
   lbContent.appendChild(img);
 
   const msg = state.messages[item.msgIdx];
-  lbTitle.textContent = msg ? `${msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
+  lbTitle.textContent = msg ? `${getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
   lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
   lbInfo.textContent = displayFileName(item.filename);
   lbDownload.href = url;
@@ -478,7 +478,7 @@ async function openMediaPlayer(msgIdx) {
   }
 
   // Header meta — same shape as the lightbox so visual rhythm matches.
-  const senderName = getResolvedDisplayName(msg.sender) || msg.sender || 'System';
+  const senderName = getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system');
   $('mp-title').textContent = `${senderName} · ${formatDate(msg.date)} ${formatTime(msg.time)}`;
   $('mp-sub').textContent = displayFileName(msg.attachment);
   $('mp-download').href = url;

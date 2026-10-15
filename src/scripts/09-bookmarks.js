@@ -346,12 +346,17 @@ document.addEventListener('keydown', e => {
 // "B" shortcut to bookmark the currently-focused / most-visible message
 document.addEventListener('keydown', e => {
   if (e.key !== 'b' && e.key !== 'B') return;
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.isContentEditable)) return;
   if (!state.chatArea) return;
-  // Find the message currently most visible in the viewport
+  // Not while something covers the chat (L-43: it bookmarked a message
+  // hidden behind Memories or the gallery).
+  if (OVERLAY_PRIORITY.some(([sel]) => { const el = document.querySelector(sel); return el && el.classList.contains('open'); })) return;
+  // Find the message currently most visible in the viewport (something
+  // someone said: not a system line, not a hidden copy).
   const rect = state.chatArea.getBoundingClientRect();
   const mid = (rect.top + rect.bottom) / 2;
-  const rows = state.chatArea.querySelectorAll('.msg-row');
+  const rows = state.chatArea.querySelectorAll('.msg-row[data-msg-idx]:not(.system):not(.bundle-ghost)');
   let best = null, bestDist = Infinity;
   for (const r of rows) {
     const rr = r.getBoundingClientRect();

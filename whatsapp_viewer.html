@@ -4215,6 +4215,24 @@
     padding: 6px;
   }
   .pm-avatar:hover .pm-avatar-overlay { opacity: 1; }
+  /* "Remove photo": takes away a picture the reader set (their own
+     annotation — the export is never touched). Shown only when there is one. */
+  .pm-photo-remove {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 11.5px;
+    padding: 2px 6px;
+    margin: -6px 0 8px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .pm-photo-remove:hover { color: var(--text); }
+  .pm-photo-remove[hidden] { display: none; }
+  .pm-group-name-wrap .pm-photo-remove,
+  .pp-name-wrap .pm-photo-remove { margin: 2px 0 0; padding: 2px 0; }
   .pm-inline-name {
     width: 100%;
     background: transparent;
@@ -5217,6 +5235,7 @@
       <button class="refresh-item" id="soft-refresh-btn"
               data-i18n-title="btn.softRefreshTitle"
               title="Recover from a stuck render — rarely needed"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="btn.softRefresh">Refresh chat view</span></button>
+      <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
       <button class="refresh-item" id="reset-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-exit"/></svg><span data-i18n="btn.reset">Load a different chat</span></button>
     </div>
   </div>
@@ -5418,6 +5437,7 @@
           <span id="pm-avatar-letter">?</span>
           <div class="pm-avatar-overlay" data-i18n="profile.changePhoto">Change photo</div>
         </div>
+        <button type="button" class="pm-photo-remove" id="pm-avatar-remove" data-i18n="profile.removePhoto" hidden>Remove photo</button>
         <input type="file" id="pm-avatar-input" accept="image/*" style="display:none" />
         <input type="text" id="pm-name" class="pm-inline-name" data-i18n-placeholder="profile.contactNamePh" placeholder="Contact name" />
       </div>
@@ -5428,6 +5448,7 @@
           <span id="pm-me-avatar-letter">?</span>
           <div class="pm-avatar-overlay" data-i18n="profile.changePhoto">Change photo</div>
         </div>
+        <button type="button" class="pm-photo-remove" id="pm-me-avatar-remove" data-i18n="profile.removePhoto" hidden>Remove photo</button>
         <input type="file" id="pm-me-avatar-input" accept="image/*" style="display:none" />
         <div class="pm-inline-name pm-me-name-display" id="pm-me-name">—</div>
       </div>
@@ -5448,6 +5469,7 @@
         <div class="pm-group-name-wrap">
           <input type="text" id="pm-group-name" class="pm-group-name" data-i18n-placeholder="profile.groupNamePh" placeholder="Group name" />
           <div class="pm-group-sub" id="pm-group-sub">—</div>
+          <button type="button" class="pm-photo-remove" id="pm-group-photo-remove" data-i18n="profile.removePhoto" hidden>Remove photo</button>
         </div>
       </div>
       <input type="search" id="pm-participants-search" class="pp-search" data-i18n-placeholder="profile.participantsFilter" placeholder="Filter participants…" />
@@ -5540,6 +5562,9 @@
 
     <h3 data-i18n="info.section.keys">Keyboard shortcuts</h3>
     <p data-i18n-html="info.keys"><strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser's built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.</p>
+
+    <h3 data-i18n="info.section.manual">The full manual</h3>
+    <p data-i18n-html="info.manual">Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).</p>
 
     <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
 
@@ -5996,18 +6021,18 @@ const STRINGS = {
     'info.section.find': 'Finding things',
     'info.find': '<strong>Search</strong> the chat instantly from the toolbar. Open the side panel to filter by <strong>sender</strong>, <strong>media type</strong>, or <strong>length</strong>, or sort by date. The <strong>date picker</strong> jumps to any day, and the <strong>timeline slider</strong> below the toolbar lets you scrub through the whole chat at a glance.',
     'info.section.save': 'Bookmarks & notes',
-    'info.save': '<strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you\'ve saved across all chats.',
+    'info.save': '<strong>Hover any message</strong> and tap the ☆ (on a phone: long-press the message → Bookmark), or press <strong><code>B</code></strong>. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the top bar shows the bookmarks of the chat that is open.',
     'info.correct': '<strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.',
     'info.section.memories': 'Memories',
     'info.memories': 'The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.',
     'info.section.recent': 'Recent chats & library',
     'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
     'info.section.backup': 'Your data, your machine',
-    'info.backup': 'Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.',
+    'info.backup': 'The chat files themselves (the text and the photos) are <strong>never stored</strong>. What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.',
     'info.section.keys': 'Keyboard shortcuts',
-    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.',
+    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button.',
     'info.signoff': '<strong>~ Lai</strong>',
     'userSwitcher.title': 'View chat as…',
     'userSwitcher.msgCount': '{n} messages',
@@ -6029,7 +6054,7 @@ const STRINGS = {
     'group.defaultName': 'Group chat',
     'library.recent': 'Recent chats',
     'library.filterPlaceholder': 'Filter chats by name…',
-    'library.emptyDetail': 'No saved chats yet.<br><br>Drop a chat on the left to load it. After you set a name or profile photo, it\'ll appear here for quick access next time.',
+    'library.emptyDetail': 'No saved chats yet.<br><br>Drop a chat on the left to load it. Every chat you open appears here afterwards, so you can find it again quickly (you still pick its files again — they are never stored).',
     'library.noMatch': 'No chats match "{q}".',
     'library.msgCount': '{n} messages',
     'library.savedChat': 'Saved chat',
@@ -6047,6 +6072,9 @@ const STRINGS = {
     'profile.contact': 'Contact',
     'profile.you': 'You',
     'profile.changePhoto': 'Change photo',
+    'profile.removePhoto': 'Remove photo',
+    'info.section.manual': 'The full manual',
+    'info.manual': 'Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).',
     'profile.uploadContact': 'Click to upload a profile picture',
     'profile.uploadYou': 'Click to upload your own profile picture',
     'profile.contactNamePh': 'Contact name',
@@ -6082,8 +6110,11 @@ const STRINGS = {
     'gallery.badgeVideo': 'video',
     'alert.downloadFailed': 'Sorry, the download failed: {msg}',
     'lightbox.system': 'System',
+    'pill.back': 'Back',
+    'analytics.moreLinks': '+ {n} more',
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
+    'alert.wallpaperNotKept': 'This wallpaper is shown now, but this browser has no room to keep it for next time. A smaller picture will be kept.',
     'btn.refreshMenu': 'Refresh',
     'btn.more': 'More',
     'more.switchChat': 'Switch chat',
@@ -6199,11 +6230,11 @@ const STRINGS = {
     'profile.bgUpload': 'Upload image',
     'profile.bgClear': 'Remove',
     'settings.behaviour': 'Behaviour',
-    'settings.autoLocate': 'Auto-locate image in chat when opened',
+    'settings.autoLocate': 'Jump to the photo in the chat when I close it',
     'settings.yourData': 'Your data',
     'settings.exportBackup': 'Export backup',
     'settings.importBackup': 'Import backup',
-    'settings.dataHint': 'Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren\'t stored — only the metadata.',
+    'settings.dataHint': 'Exports everything kept in this browser — names, photos, "me" choices, corrections, bookmarks with the text of each bookmarked message, notes — and your settings as a JSON file. Import it on another device or after clearing browser data to restore everything. The chat files themselves (all the other messages, the photos) are not in it.',
     'bookmarks.title': 'Bookmarked messages',
     'bookmarks.toggle': 'Bookmark / unbookmark this message (B)',
     'bookmarks.addNote': '＋ add a note',
@@ -6612,18 +6643,18 @@ const STRINGS = {
     'info.section.find': '查找内容',
     'info.find': '工具栏的<strong>搜索</strong>可即时查找消息。打开侧栏可按<strong>发送者</strong>、<strong>媒体类型</strong>或<strong>长度</strong>筛选，也可按日期排序。<strong>日期选择器</strong>可跳转到任意一天，工具栏下方的<strong>时间轴滑块</strong>可纵览整个聊天。',
     'info.section.save': '收藏和笔记',
-    'info.save': '<strong>悬停任意消息</strong>，点击 ☆ 即可保存。每条收藏都可以添加个人笔记 — 适合标记重要回忆、决定或随时想回顾的内容。顶部的 ★ 按钮可显示所有聊天中的全部收藏。',
+    'info.save': '<strong>悬停任意消息</strong>并点击 ☆（手机上：长按消息 → 收藏），或按 <strong><code>B</code></strong>。每条收藏都可以添加个人笔记 — 适合标记重要回忆、决定或随时想回顾的内容。顶部的 ★ 按钮显示当前打开的聊天中的收藏。',
     'info.correct': '<strong>显示不对？</strong>右键点一条消息（手机上长按）可以加书签、复制，或更正查看器猜错的地方——其实是消息却显示成通话、发送者不对、同一个人有两个名字、引用错了、相册、日/月顺序。更正是你在导出之上的批注（导出文件不会被修改），每一条都能在<strong>我的更正</strong>里撤销，并且会随备份一起导出。你也可以把一段难过的时间从统计和回顾中隐藏。',
     'info.section.memories': '回忆',
     'info.memories': '<strong>回忆</strong>按钮(顶部的爱心)可以回看整个聊天:<strong>今天</strong>(往年的这一天你们说了什么、第一次、里程碑、几个随机的瞬间)、<strong>故事</strong>(按月份把聊天分成一章一章)、<strong>我们的话</strong>(属于你们的话)、<strong>每一天</strong>(每一天,以及重要的日子)、<strong>收藏</strong>(照片、语音、地点、链接)、群聊里的<strong>成员</strong>、<strong>数据</strong>,以及用你的收藏做成、可以打印或保存为 PDF 的<strong>纪念册</strong>。这里的内容不会自己弹出;<strong>✕</strong> 隐藏一条回忆（可在“我的更正”里撤销），<strong>♡</strong> 把一条留作收藏。',
     'info.section.recent': '最近聊天和资料库',
     'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
     'info.section.backup': '你的数据，你的电脑',
-    'info.backup': '聊天文件本身<strong>从不保存</strong> — 仅保存你的自定义内容（姓名、头像、收藏、笔记、"我"的选择）。打开<strong>设置 → 你的数据</strong>可导出 JSON 备份，可在其他设备或清除浏览器数据后导入恢复。',
+    'info.backup': '聊天文件本身（文字和照片）<strong>从不保存</strong>。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。',
     'info.section.keys': '键盘快捷键',
-    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。<strong><code>Esc</code></strong> 关闭最上层的浮层（图片预览、画廊、分析、说明等）。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开当前选中的项目。在图片预览中，<strong><code>← →</code></strong> 切换上一张/下一张。',
+    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong> 关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。',
     'info.signoff': '<strong>~ Lai</strong>',
     'userSwitcher.title': '以谁的视角查看…',
     'userSwitcher.msgCount': '{n} 条消息',
@@ -6645,7 +6676,7 @@ const STRINGS = {
     'group.defaultName': '群聊',
     'library.recent': '最近聊天',
     'library.filterPlaceholder': '按名称过滤聊天…',
-    'library.emptyDetail': '还没有保存的聊天。<br><br>在左侧拖放一个聊天来加载它。设置名称或头像后，它会出现在这里以便下次快速访问。',
+    'library.emptyDetail': '还没有保存的聊天。<br><br>在左侧拖放一个聊天来加载它。打开过的聊天都会出现在这里，方便下次快速找到（仍需重新选择它的文件——文件本身从不保存）。',
     'library.noMatch': '没有找到匹配 "{q}" 的聊天。',
     'library.msgCount': '{n} 条消息',
     'library.savedChat': '已保存的聊天',
@@ -6663,6 +6694,9 @@ const STRINGS = {
     'profile.contact': '联系人',
     'profile.you': '你',
     'profile.changePhoto': '更改照片',
+    'profile.removePhoto': '移除照片',
+    'info.section.manual': '完整手册',
+    'info.manual': '更详细的说明——查看器绝不会做的事、它是怎么工作的、每一个功能，以及出问题时怎么办——都在随附的使用手册里：<code>docs/使用手册.md</code>（中文）和 <code>docs/MANUAL.md</code>（English）。',
     'profile.uploadContact': '点击上传头像',
     'profile.uploadYou': '点击上传你的头像',
     'profile.contactNamePh': '联系人名称',
@@ -6698,8 +6732,11 @@ const STRINGS = {
     'gallery.badgeVideo': '视频',
     'alert.downloadFailed': '抱歉,下载失败:{msg}',
     'lightbox.system': '系统',
+    'pill.back': '返回',
+    'analytics.moreLinks': '另外 {n} 个',
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
+    'alert.wallpaperNotKept': '壁纸现在已显示，但这个浏览器没有空间把它保留到下次。换一张小一些的图片就能保留。',
     'btn.refreshMenu': '刷新',
     'btn.more': '更多',
     'more.switchChat': '切换聊天',
@@ -6822,11 +6859,11 @@ const STRINGS = {
     'profile.bgUpload': '上传图片',
     'profile.bgClear': '移除',
     'settings.behaviour': '行为',
-    'settings.autoLocate': '打开图片时自动定位到聊天',
+    'settings.autoLocate': '关闭照片时跳到它在聊天中的位置',
     'settings.yourData': '你的数据',
     'settings.exportBackup': '导出备份',
     'settings.importBackup': '导入备份',
-    'settings.dataHint': '将所有聊天配置(名称、头像、书签、备注、"我"的选择)以及全局设置导出为 JSON 文件。在其他设备上或清除浏览器数据后导入即可恢复。聊天文件本身不会被存储 — 只存储元数据。',
+    'settings.dataHint': '导出保存在这个浏览器里的全部内容——名字、头像、"我"的选择、更正、收藏（连同被收藏消息的文字）、笔记——以及你的设置，存成一个 JSON 文件。在其他设备上或清除浏览器数据后导入即可恢复。聊天文件本身（其余的消息、照片）不在其中。',
     'bookmarks.title': '收藏的消息',
     'bookmarks.toggle': '收藏 / 取消收藏此消息 (B)',
     'bookmarks.addNote': '＋ 添加备注',
@@ -7126,6 +7163,10 @@ function refreshTranslatedMessageBits() {
   state.chatArea.querySelectorAll('.edited-label').forEach(el => {
     el.textContent = t('msg.edited');
   });
+  // Date dividers, in the new language's date format
+  state.chatArea.querySelectorAll('.date-divider[data-date] > span').forEach(el => {
+    el.textContent = formatDate(el.parentNode.dataset.date);
+  });
   // Media-missing notices
   state.chatArea.querySelectorAll('.media-missing').forEach(el => {
     el.textContent = t('msg.mediaMissing');
@@ -7294,6 +7335,25 @@ async function dbPut(meta) {
     });
     return true;
   } catch (e) { console.warn('dbPut failed', e); return false; }
+}
+
+/* Change one stored record in ONE transaction. A separate dbGet + dbPut can
+   be split by another save — a backup import landing between them was
+   undone by the photo-copies scan (smoke R-L11, 1 run in 2). IndexedDB runs
+   readwrite transactions on a store one at a time, so nothing lands between
+   this read and this write. `change(rec)` edits the record in place. */
+async function dbUpdate(chatId, change) {
+  try {
+    const db = await getDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite'), store = tx.objectStore(DB_STORE);
+      const req = store.get(chatId);
+      req.onsuccess = () => { if (req.result) { change(req.result); store.put(req.result); } };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch (e) { console.warn('dbUpdate failed', e); return false; }
 }
 
 /* ---- Bookmarks by fingerprint (L-25) ----
@@ -7964,8 +8024,11 @@ function buildRecentChatCard(meta) {
   pinBtn.title = meta.pinned ? t('library.unpin') : t('library.pin');
   pinBtn.addEventListener('click', async e => {
     e.stopPropagation();
+    // Only this field, on what is stored now (the card may be older than
+    // the last save: a backup import, the open chat's bookmarks).
     meta.pinned = !meta.pinned;
-    await dbPut(meta);
+    await dbUpdate(meta.chatId, r => { r.pinned = meta.pinned; });
+    if (state.chatMeta && state.chatMeta.chatId === meta.chatId) state.chatMeta.pinned = meta.pinned;
     refreshRecentChats();
   });
 
@@ -7977,7 +8040,7 @@ function buildRecentChatCard(meta) {
   rmBtn.addEventListener('click', async e => {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
-    await dbPut(meta);
+    await dbUpdate(meta.chatId, r => { r.hiddenFromRecents = true; });
     refreshRecentChats();
   });
 
@@ -8086,27 +8149,12 @@ function populateOneToOneProfileSection() {
   const meName = state.myName;
   // ---- Contact avatar + name
   $('pm-name').value = getResolvedDisplayName(contactName);
-  const av = getResolvedAvatar(contactName);
-  const letter = initialOf(getResolvedDisplayName(contactName));
-  const cpLabel = escapeHtml(t('profile.changePhoto'));
-  if (av) {
-    $('pm-avatar').innerHTML = `<img src="${safeImageSrc(av)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
-  } else {
-    $('pm-avatar').innerHTML = `<span id="pm-avatar-letter">${escapeHtml(letter)}</span><div class="pm-avatar-overlay">${cpLabel}</div>`;
-  }
-  $('pm-avatar').dataset.pending = av || '';
+  paintProfileAvatar($('pm-avatar'), contactName, getResolvedAvatar(contactName));
 
   // ---- "You" avatar + name (display only — name is controlled by the myName select)
   if (state.senders.length >= 2 && meName) {
     $('pm-me-section').style.display = '';
-    const meAv = getResolvedAvatar(meName);
-    const meLetter = initialOf(getResolvedDisplayName(meName));
-    if (meAv) {
-      $('pm-me-avatar').innerHTML = `<img src="${safeImageSrc(meAv)}" alt=""><div class="pm-avatar-overlay">${cpLabel}</div>`;
-    } else {
-      $('pm-me-avatar').innerHTML = `<span id="pm-me-avatar-letter">${escapeHtml(meLetter)}</span><div class="pm-avatar-overlay">${cpLabel}</div>`;
-    }
-    $('pm-me-avatar').dataset.pending = meAv || '';
+    paintProfileAvatar($('pm-me-avatar'), meName, getResolvedAvatar(meName));
     $('pm-me-name').textContent = getResolvedDisplayName(meName) || meName;
   } else {
     $('pm-me-section').style.display = 'none';
@@ -8137,12 +8185,7 @@ function populateGroupProfileSection() {
 
   // --- Group header
   const photoEl = $('pm-group-photo');
-  const photo = state.chatMeta && state.chatMeta.groupPhoto;
-  if (photo) {
-    photoEl.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
-  } else {
-    photoEl.innerHTML = `${GROUP_ICON_SVG}<div class="pp-cam">${icon('camera')}</div>`;
-  }
+  paintGroupPhoto(photoEl, state.chatMeta && state.chatMeta.groupPhoto);
   $('pm-group-name').value = getResolvedGroupName();
   $('pm-group-sub').textContent = t('profile.participantCount', { n: getGroupParticipantCount() });
 
@@ -8248,16 +8291,7 @@ function renderParticipantsList(senders, query) {
     // Avatar (clickable to upload)
     const avatar = document.createElement('div');
     avatar.className = 'pp-avatar';
-    const photo = getPendingAvatar(sender);
-    if (photo) {
-      avatar.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
-    } else {
-      const c = getSenderColors(sender);
-      avatar.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
-      const disp = getPendingDisplayName(sender) || sender;
-      const letter = initialOf(disp);
-      avatar.innerHTML = `<span>${escapeHtml(letter)}</span><div class="pp-cam">${icon('camera')}</div>`;
-    }
+    paintParticipantAvatar(avatar, sender);
     avatar.addEventListener('click', () => {
       _pendingParticipantUploadTarget = sender;
       $('pm-participant-photo-input').click();
@@ -8281,6 +8315,18 @@ function renderParticipantsList(senders, query) {
     stats.className = 'pp-stats';
     stats.textContent = t('userSwitcher.msgCount', { n: msgCount.toLocaleString() });
     nameWrap.appendChild(stats);
+    const rmPhoto = document.createElement('button');
+    rmPhoto.type = 'button';
+    rmPhoto.className = 'pm-photo-remove';
+    rmPhoto.textContent = t('profile.removePhoto');
+    rmPhoto.hidden = !getPendingAvatar(sender);
+    rmPhoto.addEventListener('click', () => {
+      _pendingParticipantEdits[sender] = _pendingParticipantEdits[sender] || {};
+      _pendingParticipantEdits[sender].avatar = '';
+      paintParticipantAvatar(avatar, sender);
+      rmPhoto.hidden = true;
+    });
+    nameWrap.appendChild(rmPhoto);
     if (looksLikeGroupName) {
       const hint = document.createElement('div');
       hint.className = 'pp-suspicion-hint';
@@ -8369,24 +8415,49 @@ function downscaleImageToDataUrl(file, callback) {
 
 // Shared avatar-upload handler: takes the file, downscales, stores as data URL
 // on the target DOM element's dataset (1-on-1 contact/"you" avatars).
-function handleAvatarUpload(file, targetEl) {
-  downscaleImageToDataUrl(file, dataUrl => {
-    targetEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
-    targetEl.dataset.pending = dataUrl;
-  });
+function handleAvatarUpload(file, targetEl, name) {
+  downscaleImageToDataUrl(file, dataUrl => paintProfileAvatar(targetEl, name, dataUrl));
+}
+
+/* The pictures the reader set are their own annotations (like a bookmark),
+   so each can be taken away again: "Remove photo" goes back to the letter
+   (or the group icon) when Save is pressed. The export is never touched. */
+function paintProfileAvatar(el, name, photo) {
+  const cp = `<div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
+  el.innerHTML = photo ? `<img src="${safeImageSrc(photo)}" alt="">${cp}`
+    : `<span id="${el.id}-letter">${escapeHtml(initialOf(getResolvedDisplayName(name)))}</span>${cp}`;
+  el.dataset.pending = photo || '';
+  $(el.id + '-remove').hidden = !photo;
+}
+function paintGroupPhoto(el, photo) {
+  el.innerHTML = `${photo ? `<img src="${safeImageSrc(photo)}" alt="">` : GROUP_ICON_SVG}<div class="pp-cam">${icon('camera')}</div>`;
+  $('pm-group-photo-remove').hidden = !photo;
+}
+function paintParticipantAvatar(el, sender) {
+  const photo = getPendingAvatar(sender);
+  if (photo) {
+    el.style.background = '';
+    el.innerHTML = `<img src="${safeImageSrc(photo)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
+  } else {
+    const c = getSenderColors(sender);
+    el.style.background = `linear-gradient(135deg, ${c.bg}, ${c.bg2})`;
+    el.innerHTML = `<span>${escapeHtml(initialOf(getPendingDisplayName(sender) || sender))}</span><div class="pp-cam">${icon('camera')}</div>`;
+  }
 }
 
 // Avatar taps → file pickers
 $('pm-avatar').addEventListener('click', () => $('pm-avatar-input').click());
 $('pm-avatar-input').addEventListener('change', e => {
-  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-avatar'));
+  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-avatar'), state.theirName);
   e.target.value = '';
 });
+$('pm-avatar-remove').addEventListener('click', () => paintProfileAvatar($('pm-avatar'), state.theirName, ''));
 $('pm-me-avatar').addEventListener('click', () => $('pm-me-avatar-input').click());
 $('pm-me-avatar-input').addEventListener('change', e => {
-  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-me-avatar'));
+  handleAvatarUpload(e.target.files && e.target.files[0], $('pm-me-avatar'), state.myName);
   e.target.value = '';
 });
+$('pm-me-avatar-remove').addEventListener('click', () => paintProfileAvatar($('pm-me-avatar'), state.myName, ''));
 
 // ===== Group profile modal: group photo + per-participant photo uploads.
 // Both reuse downscaleImageToDataUrl; only the storage target differs.
@@ -8394,10 +8465,11 @@ $('pm-group-photo').addEventListener('click', () => $('pm-group-photo-input').cl
 $('pm-group-photo-input').addEventListener('change', e => {
   downscaleImageToDataUrl(e.target.files && e.target.files[0], dataUrl => {
     _pendingGroupPhoto = dataUrl;
-    $('pm-group-photo').innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
+    paintGroupPhoto($('pm-group-photo'), dataUrl);
   });
   e.target.value = '';
 });
+$('pm-group-photo-remove').addEventListener('click', () => { _pendingGroupPhoto = ''; paintGroupPhoto($('pm-group-photo'), ''); });
 $('pm-participant-photo-input').addEventListener('change', e => {
   const target = _pendingParticipantUploadTarget;
   _pendingParticipantUploadTarget = null;
@@ -8409,7 +8481,9 @@ $('pm-participant-photo-input').addEventListener('change', e => {
     const row = $('pm-participants').querySelector(`.pp-row[data-sender="${cssEscape(target)}"]`);
     if (row) {
       const avEl = row.querySelector('.pp-avatar');
-      if (avEl) avEl.innerHTML = `<img src="${safeImageSrc(dataUrl)}" alt=""><div class="pp-cam">${icon('camera')}</div>`;
+      if (avEl) paintParticipantAvatar(avEl, target);
+      const rm = row.querySelector('.pm-photo-remove');
+      if (rm) rm.hidden = false;
     }
   });
   e.target.value = '';
@@ -9738,7 +9812,7 @@ function sanitizeChatMeta(raw, report) {
 }
 
 function saveSettings(s) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (_) { /* quota / blocked storage — settings stay in-memory only */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); return true; } catch (_) { return false; /* quota / blocked storage — settings stay in-memory only */ }
 }
 
 /* ---------- Readable colours for any theme and accent (WCAG 2.1 AA) ----------
@@ -10064,17 +10138,18 @@ for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid'
 
 /* Global Wallpaper Handlers */
 $('set-global-wp').addEventListener('click', () => $('global-wp-file').click());
-$('global-wp-file').addEventListener('change', e => {
+$('global-wp-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e2 => {
-    settings.globalBg = e2.target.result;
-    applySettings(settings);
-    saveSettings(settings);
-    $('clear-global-wp').style.display = 'inline-block';
-  };
-  reader.readAsDataURL(file);
+  // Same rules as a chat's own background (L-43: it had no limit and is
+  // kept in localStorage, ~5 MB a site — a big photo silently wasn't kept).
+  if (file.size > 8 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
+  const dataUrl = await scaledJpeg(file, 1600);
+  if (!dataUrl) return;
+  settings.globalBg = dataUrl;
+  applySettings(settings);
+  if (!saveSettings(settings)) alert(t('alert.wallpaperNotKept'));
+  $('clear-global-wp').style.display = 'inline-block';
 });
 $('clear-global-wp').addEventListener('click', () => {
   settings.globalBg = null;
@@ -10086,36 +10161,43 @@ $('clear-global-wp').addEventListener('click', () => {
 
 /* Per-chat background uploader handler. Activated from the profile modal —
    stores the image on chatMeta.customBg and persists to IndexedDB. */
+/* A picture as a JPEG data URL at most `max` px on its longer side (null if
+   it can't be read as a picture). O(pixels), once per upload. */
+function scaledJpeg(file, max) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => resolve(null);
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 async function handleChatBgUpload(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
     alert(t('alert.imageTooBig', { mb: 8 }));
     return;
   }
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = async () => {
-      const MAX = 1600;
-      let w = img.width, h = img.height;
-      if (w > MAX || h > MAX) {
-        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
-        else { w = Math.round(w * MAX / h); h = MAX; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      if (!state.chatMeta) return;
-      state.chatMeta.customBg = dataUrl;
-      await dbPut(state.chatMeta);
-      applyChatBackground();
-      refreshChatBgPreview();
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+  const dataUrl = await scaledJpeg(file, 1600);
+  if (!dataUrl || !state.chatMeta) return;
+  state.chatMeta.customBg = dataUrl;
+  await dbPut(state.chatMeta);
+  applyChatBackground();
+  refreshChatBgPreview();
 }
 
 async function clearChatBg() {
@@ -10590,12 +10672,17 @@ document.addEventListener('keydown', e => {
 // "B" shortcut to bookmark the currently-focused / most-visible message
 document.addEventListener('keydown', e => {
   if (e.key !== 'b' && e.key !== 'B') return;
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.isContentEditable)) return;
   if (!state.chatArea) return;
-  // Find the message currently most visible in the viewport
+  // Not while something covers the chat (L-43: it bookmarked a message
+  // hidden behind Memories or the gallery).
+  if (OVERLAY_PRIORITY.some(([sel]) => { const el = document.querySelector(sel); return el && el.classList.contains('open'); })) return;
+  // Find the message currently most visible in the viewport (something
+  // someone said: not a system line, not a hidden copy).
   const rect = state.chatArea.getBoundingClientRect();
   const mid = (rect.top + rect.bottom) / 2;
-  const rows = state.chatArea.querySelectorAll('.msg-row');
+  const rows = state.chatArea.querySelectorAll('.msg-row[data-msg-idx]:not(.system):not(.bundle-ghost)');
   let best = null, bestDist = Infinity;
   for (const r of rows) {
     const rr = r.getBoundingClientRect();
@@ -11036,7 +11123,7 @@ function renderAnalytics() {
       for (const link of sampleLinks) {
         html += `<a href="${escapeHtml(link)}" target="_blank" style="color: var(--accent-ink, var(--accent)); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(link)}</a>`;
       }
-      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">+ ${item.urls.length - 3} more</div>`;
+      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">${escapeHtml(t('analytics.moreLinks', { n: (item.urls.length - 3).toLocaleString() }))}</div>`;
       html += `</div>`;
     }
     html += '</div>';
@@ -11183,7 +11270,7 @@ function renderAnalytics() {
       const c = getSenderColors(w);                  // deterministic from word
       const opacity = (0.55 + ratio * 0.45).toFixed(2);
       const hoverCSS = `onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"`;
-      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
+      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="closeAnalytics(); const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
     }
     html += `</div>`;
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
@@ -17200,6 +17287,12 @@ function wireChatChromeOnce() {
     // 1-on-1: instant swap
     switchActiveUser(state.theirName);
   };
+  // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
+  $('about-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    $('refresh-dropdown').classList.remove('open');
+    openInfoModal();
+  });
   $('reset-btn').addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     location.reload();
@@ -19835,7 +19928,7 @@ async function showLightboxAt(idx) {
   lbContent.appendChild(img);
 
   const msg = state.messages[item.msgIdx];
-  lbTitle.textContent = msg ? `${msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
+  lbTitle.textContent = msg ? `${getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
   lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
   lbInfo.textContent = displayFileName(item.filename);
   lbDownload.href = url;
@@ -19959,7 +20052,7 @@ async function openMediaPlayer(msgIdx) {
   }
 
   // Header meta — same shape as the lightbox so visual rhythm matches.
-  const senderName = getResolvedDisplayName(msg.sender) || msg.sender || 'System';
+  const senderName = getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system');
   $('mp-title').textContent = `${senderName} · ${formatDate(msg.date)} ${formatTime(msg.time)}`;
   $('mp-sub').textContent = displayFileName(msg.attachment);
   $('mp-download').href = url;
@@ -20054,7 +20147,7 @@ function showChatBackPill(context) {
   if (context === 'memories') {
     label.textContent = t('rewindBackPill');
   } else {
-    label.textContent = 'Back';
+    label.textContent = t('pill.back');
   }
   pill.hidden = false;
 }
@@ -20237,16 +20330,17 @@ function renderRichText(el, text) {
 const _formatDateCache = new Map();
 function formatDate(d) {
   if (!d) return '';
-  const cached = _formatDateCache.get(d);
+  const key = CURRENT_LANG + '|' + d;   // in the reader's language (L-43: always English months)
+  const cached = _formatDateCache.get(key);
   if (cached !== undefined) return cached;
   const p = dateParts(d);
   if (!p || p[1] < 0 || p[1] > 11) {
-    _formatDateCache.set(d, d);
+    _formatDateCache.set(key, d);
     return d;
   }
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const out = `${months[p[1]]} ${p[2]}, ${p[0]}`;
-  _formatDateCache.set(d, out);
+  const out = CURRENT_LANG === 'zh' ? `${p[0]}年${p[1] + 1}月${p[2]}日` : `${months[p[1]]} ${p[2]}, ${p[0]}`;
+  _formatDateCache.set(key, out);
   return out;
 }
 
@@ -20441,13 +20535,10 @@ async function scanPhotoCopiesOnce() {
   if (!list || gen !== state.loadGen || state.chatMeta !== meta) return;
   _copyFound = list; _copyFoundGen = gen;
   meta.copyScan = { at: Date.now(), n: list.length };
-  // Add only our mark to what is stored NOW: the scan can take a while, and
-  // writing back the record it started with would undo anything saved
-  // meanwhile (a backup import, a new name or photo).
-  try {
-    const stored = await dbGet(meta.chatId);
-    if (stored) { stored.copyScan = meta.copyScan; await dbPut(stored); }
-  } catch (_) { /* asked again next time */ }
+  // Add only our mark to what is stored NOW, in one transaction: the scan
+  // can take a while, and writing back any earlier read would undo what was
+  // saved meanwhile (a backup import, a new name or photo).
+  await dbUpdate(meta.chatId, stored => { stored.copyScan = meta.copyScan; });   // false: asked again next time
   if (list.length) showCopyNote(list);
 }
 /* A note floating over the bottom of the chat — it takes no room, so the

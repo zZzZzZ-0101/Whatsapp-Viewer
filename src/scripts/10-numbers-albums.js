@@ -429,7 +429,7 @@ function renderAnalytics() {
       for (const link of sampleLinks) {
         html += `<a href="${escapeHtml(link)}" target="_blank" style="color: var(--accent-ink, var(--accent)); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(link)}</a>`;
       }
-      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">+ ${item.urls.length - 3} more</div>`;
+      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">${escapeHtml(t('analytics.moreLinks', { n: (item.urls.length - 3).toLocaleString() }))}</div>`;
       html += `</div>`;
     }
     html += '</div>';
@@ -576,7 +576,7 @@ function renderAnalytics() {
       const c = getSenderColors(w);                  // deterministic from word
       const opacity = (0.55 + ratio * 0.45).toFixed(2);
       const hoverCSS = `onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"`;
-      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
+      html += `<span class="wc-word" style="font-size:${size}px;color:${c.label};opacity:${opacity};cursor:pointer;display:inline-block;transition:transform 0.15s" title="${escapeHtml(t('analytics.wordTitle', { n: f.toLocaleString() }))}" ${hoverCSS} onclick="closeAnalytics(); const s = document.getElementById('search-input'); s.value=this.innerText; s.focus(); doSearch(this.innerText)">${escapeHtml(w)}</span>`;
     }
     html += `</div>`;
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;

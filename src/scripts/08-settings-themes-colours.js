@@ -310,7 +310,7 @@ function sanitizeChatMeta(raw, report) {
 }
 
 function saveSettings(s) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (_) { /* quota / blocked storage — settings stay in-memory only */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); return true; } catch (_) { return false; /* quota / blocked storage — settings stay in-memory only */ }
 }
 
 /* ---------- Readable colours for any theme and accent (WCAG 2.1 AA) ----------
@@ -636,17 +636,18 @@ for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid'
 
 /* Global Wallpaper Handlers */
 $('set-global-wp').addEventListener('click', () => $('global-wp-file').click());
-$('global-wp-file').addEventListener('change', e => {
+$('global-wp-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e2 => {
-    settings.globalBg = e2.target.result;
-    applySettings(settings);
-    saveSettings(settings);
-    $('clear-global-wp').style.display = 'inline-block';
-  };
-  reader.readAsDataURL(file);
+  // Same rules as a chat's own background (L-43: it had no limit and is
+  // kept in localStorage, ~5 MB a site — a big photo silently wasn't kept).
+  if (file.size > 8 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
+  const dataUrl = await scaledJpeg(file, 1600);
+  if (!dataUrl) return;
+  settings.globalBg = dataUrl;
+  applySettings(settings);
+  if (!saveSettings(settings)) alert(t('alert.wallpaperNotKept'));
+  $('clear-global-wp').style.display = 'inline-block';
 });
 $('clear-global-wp').addEventListener('click', () => {
   settings.globalBg = null;
@@ -658,36 +659,43 @@ $('clear-global-wp').addEventListener('click', () => {
 
 /* Per-chat background uploader handler. Activated from the profile modal —
    stores the image on chatMeta.customBg and persists to IndexedDB. */
+/* A picture as a JPEG data URL at most `max` px on its longer side (null if
+   it can't be read as a picture). O(pixels), once per upload. */
+function scaledJpeg(file, max) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => resolve(null);
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 async function handleChatBgUpload(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
     alert(t('alert.imageTooBig', { mb: 8 }));
     return;
   }
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = async () => {
-      const MAX = 1600;
-      let w = img.width, h = img.height;
-      if (w > MAX || h > MAX) {
-        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
-        else { w = Math.round(w * MAX / h); h = MAX; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      if (!state.chatMeta) return;
-      state.chatMeta.customBg = dataUrl;
-      await dbPut(state.chatMeta);
-      applyChatBackground();
-      refreshChatBgPreview();
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+  const dataUrl = await scaledJpeg(file, 1600);
+  if (!dataUrl || !state.chatMeta) return;
+  state.chatMeta.customBg = dataUrl;
+  await dbPut(state.chatMeta);
+  applyChatBackground();
+  refreshChatBgPreview();
 }
 
 async function clearChatBg() {
