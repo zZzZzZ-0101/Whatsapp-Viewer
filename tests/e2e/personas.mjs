@@ -34,8 +34,6 @@
 
    Usage: node tests/e2e/personas.mjs [--persona name] [--seed n] [--steps n]
    (exit 1 on any failure)
-   STATUS (2026-10-14): written, NOT YET RUN, not in npm test / CI — run it,
-   reproduce what it finds, fix, then wire it in (docs/HANDOVER.md).
    ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';

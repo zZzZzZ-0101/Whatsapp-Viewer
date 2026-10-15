@@ -155,6 +155,10 @@ npm run test:steady  # scrolling with the real wheel through photos of real shap
 npm run test:copies  # photos the export holds twice: found (sure / look-alike),
                      #   asked once, hidden as a correction everywhere, undo,
                      #   menu, .zip without keeping photos                   (~1 min)
+npm run test:torture # the hardest text WhatsApp can export through every surface:
+                     #   newest emoji, CJK Ext B–I, RTL marks, UTF-16, 100k chars (~1 min)
+npm run test:personas # five kinds of users with real input (grieving reader, tapper,
+                     #   archivist 500k, first-timer, multilingual): nothing breaks (~5 min)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

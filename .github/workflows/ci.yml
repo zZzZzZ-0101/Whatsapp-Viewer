@@ -35,4 +35,5 @@ jobs:
       - run: npm run test:steady
       - run: npm run test:copies
       - run: npm run test:torture
+      - run: npm run test:personas
       - run: npm run test:corpus -- --strict
