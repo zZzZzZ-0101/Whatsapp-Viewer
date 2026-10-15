@@ -72,10 +72,18 @@ function wrongInputs() {
 /* ---------- the browser ---------- */
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-async function launch({ phone = false, viewport }) {
+async function launch({ phone = false, viewport, calm = false }) {
   const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });
-  const context = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone, deviceScaleFactor: phone ? 2 : 1 });
+  const context = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone, deviceScaleFactor: phone ? 2 : 1, reducedMotion: calm ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
+  // Record whether the app asks to keep its storage (see askToKeepStorage).
+  await page.addInitScript(() => {
+    window.__persistAsked = 0;
+    if (navigator.storage && navigator.storage.persist) {
+      const p = navigator.storage.persist.bind(navigator.storage);
+      navigator.storage.persist = () => { window.__persistAsked++; return p(); };
+    }
+  });
   const net = [], errors = [];
   await page.route('**/*', r => { const u = r.request().url(); if (/^(file|blob|data):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
   page.on('pageerror', e => errors.push('pageerror: ' + String(e && e.message || e)));
@@ -324,6 +332,11 @@ async function runPersona(P) {
   let s;
   if (P.before) await P.before({ page, press, problems, verify, errors, net, say, setSeen: () => { errSeen = errors.length; netSeen = net.length; } });
   if (!(await chatOpen())) await openChat(P.fixture());
+  if (P.device.calm) {
+    // Reduced motion asked for: nothing in the chat slides or fades in.
+    const moving = await page.evaluate(() => state.chatArea.getAnimations({ subtree: true }).length);
+    check(`${P.id} reduced motion: the chat opens without animations`, moving === 0, `${moving} animations running`);
+  }
   s = await verify(0, 'open');
   heap0 = s.heap || 0;
   const steps = STEPS ? +STEPS : P.steps;
@@ -350,6 +363,12 @@ async function runPersona(P) {
   console.log(`   did: ${JSON.stringify(done)}`);
   check(`${P.id} ${P.name}: ${did} of ${steps} actions really done, nothing broke`, problems.length === 0 && did >= steps * 0.6 && Object.keys(done).length >= Math.min(5, P.mix.length), `${problems.length} problem step(s)`);
   if (P.heapLimitMB) check(`${P.id} memory after the session grew by ≤ ${P.heapLimitMB} MB`, heapMB <= P.heapLimitMB, `+${heapMB} MB`);
+  if (P.id === 'U1') {
+    // Their bookmarks and notes are what matter most: the app asked the
+    // browser to keep its storage rather than clear it when space runs low.
+    const asked = await page.evaluate(() => window.__persistAsked || 0);
+    check('U1 the app asks the browser to keep saved bookmarks and notes', asked >= 1, `persist() asked ${asked}×`);
+  }
   if (P.after) await P.after({ page, check });
   await env.browser.close();
 }
@@ -359,7 +378,7 @@ const WORDS_EN = ['love', 'miss you', 'tomorrow', 'haha', 'photo', 'ok', 'sorry'
 const WORDS_ZH = ['你好', '明天', '哈哈', '照片', '生日', '想你', '吃饭', '😂', '🐷', '好的', '的'];
 const PERSONAS = [
   {
-    id: 'U1', name: 'the grieving reader', salt: 1, device: { phone: true, viewport: { width: 390, height: 844 } }, steps: 70,
+    id: 'U1', name: 'the grieving reader', salt: 1, device: { phone: true, viewport: { width: 390, height: 844 }, calm: true }, steps: 70,
     fixture: FX.ios, pause: () => 350 + Math.random() * 600, typeDelay: 120, heapLimitMB: 120,
     mix: [['scroll', 30], ['overlay', 10], ['menu', 8], ['photo', 8], ['search', 4], ['settings', 2], ['reload', 2], ['close', 5], ['idle', 3], ['drag', 3]],
     arg: { scroll: 500, search: WORDS_EN },

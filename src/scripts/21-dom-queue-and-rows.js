@@ -514,8 +514,10 @@ async function renderAllMessages() {
   requestAnimationFrame(() => {
     chatArea.scrollTop = chatArea.scrollHeight;
     
-    // Add staggered entrance animations to the initially visible bubbles
-    const visibleRows = Array.from(chatArea.querySelectorAll('.msg-row')).slice(-30);
+    // Add staggered entrance animations to the initially visible bubbles —
+    // not when the device asks for reduced motion.
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const visibleRows = calm ? [] : Array.from(chatArea.querySelectorAll('.msg-row')).slice(-30);
     visibleRows.forEach((row, idx) => {
       row.style.animation = `slideFadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both`;
       row.style.animationDelay = `${idx * 15}ms`;

@@ -120,7 +120,22 @@ async function dbGet(chatId) {
 /* Returns true when saved, false when the browser refused (quota, private
    mode…) — callers that tell the user "saved" check it. The open chat's
    bookmarks are stored by message fingerprint (see bookmarksFromStore). */
+/* Ask the browser, once, to keep what is saved here (bookmarks, notes,
+   names, photos, corrections) instead of clearing it first when the device
+   runs low on space — "best-effort" storage can be evicted silently.
+   Chrome decides by itself (no prompt), Firefox may ask. Local only; a
+   refusal changes nothing. Called on the first save of each page load. */
+let _persistAsked = false;
+function askToKeepStorage() {
+  if (_persistAsked) return;
+  _persistAsked = true;
+  try {
+    const s = navigator.storage;
+    if (s && s.persist && s.persisted) s.persisted().then(p => p || s.persist()).catch(() => {});
+  } catch (_) { /* no Storage API: nothing to ask */ }
+}
 async function dbPut(meta) {
+  askToKeepStorage();
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();

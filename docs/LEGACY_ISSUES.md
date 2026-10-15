@@ -573,8 +573,13 @@ marks inside Hebrew/Arabic words kept (fingerprints ignore them); search
 highlight exact where lower-casing changes length (İstanbul) and never half an
 emoji; 3 of the longest emoji shown large; avatar letters never half a
 character (`initialOf`, 15 places); UTF-16 without a byte-order mark opens.
-**Open:** no `navigator.storage.persist()` (a browser low on space may evict
-bookmarks and notes); the opening slide-in ignores `prefers-reduced-motion`.
+Also fixed (the grieving reader's run, both reproduced on the old file): the
+app now asks the browser once to keep its storage (`askToKeepStorage`, on the
+first save) — "best-effort" storage can be cleared silently when a phone runs
+low on space, taking bookmarks and notes with it; and the chat's opening
+slide-in / fade are skipped when the device asks for reduced motion.
+The multilingual switcher never switched language in the first runs (the
+header button is hidden, L-43 #6): it now uses Settings.
 
 ## Retracted — do not redo without new evidence
 

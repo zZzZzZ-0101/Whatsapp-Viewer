@@ -1549,6 +1549,7 @@
     animation: fadeInChat 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   }
   @keyframes fadeInChat { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #chat-area { opacity: 1; animation: none; } }
   @keyframes slideFadeIn {
     0% { opacity: 0; transform: translateY(15px) scale(0.98); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -7247,7 +7248,22 @@ async function dbGet(chatId) {
 /* Returns true when saved, false when the browser refused (quota, private
    mode…) — callers that tell the user "saved" check it. The open chat's
    bookmarks are stored by message fingerprint (see bookmarksFromStore). */
+/* Ask the browser, once, to keep what is saved here (bookmarks, notes,
+   names, photos, corrections) instead of clearing it first when the device
+   runs low on space — "best-effort" storage can be evicted silently.
+   Chrome decides by itself (no prompt), Firefox may ask. Local only; a
+   refusal changes nothing. Called on the first save of each page load. */
+let _persistAsked = false;
+function askToKeepStorage() {
+  if (_persistAsked) return;
+  _persistAsked = true;
+  try {
+    const s = navigator.storage;
+    if (s && s.persist && s.persisted) s.persisted().then(p => p || s.persist()).catch(() => {});
+  } catch (_) { /* no Storage API: nothing to ask */ }
+}
 async function dbPut(meta) {
+  askToKeepStorage();
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
@@ -18142,8 +18158,10 @@ async function renderAllMessages() {
   requestAnimationFrame(() => {
     chatArea.scrollTop = chatArea.scrollHeight;
     
-    // Add staggered entrance animations to the initially visible bubbles
-    const visibleRows = Array.from(chatArea.querySelectorAll('.msg-row')).slice(-30);
+    // Add staggered entrance animations to the initially visible bubbles —
+    // not when the device asks for reduced motion.
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const visibleRows = calm ? [] : Array.from(chatArea.querySelectorAll('.msg-row')).slice(-30);
     visibleRows.forEach((row, idx) => {
       row.style.animation = `slideFadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both`;
       row.style.animationDelay = `${idx * 15}ms`;
