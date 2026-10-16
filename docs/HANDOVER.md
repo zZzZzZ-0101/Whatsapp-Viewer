@@ -6,6 +6,46 @@ years from now with a different model.
 
 ---
 
+## 2026-10-16 · Photos twice made transparent, cached previews, one ⚙ in the header — PR #5 green
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`,
+PR #5 (https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/5). PRs #3 and #4 were merged by Lai.
+
+**Done and pushed (feedback from Lai using a real export; nothing of it is in the repo):**
+- **L-50 photos twice, every step readable:** progress line while searching, sure vs look-alike counts,
+  each hidden copy records the kept photo and why (`keep`, `why` in the correction), "See them" lists, Show
+  again per copy, "Copy numbers for a report" (numbers only). Decoding 4 at a time: 600 synthetic photos
+  9.9 s → 6.0 s (4-core VM).
+- **L-51** gallery ✕ and title were white on white; gallery header colours now come only from the shared
+  hero rule in `05-chat-chrome.css` (`12-gallery.css` is layout only).
+- **L-52** switching language left the header line, timeline ends and date strip in the old language.
+- **L-53 cached previews** (Lai chose "small previews, auto-forgotten"): `27-preview-cache.js`, its own
+  IndexedDB `wa-viewer-previews-v1`; grids use ≤ 320 px previews, chat and full screen stay full size;
+  photo shapes and copy fingerprints are reused; never in a backup; forgotten after 30 days unopened;
+  Settings → Your data shows size + "Forget cached previews". `test:cache`.
+- **L-54 one ⚙ menu** (Lai: keep the header simple): Settings, Which side is me, Switch chat, How this viewer
+  works, Refresh, Load a different chat. Tests open those through `fromMenu()` in `harness.mjs`.
+
+**Measured (local Chromium, head 077890c):**
+- truth 23 · phone 34 · a11y 3 · personas 13 · smoke 43 · appearance 21 · torture 13 · zip 57 · app 11;
+- memories 60 · corrections 49 · combine 44 · copies 17 · cache 11 · story 15 · ai 15 · media 21 · chars 7;
+- scrub 41 · steady 5+5 · glitch 47 · parser 35 · props 9 · corpus 102; check and lint clean.
+- Bench 123k: load 1785 ms, heap 60 MB, 800 rows (all targets met; line "2026-10-15 cached previews").
+- CI `verify` green on 077890c; PR mergeable.
+
+**Not verified / open for Lai:**
+- Copies scan speed and the preview cache on real multi-MB phone photos (only synthetic photos measured).
+- Safari, Firefox and real phones: still untested.
+- Lai asked to "make every operation transparent": other silent automatic steps (beyond photo copies) have
+  not been audited yet — needs a plan first.
+
+**Next (in order):**
+1. Lai merges PR #5.
+2. Plan (for approval) an audit of the remaining silent automatic operations.
+3. Phase 6 step 2: emoji packs with the pig side-by-side comparison (ROADMAP), then Phase 7 release.
+
+---
+
 ## 2026-10-15 · The manual, Copy for AI, a Story that changes each day — PAUSED (Lai: stop at 50 % of the session)
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`,

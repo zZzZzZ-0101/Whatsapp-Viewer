@@ -466,6 +466,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
   invalidateNameAvatarCache();
+  // Photos seen on an earlier visit get their real box before the chat is
+  // drawn (cached previews, 27); never wait long for it.
+  await Promise.race([previewsOpenChat(), new Promise(r => setTimeout(r, 400))]);
 
   // Apply per-chat custom background (from chatMeta.customBg) now that
   // chatMeta has been resolved.

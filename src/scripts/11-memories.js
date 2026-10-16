@@ -788,9 +788,7 @@ let _memIO = null;
 function _memLoadImg(img) {
   const fn = img.dataset.memSrc;
   if (!fn || img.getAttribute('src')) return Promise.resolve();
-  const u = getMediaUrl(fn);
-  if (u) { img.src = u; return Promise.resolve(); }
-  return getMediaUrlAsync(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+  return getPreviewUrl(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
 }
 function memHydrate(all) {
   const body = $('an-body');
@@ -1173,6 +1171,7 @@ function memPageCollections() {
   const more = (key, shown, total) => total > shown ? `<button type="button" class="mem-link" data-mem-more="${key}">${_ME(t('mem.showMore', { n: (total - shown).toLocaleString() }))}</button>` : '';
   const lim = key => _mem.more[key] || 0;
   if (_mem.colTab === 'photos') {
+    h += copyCollectionsLine();
     if (!photos.length) h += `<div class="mem-empty">${_ME(t('mem.col.noPhotos'))}</div>`;
     const byMonth = new Map();
     for (let k = photos.length - 1; k >= 0; k--) {
@@ -1372,7 +1371,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
@@ -1433,6 +1432,7 @@ function memGoTo(idx, day) {
     if (d.memPage !== undefined) { memShowPage(d.memPage); return; }
     if (d.memRetry !== undefined) { _mem.wordsError = -1; renderMemPage(); return; }
     if (d.memScroll !== undefined) { const s = $(d.memScroll); if (s) body.scrollTop = s.offsetTop - body.offsetTop - 8; return; }
+    if (d.memCopies !== undefined) { copyCollectionsAction(d.memCopies); return; }
     if (d.memPin !== undefined) { memTogglePin(d.memPin, parseInt(d.memPinIdx, 10)); return; }
     if (d.memAiDay !== undefined) {
       const day = parseInt(d.memAiDay, 10);

@@ -503,22 +503,25 @@
     z-index: var(--z-popout); min-width: 180px;
   }
   .refresh-dropdown.open { display: flex; }
-  .refresh-item.phone-only, #refresh-menu-btn .ic-phone { display: none; }
   #topbar .icon-btn, #topbar .refresh-menu-wrapper { flex-shrink: 0; }
   /* Phones (L-24): the chat's name gets the room. The counts move out (they
      are in Memories → Numbers), three buttons stay — gallery, Memories,
      bookmarks — at a 40 px touch size, and the rest go into ⋮. The timeline
      takes the whole width with its two dates underneath. */
+  /* With a chat open the header keeps Gallery, Memories, Bookmarks and one
+     ⚙ menu (Lai, 2026-10-16) — on every screen size. Settings, "which side
+     is me" and "switch chat" are its first items (each clicks the real,
+     hidden button). Before a chat is open, ⚙ Settings is in the header. */
+  body.chat-open #settings-btn, body.chat-open #swap-btn,
+  body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
+  .refresh-item.proxy-item { display: none; }
+  body.chat-open .refresh-item.proxy-item:not([hidden]) { display: flex; }
+  .refresh-sep { height: 1px; margin: 4px 10px; background: var(--border); }
   @media (max-width: 600px) {
     body #topbar { padding: 8px 4px 8px 10px; gap: 2px; }   /* (body: outranks the #topbar rules below) */
     body #contact-info { margin-left: 8px; }
     body #topbar .icon-btn { width: 40px; height: 40px; }
     #stats-bar { display: none !important; }
-    body.chat-open #settings-btn, body.chat-open #swap-btn,
-    body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
-    body.chat-open .refresh-item.phone-only:not([hidden]) { display: flex; }
-    body.chat-open #refresh-menu-btn .ic-wide { display: none; }
-    body.chat-open #refresh-menu-btn .ic-phone { display: block; }
     #timeline-bar { flex-wrap: wrap; row-gap: 0; padding: 4px 14px 6px; }
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }
@@ -1512,8 +1515,10 @@
     border-color: var(--hero-info-border);
   }
   .gal-filter button.active {
+    /* Inverted: the header's own pair (kept ≥ 4.5:1 by applyReadableColors);
+       the accent ink was light on this light pill in Dark (a11y). */
     background: var(--hero-text);
-    color: var(--accent-ink, var(--brand-green-2));
+    color: var(--hero-bg);
     border-color: var(--hero-text);
   }
   .gal-filter button:hover,
@@ -3464,6 +3469,18 @@
   .cc-name { font-weight: 600; font-size: 15px; }
   .cc-sub { font-size: 12px; color: var(--text-dim); word-break: break-all; }
 
+
+  /* Photos twice: the quiet progress line, the hidden list, Collections. */
+  .copy-progress { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: var(--z-fab);
+    max-width: calc(100% - 32px); padding: 6px 14px; border-radius: 999px; font-size: 12.5px;
+    background: var(--panel); color: var(--text-dim); border: 1px solid var(--border-2); box-shadow: 0 4px 14px rgba(0,0,0,0.12); pointer-events: none; }
+  .copy-pair-hidden { grid-template-columns: 1fr 1fr; cursor: default; }
+  .copy-pair-hidden > .corr-hint, .copy-pair-hidden > .pm-btn { grid-column: 1 / -1; margin: 0; }
+  .copy-thumb-hidden { opacity: 0.45; }
+  .copy-thumb-none { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; background: var(--bg-2); }
+  .copy-hidden { margin: 6px 0 12px; }
+  .mem-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; padding: 8px 12px;
+    border-radius: 10px; background: var(--card-bg, var(--panel)); color: var(--text-dim); font-size: 13px; }
   /* ---------- Scrollbar ---------- */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -4784,10 +4801,14 @@
   #gallery.open { display: flex; }
 
   .gal-header {
-    background: var(--panel);
+    /* Colours come from the shared header rule (05-chat-chrome.css: the
+       theme's header colour, white title and ✕). Repainting the background
+       here as var(--panel) left a white ✕ and title on white (Lai,
+       2026-10-15) — the same bug .ov-header had. Layout only here. */
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
     padding: 12px 18px;
     display: flex;
     align-items: center;
@@ -4801,8 +4822,9 @@
     color: var(--text);
     margin-right: 4px;
   }
+  /* The header's colours (count, filters, sort, Select) come from the shared
+     header rules in 05-chat-chrome.css — layout only here (L-51). */
   .gal-count {
-    color: var(--text-dim);
     font-size: 12.5px;
     margin-right: auto;
   }
@@ -4812,9 +4834,7 @@
     flex-wrap: wrap;
   }
   .gal-filter button {
-    background: var(--panel-2);
     border: 1px solid transparent;
-    color: var(--text-dim);
     padding: 6px 12px;
     border-radius: 14px;
     font-size: 12px;
@@ -4822,18 +4842,10 @@
     font-family: inherit;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
-  .gal-filter button:hover { color: var(--text); }
-  .gal-filter button.active {
-    background: rgba(0,168,132,0.18);
-    color: var(--accent-ink, var(--accent));
-    border-color: var(--accent);
-  }
   .gal-sort {
-    background: var(--panel-2);
-    border: 1px solid var(--border-2);
+    border: 1px solid;
     border-radius: 10px;
     padding: 6px 10px;
-    color: var(--text);
     font-size: 12px;
     outline: none;
     font-family: inherit;
@@ -5005,9 +5017,7 @@
 
   /* ---------- Gallery: multi-select & bulk download ---------- */
   .gal-select-btn {
-    background: var(--bg-2);
-    border: 1px solid var(--border-2);
-    color: var(--text);
+    border: 1px solid;
     font-size: 12px;
     padding: 5px 11px;
     border-radius: 14px;
@@ -5016,10 +5026,6 @@
     transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
     flex-shrink: 0;
     white-space: nowrap;
-  }
-  .gal-select-btn:hover {
-    background: var(--panel-2);
-    border-color: var(--accent);
   }
   .gal-select-btn.gal-download-btn {
     background: var(--accent-fill, var(--accent));
@@ -5243,17 +5249,21 @@
   <button class="icon-btn" id="lang-btn" data-i18n-title="btn.language" title="Switch language · 切换语言" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg><span id="lang-btn-label" class="lang-btn-label">中文</span></button>
   <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Swap which side is 'me' (or pick a participant in groups)" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg></button>
   <div class="refresh-menu-wrapper" id="refresh-menu-wrapper" style="display:none">
-    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.refreshMenu" title="Refresh"><svg class="ic ic-wide" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><svg class="ic ic-phone" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></button>
+    <!-- One ⚙ for everything that isn't reading (Lai, 2026-10-16: "the
+         three on the right can become one, like a settings gear — keep the
+         page simple"). Gallery, Memories and Bookmarks stay in the header. -->
+    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.menu" title="Settings and more" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-dropdown"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button>
     <div class="refresh-dropdown" id="refresh-dropdown">
-      <!-- On a phone the header has room for three buttons; the rest live
-           here (each item clicks the real, hidden button). -->
-      <button class="refresh-item phone-only" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
-      <button class="refresh-item phone-only" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
-      <button class="refresh-item phone-only" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
+      <!-- Each of the first three clicks the real button, which stays hidden
+           while a chat is open. -->
+      <button class="refresh-item proxy-item" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
+      <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
+      <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
+      <div class="refresh-sep" role="separator"></div>
       <button class="refresh-item" id="soft-refresh-btn"
               data-i18n-title="btn.softRefreshTitle"
               title="Recover from a stuck render — rarely needed"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="btn.softRefresh">Refresh chat view</span></button>
-      <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
       <button class="refresh-item" id="reset-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-exit"/></svg><span data-i18n="btn.reset">Load a different chat</span></button>
     </div>
   </div>
@@ -5780,6 +5790,10 @@
     <div class="data-hint" data-i18n="settings.dataHint">
       Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
     </div>
+    <div class="data-hint" id="preview-line" aria-live="polite"></div>
+    <div class="data-row">
+      <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
+    </div>
 
     <div class="pm-actions" style="margin-top:20px">
       <button class="pm-btn primary" id="set-close" data-i18n="btn.done">Done</button>
@@ -5961,6 +5975,25 @@ const STRINGS = {
     'copies.hiddenOne': 'One second copy hidden — undo any time in My corrections',
     'copies.hiddenNOne': '1 copy hidden',
     'copies.showOnce': 'Show each once',
+    'cache.line': 'Small previews of {n} photos ({mb} MB, {chats} chats) are kept on this device so photos open faster. They are never in a backup, and a chat\u2019s previews are forgotten after {days} days unopened.',
+    'cache.none': 'No photo previews kept yet. When you look through photos, small previews are kept on this device so they open faster next time (forgotten after {days} days unopened, never in a backup).',
+    'cache.lineOne': 'Small previews of {n} photos ({mb} MB, 1 chat) are kept on this device so photos open faster. They are never in a backup, and a chat\u2019s previews are forgotten after {days} days unopened.',
+    'cache.forget': 'Forget cached previews',
+    'cache.forgotten': '{n} cached previews forgotten. Your photos are still in your export.',
+    'copies.scanning': 'Looking for photos this export holds twice… {pct}%',
+    'copies.plusAlike': '{m} more only look alike — they stay until you check them.',
+    'copies.seeThem': 'See them',
+    'copies.hiddenListHint': 'Each hidden copy (right, faded) beside the photo that stays (left). Nothing is deleted — "Show again" brings one back.',
+    'copies.why.same': 'identical file',
+    'copies.why.sure': 'the same picture',
+    'copies.why.maybe': 'looked alike — you chose to hide it',
+    'copies.why.manual': 'hidden by you',
+    'copies.showAgain': 'Show again',
+    'copies.showAgainLabel': 'Show the copy from {date} {time} again',
+    'copies.showMore': 'Show {n} more',
+    'copies.report': 'Copy numbers for a report',
+    'copies.reportCopied': 'Copied — only numbers: no photo, name or date.',
+    'copies.colFound': '{n} photos here appear twice in the export.',
     'copies.review': 'Let me check',
     'copies.notNow': 'Not now',
     'copies.hidden': '{n} second copies hidden — undo any time in My corrections',
@@ -6067,7 +6100,7 @@ const STRINGS = {
     'info.section.recent': 'Recent chats & library',
     'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
     'info.section.backup': 'Your data, your machine',
-    'info.backup': 'The chat files themselves (the text and the photos) are <strong>never stored</strong>. What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
+    'info.backup': 'The chat files themselves (the text and the full photos) are <strong>never stored</strong> — only small previews of photos you looked through, for speed (never in a backup, forgotten after 30 days unopened). What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.section.keys': 'Keyboard shortcuts',
@@ -6188,8 +6221,7 @@ const STRINGS = {
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
     'alert.wallpaperNotKept': 'This wallpaper is shown now, but this browser has no room to keep it for next time. A smaller picture will be kept.',
-    'btn.refreshMenu': 'Refresh',
-    'btn.more': 'More',
+    'btn.menu': 'Settings and more',
     'more.switchChat': 'Switch chat',
     'more.swap': 'Which side is me',
     'more.settings': 'Settings',
@@ -6617,6 +6649,25 @@ const STRINGS = {
     'copies.hiddenOne': '已隐藏一份重复照片——随时可在“我的更正”中撤销',
     'copies.hiddenNOne': '已隐藏 1 份',
     'copies.showOnce': '每张只显示一次',
+    'cache.line': '为了让照片打开得更快，这台设备上保存了 {n} 张照片的小预览（{mb} MB，{chats} 个聊天）。它们从不进入备份；一个聊天 {days} 天没有打开，它的预览就会被自动忘记。',
+    'cache.none': '还没有保存照片预览。浏览照片时，会在这台设备上保存小预览，下次打开更快（{days} 天没有打开就自动忘记，从不进入备份）。',
+    'cache.lineOne': '为了让照片打开得更快，这台设备上保存了 {n} 张照片的小预览（{mb} MB，1 个聊天）。它们从不进入备份；一个聊天 {days} 天没有打开，它的预览就会被自动忘记。',
+    'cache.forget': '忘记缓存的预览',
+    'cache.forgotten': '已忘记 {n} 个缓存的预览。你的照片仍在导出文件里。',
+    'copies.scanning': '正在查找这份导出里出现两次的照片… {pct}%',
+    'copies.plusAlike': '另有 {m} 张只是看起来很像——在你确认之前会保留。',
+    'copies.seeThem': '查看',
+    'copies.hiddenListHint': '每份被隐藏的副本（右，变淡）旁边是保留的那张照片（左）。什么都没有删除——点"重新显示"就能恢复。',
+    'copies.why.same': '完全相同的文件',
+    'copies.why.sure': '同一张照片',
+    'copies.why.maybe': '看起来很像——你选择了隐藏',
+    'copies.why.manual': '你手动隐藏的',
+    'copies.showAgain': '重新显示',
+    'copies.showAgainLabel': '重新显示 {date} {time} 的副本',
+    'copies.showMore': '再显示 {n} 个',
+    'copies.report': '复制数字用于反馈',
+    'copies.reportCopied': '已复制——只有数字：没有照片、名字或日期。',
+    'copies.colFound': '这里有 {n} 张照片在导出中出现了两次。',
     'copies.review': '让我看看',
     'copies.notNow': '以后再说',
     'copies.hidden': '已隐藏 {n} 份重复照片——随时可在“我的更正”中撤销',
@@ -6723,7 +6774,7 @@ const STRINGS = {
     'info.section.recent': '最近聊天和资料库',
     'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
     'info.section.backup': '你的数据，你的电脑',
-    'info.backup': '聊天文件本身（文字和照片）<strong>从不保存</strong>。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
+    'info.backup': '聊天文件本身（文字和完整的照片）<strong>从不保存</strong>——只保存你浏览过的照片的小预览，为了速度（从不进入备份，30 天没有打开就自动忘记）。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.section.keys': '键盘快捷键',
@@ -6844,8 +6895,7 @@ const STRINGS = {
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
     'alert.wallpaperNotKept': '壁纸现在已显示，但这个浏览器没有空间把它保留到下次。换一张小一些的图片就能保留。',
-    'btn.refreshMenu': '刷新',
-    'btn.more': '更多',
+    'btn.menu': '设置和更多',
     'more.switchChat': '切换聊天',
     'more.swap': '哪一方是我',
     'more.settings': '设置',
@@ -7274,6 +7324,16 @@ function refreshTranslatedMessageBits() {
   state.chatArea.querySelectorAll('.date-divider[data-date] > span').forEach(el => {
     el.textContent = formatDate(el.parentNode.dataset.date);
   });
+  // The header's second line, the timeline's two ends and the "you are
+  // here" strip were written once, at load, in the old language (Lai,
+  // 2026-10-15). The strip reads the dividers' text from dividerCache: refresh it.
+  if (state.messages.length) {
+    updateContactDisplayInHeader();
+    $('tl-start').textContent = formatDate(state.messages[0].date);
+    $('tl-end').textContent = formatDate(state.messages[state.messages.length - 1].date);
+    dividerCache.dirty = true;
+    updateScrollDateIndicator();
+  }
   // Media-missing notices
   state.chatArea.querySelectorAll('.media-missing').forEach(el => {
     el.textContent = t('msg.mediaMissing');
@@ -8941,6 +9001,7 @@ document.addEventListener('keydown', e => {
    even if classList already lacks 'open' is a no-op). */
 const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
+  ['#refresh-dropdown', () => closeHeaderMenu(true)],
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
@@ -9160,8 +9221,8 @@ function _hydrateGallery(body) {
   if (!lazy.length) return;
   const fill = el => {
     el.removeAttribute('data-lazy');
-    const now = getMediaUrl(el.dataset.fname);
-    (now ? Promise.resolve(now) : getMediaUrlAsync(el.dataset.fname)).then(url => {
+    // Grid tiles show the small cached preview (27), not the full photo.
+    getPreviewUrl(el.dataset.fname).then(url => {
       if (url) el.src = url;
       else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
     });
@@ -10155,6 +10216,7 @@ try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* stora
 
 function openSettings() {
   syncSettingsUI();
+  refreshPreviewLine();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -10887,9 +10949,7 @@ function openBundleGallery(bundle) {
     img.loading = 'lazy';
     img.alt = '';
     if (hasMedia(m.attachment)) {
-      const url = getMediaUrl(m.attachment);
-      if (url) img.src = url;
-      else getMediaUrlAsync(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
+      getPreviewUrl(m.attachment).then(u => { if (u) img.src = u; else tile.classList.add('bg-tile-missing'); });
     } else { tile.classList.add('bg-tile-missing'); img.alt = '?'; }
     tile.appendChild(img);
     // Number badge in the corner
@@ -12562,9 +12622,7 @@ let _memIO = null;
 function _memLoadImg(img) {
   const fn = img.dataset.memSrc;
   if (!fn || img.getAttribute('src')) return Promise.resolve();
-  const u = getMediaUrl(fn);
-  if (u) { img.src = u; return Promise.resolve(); }
-  return getMediaUrlAsync(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+  return getPreviewUrl(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
 }
 function memHydrate(all) {
   const body = $('an-body');
@@ -12947,6 +13005,7 @@ function memPageCollections() {
   const more = (key, shown, total) => total > shown ? `<button type="button" class="mem-link" data-mem-more="${key}">${_ME(t('mem.showMore', { n: (total - shown).toLocaleString() }))}</button>` : '';
   const lim = key => _mem.more[key] || 0;
   if (_mem.colTab === 'photos') {
+    h += copyCollectionsLine();
     if (!photos.length) h += `<div class="mem-empty">${_ME(t('mem.col.noPhotos'))}</div>`;
     const byMonth = new Map();
     for (let k = photos.length - 1; k >= 0; k--) {
@@ -13146,7 +13205,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
@@ -13207,6 +13266,7 @@ function memGoTo(idx, day) {
     if (d.memPage !== undefined) { memShowPage(d.memPage); return; }
     if (d.memRetry !== undefined) { _mem.wordsError = -1; renderMemPage(); return; }
     if (d.memScroll !== undefined) { const s = $(d.memScroll); if (s) body.scrollTop = s.offsetTop - body.offsetTop - 8; return; }
+    if (d.memCopies !== undefined) { copyCollectionsAction(d.memCopies); return; }
     if (d.memPin !== undefined) { memTogglePin(d.memPin, parseInt(d.memPinIdx, 10)); return; }
     if (d.memAiDay !== undefined) {
       const day = parseInt(d.memAiDay, 10);
@@ -15164,6 +15224,10 @@ function sanitizeCorrections(raw, bad) {
     if (r.album !== undefined) { if (r.album === 'split') o.album = 'split'; else bad(); }
     if (r.rewind !== undefined) { if (r.rewind === 'hidden') o.rewind = 'hidden'; else bad(); }
     if (r.copy !== undefined) { if (r.copy === 'hidden') o.copy = 'hidden'; else bad(); }
+    // Which photo stayed, and why this one was taken for a copy (shown to
+    // the reader beside it — every hidden copy says why).
+    if (r.keep !== undefined) { if (typeof r.keep === 'string' && FP.test(r.keep)) o.keep = r.keep; else bad(); }
+    if (r.why !== undefined) { if (['same', 'sure', 'maybe', 'manual'].includes(r.why)) o.why = r.why; else bad(); }
     if (r.snippet !== undefined) { if (typeof r.snippet === 'string' && r.snippet.length <= 200) o.snippet = r.snippet; else bad(); }
     if (Object.keys(o).length > 1) out.msgs[fp] = o;
   }
@@ -15229,9 +15293,15 @@ function _snippet(m) {
 
 /* ---- Undo notice ---- */
 let _corrToastTimer = null;
-function showCorrToast(text, undoFn) {
+function showCorrToast(text, undoFn, extra) {
   const el = $('corr-toast');
   el.replaceChildren(_corrEl('span', 'corr-toast-text', text));
+  // An optional second action, e.g. "See them" after hiding photo copies.
+  if (extra) {
+    const b = _corrEl('button', 'corr-toast-undo', extra.label);
+    b.addEventListener('click', () => { el.classList.remove('open'); extra.run(); });
+    el.appendChild(b);
+  }
   if (undoFn) {
     const b = _corrEl('button', 'corr-toast-undo', t('corr.undo'));
     b.addEventListener('click', () => { el.classList.remove('open'); undoFn(); });
@@ -15242,7 +15312,7 @@ function showCorrToast(text, undoFn) {
   _corrToastTimer = setTimeout(() => el.classList.remove('open'), 6000);
 }
 /* Run a change to the corrections, persist + re-apply, offer Undo. */
-async function changeCorrections(mutate, savedText) {
+async function changeCorrections(mutate, savedText, extra) {
   const c = corrStore(true);
   const before = JSON.stringify(c);
   mutate(c);
@@ -15256,7 +15326,7 @@ async function changeCorrections(mutate, savedText) {
     state.chatMeta.corrections = sanitizeCorrections(JSON.parse(before), () => {});
     await commitCorrections();
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
-  });
+  }, extra);
 }
 
 async function copyToClipboard(text) {
@@ -16772,6 +16842,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
   invalidateNameAvatarCache();
+  // Photos seen on an earlier visit get their real box before the chat is
+  // drawn (cached previews, 27); never wait long for it.
+  await Promise.race([previewsOpenChat(), new Promise(r => setTimeout(r, 400))]);
 
   // Apply per-chat custom background (from chatMeta.customBg) now that
   // chatMeta has been resolved.
@@ -17566,6 +17639,12 @@ function setDatePickerBounds() {
   $('date-picker').max = msToISODate(last.ts);
 }
 
+/* The header's ⚙ menu: close it (and say so to assistive tech). */
+function closeHeaderMenu(refocus) {
+  $('refresh-dropdown').classList.remove('open');
+  $('refresh-menu-btn').setAttribute('aria-expanded', 'false');
+  if (refocus) $('refresh-menu-btn').focus();
+}
 function wireChatChromeOnce() {
   wireChatChromeOnce.done = true;
   // Wire up swap and reset.
@@ -17591,7 +17670,7 @@ function wireChatChromeOnce() {
   // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
   $('about-item').addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    $('refresh-dropdown').classList.remove('open');
+    closeHeaderMenu();
     openInfoModal();
   });
   $('reset-btn').addEventListener('click', (e) => {
@@ -17607,39 +17686,34 @@ function wireChatChromeOnce() {
   if (_srb) {
     _srb.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
-      $('refresh-dropdown').classList.remove('open');
+      closeHeaderMenu();
       softRefreshChat();
     });
   }
   
   $('refresh-menu-btn').onclick = (e) => {
     e.stopPropagation();
-    // Phone items mirror whether their real button is available right now.
+    if ($('refresh-dropdown').classList.contains('open')) { closeHeaderMenu(); return; }
+    // The first items mirror whether their real button is available now.
     $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => {
       const src = $(it.dataset.proxy);
       it.hidden = !src || src.style.display === 'none' || (it.dataset.proxy === 'swap-btn' && state.senders.length < 2);
     });
-    $('refresh-dropdown').classList.toggle('open');
+    $('refresh-dropdown').classList.add('open');
+    $('refresh-menu-btn').setAttribute('aria-expanded', 'true');
+    // From the keyboard, the first item takes focus (Tab moves on, Esc closes).
+    const first = [...$('refresh-dropdown').querySelectorAll('.refresh-item')].find(b => b.offsetParent);
+    if (first && e.detail === 0) first.focus();
   };
   $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => it.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    $('refresh-dropdown').classList.remove('open');
+    closeHeaderMenu();
     const src = $(it.dataset.proxy);
     if (src) src.click();
   }));
-  // On a phone the button is ⋮ "More", elsewhere "Refresh".
-  const moreMq = window.matchMedia('(max-width: 600px)');
-  const moreTitle = () => {
-    const k = moreMq.matches ? 'btn.more' : 'btn.refreshMenu', b = $('refresh-menu-btn');
-    b.setAttribute('data-i18n-title', k); b.title = t(k);
-  };
-  if (moreMq.addEventListener) moreMq.addEventListener('change', moreTitle);
-  moreTitle();
   document.addEventListener('click', (e) => {
     const d = $('refresh-dropdown');
-    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
-      d.classList.remove('open');
-    }
+    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) closeHeaderMenu();
   });
 
   // Wire toolbar interactions (search, date picker, timeline)
@@ -19884,6 +19958,12 @@ const _mediaShape = new Map();   // file name (lower case) → { w, h }
 function _rememberShape(filename, w, h) {
   if (w > 0 && h > 0) _mediaShape.set(filename.toLowerCase(), { w, h });
 }
+/* …and kept across visits (cached previews, 27): a reopened chat gives each
+   photo its box before it loads. */
+function _rememberShapeSeen(filename, w, h) {
+  _rememberShape(filename, w, h);
+  rememberShapeForLater(filename, w, h);
+}
 function buildMediaPlaceholder(filename) {
   const wrap = document.createElement('div');
   const isSticker = /STICKER/i.test(filename);
@@ -20001,7 +20081,7 @@ async function mountMedia(wrap) {
     // image first, then grow — two jumps per photo).
     let failed = false;
     try { await el.decode(); } catch (_) { failed = true; }
-    if (!failed) _rememberShape(filename, el.naturalWidth, el.naturalHeight);
+    if (!failed) _rememberShapeSeen(filename, el.naturalWidth, el.naturalHeight);
     if (failed) {
       keepReaderPlace(wrap, () => { wrap.innerHTML = `<div class="media-missing">${icon('attach')} ${escapeHtml(displayFileName(filename))} ${escapeHtml(t('media.failed'))}</div>`; });
       return;
@@ -20014,7 +20094,7 @@ async function mountMedia(wrap) {
     el.className = 'media-video';
     // Its height is known only once the metadata has arrived.
     await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
-    _rememberShape(filename, el.videoWidth, el.videoHeight);
+    _rememberShapeSeen(filename, el.videoWidth, el.videoHeight);
   } else if (isAudioExt(filename)) {
     el = document.createElement('audio');
     el.controls = true;
@@ -20685,8 +20765,20 @@ function formatTime(t) {
    "Show each once" hides only sure groups; maybe groups are listed,
    unticked, for the reader to look at. Cost: one small decode per
    candidate picture, in the background, never kept in memory.
+
+   Transparent (Lai, 2026-10-15: "I don't know what the 150 duplicates
+   removed are … make every operation transparent and readable"): while it
+   looks, a quiet line says so with a percentage; the note says how many are
+   sure AND how many only look alike; every hidden copy is listed in My
+   corrections beside the photo that stayed, with why it was taken for a
+   copy and its own "Show again"; Memories → Collections says the same; and
+   "Copy numbers for a report" copies only numbers (seconds apart, sizes,
+   differences) — never a picture, a name or a date.
+   Speed: the pictures are decoded COPY_PARALLEL at a time (decoding and
+   unzipping run off the main thread), each file once; the comparisons are
+   then O(pairs). On Lai's export (~2,200 photos) one at a time took ~5 min.
    ============================================================ */
-const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6;
+const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6, COPY_PARALLEL = 4;
 const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
 const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), ar } | null — for one chat
 let _copyThumbsGen = -1;
@@ -20709,6 +20801,9 @@ async function _copyThumb(name) {
   if (_copyThumbsGen !== state.loadGen) { _copyThumbs.clear(); _copyThumbsGen = state.loadGen; }
   const key = name.toLowerCase();
   if (_copyThumbs.has(key)) return _copyThumbs.get(key);
+  // Kept from an earlier search of this chat (cached previews): no decode.
+  const kept = await cachedCopyThumb(name);
+  if (kept) { _copyThumbs.set(key, kept); return kept; }
   let out = null;
   try {
     const blob = await getMediaBlob(name, { keep: false });   // not kept in memory after this
@@ -20730,6 +20825,7 @@ async function _copyThumb(name) {
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
+  storeCopyThumb(name, out);
   return out;
 }
 /* Byte for byte the same file? Read again (not kept) only when the sizes
@@ -20742,16 +20838,25 @@ async function _copyIdentical(nameA, nameB) {
   for (let k = 0; k < u.length; k++) if (u[k] !== v[k]) return false;
   return true;
 }
-/* → 'sure' | 'maybe' | null */
-function _copyMatch(a, b) {
-  if (!a || !b || Math.abs(a.ar / b.ar - 1) > 0.03) return null;
+/* How different two thumbnails are: mean and largest cell difference (out
+   of 255), and how far their shapes differ. O(256). */
+function _copyDiff(a, b) {
+  if (!a || !b) return null;
   let sum = 0, cell = 0;
   for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - b.g[p]); sum += d; if (d > cell) cell = d; }
-  const mean = sum / 256;
-  if (mean < COPY_SURE.mean && cell < COPY_SURE.cell) return 'sure';
-  if (mean < COPY_MAYBE.mean && cell < COPY_MAYBE.cell) return 'maybe';
+  return { mean: sum / 256, cell, shape: Math.abs(a.ar / b.ar - 1) };
+}
+/* → 'sure' | 'maybe' | null */
+function _copyMatch(a, b) {
+  const d = _copyDiff(a, b);
+  if (!d || d.shape > 0.03) return null;
+  if (d.mean < COPY_SURE.mean && d.cell < COPY_SURE.cell) return 'sure';
+  if (d.mean < COPY_MAYBE.mean && d.cell < COPY_MAYBE.cell) return 'maybe';
   return null;
 }
+/* The last search's numbers, for "Copy numbers for a report" (no picture,
+   name or date in them). */
+let _copyStats = null;
 
 /* → [{ keep, copy, sure, same }] message indices, by copy in chat order, or
    null when another chat was opened meanwhile. `onProgress(done, of)`. */
@@ -20767,14 +20872,32 @@ async function findPhotoCopies(onProgress) {
       if (_copyCandidate(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
     }
   }
+  // Decode every picture that takes part, COPY_PARALLEL at a time, each
+  // once (the thumbnails are cached for this chat). This is the slow part.
+  const t0 = performance.now();
+  const files = [...new Set(pairs.flat().map(i => msgs[i].attachment))];
+  let next = 0, decoded = 0, last = performance.now();
+  if (onProgress) onProgress(0, files.length);
+  const worker = async () => {
+    while (next < files.length && gen === state.loadGen) {
+      await _copyThumb(files[next++]);
+      decoded++;
+      if (onProgress && performance.now() - last > 150) { onProgress(decoded, files.length); last = performance.now(); }
+    }
+  };
+  await Promise.all(Array.from({ length: COPY_PARALLEL }, worker));
+  if (gen !== state.loadGen) return null;
+  if (onProgress) onProgress(files.length, files.length);
+  const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [] };
   // Union–find over the matches; per group: are all links sure / identical?
   const parent = new Map(), weak = new Set(), notSame = new Set();
   const root = x => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
-  let done = 0, last = performance.now();
   for (const [i, j] of pairs) {
     if (gen !== state.loadGen) return null;
     const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
-    const match = _copyMatch(ti, tj);
+    const match = _copyMatch(ti, tj), d = _copyDiff(ti, tj);
+    stats.rows.push({ dt: Math.round((_copyTime(msgs[j]) - _copyTime(msgs[i])) / 1000), dm: j - i,
+      sa: ti ? ti.size : 0, sb: tj ? tj.size : 0, d, match: match || 'no' });
     if (match) {
       const same = ti.size === tj.size && await _copyIdentical(msgs[i].attachment, msgs[j].attachment);
       for (const x of [i, j]) if (!parent.has(x)) parent.set(x, x);
@@ -20783,10 +20906,10 @@ async function findPhotoCopies(onProgress) {
       if ((weak.has(a) || weak.has(b)) || (match !== 'sure' && !same)) weak.add(r);
       if (notSame.has(a) || notSame.has(b) || !same) notSame.add(r);
     }
-    done++;
-    if (performance.now() - last > 120) { if (onProgress) onProgress(done, pairs.length); last = performance.now(); await new Promise(r => setTimeout(r, 0)); }
   }
   if (gen !== state.loadGen) return null;
+  stats.ms = Math.round(performance.now() - t0);
+  _copyStats = { gen, ...stats };
   const groups = new Map();
   for (const x of parent.keys()) { const r = root(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
   const out = [];
@@ -20803,21 +20926,29 @@ async function findPhotoCopies(onProgress) {
 function hidePhotoCopies(list) {
   if (!list.length) return Promise.resolve();
   return changeCorrections(c => {
-    for (const { copy } of list) {
+    for (const { keep, copy, sure, same } of list) {
       const fp = fpOf(copy);
       const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
       r.copy = 'hidden'; r.at = Date.now();
+      // Remembered so the reader can see which photo stayed, and why.
+      r.keep = fpOf(keep); r.why = same ? 'same' : sure ? 'sure' : 'maybe';
     }
-  }, t(list.length === 1 ? 'copies.hiddenOne' : 'copies.hidden', { n: list.length.toLocaleString() }));
+  }, t(list.length === 1 ? 'copies.hiddenOne' : 'copies.hidden', { n: list.length.toLocaleString() }),
+  { label: t('copies.seeThem'), run: openHiddenCopies });
 }
 function setCopyHidden(idx, hide) {
   const fp = fpOf(idx);
   return changeCorrections(c => {
     const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[idx]) });
-    if (hide) r.copy = 'hidden'; else delete r.copy;
+    if (hide) { r.copy = 'hidden'; r.why = 'manual'; } else { delete r.copy; delete r.keep; delete r.why; }
     r.at = Date.now();
     _pruneMsgRecord(c, fp);
   });
+}
+/* My corrections, scrolled to the list of hidden copies. */
+function openHiddenCopies() {
+  openCorrModal();
+  requestAnimationFrame(() => { const s = $('corr-copies-hidden') || $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); });
 }
 function hiddenCopyCount() {
   let n = 0;
@@ -20828,11 +20959,13 @@ function hiddenCopyCount() {
 /* Once per chat, after it is on screen: look in the background, then ask. */
 let _copyFound = null, _copyFoundGen = -1;   // last finding: [{keep, copy, sure}], and for which chat
 let _copyScanGen = -1;                       // a scan is running (or ran) for this chat
+let _copyProgress = null;                    // { gen, pct } while the background search runs
 async function scanPhotoCopiesOnce() {
   const meta = state.chatMeta, gen = state.loadGen;
   if (!meta || meta.copyScan || _copyScanGen === gen || !state.messages.some(_copyCandidate)) return;
   _copyScanGen = gen;
-  const list = await findPhotoCopies();
+  const list = await findPhotoCopies((d, n) => _copyShowProgress(gen, Math.round(100 * d / Math.max(1, n))));
+  _copyShowProgress(gen, null);
   if (!list || gen !== state.loadGen || state.chatMeta !== meta) return;
   _copyFound = list; _copyFoundGen = gen;
   meta.copyScan = { at: Date.now(), n: list.length };
@@ -20841,6 +20974,24 @@ async function scanPhotoCopiesOnce() {
   // saved meanwhile (a backup import, a new name or photo).
   await dbUpdate(meta.chatId, stored => { stored.copyScan = meta.copyScan; });   // false: asked again next time
   if (list.length) showCopyNote(list);
+}
+/* While the background search runs, a quiet line says so (it floats, so the
+   chat doesn't move) — and Memories → Collections shows the same. */
+function _copyShowProgress(gen, pct) {
+  _copyProgress = pct === null || gen !== state.loadGen ? null : { gen, pct };
+  let el = document.getElementById('copy-progress');
+  if (!_copyProgress) { if (el) el.remove(); }
+  else {
+    if (!el) {
+      el = _corrEl('div', 'copy-progress');
+      el.id = 'copy-progress';
+      el.setAttribute('role', 'status');
+      mainStage.appendChild(el);
+    }
+    el.textContent = t('copies.scanning', { pct });
+  }
+  const col = document.getElementById('mem-copy-status');
+  if (col && _copyProgress) col.textContent = t('copies.scanning', { pct });
 }
 /* A note floating over the bottom of the chat — it takes no room, so the
    messages being read don't move when it appears, however late the scan
@@ -20857,7 +21008,10 @@ function showCopyNote(list) {
   note.setAttribute('aria-label', t('copies.section'));
   const n = sure.length || list.length;
   const key = sure.length ? (n === 1 ? 'copies.foundOne' : 'copies.found') : (n === 1 ? 'copies.maybeOne' : 'copies.maybe');
-  note.appendChild(_corrEl('span', 'who-q', t(key, { n: n.toLocaleString() })));
+  // Both numbers, said plainly: what "Show each once" will hide, and what
+  // only looks alike (left for the reader to check).
+  const alike = sure.length ? list.length - sure.length : 0;
+  note.appendChild(_corrEl('span', 'who-q', t(key, { n: n.toLocaleString() }) + (alike ? ' ' + t('copies.plusAlike', { m: alike.toLocaleString() }) : '')));
   const btn = (k, run) => {
     const b = _corrEl('button', 'pm-btn', t(k));
     b.type = 'button';
@@ -20914,7 +21068,7 @@ function renderCopiesSection(inner) {
     const all = _corrEl('button', 'pm-btn', t('copies.showAll'));
     all.type = 'button';
     all.addEventListener('click', () => changeCorrections(c => {
-      for (const [fp, r] of Object.entries(c.msgs)) if (r.copy) { delete r.copy; _pruneMsgRecord(c, fp); }
+      for (const [fp, r] of Object.entries(c.msgs)) if (r.copy) { delete r.copy; delete r.keep; delete r.why; _pruneMsgRecord(c, fp); }
     }).then(renderCorrModal));
     row.appendChild(all);
   }
@@ -20933,7 +21087,14 @@ function renderCopiesSection(inner) {
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
   });
   row.appendChild(find);
+  if (_copyStats && _copyStats.gen === state.loadGen) {
+    const rep = _corrEl('button', 'pm-btn', t('copies.report'));
+    rep.type = 'button';
+    rep.addEventListener('click', async () => showCorrToast(t(await copyToClipboard(copyReport()) ? 'copies.reportCopied' : 'corr.copyFailed')));
+    row.appendChild(rep);
+  }
   sec.appendChild(row);
+  if (hidden) sec.appendChild(renderHiddenCopies());
   const last = _copyFoundGen === state.loadGen ? _copyFound : null;
   const found = (last || []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
   if (last && !found.length) sec.appendChild(_corrEl('div', 'corr-hint', t('copies.noneFound')));
@@ -20958,6 +21119,102 @@ function renderCopiesSection(inner) {
     sec.appendChild(go);
   }
   inner.appendChild(sec);
+}
+
+/* Every hidden copy, beside the photo that stayed: when, why it was taken
+   for a copy, and "Show again" for that one. Rows are built 30 at a time
+   and pictures load only when they scroll into view. O(N) to list + O(rows). */
+let _copyHiddenShown = 30;
+const COPY_WHY = { same: 'copies.why.same', sure: 'copies.why.sure', maybe: 'copies.why.maybe', manual: 'copies.why.manual' };
+function renderHiddenCopies() {
+  const box = _corrEl('div', 'copy-hidden');
+  box.id = 'corr-copies-hidden';
+  box.appendChild(_corrEl('div', 'corr-hint', t('copies.hiddenListHint')));
+  const c = corrStore(false), msgs = state.messages;
+  const idx = [];
+  for (let i = 0; i < msgs.length; i++) if (msgs[i].hiddenCopy) idx.push(i);
+  let byFp = null;
+  const keptOf = i => {
+    const r = c && c.msgs[fpOf(i)];
+    if (r && r.keep) {
+      if (!byFp) { byFp = new Map(); for (let k = 0; k < msgs.length; k++) { const f = fpOf(k); if (!byFp.has(f)) byFp.set(f, k); } }
+      if (byFp.has(r.keep)) return byFp.get(r.keep);
+    }
+    // Older records don't name it: the nearest shown photo from the same person.
+    for (let d = 1; d <= COPY_LOOKAHEAD; d++) for (const k of [i - d, i + d]) {
+      const m = msgs[k];
+      if (m && !m.hiddenCopy && isCopyablePhoto(m) && m.sender === msgs[i].sender) return k;
+    }
+    return -1;
+  };
+  const list = _corrEl('div', 'copy-pairs');
+  for (const i of idx.slice(0, _copyHiddenShown)) {
+    const r = c && c.msgs[fpOf(i)];
+    const why = r && r.why ? r.why : 'manual';
+    const k = keptOf(i);
+    const item = _corrEl('div', 'copy-pair copy-pair-hidden');
+    item.appendChild(k >= 0 ? _copyPairImg(msgs[k].attachment) : _corrEl('span', 'copy-thumb copy-thumb-none'));
+    const gone = _copyPairImg(msgs[i].attachment);
+    gone.classList.add('copy-thumb-hidden');
+    item.appendChild(gone);
+    item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(msgs[i].date)} ${formatTime(msgs[i].time)} · ${t(COPY_WHY[why] || COPY_WHY.manual)}`));
+    const back = _corrEl('button', 'pm-btn', t('copies.showAgain'));
+    back.type = 'button';
+    back.setAttribute('aria-label', t('copies.showAgainLabel', { date: formatDate(msgs[i].date), time: formatTime(msgs[i].time) }));
+    back.addEventListener('click', () => setCopyHidden(i, false).then(renderCorrModal));
+    item.appendChild(back);
+    list.appendChild(item);
+  }
+  box.appendChild(list);
+  if (idx.length > _copyHiddenShown) {
+    const more = _corrEl('button', 'pm-btn', t('copies.showMore', { n: Math.min(30, idx.length - _copyHiddenShown).toLocaleString() }));
+    more.type = 'button';
+    more.addEventListener('click', () => { _copyHiddenShown += 30; renderCorrModal(); });
+    box.appendChild(more);
+  }
+  return box;
+}
+
+/* Memories → Collections → Photos says the same, where the doubles show:
+   still looking (live %), found and not yet answered, or hidden — each with
+   its action. */
+function copyCollectionsLine() {
+  if (_copyProgress && _copyProgress.gen === state.loadGen)
+    return `<div class="mem-copies" id="mem-copy-status" role="status">${_ME(t('copies.scanning', { pct: _copyProgress.pct }))}</div>`;
+  const open = (_copyFoundGen === state.loadGen && _copyFound ? _copyFound : []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
+  const sure = open.filter(p => p.sure).length, hidden = hiddenCopyCount();
+  let h = '';
+  if (open.length) {
+    h += `<span>${_ME(t('copies.colFound', { n: open.length.toLocaleString() }))}</span>`;
+    if (sure) h += `<button type="button" class="mem-link" data-mem-copies="once">${_ME(t('copies.showOnce'))}</button>`;
+    h += `<button type="button" class="mem-link" data-mem-copies="check">${_ME(t('copies.review'))}</button>`;
+  }
+  if (hidden) h += `<span>${_ME(t(hidden === 1 ? 'copies.hiddenNOne' : 'copies.hiddenN', { n: hidden.toLocaleString() }))}</span>` +
+    `<button type="button" class="mem-link" data-mem-copies="see">${_ME(t('copies.seeThem'))}</button>`;
+  return h ? `<div class="mem-copies" id="mem-copy-status">${h}</div>` : '';
+}
+function copyCollectionsAction(what) {
+  if (what === 'once') {
+    const sure = (_copyFoundGen === state.loadGen && _copyFound ? _copyFound : []).filter(p => p.sure && state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
+    hidePhotoCopies(sure).then(() => { if ($('analytics').classList.contains('open')) refreshAnalyticsBody(); });
+  } else openHiddenCopies();
+}
+
+/* Numbers only, to calibrate the rule on real exports without sharing them:
+   per compared pair the seconds and messages apart, both file sizes, the
+   shape difference and the two picture differences, and the verdict. No
+   picture, file name, person or date. */
+function copyReport() {
+  const s = _copyStats;
+  const meta = state.chatMeta || {};
+  const head = [`photo copies · ${s.pairs} pairs compared · ${s.files} pictures · ${s.ms} ms · ${COPY_PARALLEL} at a time`,
+    `rule: sure mean<${COPY_SURE.mean} & cell<${COPY_SURE.cell}; maybe mean<${COPY_MAYBE.mean} & cell<${COPY_MAYBE.cell}; shape ≤ 3 %`,
+    `hidden now: ${hiddenCopyCount()} · asked before: ${meta.copyScan ? 'yes' : 'no'}`, ''];
+  const kb = n => Math.round(n / 1024);
+  const rows = s.rows.slice(0, 5000).map(r => r.d
+    ? `${r.dt}s ${r.dm}msg ${kb(r.sa)}/${kb(r.sb)}KB shape ${(r.d.shape * 100).toFixed(1)}% mean ${r.d.mean.toFixed(1)} cell ${r.d.cell} → ${r.match}`
+    : `${r.dt}s ${r.dm}msg (a picture could not be read) → no`);
+  return head.concat(rows).join('\n');
 }
 /* ============================================================
    COPY FOR AI — Step 0 of docs/AI_BRIDGE.md (Lai approved, 2026-10-14)
@@ -21076,6 +21333,257 @@ $('sp-ai').addEventListener('click', () => {
   const view = state.searchPanelMatchesView || [];
   openAiCopy(view, t('ai.whatSearch', { n: view.length.toLocaleString() }));
 });
+/* ============================================================
+   CACHED PREVIEWS (Lai, 2026-10-15: "I'm willing for it to cache for some
+   time to ensure a fast and stable experience later on … viewing thousands
+   of photos"; chose "small previews, auto-forgotten").
+
+   What is kept, per chat, in a database of its own (never in a backup, never
+   mixed with names, bookmarks or corrections):
+     - a small preview of each photo shown in a grid (gallery, Collections,
+       albums, Memories) — JPEG, at most PREVIEW_W px wide, ~15–30 KB;
+     - each photo's real width and height (so a reopened chat gives every
+       photo its exact box before it loads: nothing moves under the reader);
+     - the photo-copies search's 16×16 fingerprint (so it is instant later).
+   Full photos (the chat, the full-screen viewer, downloads) still come from
+   the export, at full quality.
+   Forgotten by itself: a chat's previews go when it hasn't been opened for
+   PREVIEW_TTL_DAYS; Settings → Your data shows the size and can forget them
+   all at once (they are a copy the viewer made, not the reader's memories —
+   rule 3 is about the export and what the reader saved).
+   Key: chat id + file name + file size, so another export's file of the same
+   name never gets this one's preview. Grid previews are made from one decode
+   each, PREVIEW_PARALLEL at a time.
+   ============================================================ */
+const PREVIEW_DB = 'wa-viewer-previews-v1', PREVIEW_W = 320, PREVIEW_TTL_DAYS = 30, PREVIEW_PARALLEL = 3;
+let _pvDb = null;
+const _pvUrls = new Map();       // name (lower case) → object URL, this chat
+let _pvGen = -1;
+function _pvOpen() {
+  if (_pvDb) return _pvDb;
+  _pvDb = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(PREVIEW_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        const pics = db.createObjectStore('pics', { keyPath: 'k' });
+        pics.createIndex('chat', 'chat');
+        db.createObjectStore('chats', { keyPath: 'chat' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+  return _pvDb;
+}
+function _pvSize(name) {
+  const v = state.fileMap.get(name.toLowerCase());
+  return !v ? -1 : v instanceof Blob ? v.size : (v.usize || 0);
+}
+function _pvKey(name) { return `${state.chatId}\u0001${name.toLowerCase()}\u0001${_pvSize(name)}`; }
+function _pvReset() {
+  if (_pvGen === state.loadGen) return;
+  for (const u of _pvUrls.values()) URL.revokeObjectURL(u);
+  _pvUrls.clear();
+  _pvGen = state.loadGen;
+}
+/* Read one record (or null). */
+async function _pvGet(name) {
+  const db = await _pvOpen();
+  if (!db || !state.chatId) return null;
+  return new Promise(resolve => {
+    try {
+      const req = db.transaction('pics', 'readonly').objectStore('pics').get(_pvKey(name));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+}
+/* Add fields to one record, in one transaction (read + write together). */
+async function _pvMerge(name, fields) {
+  const db = await _pvOpen();
+  if (!db || !state.chatId || _pvSize(name) < 0) return;
+  const k = _pvKey(name), chat = state.chatId, n = name.toLowerCase();
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction('pics', 'readwrite'), st = tx.objectStore('pics');
+      const req = st.get(k);
+      req.onsuccess = () => st.put({ ...(req.result || { k, chat, n }), ...fields });
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+}
+
+/* ---- previews for grids ---- */
+let _pvRunning = 0;
+const _pvQueue = [];
+function _pvSlot(job) {
+  return new Promise(resolve => {
+    const run = async () => {
+      _pvRunning++;
+      try { resolve(await job()); } catch (_) { resolve(null); }
+      _pvRunning--;
+      const next = _pvQueue.shift();
+      if (next) next();
+    };
+    if (_pvRunning < PREVIEW_PARALLEL) run(); else _pvQueue.push(run);
+  });
+}
+/* A small picture for a grid tile: the cached preview, or one made now from
+   the export (and kept), or — if it can't be made (a format the browser
+   can't draw) — the full photo as before. Stickers keep their full file
+   (their transparency). → object URL or null. */
+async function getPreviewUrl(name) {
+  if (!name || !hasMedia(name)) return null;
+  _pvReset();
+  const key = name.toLowerCase();
+  if (_pvUrls.has(key)) return _pvUrls.get(key);
+  if (!isImageExt(name) || /STICKER|\.webp$/i.test(name)) return getMediaUrlAsync(name);
+  const gen = state.loadGen;
+  const rec = await _pvGet(name);
+  let blob = rec && rec.blob;
+  if (rec && rec.w) _rememberShape(name, rec.w, rec.h);
+  if (!blob) blob = await _pvSlot(() => _pvMake(name));
+  if (gen !== state.loadGen) return null;
+  if (!blob) return getMediaUrlAsync(name);
+  if (_pvUrls.has(key)) return _pvUrls.get(key);
+  const url = URL.createObjectURL(blob);
+  _pvUrls.set(key, url);
+  return url;
+}
+async function _pvMake(name) {
+  const src = await getMediaBlob(name, { keep: false });
+  if (!src) return null;
+  let bmp;
+  try { bmp = await createImageBitmap(src); } catch (_) { return null; }
+  const w = bmp.width, h = bmp.height;
+  const pw = Math.min(PREVIEW_W, w), ph = Math.max(1, Math.round(h * pw / w));
+  const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(pw, ph) : Object.assign(document.createElement('canvas'), { width: pw, height: ph });
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, pw, ph);
+  if (bmp.close) bmp.close();
+  const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 })
+    : await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+  if (!blob) return null;
+  _rememberShape(name, w, h);
+  await _pvMerge(name, { blob, w, h, at: Date.now() });
+  return blob;
+}
+
+/* ---- the photo-copies fingerprint ---- */
+async function cachedCopyThumb(name) {
+  const rec = await _pvGet(name);
+  return rec && rec.g ? { g: rec.g, ar: rec.ar, size: rec.size } : null;
+}
+function storeCopyThumb(name, th) {
+  if (th) _pvMerge(name, { g: th.g, ar: th.ar, size: th.size });
+}
+
+/* ---- photo shapes: remembered as the chat shows them, read on open ---- */
+const _pvShapesPending = new Map();
+let _pvShapesTimer = 0;
+function rememberShapeForLater(name, w, h) {
+  if (!state.chatId || !(w > 0 && h > 0)) return;
+  _pvShapesPending.set(name, [w, h]);
+  if (!_pvShapesTimer) _pvShapesTimer = setTimeout(_pvFlushShapes, 2000);
+}
+async function _pvFlushShapes() {
+  _pvShapesTimer = 0;
+  const batch = [..._pvShapesPending];
+  _pvShapesPending.clear();
+  for (const [name, [w, h]] of batch) await _pvMerge(name, { w, h });
+}
+/* On opening a chat: mark it used now, and give every photo already known
+   its real shape before the chat is drawn. O(records of this chat). */
+async function previewsOpenChat() {
+  _pvReset();
+  const db = await _pvOpen();
+  if (!db || !state.chatId) return;
+  const chat = state.chatId;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(['pics', 'chats'], 'readwrite');
+      tx.objectStore('chats').put({ chat, used: Date.now() });
+      const req = tx.objectStore('pics').index('chat').openCursor(IDBKeyRange.only(chat));
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        const r = c.value;
+        if (r.w && r.h && r.n) _mediaShape.set(r.n, { w: r.w, h: r.h });
+        c.continue();
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+}
+/* Forget the previews of chats not opened for PREVIEW_TTL_DAYS (or all of
+   them). → number of pictures forgotten. */
+async function forgetPreviews(all) {
+  const db = await _pvOpen();
+  if (!db) return 0;
+  const cutoff = Date.now() - PREVIEW_TTL_DAYS * 86400000;
+  let n = 0;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(['pics', 'chats'], 'readwrite');
+      const chats = tx.objectStore('chats'), pics = tx.objectStore('pics');
+      const used = new Map();
+      chats.openCursor().onsuccess = e => {
+        const c = e.target.result;
+        if (c) { used.set(c.value.chat, c.value.used); c.continue(); return; }
+        pics.openCursor().onsuccess = ev => {
+          const p = ev.target.result;
+          if (!p) return;
+          const u = used.get(p.value.chat);
+          if (all || !(u >= cutoff)) { p.delete(); n++; }
+          p.continue();
+        };
+        for (const [chat, u] of used) if (all || !(u >= cutoff)) chats.delete(chat);
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+  if (all) _pvReset();
+  return n;
+}
+/* What is kept, for Settings: pictures, bytes, chats. O(records). */
+async function previewStats() {
+  const db = await _pvOpen();
+  const out = { pics: 0, bytes: 0, chats: 0 };
+  if (!db) return out;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(['pics', 'chats'], 'readonly');
+      tx.objectStore('chats').count().onsuccess = e => { out.chats = e.target.result; };
+      tx.objectStore('pics').openCursor().onsuccess = e => {
+        const c = e.target.result;
+        if (!c) return;
+        if (c.value.blob) { out.pics++; out.bytes += c.value.blob.size; }
+        c.continue();
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+  return out;
+}
+async function refreshPreviewLine() {
+  const el = $('preview-line');
+  if (!el) return;
+  const s = await previewStats();
+  el.textContent = s.pics
+    ? t(s.chats === 1 ? 'cache.lineOne' : 'cache.line', { mb: (s.bytes / 1048576).toFixed(1), n: s.pics.toLocaleString(), chats: s.chats.toLocaleString(), days: PREVIEW_TTL_DAYS })
+    : t('cache.none', { days: PREVIEW_TTL_DAYS });
+  $('preview-forget').hidden = !s.pics;
+}
+$('preview-forget').addEventListener('click', async () => {
+  const n = await forgetPreviews(true);
+  await refreshPreviewLine();
+  showCorrToast(t('cache.forgotten', { n: n.toLocaleString() }));
+});
+// Once per page load, when idle: forget chats not opened for a while.
+(typeof requestIdleCallback === 'function' ? requestIdleCallback : f => setTimeout(f, 3000))(() => forgetPreviews(false));
 </script>
 </body>
 </html>

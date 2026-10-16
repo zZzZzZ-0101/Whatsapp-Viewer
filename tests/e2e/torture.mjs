@@ -30,7 +30,7 @@
 
    Usage: node tests/e2e/torture.mjs     (exit 1 on any failure)
    ============================================================ */
-import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
+import { openViewer, dropFiles, waitForChat, settle, makeChecker, fromMenu } from './harness.mjs';
 
 const { results, check } = makeChecker();
 /* Where two strings first differ, shown by whole characters (a detail line
@@ -225,7 +225,7 @@ console.log('\nK5  no broken characters on any surface');
 console.log('\nK8  backup round trip');
 {
   const before = await page.evaluate(() => JSON.stringify(Object.values(state.chatMeta.bookmarks).map(b => [b.preview, b.note || ''])));
-  await page.click('#settings-btn'); await page.waitForTimeout(300);
+  await fromMenu(page, 'settings-btn'); await page.waitForTimeout(300);
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#data-export')]);
   const path = await dl.path();
   await page.keyboard.press('Escape');

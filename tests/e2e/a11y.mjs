@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { openViewer, loadFixture, settle, makeChecker } from './harness.mjs';
+import { openViewer, loadFixture, settle, makeChecker, fromMenu } from './harness.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -78,8 +78,9 @@ for (const theme of ['light/panda/bamboo', 'dark/none/default']) {
     await run(`${theme} · memories · ${p}`);
   }
   await page.keyboard.press('Escape');
-  for (const [label, open] of [['settings', '#settings-btn'], ['gallery', '#gallery-btn'], ['bookmarks', '#bookmarks-btn']]) {
-    await page.click(open); await page.waitForTimeout(500);
+  for (const [label, open] of [['settings', 'settings-btn'], ['gallery', '#gallery-btn'], ['bookmarks', '#bookmarks-btn']]) {
+    if (open.startsWith('#')) await page.click(open); else await fromMenu(page, open);
+    await page.waitForTimeout(500);
     await run(`${theme} · ${label}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   }

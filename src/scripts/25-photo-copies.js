@@ -30,8 +30,20 @@
    "Show each once" hides only sure groups; maybe groups are listed,
    unticked, for the reader to look at. Cost: one small decode per
    candidate picture, in the background, never kept in memory.
+
+   Transparent (Lai, 2026-10-15: "I don't know what the 150 duplicates
+   removed are … make every operation transparent and readable"): while it
+   looks, a quiet line says so with a percentage; the note says how many are
+   sure AND how many only look alike; every hidden copy is listed in My
+   corrections beside the photo that stayed, with why it was taken for a
+   copy and its own "Show again"; Memories → Collections says the same; and
+   "Copy numbers for a report" copies only numbers (seconds apart, sizes,
+   differences) — never a picture, a name or a date.
+   Speed: the pictures are decoded COPY_PARALLEL at a time (decoding and
+   unzipping run off the main thread), each file once; the comparisons are
+   then O(pairs). On Lai's export (~2,200 photos) one at a time took ~5 min.
    ============================================================ */
-const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6;
+const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6, COPY_PARALLEL = 4;
 const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
 const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), ar } | null — for one chat
 let _copyThumbsGen = -1;
@@ -54,6 +66,9 @@ async function _copyThumb(name) {
   if (_copyThumbsGen !== state.loadGen) { _copyThumbs.clear(); _copyThumbsGen = state.loadGen; }
   const key = name.toLowerCase();
   if (_copyThumbs.has(key)) return _copyThumbs.get(key);
+  // Kept from an earlier search of this chat (cached previews): no decode.
+  const kept = await cachedCopyThumb(name);
+  if (kept) { _copyThumbs.set(key, kept); return kept; }
   let out = null;
   try {
     const blob = await getMediaBlob(name, { keep: false });   // not kept in memory after this
@@ -75,6 +90,7 @@ async function _copyThumb(name) {
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
+  storeCopyThumb(name, out);
   return out;
 }
 /* Byte for byte the same file? Read again (not kept) only when the sizes
@@ -87,16 +103,25 @@ async function _copyIdentical(nameA, nameB) {
   for (let k = 0; k < u.length; k++) if (u[k] !== v[k]) return false;
   return true;
 }
-/* → 'sure' | 'maybe' | null */
-function _copyMatch(a, b) {
-  if (!a || !b || Math.abs(a.ar / b.ar - 1) > 0.03) return null;
+/* How different two thumbnails are: mean and largest cell difference (out
+   of 255), and how far their shapes differ. O(256). */
+function _copyDiff(a, b) {
+  if (!a || !b) return null;
   let sum = 0, cell = 0;
   for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - b.g[p]); sum += d; if (d > cell) cell = d; }
-  const mean = sum / 256;
-  if (mean < COPY_SURE.mean && cell < COPY_SURE.cell) return 'sure';
-  if (mean < COPY_MAYBE.mean && cell < COPY_MAYBE.cell) return 'maybe';
+  return { mean: sum / 256, cell, shape: Math.abs(a.ar / b.ar - 1) };
+}
+/* → 'sure' | 'maybe' | null */
+function _copyMatch(a, b) {
+  const d = _copyDiff(a, b);
+  if (!d || d.shape > 0.03) return null;
+  if (d.mean < COPY_SURE.mean && d.cell < COPY_SURE.cell) return 'sure';
+  if (d.mean < COPY_MAYBE.mean && d.cell < COPY_MAYBE.cell) return 'maybe';
   return null;
 }
+/* The last search's numbers, for "Copy numbers for a report" (no picture,
+   name or date in them). */
+let _copyStats = null;
 
 /* → [{ keep, copy, sure, same }] message indices, by copy in chat order, or
    null when another chat was opened meanwhile. `onProgress(done, of)`. */
@@ -112,14 +137,32 @@ async function findPhotoCopies(onProgress) {
       if (_copyCandidate(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
     }
   }
+  // Decode every picture that takes part, COPY_PARALLEL at a time, each
+  // once (the thumbnails are cached for this chat). This is the slow part.
+  const t0 = performance.now();
+  const files = [...new Set(pairs.flat().map(i => msgs[i].attachment))];
+  let next = 0, decoded = 0, last = performance.now();
+  if (onProgress) onProgress(0, files.length);
+  const worker = async () => {
+    while (next < files.length && gen === state.loadGen) {
+      await _copyThumb(files[next++]);
+      decoded++;
+      if (onProgress && performance.now() - last > 150) { onProgress(decoded, files.length); last = performance.now(); }
+    }
+  };
+  await Promise.all(Array.from({ length: COPY_PARALLEL }, worker));
+  if (gen !== state.loadGen) return null;
+  if (onProgress) onProgress(files.length, files.length);
+  const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [] };
   // Union–find over the matches; per group: are all links sure / identical?
   const parent = new Map(), weak = new Set(), notSame = new Set();
   const root = x => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
-  let done = 0, last = performance.now();
   for (const [i, j] of pairs) {
     if (gen !== state.loadGen) return null;
     const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
-    const match = _copyMatch(ti, tj);
+    const match = _copyMatch(ti, tj), d = _copyDiff(ti, tj);
+    stats.rows.push({ dt: Math.round((_copyTime(msgs[j]) - _copyTime(msgs[i])) / 1000), dm: j - i,
+      sa: ti ? ti.size : 0, sb: tj ? tj.size : 0, d, match: match || 'no' });
     if (match) {
       const same = ti.size === tj.size && await _copyIdentical(msgs[i].attachment, msgs[j].attachment);
       for (const x of [i, j]) if (!parent.has(x)) parent.set(x, x);
@@ -128,10 +171,10 @@ async function findPhotoCopies(onProgress) {
       if ((weak.has(a) || weak.has(b)) || (match !== 'sure' && !same)) weak.add(r);
       if (notSame.has(a) || notSame.has(b) || !same) notSame.add(r);
     }
-    done++;
-    if (performance.now() - last > 120) { if (onProgress) onProgress(done, pairs.length); last = performance.now(); await new Promise(r => setTimeout(r, 0)); }
   }
   if (gen !== state.loadGen) return null;
+  stats.ms = Math.round(performance.now() - t0);
+  _copyStats = { gen, ...stats };
   const groups = new Map();
   for (const x of parent.keys()) { const r = root(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
   const out = [];
@@ -148,21 +191,29 @@ async function findPhotoCopies(onProgress) {
 function hidePhotoCopies(list) {
   if (!list.length) return Promise.resolve();
   return changeCorrections(c => {
-    for (const { copy } of list) {
+    for (const { keep, copy, sure, same } of list) {
       const fp = fpOf(copy);
       const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
       r.copy = 'hidden'; r.at = Date.now();
+      // Remembered so the reader can see which photo stayed, and why.
+      r.keep = fpOf(keep); r.why = same ? 'same' : sure ? 'sure' : 'maybe';
     }
-  }, t(list.length === 1 ? 'copies.hiddenOne' : 'copies.hidden', { n: list.length.toLocaleString() }));
+  }, t(list.length === 1 ? 'copies.hiddenOne' : 'copies.hidden', { n: list.length.toLocaleString() }),
+  { label: t('copies.seeThem'), run: openHiddenCopies });
 }
 function setCopyHidden(idx, hide) {
   const fp = fpOf(idx);
   return changeCorrections(c => {
     const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[idx]) });
-    if (hide) r.copy = 'hidden'; else delete r.copy;
+    if (hide) { r.copy = 'hidden'; r.why = 'manual'; } else { delete r.copy; delete r.keep; delete r.why; }
     r.at = Date.now();
     _pruneMsgRecord(c, fp);
   });
+}
+/* My corrections, scrolled to the list of hidden copies. */
+function openHiddenCopies() {
+  openCorrModal();
+  requestAnimationFrame(() => { const s = $('corr-copies-hidden') || $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); });
 }
 function hiddenCopyCount() {
   let n = 0;
@@ -173,11 +224,13 @@ function hiddenCopyCount() {
 /* Once per chat, after it is on screen: look in the background, then ask. */
 let _copyFound = null, _copyFoundGen = -1;   // last finding: [{keep, copy, sure}], and for which chat
 let _copyScanGen = -1;                       // a scan is running (or ran) for this chat
+let _copyProgress = null;                    // { gen, pct } while the background search runs
 async function scanPhotoCopiesOnce() {
   const meta = state.chatMeta, gen = state.loadGen;
   if (!meta || meta.copyScan || _copyScanGen === gen || !state.messages.some(_copyCandidate)) return;
   _copyScanGen = gen;
-  const list = await findPhotoCopies();
+  const list = await findPhotoCopies((d, n) => _copyShowProgress(gen, Math.round(100 * d / Math.max(1, n))));
+  _copyShowProgress(gen, null);
   if (!list || gen !== state.loadGen || state.chatMeta !== meta) return;
   _copyFound = list; _copyFoundGen = gen;
   meta.copyScan = { at: Date.now(), n: list.length };
@@ -186,6 +239,24 @@ async function scanPhotoCopiesOnce() {
   // saved meanwhile (a backup import, a new name or photo).
   await dbUpdate(meta.chatId, stored => { stored.copyScan = meta.copyScan; });   // false: asked again next time
   if (list.length) showCopyNote(list);
+}
+/* While the background search runs, a quiet line says so (it floats, so the
+   chat doesn't move) — and Memories → Collections shows the same. */
+function _copyShowProgress(gen, pct) {
+  _copyProgress = pct === null || gen !== state.loadGen ? null : { gen, pct };
+  let el = document.getElementById('copy-progress');
+  if (!_copyProgress) { if (el) el.remove(); }
+  else {
+    if (!el) {
+      el = _corrEl('div', 'copy-progress');
+      el.id = 'copy-progress';
+      el.setAttribute('role', 'status');
+      mainStage.appendChild(el);
+    }
+    el.textContent = t('copies.scanning', { pct });
+  }
+  const col = document.getElementById('mem-copy-status');
+  if (col && _copyProgress) col.textContent = t('copies.scanning', { pct });
 }
 /* A note floating over the bottom of the chat — it takes no room, so the
    messages being read don't move when it appears, however late the scan
@@ -202,7 +273,10 @@ function showCopyNote(list) {
   note.setAttribute('aria-label', t('copies.section'));
   const n = sure.length || list.length;
   const key = sure.length ? (n === 1 ? 'copies.foundOne' : 'copies.found') : (n === 1 ? 'copies.maybeOne' : 'copies.maybe');
-  note.appendChild(_corrEl('span', 'who-q', t(key, { n: n.toLocaleString() })));
+  // Both numbers, said plainly: what "Show each once" will hide, and what
+  // only looks alike (left for the reader to check).
+  const alike = sure.length ? list.length - sure.length : 0;
+  note.appendChild(_corrEl('span', 'who-q', t(key, { n: n.toLocaleString() }) + (alike ? ' ' + t('copies.plusAlike', { m: alike.toLocaleString() }) : '')));
   const btn = (k, run) => {
     const b = _corrEl('button', 'pm-btn', t(k));
     b.type = 'button';
@@ -259,7 +333,7 @@ function renderCopiesSection(inner) {
     const all = _corrEl('button', 'pm-btn', t('copies.showAll'));
     all.type = 'button';
     all.addEventListener('click', () => changeCorrections(c => {
-      for (const [fp, r] of Object.entries(c.msgs)) if (r.copy) { delete r.copy; _pruneMsgRecord(c, fp); }
+      for (const [fp, r] of Object.entries(c.msgs)) if (r.copy) { delete r.copy; delete r.keep; delete r.why; _pruneMsgRecord(c, fp); }
     }).then(renderCorrModal));
     row.appendChild(all);
   }
@@ -278,7 +352,14 @@ function renderCopiesSection(inner) {
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
   });
   row.appendChild(find);
+  if (_copyStats && _copyStats.gen === state.loadGen) {
+    const rep = _corrEl('button', 'pm-btn', t('copies.report'));
+    rep.type = 'button';
+    rep.addEventListener('click', async () => showCorrToast(t(await copyToClipboard(copyReport()) ? 'copies.reportCopied' : 'corr.copyFailed')));
+    row.appendChild(rep);
+  }
   sec.appendChild(row);
+  if (hidden) sec.appendChild(renderHiddenCopies());
   const last = _copyFoundGen === state.loadGen ? _copyFound : null;
   const found = (last || []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
   if (last && !found.length) sec.appendChild(_corrEl('div', 'corr-hint', t('copies.noneFound')));
@@ -303,4 +384,100 @@ function renderCopiesSection(inner) {
     sec.appendChild(go);
   }
   inner.appendChild(sec);
+}
+
+/* Every hidden copy, beside the photo that stayed: when, why it was taken
+   for a copy, and "Show again" for that one. Rows are built 30 at a time
+   and pictures load only when they scroll into view. O(N) to list + O(rows). */
+let _copyHiddenShown = 30;
+const COPY_WHY = { same: 'copies.why.same', sure: 'copies.why.sure', maybe: 'copies.why.maybe', manual: 'copies.why.manual' };
+function renderHiddenCopies() {
+  const box = _corrEl('div', 'copy-hidden');
+  box.id = 'corr-copies-hidden';
+  box.appendChild(_corrEl('div', 'corr-hint', t('copies.hiddenListHint')));
+  const c = corrStore(false), msgs = state.messages;
+  const idx = [];
+  for (let i = 0; i < msgs.length; i++) if (msgs[i].hiddenCopy) idx.push(i);
+  let byFp = null;
+  const keptOf = i => {
+    const r = c && c.msgs[fpOf(i)];
+    if (r && r.keep) {
+      if (!byFp) { byFp = new Map(); for (let k = 0; k < msgs.length; k++) { const f = fpOf(k); if (!byFp.has(f)) byFp.set(f, k); } }
+      if (byFp.has(r.keep)) return byFp.get(r.keep);
+    }
+    // Older records don't name it: the nearest shown photo from the same person.
+    for (let d = 1; d <= COPY_LOOKAHEAD; d++) for (const k of [i - d, i + d]) {
+      const m = msgs[k];
+      if (m && !m.hiddenCopy && isCopyablePhoto(m) && m.sender === msgs[i].sender) return k;
+    }
+    return -1;
+  };
+  const list = _corrEl('div', 'copy-pairs');
+  for (const i of idx.slice(0, _copyHiddenShown)) {
+    const r = c && c.msgs[fpOf(i)];
+    const why = r && r.why ? r.why : 'manual';
+    const k = keptOf(i);
+    const item = _corrEl('div', 'copy-pair copy-pair-hidden');
+    item.appendChild(k >= 0 ? _copyPairImg(msgs[k].attachment) : _corrEl('span', 'copy-thumb copy-thumb-none'));
+    const gone = _copyPairImg(msgs[i].attachment);
+    gone.classList.add('copy-thumb-hidden');
+    item.appendChild(gone);
+    item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(msgs[i].date)} ${formatTime(msgs[i].time)} · ${t(COPY_WHY[why] || COPY_WHY.manual)}`));
+    const back = _corrEl('button', 'pm-btn', t('copies.showAgain'));
+    back.type = 'button';
+    back.setAttribute('aria-label', t('copies.showAgainLabel', { date: formatDate(msgs[i].date), time: formatTime(msgs[i].time) }));
+    back.addEventListener('click', () => setCopyHidden(i, false).then(renderCorrModal));
+    item.appendChild(back);
+    list.appendChild(item);
+  }
+  box.appendChild(list);
+  if (idx.length > _copyHiddenShown) {
+    const more = _corrEl('button', 'pm-btn', t('copies.showMore', { n: Math.min(30, idx.length - _copyHiddenShown).toLocaleString() }));
+    more.type = 'button';
+    more.addEventListener('click', () => { _copyHiddenShown += 30; renderCorrModal(); });
+    box.appendChild(more);
+  }
+  return box;
+}
+
+/* Memories → Collections → Photos says the same, where the doubles show:
+   still looking (live %), found and not yet answered, or hidden — each with
+   its action. */
+function copyCollectionsLine() {
+  if (_copyProgress && _copyProgress.gen === state.loadGen)
+    return `<div class="mem-copies" id="mem-copy-status" role="status">${_ME(t('copies.scanning', { pct: _copyProgress.pct }))}</div>`;
+  const open = (_copyFoundGen === state.loadGen && _copyFound ? _copyFound : []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
+  const sure = open.filter(p => p.sure).length, hidden = hiddenCopyCount();
+  let h = '';
+  if (open.length) {
+    h += `<span>${_ME(t('copies.colFound', { n: open.length.toLocaleString() }))}</span>`;
+    if (sure) h += `<button type="button" class="mem-link" data-mem-copies="once">${_ME(t('copies.showOnce'))}</button>`;
+    h += `<button type="button" class="mem-link" data-mem-copies="check">${_ME(t('copies.review'))}</button>`;
+  }
+  if (hidden) h += `<span>${_ME(t(hidden === 1 ? 'copies.hiddenNOne' : 'copies.hiddenN', { n: hidden.toLocaleString() }))}</span>` +
+    `<button type="button" class="mem-link" data-mem-copies="see">${_ME(t('copies.seeThem'))}</button>`;
+  return h ? `<div class="mem-copies" id="mem-copy-status">${h}</div>` : '';
+}
+function copyCollectionsAction(what) {
+  if (what === 'once') {
+    const sure = (_copyFoundGen === state.loadGen && _copyFound ? _copyFound : []).filter(p => p.sure && state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
+    hidePhotoCopies(sure).then(() => { if ($('analytics').classList.contains('open')) refreshAnalyticsBody(); });
+  } else openHiddenCopies();
+}
+
+/* Numbers only, to calibrate the rule on real exports without sharing them:
+   per compared pair the seconds and messages apart, both file sizes, the
+   shape difference and the two picture differences, and the verdict. No
+   picture, file name, person or date. */
+function copyReport() {
+  const s = _copyStats;
+  const meta = state.chatMeta || {};
+  const head = [`photo copies · ${s.pairs} pairs compared · ${s.files} pictures · ${s.ms} ms · ${COPY_PARALLEL} at a time`,
+    `rule: sure mean<${COPY_SURE.mean} & cell<${COPY_SURE.cell}; maybe mean<${COPY_MAYBE.mean} & cell<${COPY_MAYBE.cell}; shape ≤ 3 %`,
+    `hidden now: ${hiddenCopyCount()} · asked before: ${meta.copyScan ? 'yes' : 'no'}`, ''];
+  const kb = n => Math.round(n / 1024);
+  const rows = s.rows.slice(0, 5000).map(r => r.d
+    ? `${r.dt}s ${r.dm}msg ${kb(r.sa)}/${kb(r.sb)}KB shape ${(r.d.shape * 100).toFixed(1)}% mean ${r.d.mean.toFixed(1)} cell ${r.d.cell} → ${r.match}`
+    : `${r.dt}s ${r.dm}msg (a picture could not be read) → no`);
+  return head.concat(rows).join('\n');
 }

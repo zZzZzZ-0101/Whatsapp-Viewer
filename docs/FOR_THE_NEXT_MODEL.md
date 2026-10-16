@@ -65,7 +65,7 @@ Each row: what it is, why it was chosen, what proves a replacement is better.
 | Anonymising (report line, Copy for AI) | `_anonScrubber`: names (full, unique first names, the reader's own) → Person A/B…; e-mails, phones, link digits masked; places, contacts, file names → placeholders | Least data (AI_BRIDGE rule 4); first names were a real leak (L-47) | `test:ai` (C1–C2 list every kind of leak), `test:corrections` (report line) |
 | Readable colours | Computed to WCAG AA after a theme/accent is applied | Fixed tables rot as themes grow | `test:a11y` (every theme) |
 | Build | Plain concatenation of `src/` | Behaviour cannot change in the build step | A bundler or modules are fine if the output is still one offline file and `npm run check` still compares it |
-| Storage | IndexedDB for chats' metadata, localStorage for settings; backups as JSON | Simple, offline | `test:corrections` (backups), `test:props` (backup round-trips) |
+| Storage | IndexedDB for chats' metadata, a second IndexedDB for cached photo previews (never backed up, 30-day expiry), localStorage for settings; backups as JSON | Simple, offline | `test:corrections` (backups), `test:props` (backup round-trips) |
 
 ## 4. Where it is weak (honest list, updated 2026-10-15)
 

@@ -14,7 +14,7 @@
      R-L11   a crafted backup cannot run script or make requests
      R-L12   importing a backup updates the real theme tiles
    ============================================================ */
-import { openViewer, loadFixture, dropFolder, dropFiles, waitForChat, settle } from './harness.mjs';
+import { openViewer, loadFixture, dropFolder, dropFiles, waitForChat, settle, fromMenu } from './harness.mjs';
 
 const LOG_KEY = 'wa-viewer-activity-logs';
 const SETTINGS_KEY = 'wa-viewer-settings-v1';
@@ -89,7 +89,7 @@ export async function regressionScenarios({ check }) {
     check('R-L09 gallery count is Chinese', /项/.test(count) && !/items?/.test(count), count);
     await page.keyboard.press('Escape');
     // Backup import with a wrong file → Chinese alert.
-    await page.click('#settings-btn');
+    await fromMenu(page, 'settings-btn');
     await page.setInputFiles('#data-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"type":"something-else"}') });
     await page.waitForTimeout(500);
     check('R-L09 import alert is Chinese', dialogs.length === 1 && /[\u4e00-\u9fff]/.test(dialogs[0]), JSON.stringify(dialogs));
@@ -139,7 +139,7 @@ export async function regressionScenarios({ check }) {
     check('R-L04a Font Family offers System and Serif only', JSON.stringify(r.options) === '["system","serif"]', JSON.stringify(r.options));
     check('R-L04a body uses the system stack with CJK fallbacks', /system-ui/.test(r.font) && /PingFang SC/.test(r.font) && !/Outfit|Inter\b/.test(r.font), r.font);
     check('R-L04a no stylesheet links to the web', r.webFonts.length === 0, r.webFonts.join(', '));
-    await page.click('#settings-btn');
+    await fromMenu(page, 'settings-btn');
     await page.waitForSelector('#settings-modal.open');
     await page.selectOption('#set-font-family', 'serif');
     const serif = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
@@ -218,7 +218,7 @@ export async function regressionScenarios({ check }) {
       customBg: `x'); background: url('${evil}bg`,
       groupPhoto: `${evil}group.png`,
     };
-    await page.click('#settings-btn');
+    await fromMenu(page, 'settings-btn');
     await page.waitForSelector('#settings-modal.open');
     await importJson({ type: 'whatsapp-viewer-backup', version: 1, chats: [chat] });
     await page.evaluate(() => closeSettings());
@@ -264,7 +264,7 @@ export async function regressionScenarios({ check }) {
     check('R-L11 a backup saved while the copies scan writes is not undone; two updates at once are both kept', race.backupKept && race.both, JSON.stringify(race));
 
     // Settings-only backup: CSS / class injection attempts.
-    await page.click('#settings-btn');
+    await fromMenu(page, 'settings-btn');
     await page.waitForSelector('#settings-modal.open');
     await importJson({
       type: 'whatsapp-viewer-backup', version: 1, chats: [],
@@ -309,7 +309,7 @@ export async function regressionScenarios({ check }) {
     await page.waitForTimeout(300);
     const base = await page.evaluate(async () => ({ chatId: state.chatId, contact: state.theirName, meta: await dbGet(state.chatId) }));
     const chat = { ...base.meta, displayNames: { [base.contact]: 'Imported Name' } };
-    await page.click('#settings-btn');
+    await fromMenu(page, 'settings-btn');
     await page.waitForSelector('#settings-modal.open');
     await page.setInputFiles('#data-import-file', { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ type: 'whatsapp-viewer-backup', version: 1, chats: [chat] })) });
     await page.waitForTimeout(1500);

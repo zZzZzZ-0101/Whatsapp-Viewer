@@ -72,21 +72,21 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
   await page.waitForTimeout(200);
   await shot('more-menu');
   const more = await page.evaluate(() => [...document.querySelectorAll('#refresh-dropdown .refresh-item')].filter(b => b.getBoundingClientRect().height > 0).map(b => b.dataset.proxy || b.id));
-  check(`H6 ${tag} ⋮ holds settings and "which side is me", not "switch chat" (one chat)`, more.includes('settings-btn') && more.includes('swap-btn') && !more.includes('switch-chat-btn'), more.join(', '));
+  check(`H6 ${tag} ⚙ holds settings and "which side is me", not "switch chat" (one chat)`, more.includes('settings-btn') && more.includes('swap-btn') && !more.includes('switch-chat-btn'), more.join(', '));
   await page.click('#refresh-menu-btn');
   // Review 2026-10-14: in a group, "which side is me" from ⋮ opened the
   // participant list off screen (anchored to the hidden swap button).
   await page.click('#refresh-menu-btn'); await page.waitForTimeout(150);
   await page.click('#refresh-dropdown [data-proxy="swap-btn"]'); await page.waitForTimeout(300);
   const us = await page.evaluate(() => { const p = document.getElementById('user-switcher'); const r = p.getBoundingClientRect(); return { open: p.classList.contains('open'), l: Math.round(r.left), r: Math.round(r.right), w: innerWidth }; });
-  check(`H6 ${tag} "which side is me" (⋮) opens on screen in a group`, us.open && us.l >= 0 && us.r <= us.w, JSON.stringify(us));
+  check(`H6 ${tag} "which side is me" (⚙) opens on screen in a group`, us.open && us.l >= 0 && us.r <= us.w, JSON.stringify(us));
   await page.keyboard.press('Escape'); await page.evaluate(() => { try { closeUserSwitcher(); } catch (_) {} }); await page.waitForTimeout(200);
   for (const [name, sel] of [['memories', '#analytics-btn'], ['settings', '#refresh-dropdown [data-proxy="settings-btn"]'], ['gallery', '#gallery-btn']]) {
     const open = name === 'settings' ? async () => { await page.click('#refresh-menu-btn'); await page.waitForTimeout(150); await page.click(sel); } : () => page.click(sel);
     const close = () => page.keyboard.press('Escape');
     if (name !== 'settings' && !(await page.isVisible(sel))) { check(`H6 ${tag} ${name} reachable`, false, 'button hidden'); continue; }
     await open(); await page.waitForTimeout(700); await shot(name);
-    if (name === 'settings') check(`H6 ${tag} settings open from ⋮`, await page.evaluate(() => { return document.getElementById('settings-modal').classList.contains('open'); }));
+    if (name === 'settings') check(`H6 ${tag} settings open from ⚙`, await page.evaluate(() => { return document.getElementById('settings-modal').classList.contains('open'); }));
     check(`H6 ${tag} ${name} fits`, (await overflow()) <= 1, `${await overflow()} px too wide`);
     await close(); await page.waitForTimeout(300);
   }

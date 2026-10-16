@@ -10,10 +10,14 @@
   #gallery.open { display: flex; }
 
   .gal-header {
-    background: var(--panel);
+    /* Colours come from the shared header rule (05-chat-chrome.css: the
+       theme's header colour, white title and ✕). Repainting the background
+       here as var(--panel) left a white ✕ and title on white (Lai,
+       2026-10-15) — the same bug .ov-header had. Layout only here. */
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
     padding: 12px 18px;
     display: flex;
     align-items: center;
@@ -27,8 +31,9 @@
     color: var(--text);
     margin-right: 4px;
   }
+  /* The header's colours (count, filters, sort, Select) come from the shared
+     header rules in 05-chat-chrome.css — layout only here (L-51). */
   .gal-count {
-    color: var(--text-dim);
     font-size: 12.5px;
     margin-right: auto;
   }
@@ -38,9 +43,7 @@
     flex-wrap: wrap;
   }
   .gal-filter button {
-    background: var(--panel-2);
     border: 1px solid transparent;
-    color: var(--text-dim);
     padding: 6px 12px;
     border-radius: 14px;
     font-size: 12px;
@@ -48,18 +51,10 @@
     font-family: inherit;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
-  .gal-filter button:hover { color: var(--text); }
-  .gal-filter button.active {
-    background: rgba(0,168,132,0.18);
-    color: var(--accent-ink, var(--accent));
-    border-color: var(--accent);
-  }
   .gal-sort {
-    background: var(--panel-2);
-    border: 1px solid var(--border-2);
+    border: 1px solid;
     border-radius: 10px;
     padding: 6px 10px;
-    color: var(--text);
     font-size: 12px;
     outline: none;
     font-family: inherit;
@@ -231,9 +226,7 @@
 
   /* ---------- Gallery: multi-select & bulk download ---------- */
   .gal-select-btn {
-    background: var(--bg-2);
-    border: 1px solid var(--border-2);
-    color: var(--text);
+    border: 1px solid;
     font-size: 12px;
     padding: 5px 11px;
     border-radius: 14px;
@@ -242,10 +235,6 @@
     transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
     flex-shrink: 0;
     white-space: nowrap;
-  }
-  .gal-select-btn:hover {
-    background: var(--panel-2);
-    border-color: var(--accent);
   }
   .gal-select-btn.gal-download-btn {
     background: var(--accent-fill, var(--accent));

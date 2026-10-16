@@ -63,9 +63,10 @@ It is one HTML file. There is nothing to install and no account.
 - **It never changes or deletes your export.** The `.zip`, the folder and the
   files in it are only read. Everything you add (names, bookmarks, notes,
   corrections) is stored separately, as your own notes on top of the chat.
-- **It never stores the chat itself.** The chat text and the photos are read
-  from your files each time you open them. That is why, to open a chat again,
-  you pick its files again.
+- **It never stores the chat itself.** The chat text and the full photos are
+  read from your files each time you open them. That is why, to open a chat
+  again, you pick its files again. (Only small previews of photos are kept for
+  speed — see below.)
 - **It has no "delete everything" button.** You can remove things you added
   one at a time (a bookmark, a photo you set, a background, a correction), but
   there is no bulk delete of chats or memories.
@@ -79,6 +80,16 @@ notes, the Keepsake title and dedication, and a few counts (number of
 messages, first and last date, when you last opened it). Settings (theme,
 text size…) are kept too. None of it leaves the device unless you export a
 backup yourself (see §16).
+
+**Small photo previews, for speed.** When you look through photos (the
+gallery, Collections, albums), the viewer keeps a small preview of each one
+(at most 320 px wide, a few KB to a few tens of KB), each photo's size, and
+the duplicate check's results — so photos open at once next time and nothing
+jumps while they load. They are kept in a separate place on this device:
+**never in a backup**, never sent anywhere, and a chat's previews are
+**forgotten by themselves after 30 days** without opening it. Settings → Your
+data shows how much is kept and has **Forget cached previews**. The chat
+itself and the full-screen viewer always show the full photo from your export.
 
 The viewer asks the browser to keep this storage permanently (Chrome decides
 by itself; Firefox may ask you). If you clear your browser's site data, it is
@@ -157,8 +168,8 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 - **Drop** the `.zip` or the export folder anywhere on the page, or use
   **Choose folder** / **Pick ZIP**. You can pick several ZIPs at once.
 - **ⓘ** (top right) opens "How this viewer works", a short version of this
-  manual. Once a chat is open it is in the ⋮ / refresh menu as **How this
-  viewer works**.
+  manual. Once a chat is open it is in the **⚙** menu as **How this viewer
+  works**.
 - While it opens you see the mascot and a progress pill (looking through
   files, reading, building the search index…).
 
@@ -197,11 +208,13 @@ shows on the left). Your answer is remembered. You can change it any time with
 - **Photo and name** — click either to open Contact info / Group info (§11).
 - Under the name: number of messages, days and media files; in a group, the
   members.
-- Buttons: **Gallery**, **Memories** (heart), **Bookmarks** (★),
-  **Settings**, **⇄** (which side is me), and the **menu** with **Refresh chat
-  view** (rebuilds the visible part if something ever looks stuck), **How this
-  viewer works**, and **Load a different chat** (reloads the page). On a
-  phone, Settings, ⇄ and Switch chat move into **⋮**.
+- Buttons — four, kept simple: **Gallery**, **Memories** (heart),
+  **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
+  reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
+  you dropped several chats), **How this viewer works**, then **Refresh chat
+  view** (rebuilds the visible part if something ever looks stuck) and **Load
+  a different chat** (reloads the page). Esc or a click outside closes it.
+  Before a chat is open, ⚙ is simply Settings.
 
 ### Moving around
 
@@ -210,7 +223,9 @@ shows on the left). Your answer is remembered. You can change it any time with
   last day. Drag it and the chat follows; a label shows the date and time. It
   also works with the arrow keys.
 - Under it, a strip shows the date and the first visible message.
-- **Jump to date** opens the nearest day that has messages.
+- **Jump to date** opens the nearest day that has messages. (The empty date
+  box, e.g. "dd/mm/yyyy", is drawn by your browser in your computer's
+  language; the viewer cannot change it.)
 - **↓** (bottom right) takes you back to the newest message.
 - After jumping in from Memories, a **Back to Memories** pill takes you back
   to the same place in Memories.
@@ -489,9 +504,12 @@ Corrections are included in backups.
 Sometimes an export holds the same photo twice — sent twice, or once as a
 small and once as a full-size copy. After a chat opens, the viewer quietly
 compares photos that the same person sent within a minute of each other, by
-their pixels, on your device.
+their pixels, on your device. While it looks, a small line at the bottom says
+"Looking for photos this export holds twice… 40%" (it can take a few minutes
+for thousands of photos; you can keep reading).
 
-If it finds some, a note at the bottom asks once per chat:
+If it finds some, a note at the bottom asks once per chat. It says how many
+it is **sure** about and how many only **look alike**:
 
 - **Show each once** hides the copies it is sure about. The sharper copy
   (the larger file) stays.
@@ -499,9 +517,23 @@ If it finds some, a note at the bottom asks once per chat:
   pairs are ticked, look-alikes are not; tick what you want hidden.
 - **Not now** leaves everything as it is.
 
+**See exactly what was hidden.** After hiding, the confirmation has **See
+them**; any time later, My corrections → "Photos the export contains twice"
+shows the same list. Each hidden copy (right, faded) stands beside the photo
+that stays (left), with when it was sent and why it was taken for a copy
+("identical file", "the same picture", "looked alike — you chose to hide it",
+"hidden by you"), and its own **Show again**. Nothing is deleted.
+Memories → Collections → Photos says the same: still looking, how many appear
+twice, or how many are hidden, with **See them**.
+
 A copy with its own caption or reactions is never hidden. Hidden copies are
 corrections: **Show them all again** in My corrections, or right-click a photo
 → **Hide this copy** yourself.
+
+If the viewer misses copies or picks wrong ones, **Copy numbers for a report**
+(in the same section, after a search) copies only numbers about the pairs it
+compared — seconds apart, file sizes, how different they looked — never a
+picture, a name or a date, so the rule can be tuned without sharing your chat.
 
 ## 14. Two exports of the same chat: combining
 
@@ -523,7 +555,7 @@ one open.
 
 ## 15. Settings
 
-The gear button (in ⋮ on a phone). Every change applies at once.
+⚙ → **Settings** (before a chat is open, the ⚙ button itself). Every change applies at once.
 
 **Appearance:** message text size, bubble width, chat column width, density
 (compact / normal / spacious), font (System or Serif — both use fonts already
@@ -559,8 +591,9 @@ day** (on by default; see §10).
 ### Where it lives
 
 In this browser on this device: one record per chat in the browser's database
-(IndexedDB) and your settings in its local storage. See §2 for exactly what is
-kept. Another browser, or a private window, starts empty.
+(IndexedDB), small photo previews in a second database of their own (see §2),
+and your settings in its local storage. See §2 for exactly what is kept.
+Another browser, or a private window, starts empty.
 
 ### Backups
 
@@ -593,8 +626,8 @@ only with a backup.
 
 ## 17. On a phone, and the installable app
 
-The same file works on a phone. The header keeps Gallery, Memories and
-Bookmarks; the rest is under **⋮**. Long-press a message for its menu. The
+The same file works on a phone, with the same header: Gallery, Memories,
+Bookmarks and **⚙**. Long-press a message for its menu. The
 header buttons are at least 40 px to tap.
 
 When the viewer is served from a web address (https), it can be **installed**
@@ -643,7 +676,7 @@ animation.
   (export "Without media", or older than the last ~10,000 messages).
 - **A photo says "failed to display"** — usually a HEIC photo the browser
   cannot show. **Download** still saves it.
-- **Something on screen looks stuck** — menu → **Refresh chat view**.
+- **Something on screen looks stuck** — ⚙ → **Refresh chat view**.
 - **My bookmarks are gone** — the browser's site data was cleared, or you are
   in another browser or a private window. Import your backup.
 - **Times are a few hours off in a combined chat** — the viewer corrects the

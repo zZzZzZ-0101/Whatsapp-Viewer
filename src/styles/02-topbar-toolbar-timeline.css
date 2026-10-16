@@ -9,22 +9,25 @@
     z-index: var(--z-popout); min-width: 180px;
   }
   .refresh-dropdown.open { display: flex; }
-  .refresh-item.phone-only, #refresh-menu-btn .ic-phone { display: none; }
   #topbar .icon-btn, #topbar .refresh-menu-wrapper { flex-shrink: 0; }
   /* Phones (L-24): the chat's name gets the room. The counts move out (they
      are in Memories → Numbers), three buttons stay — gallery, Memories,
      bookmarks — at a 40 px touch size, and the rest go into ⋮. The timeline
      takes the whole width with its two dates underneath. */
+  /* With a chat open the header keeps Gallery, Memories, Bookmarks and one
+     ⚙ menu (Lai, 2026-10-16) — on every screen size. Settings, "which side
+     is me" and "switch chat" are its first items (each clicks the real,
+     hidden button). Before a chat is open, ⚙ Settings is in the header. */
+  body.chat-open #settings-btn, body.chat-open #swap-btn,
+  body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
+  .refresh-item.proxy-item { display: none; }
+  body.chat-open .refresh-item.proxy-item:not([hidden]) { display: flex; }
+  .refresh-sep { height: 1px; margin: 4px 10px; background: var(--border); }
   @media (max-width: 600px) {
     body #topbar { padding: 8px 4px 8px 10px; gap: 2px; }   /* (body: outranks the #topbar rules below) */
     body #contact-info { margin-left: 8px; }
     body #topbar .icon-btn { width: 40px; height: 40px; }
     #stats-bar { display: none !important; }
-    body.chat-open #settings-btn, body.chat-open #swap-btn,
-    body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
-    body.chat-open .refresh-item.phone-only:not([hidden]) { display: flex; }
-    body.chat-open #refresh-menu-btn .ic-wide { display: none; }
-    body.chat-open #refresh-menu-btn .ic-phone { display: block; }
     #timeline-bar { flex-wrap: wrap; row-gap: 0; padding: 4px 14px 6px; }
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }

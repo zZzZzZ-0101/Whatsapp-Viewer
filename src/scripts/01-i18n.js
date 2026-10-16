@@ -116,6 +116,25 @@ const STRINGS = {
     'copies.hiddenOne': 'One second copy hidden — undo any time in My corrections',
     'copies.hiddenNOne': '1 copy hidden',
     'copies.showOnce': 'Show each once',
+    'cache.line': 'Small previews of {n} photos ({mb} MB, {chats} chats) are kept on this device so photos open faster. They are never in a backup, and a chat\u2019s previews are forgotten after {days} days unopened.',
+    'cache.none': 'No photo previews kept yet. When you look through photos, small previews are kept on this device so they open faster next time (forgotten after {days} days unopened, never in a backup).',
+    'cache.lineOne': 'Small previews of {n} photos ({mb} MB, 1 chat) are kept on this device so photos open faster. They are never in a backup, and a chat\u2019s previews are forgotten after {days} days unopened.',
+    'cache.forget': 'Forget cached previews',
+    'cache.forgotten': '{n} cached previews forgotten. Your photos are still in your export.',
+    'copies.scanning': 'Looking for photos this export holds twice… {pct}%',
+    'copies.plusAlike': '{m} more only look alike — they stay until you check them.',
+    'copies.seeThem': 'See them',
+    'copies.hiddenListHint': 'Each hidden copy (right, faded) beside the photo that stays (left). Nothing is deleted — "Show again" brings one back.',
+    'copies.why.same': 'identical file',
+    'copies.why.sure': 'the same picture',
+    'copies.why.maybe': 'looked alike — you chose to hide it',
+    'copies.why.manual': 'hidden by you',
+    'copies.showAgain': 'Show again',
+    'copies.showAgainLabel': 'Show the copy from {date} {time} again',
+    'copies.showMore': 'Show {n} more',
+    'copies.report': 'Copy numbers for a report',
+    'copies.reportCopied': 'Copied — only numbers: no photo, name or date.',
+    'copies.colFound': '{n} photos here appear twice in the export.',
     'copies.review': 'Let me check',
     'copies.notNow': 'Not now',
     'copies.hidden': '{n} second copies hidden — undo any time in My corrections',
@@ -222,7 +241,7 @@ const STRINGS = {
     'info.section.recent': 'Recent chats & library',
     'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
     'info.section.backup': 'Your data, your machine',
-    'info.backup': 'The chat files themselves (the text and the photos) are <strong>never stored</strong>. What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
+    'info.backup': 'The chat files themselves (the text and the full photos) are <strong>never stored</strong> — only small previews of photos you looked through, for speed (never in a backup, forgotten after 30 days unopened). What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.section.keys': 'Keyboard shortcuts',
@@ -343,8 +362,7 @@ const STRINGS = {
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
     'alert.wallpaperNotKept': 'This wallpaper is shown now, but this browser has no room to keep it for next time. A smaller picture will be kept.',
-    'btn.refreshMenu': 'Refresh',
-    'btn.more': 'More',
+    'btn.menu': 'Settings and more',
     'more.switchChat': 'Switch chat',
     'more.swap': 'Which side is me',
     'more.settings': 'Settings',
@@ -772,6 +790,25 @@ const STRINGS = {
     'copies.hiddenOne': '已隐藏一份重复照片——随时可在“我的更正”中撤销',
     'copies.hiddenNOne': '已隐藏 1 份',
     'copies.showOnce': '每张只显示一次',
+    'cache.line': '为了让照片打开得更快，这台设备上保存了 {n} 张照片的小预览（{mb} MB，{chats} 个聊天）。它们从不进入备份；一个聊天 {days} 天没有打开，它的预览就会被自动忘记。',
+    'cache.none': '还没有保存照片预览。浏览照片时，会在这台设备上保存小预览，下次打开更快（{days} 天没有打开就自动忘记，从不进入备份）。',
+    'cache.lineOne': '为了让照片打开得更快，这台设备上保存了 {n} 张照片的小预览（{mb} MB，1 个聊天）。它们从不进入备份；一个聊天 {days} 天没有打开，它的预览就会被自动忘记。',
+    'cache.forget': '忘记缓存的预览',
+    'cache.forgotten': '已忘记 {n} 个缓存的预览。你的照片仍在导出文件里。',
+    'copies.scanning': '正在查找这份导出里出现两次的照片… {pct}%',
+    'copies.plusAlike': '另有 {m} 张只是看起来很像——在你确认之前会保留。',
+    'copies.seeThem': '查看',
+    'copies.hiddenListHint': '每份被隐藏的副本（右，变淡）旁边是保留的那张照片（左）。什么都没有删除——点"重新显示"就能恢复。',
+    'copies.why.same': '完全相同的文件',
+    'copies.why.sure': '同一张照片',
+    'copies.why.maybe': '看起来很像——你选择了隐藏',
+    'copies.why.manual': '你手动隐藏的',
+    'copies.showAgain': '重新显示',
+    'copies.showAgainLabel': '重新显示 {date} {time} 的副本',
+    'copies.showMore': '再显示 {n} 个',
+    'copies.report': '复制数字用于反馈',
+    'copies.reportCopied': '已复制——只有数字：没有照片、名字或日期。',
+    'copies.colFound': '这里有 {n} 张照片在导出中出现了两次。',
     'copies.review': '让我看看',
     'copies.notNow': '以后再说',
     'copies.hidden': '已隐藏 {n} 份重复照片——随时可在“我的更正”中撤销',
@@ -878,7 +915,7 @@ const STRINGS = {
     'info.section.recent': '最近聊天和资料库',
     'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
     'info.section.backup': '你的数据，你的电脑',
-    'info.backup': '聊天文件本身（文字和照片）<strong>从不保存</strong>。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
+    'info.backup': '聊天文件本身（文字和完整的照片）<strong>从不保存</strong>——只保存你浏览过的照片的小预览，为了速度（从不进入备份，30 天没有打开就自动忘记）。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.section.keys': '键盘快捷键',
@@ -999,8 +1036,7 @@ const STRINGS = {
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
     'alert.wallpaperNotKept': '壁纸现在已显示，但这个浏览器没有空间把它保留到下次。换一张小一些的图片就能保留。',
-    'btn.refreshMenu': '刷新',
-    'btn.more': '更多',
+    'btn.menu': '设置和更多',
     'more.switchChat': '切换聊天',
     'more.swap': '哪一方是我',
     'more.settings': '设置',
@@ -1429,6 +1465,16 @@ function refreshTranslatedMessageBits() {
   state.chatArea.querySelectorAll('.date-divider[data-date] > span').forEach(el => {
     el.textContent = formatDate(el.parentNode.dataset.date);
   });
+  // The header's second line, the timeline's two ends and the "you are
+  // here" strip were written once, at load, in the old language (Lai,
+  // 2026-10-15). The strip reads the dividers' text from dividerCache: refresh it.
+  if (state.messages.length) {
+    updateContactDisplayInHeader();
+    $('tl-start').textContent = formatDate(state.messages[0].date);
+    $('tl-end').textContent = formatDate(state.messages[state.messages.length - 1].date);
+    dividerCache.dirty = true;
+    updateScrollDateIndicator();
+  }
   // Media-missing notices
   state.chatArea.querySelectorAll('.media-missing').forEach(el => {
     el.textContent = t('msg.mediaMissing');

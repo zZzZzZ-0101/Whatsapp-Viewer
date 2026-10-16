@@ -23,7 +23,7 @@
    ============================================================ */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { openViewer, loadFixture, settle, makeChecker } from './harness.mjs';
+import { openViewer, loadFixture, settle, makeChecker, fromMenu } from './harness.mjs';
 
 const { results, check } = makeChecker();
 const FX = 'tests/out/fx-truth', FXG = 'tests/out/fx-truth-group';
@@ -90,6 +90,19 @@ check('T3 date dividers are written the Chinese way in Chinese (年月日), and 
   enDiv.length > 0 && zhDiv.every(s => /^\d{4}年\d{1,2}月\d{1,2}日$/.test(s)) && JSON.stringify(enAgain) === JSON.stringify(enDiv) && !/年/.test(enDiv.join('')),
   JSON.stringify({ enDiv, zhDiv, enAgain }));
 check('T3 "Back" is translated', zhPill === '返回', zhPill);
+// The rest of the chat view follows a language change too (Lai, 2026-10-15:
+// "when I change to the English version the top left remains Chinese").
+const chrome = () => page.evaluate(() => ({ sub: $('contact-sub').textContent, start: $('tl-start').textContent, end: $('tl-end').textContent, strip: $('ps-date').textContent }));
+await page.evaluate(() => setLanguage('zh'));
+await settle(page, 300);
+const zhC = await chrome();
+await page.evaluate(() => setLanguage('en'));
+await settle(page, 300);
+const enC = await chrome();
+const han = s => /[\u4e00-\u9fff]/.test(s);
+check('T3 header line, timeline ends and date strip switch language both ways',
+  han(zhC.sub) && han(zhC.start) && han(zhC.end) && han(zhC.strip) && !han(enC.sub) && !han(enC.start) && !han(enC.end) && !han(enC.strip),
+  JSON.stringify({ zhC, enC }));
 
 // T4 — the photo viewer uses the reader's name for a sender.
 console.log('\nT4  the photo viewer uses the name the reader gave');
@@ -210,6 +223,80 @@ await page.click('#analytics .wc-word');
 await settle(page, 600);
 const t7 = await page.evaluate(() => ({ open: $('analytics').classList.contains('open'), q: $('search-input').value, n: state.matches.length }));
 check('T7 a word in the word cloud closes Memories and searches for it', !t7.open && t7.q === word && t7.n > 0, JSON.stringify({ ...t7, word }));
+
+// T9 — the gallery's ✕ and title are visible on every look (Lai, 2026-10-15:
+// "the cross is white with the white background").
+console.log('\nT9  the gallery header can be read on every theme');
+const t9 = await page.evaluate(async () => {
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+  // The colour actually behind an element: the first ancestor with a solid background.
+  const behind = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.9)) return c; } return [255, 255, 255]; };
+  openGallery();
+  // Colours are read at rest: the ✕ fades its colour on a theme change.
+  const still = document.createElement('style');
+  still.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.appendChild(still);
+  await new Promise(r => setTimeout(r, 200));
+  const bad = [];
+  for (const th of THEME_KEYS) for (const ac of ['default', 'bamboo', 'sakura', 'blue']) {
+    settings.theme = th; settings.accent = ac; applySettings(settings);
+    for (const [what, el, min] of [['close', $('gal-close'), 3], ['title', document.querySelector('.gal-title'), 4.5]]) {
+      const r = ratio(rgb(getComputedStyle(el).color), behind(el));
+      if (r < min) bad.push(`${th}+${ac} ${what} ${r.toFixed(2)}`);
+    }
+  }
+  still.remove();
+  closeGallery();
+  return bad;
+});
+check('T9 the gallery\'s ✕ (≥ 3:1) and title (≥ 4.5:1) stand out on every theme and accent', t9.length === 0, t9.slice(0, 6).join(' | '));
+
+// T10 — one ⚙ for everything that isn't reading (Lai, 2026-10-16: "the three
+// on the right can become one … like a settings gear — keep the page simple").
+console.log('\nT10  the header: gallery, Memories, bookmarks and one ⚙');
+await page.reload(); await page.waitForSelector('#in-folder', { state: 'attached' });
+await loadFixture(page, FX);
+await settle(page, 500);
+const t10 = await page.evaluate(() => {
+  const shown = [...document.querySelectorAll('#topbar button.icon-btn')].filter(b => b.offsetParent && b.getBoundingClientRect().width > 0).map(b => b.id);
+  const icon = $('refresh-menu-btn').querySelector('use').getAttribute('href');
+  return { shown, icon, title: $('refresh-menu-btn').title };
+});
+check('T10 with a chat open the header shows exactly Gallery, Memories, Bookmarks and ⚙ (a gear)',
+  JSON.stringify(t10.shown) === '["gallery-btn","analytics-btn","bookmarks-btn","refresh-menu-btn"]' && t10.icon === '#i-settings' && t10.title === 'Settings and more', JSON.stringify(t10));
+await page.click('#refresh-menu-btn');
+await settle(page, 150);
+const menu10 = await page.evaluate(() => ({ items: [...document.querySelectorAll('#refresh-dropdown > *')].filter(e => e.getBoundingClientRect().height > 0).map(e => e.dataset.proxy || e.id || e.className), expanded: $('refresh-menu-btn').getAttribute('aria-expanded') }));
+check('T10 the ⚙ menu, in order: Settings, Which side is me, How this viewer works, —, Refresh chat view, Load a different chat (one chat: no Switch chat)',
+  JSON.stringify(menu10.items) === '["settings-btn","swap-btn","about-item","refresh-sep","soft-refresh-btn","reset-btn"]' && menu10.expanded === 'true', JSON.stringify(menu10));
+await page.click('#refresh-dropdown [data-proxy="settings-btn"]');
+await settle(page, 300);
+const set10 = await page.evaluate(() => ({ open: $('settings-modal').classList.contains('open'), menu: $('refresh-dropdown').classList.contains('open') }));
+await page.keyboard.press('Escape');
+await settle(page, 200);
+const me0 = await page.evaluate(() => state.myName);
+await fromMenu(page, 'swap-btn');
+await settle(page, 300);
+const me1 = await page.evaluate(() => state.myName);
+await fromMenu(page, 'swap-btn');
+await settle(page, 300);
+check('T10 its items work: Settings opens (and the menu closes); "Which side is me" swaps sides', set10.open && !set10.menu && me1 !== me0, JSON.stringify({ set10, me0, me1 }));
+// Keyboard: Enter on ⚙ puts focus on the first item; Esc closes and returns to ⚙.
+await page.focus('#refresh-menu-btn');
+await page.keyboard.press('Enter');
+await settle(page, 150);
+const k10a = await page.evaluate(() => ({ open: $('refresh-dropdown').classList.contains('open'), focus: document.activeElement.dataset.proxy || document.activeElement.id }));
+await page.keyboard.press('Escape');
+await settle(page, 150);
+const k10b = await page.evaluate(() => ({ open: $('refresh-dropdown').classList.contains('open'), focus: document.activeElement.id, expanded: $('refresh-menu-btn').getAttribute('aria-expanded') }));
+check('T10 keyboard: Enter opens with focus on Settings; Esc closes and returns focus to ⚙', k10a.open && k10a.focus === 'settings-btn' && !k10b.open && k10b.focus === 'refresh-menu-btn' && k10b.expanded === 'false', JSON.stringify({ k10a, k10b }));
+const zh10 = await page.evaluate(() => { setLanguage('zh'); const s = $('refresh-menu-btn').title; setLanguage('en'); return s; });
+check('T10 ⚙ is named in Chinese too', zh10 === '设置和更多', zh10);
+await page.reload(); await page.waitForSelector('#in-folder', { state: 'attached' });
+const land = await page.evaluate(() => ({ settings: $('settings-btn').getBoundingClientRect().width > 0, menu: $('refresh-menu-wrapper').getBoundingClientRect().width > 0 }));
+check('T10 before a chat is opened, ⚙ Settings is in the header itself', land.settings && !land.menu, JSON.stringify(land));
 
 check('T8 zero network requests', net.length === 0, net.join(', '));
 check('T8 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

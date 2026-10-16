@@ -40,4 +40,5 @@ jobs:
       - run: npm run test:truth
       - run: npm run test:ai
       - run: npm run test:story
+      - run: npm run test:cache
       - run: npm run test:corpus -- --strict

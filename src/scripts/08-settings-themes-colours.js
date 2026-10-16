@@ -545,6 +545,7 @@ try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* stora
 
 function openSettings() {
   syncSettingsUI();
+  refreshPreviewLine();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }

@@ -141,7 +141,12 @@ const counts = () => page.evaluate(() => ({
 }));
 const invariant = async () => { const w = await windowState(page); return w.refOutside === 0 && w.refMissingInside === 0 && w.detachedInside === 0 && w.visible > 0; };
 
-// P1 — found once, asked once.
+// P1 — found once, asked once. (A watcher records the quiet progress line.)
+await page.evaluate(() => {
+  window.__progress = [];
+  new MutationObserver(() => { const el = document.getElementById('copy-progress'); if (el && !window.__progress.includes(el.textContent)) window.__progress.push(el.textContent); })
+    .observe(document.body, { subtree: true, childList: true, characterData: true });
+});
 await loadFixture(page, DIR);
 const asked = await until(() => !!document.getElementById('copy-note'));
 const found = await page.evaluate(() => _copyFound && _copyFound.map(p => state.messages[p.copy].attachment).sort());
@@ -191,6 +196,57 @@ check('P2 "Show each once": gallery, media count and album drop the copies; the 
   JSON.stringify(before.albums) === '[6]' && JSON.stringify(after.albums) === '[3]' && after.shownRows < before.shownRows &&
   after.lightbox === before.lightbox - N && p2.searchable === 0 && p1Last && await invariant(),
   `before=${JSON.stringify(before)} after=${JSON.stringify(after)} searchable=${p2.searchable} keptEndsRun=${p1Last}`);
+
+// P9 — every step readable (Lai, 2026-10-15: "I don't know what the 150+
+// duplicates removed are … make every operation transparent").
+console.log('\nP9  what was hidden, and why, can be seen');
+const prog = await page.evaluate(() => ({ seen: window.__progress, gone: !document.getElementById('copy-progress') }));
+check('P9 while looking, a quiet line says so with a percentage; it goes when done',
+  prog.seen.length > 0 && prog.seen.every(x => /photos this export holds twice… \d+%/.test(x)) && prog.gone, JSON.stringify(prog));
+const seeBtn = await page.evaluate(() => [...document.querySelectorAll('#corr-toast button')].map(b => b.textContent));
+check('P9 the confirmation offers "See them"', seeBtn.includes('See them'), JSON.stringify(seeBtn));
+await page.click('#corr-toast button:has-text("See them")');
+await settle(page, 500);
+const list9 = await page.evaluate(() => {
+  const rows = [...document.querySelectorAll('#corr-copies-hidden .copy-pair-hidden')];
+  return { open: $('corr-modal').classList.contains('open'), rows: rows.map(r => ({ imgs: [...r.querySelectorAll('img')].map(i => i.dataset.copyName), why: r.querySelector('.corr-hint').textContent, btn: !!r.querySelector('button') })) };
+});
+const pairsOk = list9.rows.length === N && list9.rows.every(r => r.imgs.length === 2 && r.btn && /identical file|the same picture/.test(r.why));
+const keptOk = JSON.stringify(list9.rows.map(r => r.imgs[1]).sort()) === JSON.stringify(COPIES) && JSON.stringify(list9.rows.map(r => r.imgs[0]).sort()) === JSON.stringify(KEEPS);
+check(`P9 "See them": all ${N} hidden copies, each beside the photo that stayed, with why and "Show again"`, list9.open && pairsOk && keptOk, JSON.stringify(list9.rows.slice(0, 2)));
+const back9 = await page.evaluate(async () => {
+  const first = document.querySelector('#corr-copies-hidden .copy-pair-hidden');
+  const name = first.querySelectorAll('img')[1].dataset.copyName;
+  first.querySelector('button').click();
+  for (let k = 0; k < 40 && state.messages.find(m => m.attachment === name).hiddenCopy; k++) await new Promise(r => setTimeout(r, 50));
+  const idx = state.messages.findIndex(m => m.attachment === name);
+  const r = { name, shown: !state.messages[idx].hiddenCopy, left: state.messages.filter(m => m.hiddenCopy).length, rows: document.querySelectorAll('#corr-copies-hidden .copy-pair-hidden').length };
+  await setCopyHidden(idx, true);            // as it was, for P3
+  closeCorrModal();
+  return r;
+});
+check('P9 "Show again" brings back exactly that copy', back9.shown && back9.left === N - 1 && back9.rows === N - 1, JSON.stringify(back9));
+const note9 = await page.evaluate(() => {
+  const ks = _copyFound.slice(0, 2);
+  showCopyNote([{ ...ks[0], sure: true }, { ...ks[1], sure: false }]);
+  const s = document.getElementById('copy-note').textContent;
+  document.getElementById('copy-note').remove();
+  return s;
+});
+check('P9 the note says how many are sure AND how many only look alike', /one photo twice/.test(note9) && /1 more only look alike/.test(note9), note9);
+const rep9 = await page.evaluate(() => ({ text: copyReport(), senders: state.senders, pairs: _copyStats.pairs }));
+const repBad = [/PHOTO-|\.(png|jpe?g)\b/i.test(rep9.text) ? 'file name' : '', rep9.senders.some(n => rep9.text.includes(n)) ? 'a name' : '', /\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}/.test(rep9.text) ? 'a date' : ''].filter(Boolean);
+const repLines = rep9.text.split('\n').filter(l => / → (sure|maybe|no)$/.test(l)).length;
+check('P9 "Copy numbers for a report": one line per compared pair, numbers only — no file name, name or date', repLines === rep9.pairs && repBad.length === 0, repBad.join(', ') + ` lines=${repLines}/${rep9.pairs}`);
+const col9 = await page.evaluate(async () => {
+  openAnalytics('collections');
+  for (let k = 0; k < 60 && !document.getElementById('mem-copy-status'); k++) await new Promise(r => setTimeout(r, 50));
+  const el = document.getElementById('mem-copy-status');
+  const r = el ? { text: el.textContent, see: !!el.querySelector('[data-mem-copies="see"]') } : null;
+  closeAnalytics();
+  return r;
+});
+check('P9 Memories → Collections → Photos says how many copies are hidden, with "See them"', col9 && new RegExp(`${N} copies hidden`).test(col9.text) && col9.see, JSON.stringify(col9));
 
 // P3 — reopen: not asked again, still hidden.
 await page.reload();

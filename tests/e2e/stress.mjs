@@ -148,7 +148,7 @@ async function gallery() {
   await drag();
 }
 async function panels() {
-  const id = pick(['#bookmarks-btn', '#settings-btn']);
+  const id = pick(['#bookmarks-btn', '#refresh-menu-btn']);
   if (await page.isVisible(id)) { await page.click(id); await page.waitForTimeout(150); }
   await closeAll();
 }
