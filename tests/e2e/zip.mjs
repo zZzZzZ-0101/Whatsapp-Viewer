@@ -214,8 +214,10 @@ await scenario('Z7 two zips dropped → chooser', async ({ page }) => {
   await pick(page, 'Cleo');
   let info = await chatInfo(page);
   check('Z7 picked chat opens with its own media', JSON.stringify(info.senders) === '["Cleo","Dan"]' && info.missing === 0, JSON.stringify(info));
-  check('Z7 switch-chat button visible', await page.isVisible('#switch-chat-btn'));
-  await page.click('#switch-chat-btn');
+  // "Switch chat" is in the ⚙ menu (2026-10-16), shown only when the drop had more than one chat.
+  await page.click('#refresh-menu-btn');
+  check('Z7 "Switch chat" is in the ⚙ menu', await page.isVisible('#refresh-dropdown [data-proxy="switch-chat-btn"]'));
+  await page.click('#refresh-dropdown [data-proxy="switch-chat-btn"]');
   await page.waitForSelector('#chat-chooser.open .cc-item');
   await pick(page, 'Ana');
   info = await chatInfo(page);

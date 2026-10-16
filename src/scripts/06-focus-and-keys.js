@@ -155,6 +155,7 @@ document.addEventListener('keydown', e => {
    even if classList already lacks 'open' is a no-op). */
 const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
+  ['#refresh-dropdown', () => closeHeaderMenu(true)],
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],

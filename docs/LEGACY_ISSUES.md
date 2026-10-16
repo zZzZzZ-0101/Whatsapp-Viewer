@@ -757,6 +757,19 @@ forgotten; Settings shows MB and can forget all. Evidence: `test:cache`
 known, the copies search decodes 0 (39 the first time) and finds the same
 24; a backup holds no preview; full-screen stays 1600 px.
 
+## L-54 Six icons in the header: one ⚙ instead of three — **DONE 2026-10-16**
+
+Lai: "the three on the right can become one … like a settings gear — keep
+the page simple". With a chat open the header shows Gallery, Memories,
+Bookmarks and one ⚙ on every screen size (phones already worked this way
+with ⋮). The ⚙ menu: Settings, Which side is me, Switch chat (only for a
+multi-chat drop), How this viewer works, —, Refresh chat view, Load a
+different chat. Each of the first three clicks the real, hidden button, so
+no feature changed. aria-haspopup / aria-expanded; Enter focuses the first
+item; Esc closes and returns focus to ⚙ (first in OVERLAY_PRIORITY). Before
+a chat is open, ⚙ Settings stays in the header. Tests reach these buttons
+through `fromMenu()` (harness). Evidence: `test:truth` T10 (6 checks).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

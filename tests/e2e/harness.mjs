@@ -198,3 +198,15 @@ export function makeChecker() {
   };
   return { results, check };
 }
+
+/* The header's ⚙ menu (2026-10-16): with a chat open, Settings, "which side
+   is me" and "switch chat" live there (their real buttons are hidden). Open
+   one of them — or any other menu item by id — the way a person does. */
+const MENU_PROXIES = ['settings-btn', 'swap-btn', 'switch-chat-btn'];
+export async function fromMenu(page, id) {
+  const chatOpen = await page.evaluate(() => document.body.classList.contains('chat-open'));
+  if (!chatOpen && id === 'settings-btn') return page.click('#settings-btn');
+  if (!(await page.evaluate(() => document.getElementById('refresh-dropdown').classList.contains('open')))) await page.click('#refresh-menu-btn');
+  await page.waitForSelector('#refresh-dropdown.open');
+  await page.click(MENU_PROXIES.includes(id) ? `#refresh-dropdown [data-proxy="${id}"]` : `#${id}`);
+}

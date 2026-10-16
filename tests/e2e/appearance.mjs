@@ -26,7 +26,7 @@
    Usage: node tests/e2e/appearance.mjs     (exit 1 on any failure)
    ============================================================ */
 import fs from 'node:fs';
-import { openViewer, makeChecker } from './harness.mjs';
+import { openViewer, makeChecker, fromMenu } from './harness.mjs';
 
 const { results, check } = makeChecker();
 const REF = JSON.parse(fs.readFileSync(new URL('../appearance-reference.json', import.meta.url), 'utf8'));
@@ -124,7 +124,7 @@ check(`A4 all ${combos.n} combinations: header, chat, bubbles and accent text â‰
 // A5 â€” the Settings panel.
 console.log('\nA5  Settings: three blocks');
 await set('light', 'panda', 'bamboo');
-await page.click('#settings-btn').catch(async () => page.evaluate(() => openSettings()));
+await fromMenu(page, 'settings-btn');
 await page.evaluate(() => openSettings());
 await page.waitForTimeout(200);
 const clickTile = async sel => { const h = await page.$(sel); await h.scrollIntoViewIfNeeded(); await h.click(); await page.waitForTimeout(100); return choice(); };

@@ -503,22 +503,25 @@
     z-index: var(--z-popout); min-width: 180px;
   }
   .refresh-dropdown.open { display: flex; }
-  .refresh-item.phone-only, #refresh-menu-btn .ic-phone { display: none; }
   #topbar .icon-btn, #topbar .refresh-menu-wrapper { flex-shrink: 0; }
   /* Phones (L-24): the chat's name gets the room. The counts move out (they
      are in Memories → Numbers), three buttons stay — gallery, Memories,
      bookmarks — at a 40 px touch size, and the rest go into ⋮. The timeline
      takes the whole width with its two dates underneath. */
+  /* With a chat open the header keeps Gallery, Memories, Bookmarks and one
+     ⚙ menu (Lai, 2026-10-16) — on every screen size. Settings, "which side
+     is me" and "switch chat" are its first items (each clicks the real,
+     hidden button). Before a chat is open, ⚙ Settings is in the header. */
+  body.chat-open #settings-btn, body.chat-open #swap-btn,
+  body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
+  .refresh-item.proxy-item { display: none; }
+  body.chat-open .refresh-item.proxy-item:not([hidden]) { display: flex; }
+  .refresh-sep { height: 1px; margin: 4px 10px; background: var(--border); }
   @media (max-width: 600px) {
     body #topbar { padding: 8px 4px 8px 10px; gap: 2px; }   /* (body: outranks the #topbar rules below) */
     body #contact-info { margin-left: 8px; }
     body #topbar .icon-btn { width: 40px; height: 40px; }
     #stats-bar { display: none !important; }
-    body.chat-open #settings-btn, body.chat-open #swap-btn,
-    body.chat-open #switch-chat-btn, body.chat-open #lang-btn { display: none !important; }
-    body.chat-open .refresh-item.phone-only:not([hidden]) { display: flex; }
-    body.chat-open #refresh-menu-btn .ic-wide { display: none; }
-    body.chat-open #refresh-menu-btn .ic-phone { display: block; }
     #timeline-bar { flex-wrap: wrap; row-gap: 0; padding: 4px 14px 6px; }
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }
@@ -5246,17 +5249,21 @@
   <button class="icon-btn" id="lang-btn" data-i18n-title="btn.language" title="Switch language · 切换语言" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg><span id="lang-btn-label" class="lang-btn-label">中文</span></button>
   <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Swap which side is 'me' (or pick a participant in groups)" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg></button>
   <div class="refresh-menu-wrapper" id="refresh-menu-wrapper" style="display:none">
-    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.refreshMenu" title="Refresh"><svg class="ic ic-wide" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><svg class="ic ic-phone" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></button>
+    <!-- One ⚙ for everything that isn't reading (Lai, 2026-10-16: "the
+         three on the right can become one, like a settings gear — keep the
+         page simple"). Gallery, Memories and Bookmarks stay in the header. -->
+    <button class="icon-btn" id="refresh-menu-btn" data-i18n-title="btn.menu" title="Settings and more" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-dropdown"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button>
     <div class="refresh-dropdown" id="refresh-dropdown">
-      <!-- On a phone the header has room for three buttons; the rest live
-           here (each item clicks the real, hidden button). -->
-      <button class="refresh-item phone-only" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
-      <button class="refresh-item phone-only" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
-      <button class="refresh-item phone-only" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
+      <!-- Each of the first three clicks the real button, which stays hidden
+           while a chat is open. -->
+      <button class="refresh-item proxy-item" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
+      <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
+      <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
+      <div class="refresh-sep" role="separator"></div>
       <button class="refresh-item" id="soft-refresh-btn"
               data-i18n-title="btn.softRefreshTitle"
               title="Recover from a stuck render — rarely needed"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="btn.softRefresh">Refresh chat view</span></button>
-      <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
       <button class="refresh-item" id="reset-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-exit"/></svg><span data-i18n="btn.reset">Load a different chat</span></button>
     </div>
   </div>
@@ -6214,8 +6221,7 @@ const STRINGS = {
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
     'alert.wallpaperNotKept': 'This wallpaper is shown now, but this browser has no room to keep it for next time. A smaller picture will be kept.',
-    'btn.refreshMenu': 'Refresh',
-    'btn.more': 'More',
+    'btn.menu': 'Settings and more',
     'more.switchChat': 'Switch chat',
     'more.swap': 'Which side is me',
     'more.settings': 'Settings',
@@ -6889,8 +6895,7 @@ const STRINGS = {
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
     'alert.wallpaperNotKept': '壁纸现在已显示，但这个浏览器没有空间把它保留到下次。换一张小一些的图片就能保留。',
-    'btn.refreshMenu': '刷新',
-    'btn.more': '更多',
+    'btn.menu': '设置和更多',
     'more.switchChat': '切换聊天',
     'more.swap': '哪一方是我',
     'more.settings': '设置',
@@ -8996,6 +9001,7 @@ document.addEventListener('keydown', e => {
    even if classList already lacks 'open' is a no-op). */
 const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
+  ['#refresh-dropdown', () => closeHeaderMenu(true)],
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
@@ -17633,6 +17639,12 @@ function setDatePickerBounds() {
   $('date-picker').max = msToISODate(last.ts);
 }
 
+/* The header's ⚙ menu: close it (and say so to assistive tech). */
+function closeHeaderMenu(refocus) {
+  $('refresh-dropdown').classList.remove('open');
+  $('refresh-menu-btn').setAttribute('aria-expanded', 'false');
+  if (refocus) $('refresh-menu-btn').focus();
+}
 function wireChatChromeOnce() {
   wireChatChromeOnce.done = true;
   // Wire up swap and reset.
@@ -17658,7 +17670,7 @@ function wireChatChromeOnce() {
   // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
   $('about-item').addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    $('refresh-dropdown').classList.remove('open');
+    closeHeaderMenu();
     openInfoModal();
   });
   $('reset-btn').addEventListener('click', (e) => {
@@ -17674,39 +17686,34 @@ function wireChatChromeOnce() {
   if (_srb) {
     _srb.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
-      $('refresh-dropdown').classList.remove('open');
+      closeHeaderMenu();
       softRefreshChat();
     });
   }
   
   $('refresh-menu-btn').onclick = (e) => {
     e.stopPropagation();
-    // Phone items mirror whether their real button is available right now.
+    if ($('refresh-dropdown').classList.contains('open')) { closeHeaderMenu(); return; }
+    // The first items mirror whether their real button is available now.
     $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => {
       const src = $(it.dataset.proxy);
       it.hidden = !src || src.style.display === 'none' || (it.dataset.proxy === 'swap-btn' && state.senders.length < 2);
     });
-    $('refresh-dropdown').classList.toggle('open');
+    $('refresh-dropdown').classList.add('open');
+    $('refresh-menu-btn').setAttribute('aria-expanded', 'true');
+    // From the keyboard, the first item takes focus (Tab moves on, Esc closes).
+    const first = [...$('refresh-dropdown').querySelectorAll('.refresh-item')].find(b => b.offsetParent);
+    if (first && e.detail === 0) first.focus();
   };
   $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => it.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    $('refresh-dropdown').classList.remove('open');
+    closeHeaderMenu();
     const src = $(it.dataset.proxy);
     if (src) src.click();
   }));
-  // On a phone the button is ⋮ "More", elsewhere "Refresh".
-  const moreMq = window.matchMedia('(max-width: 600px)');
-  const moreTitle = () => {
-    const k = moreMq.matches ? 'btn.more' : 'btn.refreshMenu', b = $('refresh-menu-btn');
-    b.setAttribute('data-i18n-title', k); b.title = t(k);
-  };
-  if (moreMq.addEventListener) moreMq.addEventListener('change', moreTitle);
-  moreTitle();
   document.addEventListener('click', (e) => {
     const d = $('refresh-dropdown');
-    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
-      d.classList.remove('open');
-    }
+    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) closeHeaderMenu();
   });
 
   // Wire toolbar interactions (search, date picker, timeline)

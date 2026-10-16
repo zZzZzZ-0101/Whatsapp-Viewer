@@ -8,6 +8,12 @@ function setDatePickerBounds() {
   $('date-picker').max = msToISODate(last.ts);
 }
 
+/* The header's ⚙ menu: close it (and say so to assistive tech). */
+function closeHeaderMenu(refocus) {
+  $('refresh-dropdown').classList.remove('open');
+  $('refresh-menu-btn').setAttribute('aria-expanded', 'false');
+  if (refocus) $('refresh-menu-btn').focus();
+}
 function wireChatChromeOnce() {
   wireChatChromeOnce.done = true;
   // Wire up swap and reset.
@@ -33,7 +39,7 @@ function wireChatChromeOnce() {
   // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
   $('about-item').addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    $('refresh-dropdown').classList.remove('open');
+    closeHeaderMenu();
     openInfoModal();
   });
   $('reset-btn').addEventListener('click', (e) => {
@@ -49,39 +55,34 @@ function wireChatChromeOnce() {
   if (_srb) {
     _srb.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
-      $('refresh-dropdown').classList.remove('open');
+      closeHeaderMenu();
       softRefreshChat();
     });
   }
   
   $('refresh-menu-btn').onclick = (e) => {
     e.stopPropagation();
-    // Phone items mirror whether their real button is available right now.
+    if ($('refresh-dropdown').classList.contains('open')) { closeHeaderMenu(); return; }
+    // The first items mirror whether their real button is available now.
     $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => {
       const src = $(it.dataset.proxy);
       it.hidden = !src || src.style.display === 'none' || (it.dataset.proxy === 'swap-btn' && state.senders.length < 2);
     });
-    $('refresh-dropdown').classList.toggle('open');
+    $('refresh-dropdown').classList.add('open');
+    $('refresh-menu-btn').setAttribute('aria-expanded', 'true');
+    // From the keyboard, the first item takes focus (Tab moves on, Esc closes).
+    const first = [...$('refresh-dropdown').querySelectorAll('.refresh-item')].find(b => b.offsetParent);
+    if (first && e.detail === 0) first.focus();
   };
   $('refresh-dropdown').querySelectorAll('[data-proxy]').forEach(it => it.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    $('refresh-dropdown').classList.remove('open');
+    closeHeaderMenu();
     const src = $(it.dataset.proxy);
     if (src) src.click();
   }));
-  // On a phone the button is ⋮ "More", elsewhere "Refresh".
-  const moreMq = window.matchMedia('(max-width: 600px)');
-  const moreTitle = () => {
-    const k = moreMq.matches ? 'btn.more' : 'btn.refreshMenu', b = $('refresh-menu-btn');
-    b.setAttribute('data-i18n-title', k); b.title = t(k);
-  };
-  if (moreMq.addEventListener) moreMq.addEventListener('change', moreTitle);
-  moreTitle();
   document.addEventListener('click', (e) => {
     const d = $('refresh-dropdown');
-    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) {
-      d.classList.remove('open');
-    }
+    if (d && d.classList.contains('open') && !e.target.closest('.refresh-menu-wrapper')) closeHeaderMenu();
   });
 
   // Wire toolbar interactions (search, date picker, timeline)

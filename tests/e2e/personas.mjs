@@ -113,6 +113,8 @@ async function runPersona(P) {
     const shown = await h.evaluate(el => { const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.disabled; }).catch(() => false);
     return shown ? b : null;
   };
+  // With a chat open, Settings / ⇄ / switch chat are in the ⚙ menu: tap ⚙, then the item.
+  const viaMenu = async id => (await press(`#${id}`)) || ((await press('#refresh-menu-btn')) && (await press(`#refresh-dropdown [data-proxy="${id}"]`)));
   const press = async (sel, how = 'click') => {
     const b = await box(sel);
     if (!b) return false;
@@ -238,7 +240,7 @@ async function runPersona(P) {
       return 'photo';
     },
     async settings() {
-      if (!(await press('#settings-btn'))) return null;
+      if (!(await viaMenu('settings-btn'))) return null;
       const tiles = await page.$$('#settings-modal .theme-tile, #settings-modal .accent-tile');
       for (let k = 0; k < 1 + Math.floor(R() * 3) && tiles.length; k++) { const h = tiles[Math.floor(R() * tiles.length)]; await h.scrollIntoViewIfNeeded().catch(() => {}); await h.click().catch(() => {}); }
       if (P.bigText) await page.evaluate(() => { const s = $('set-fontsize'); s.value = s.max; s.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -248,7 +250,7 @@ async function runPersona(P) {
     async lang() {
       if (await press('#lang-btn')) return 'language (header)';
       // The header button is hidden (L-43): Settings → Language, as a person would.
-      if (!(await press('#settings-btn'))) return null;
+      if (!(await viaMenu('settings-btn'))) return null;
       const sel = await page.$('#set-language');
       if (!sel) { await A.close(); return null; }
       await sel.scrollIntoViewIfNeeded().catch(() => {});
@@ -257,7 +259,7 @@ async function runPersona(P) {
       await A.close();
       return `language → ${cur === 'zh' ? 'en' : 'zh'} (Settings)`;
     },
-    async swap() { return (await press('#swap-btn')) ? 'swap sides' : null; },
+    async swap() { return (await viaMenu('swap-btn')) ? 'swap sides' : null; },
     async keys() {
       const k = pick(['PageUp', 'PageDown', 'Home', 'End', 'Escape', 'Control+f', 'ArrowUp', 'Tab']);
       await page.keyboard.press(k);

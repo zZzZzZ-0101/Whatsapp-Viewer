@@ -168,8 +168,8 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 - **Drop** the `.zip` or the export folder anywhere on the page, or use
   **Choose folder** / **Pick ZIP**. You can pick several ZIPs at once.
 - **ⓘ** (top right) opens "How this viewer works", a short version of this
-  manual. Once a chat is open it is in the ⋮ / refresh menu as **How this
-  viewer works**.
+  manual. Once a chat is open it is in the **⚙** menu as **How this viewer
+  works**.
 - While it opens you see the mascot and a progress pill (looking through
   files, reading, building the search index…).
 
@@ -208,11 +208,13 @@ shows on the left). Your answer is remembered. You can change it any time with
 - **Photo and name** — click either to open Contact info / Group info (§11).
 - Under the name: number of messages, days and media files; in a group, the
   members.
-- Buttons: **Gallery**, **Memories** (heart), **Bookmarks** (★),
-  **Settings**, **⇄** (which side is me), and the **menu** with **Refresh chat
-  view** (rebuilds the visible part if something ever looks stuck), **How this
-  viewer works**, and **Load a different chat** (reloads the page). On a
-  phone, Settings, ⇄ and Switch chat move into **⋮**.
+- Buttons — four, kept simple: **Gallery**, **Memories** (heart),
+  **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
+  reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
+  you dropped several chats), **How this viewer works**, then **Refresh chat
+  view** (rebuilds the visible part if something ever looks stuck) and **Load
+  a different chat** (reloads the page). Esc or a click outside closes it.
+  Before a chat is open, ⚙ is simply Settings.
 
 ### Moving around
 
@@ -553,7 +555,7 @@ one open.
 
 ## 15. Settings
 
-The gear button (in ⋮ on a phone). Every change applies at once.
+⚙ → **Settings** (before a chat is open, the ⚙ button itself). Every change applies at once.
 
 **Appearance:** message text size, bubble width, chat column width, density
 (compact / normal / spacious), font (System or Serif — both use fonts already
@@ -624,8 +626,8 @@ only with a backup.
 
 ## 17. On a phone, and the installable app
 
-The same file works on a phone. The header keeps Gallery, Memories and
-Bookmarks; the rest is under **⋮**. Long-press a message for its menu. The
+The same file works on a phone, with the same header: Gallery, Memories,
+Bookmarks and **⚙**. Long-press a message for its menu. The
 header buttons are at least 40 px to tap.
 
 When the viewer is served from a web address (https), it can be **installed**
@@ -674,7 +676,7 @@ animation.
   (export "Without media", or older than the last ~10,000 messages).
 - **A photo says "failed to display"** — usually a HEIC photo the browser
   cannot show. **Download** still saves it.
-- **Something on screen looks stuck** — menu → **Refresh chat view**.
+- **Something on screen looks stuck** — ⚙ → **Refresh chat view**.
 - **My bookmarks are gone** — the browser's site data was cleared, or you are
   in another browser or a private window. Import your backup.
 - **Times are a few hours off in a combined chat** — the viewer corrects the
