@@ -171,6 +171,7 @@ const OVERLAY_PRIORITY = [
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
+  ['#pdf-modal',      () => closeChatPdfModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],

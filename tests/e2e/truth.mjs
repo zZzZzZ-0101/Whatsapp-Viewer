@@ -270,8 +270,8 @@ check('T10 with a chat open the header shows exactly Gallery, Memories, Bookmark
 await page.click('#refresh-menu-btn');
 await settle(page, 150);
 const menu10 = await page.evaluate(() => ({ items: [...document.querySelectorAll('#refresh-dropdown > *')].filter(e => e.getBoundingClientRect().height > 0).map(e => e.dataset.proxy || e.id || e.className), expanded: $('refresh-menu-btn').getAttribute('aria-expanded') }));
-check('T10 the ⚙ menu, in order: Settings, Which side is me, How this viewer works, —, Refresh chat view, Load a different chat (one chat: no Switch chat)',
-  JSON.stringify(menu10.items) === '["settings-btn","swap-btn","about-item","refresh-sep","soft-refresh-btn","reset-btn"]' && menu10.expanded === 'true', JSON.stringify(menu10));
+check('T10 the ⚙ menu, in order: Settings, Which side is me, Save chat as PDF, How this viewer works, —, Refresh chat view, Load a different chat (one chat: no Switch chat)',
+  JSON.stringify(menu10.items) === '["settings-btn","swap-btn","export-pdf-item","about-item","refresh-sep","soft-refresh-btn","reset-btn"]' && menu10.expanded === 'true', JSON.stringify(menu10));
 await page.click('#refresh-dropdown [data-proxy="settings-btn"]');
 await settle(page, 300);
 const set10 = await page.evaluate(() => ({ open: $('settings-modal').classList.contains('open'), menu: $('refresh-dropdown').classList.contains('open') }));

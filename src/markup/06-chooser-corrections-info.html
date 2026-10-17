@@ -27,6 +27,47 @@
     </div>
   </div>
 </div>
+<!-- Save chat as PDF (28-chat-pdf.js): a picture PDF made here, or the print dialog -->
+<div class="modal-backdrop" id="pdf-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-title">
+  <div class="corr-inner pdf-inner">
+    <h2 class="corr-title" id="pdf-title" data-i18n="pdf.title">Save chat as PDF</h2>
+    <p class="corr-intro" data-i18n="pdf.intro">A PDF of this chat with its bubbles, colours and dates, made on this device. Photos and videos appear as labelled cards.</p>
+    <div class="pdf-controls">
+      <div class="corr-row">
+        <span id="pdf-range-label" data-i18n="pdf.rangeLabel">Messages</span>
+        <select id="pdf-range" aria-labelledby="pdf-range-label">
+          <option value="all" data-i18n="pdf.rangeAll">The whole chat</option>
+          <option value="dates" data-i18n="pdf.rangeDates">From one day to another</option>
+          <option value="bookmarks" data-i18n="pdf.rangeBookmarks">Bookmarked messages only</option>
+        </select>
+      </div>
+      <div class="corr-row" id="pdf-date-row" style="display:none">
+        <span data-i18n="corr.from">From</span>
+        <input type="date" id="pdf-from" data-i18n-aria="pdf.fromLabel" aria-label="First day" />
+        <span class="corr-merge-word" data-i18n="corr.to">to</span>
+        <input type="date" id="pdf-to" data-i18n-aria="pdf.toLabel" aria-label="Last day" />
+      </div>
+      <div class="corr-row">
+        <span id="pdf-theme-label" data-i18n="pdf.themeLabel">Look</span>
+        <select id="pdf-theme" aria-labelledby="pdf-theme-label">
+          <option value="current" data-i18n="pdf.themeCurrent">As on screen</option>
+          <option value="light" data-i18n="pdf.themeLight">Light paper (for printing)</option>
+        </select>
+      </div>
+    </div>
+    <div class="corr-sec">
+      <h4 id="pdf-preview-label" data-i18n="pdf.previewLabel">The first page, roughly</h4>
+      <div id="pdf-preview" class="pdf-preview-box" role="region" aria-labelledby="pdf-preview-label" tabindex="0"></div>
+    </div>
+    <div class="corr-hint" id="pdf-summary" aria-live="polite"></div>
+    <div class="pm-actions">
+      <button type="button" class="pm-btn" id="pdf-cancel" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="pm-btn" id="pdf-print-btn" data-i18n-title="pdf.printTitle" title="Opens the print dialog: choose “Save as PDF” there for a PDF whose words you can select and search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.print">Print…</span></button>
+      <button type="button" class="pm-btn primary" id="pdf-download-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span id="pdf-download-label" data-i18n="pdf.download">Download PDF</span></button>
+    </div>
+  </div>
+</div>
+<div id="chat-print-view" class="chat-print-view" aria-hidden="true"></div>
 <div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 

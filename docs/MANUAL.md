@@ -211,7 +211,8 @@ shows on the left). Your answer is remembered. You can change it any time with
 - Buttons — four, kept simple: **Gallery**, **Memories** (heart),
   **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
   reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
-  you dropped several chats), **How this viewer works**, then **Refresh chat
+  you dropped several chats), **Save chat as PDF…** (§9), **How this viewer
+  works**, then **Refresh chat
   view** (rebuilds the visible part if something ever looks stuck) and **Load
   a different chat** (reloads the page). Esc or a click outside closes it.
   Before a chat is open, ⚙ is simply Settings.
@@ -386,6 +387,25 @@ title, the dates, a dedication you write), then the bookmarked messages by
 year, with photos and your notes. Untick **In the book** to leave one out.
 **Print or save as PDF** opens the print dialog — choose "Save as PDF" to
 keep a file. Every other Memories page can be printed the same way.
+
+### The whole chat as a PDF
+
+**⚙ → Save chat as PDF…** makes a PDF of the chat as it looks: bubbles,
+colours, date dividers, who said what. Choose **the whole chat**, **from one
+day to another**, or **bookmarked messages only**, and whether it looks **as
+on screen** or on **light paper** for printing. A photo, video, voice message
+or file is a small labelled card (an album is one card: "Album · 4 photos").
+The window shows the first page roughly, how many messages and about how many
+pages.
+
+- **Download PDF** makes the file on this device. Its pages are pictures, so
+  every script and emoji shows as on screen, but the words cannot be selected
+  or searched. At most 2,000 messages at a time — choose days to save
+  another part.
+- **Print…** opens the print dialog: choose **Save as PDF** there for a PDF
+  whose words you can select and search.
+
+Nothing leaves your device either way.
 
 ## 10. Memories
 

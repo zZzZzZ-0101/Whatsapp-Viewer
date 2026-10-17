@@ -15,6 +15,9 @@
      A7  UI-05   no blocking alert() box anywhere; the quiet notice instead
      A9  ALG-02  two-character Chinese/Japanese/Korean searches use the index
                  and find exactly what reading every message finds
+     A10 Save chat as PDF (the audit's own addition, taken in): one ⚙ item,
+                 an album is one card, the days are the reader's own, a real
+                 PDF downloads, Esc closes, Chinese
      A8  zero network requests, no page errors
 
    Usage: node tests/e2e/audit.mjs     (exit 1 on any failure)
@@ -22,7 +25,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { openViewer, loadFixture, dropFolder, settle, makeChecker, VIEWER } from './harness.mjs';
+import { openViewer, loadFixture, dropFolder, settle, makeChecker, fromMenu, VIEWER } from './harness.mjs';
 
 const { results, check } = makeChecker();
 const FX = 'tests/out/fx-ios';
@@ -214,6 +217,49 @@ const a4 = await page.evaluate(async a => {
   return { chatB: state.chatId, chatA: a, bKeys: Object.keys(b.bookmarks || {}), aKept: !!(aRec.bookmarks || {}).fzzzzzz };
 }, chatA);
 check("A4 chat B's bookmarks hold only its own; chat A still keeps its kept-aside one", a4.chatB !== a4.chatA && a4.bKeys.length === 1 && !a4.bKeys.includes('fzzzzzz') && a4.aKept, JSON.stringify(a4));
+
+// ---------- A10 · Save chat as PDF ----------
+console.log('\nA10 Save chat as PDF');
+// Lai's time zone: east of Greenwich a UTC date is the day before.
+await (await page.context().newCDPSession(page)).send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Shanghai' });
+await page.reload();
+await page.waitForSelector('#in-folder', { state: 'attached' });
+await loadFixture(page, DA);
+await settle(page, 600);
+await fromMenu(page, 'export-pdf-item');
+await page.waitForSelector('#pdf-modal.open', { timeout: 5000 }).catch(() => {});
+const a10 = await page.evaluate(() => {
+  const last = state.messages[state.messages.length - 1], first = state.messages[0];
+  const day = d => { const x = new Date(parseDateMs(d)); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const prev = $('pdf-preview').textContent;
+  return {
+    open: $('pdf-modal').classList.contains('open'), menuClosed: !$('refresh-dropdown').classList.contains('open'),
+    albumCards: (prev.match(/Album · 4 photos/g) || []).length, photoCards: (prev.match(/Photo\b/g) || []).length,
+    from: $('pdf-from').value, to: $('pdf-to').value, wantFrom: day(first.date), wantTo: day(last.date),
+    summary: $('pdf-summary').textContent, n: state.messages.length,
+    noToolbarButton: !document.getElementById('export-pdf-btn') && !document.getElementById('pm-pdf-btn'),
+  };
+});
+check('A10 ⚙ → Save chat as PDF opens it (the menu closes); no extra header or profile button', a10.open && a10.menuClosed && a10.noToolbarButton, JSON.stringify(a10));
+check('A10 an album of 4 photos is one card, as in the chat', a10.albumCards === 1 && a10.photoCards === 0 && new RegExp(`^${a10.n - 3} messages`).test(a10.summary), JSON.stringify(a10));
+check('A10 the days offered are the chat\'s own first and last day (local time)', a10.from === a10.wantFrom && a10.to === a10.wantTo, JSON.stringify(a10));
+const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pdf-download-btn')]);
+const pdfPath = path.resolve('tests/out/audit-chat.pdf');
+await dl.saveAs(pdfPath);
+const pdf = fs.readFileSync(pdfPath);
+const pages = (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+const a10b = await page.evaluate(() => ({ closed: !$('pdf-modal').classList.contains('open'), toast: $('corr-toast').textContent }));
+check(`A10 "Download PDF" saves a real PDF (${pages} page(s), ${Math.round(pdf.length / 1024)} KB) and says so`, pdf.slice(0, 8).toString() === '%PDF-1.4' && pages >= 1 && /\.pdf$/.test(dl.suggestedFilename()) && a10b.closed && /PDF/.test(a10b.toast), JSON.stringify({ name: dl.suggestedFilename(), a10b }));
+const a10c = await page.evaluate(async () => {
+  openChatPdfModal();
+  setLanguage('zh');
+  const zh = [$('pdf-title').textContent, $('pdf-preview').textContent.includes('相册 · 4 张照片') || renderChatPdfPreview() || $('pdf-preview').textContent.includes('相册 · 4 张照片')];
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const closed = !$('pdf-modal').classList.contains('open');
+  setLanguage('en');
+  return { zh, closed };
+});
+check('A10 in Chinese too; Esc closes it', a10c.zh[0] === '把聊天保存为 PDF' && a10c.zh[1] && a10c.closed, JSON.stringify(a10c));
 
 // ---------- A9 · ALG-02 ----------
 console.log('\nA9  two-character CJK searches: indexed, and exactly right');
