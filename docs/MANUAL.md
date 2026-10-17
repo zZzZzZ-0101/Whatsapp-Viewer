@@ -590,6 +590,15 @@ one open.
 (compact / normal / spacious), font (System or Serif — both use fonts already
 on your device), and **language** (English / 中文).
 
+**Emoji** are drawn in Google's **Noto Color Emoji** style, built into the
+viewer (nothing is downloaded), so they look the same on every computer and
+Android phone in Chrome, Edge and Firefox. Safari (iPhone, iPad, Mac) cannot
+draw this kind of font and shows Apple's own emoji instead. Letters, digits
+and Chinese are not affected. Other free emoji styles, for anyone who wants
+them: [Twemoji](https://github.com/jdecked/twemoji),
+[OpenMoji](https://openmoji.org) and
+[Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Microsoft).
+
 **Theme · Skin · Accent** — three separate choices:
 
 - **Theme** — the surfaces: **Bright**, **Light**, **Clean** or **Dark**.

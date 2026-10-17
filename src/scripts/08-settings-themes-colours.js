@@ -3,9 +3,12 @@
    ============================================================ */
 
 const SETTINGS_KEY = 'wa-viewer-settings-v1';
+/* "WV Noto Emoji" (styles/14) comes first: it holds emoji only, so text
+   falls through to the system fonts; where it can't be drawn (Safari) the
+   device's own emoji follow at the end. */
 const FONT_STACKS = {
-  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
-  serif: 'ui-serif, "New York", Georgia, Cambria, "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+  system: '"WV Noto Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+  serif: '"WV Noto Emoji", ui-serif, "New York", Georgia, Cambria, "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
 };
 /* ============================================================
    PANDA & PIG (Phase 5) — Lai's line-doodle themes and Q萌 mascots.
