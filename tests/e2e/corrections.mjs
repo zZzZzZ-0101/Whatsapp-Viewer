@@ -362,6 +362,7 @@ console.log('\nX1/X2  backups');
     await p.setInputFiles('#data-import-file', file);
     await p.waitForFunction(() => true);
     await new Promise(r => setTimeout(r, 800));
+    dialogs.push(await p.evaluate(() => $('corr-toast').textContent));   // the result is a quiet notice (no alert box)
     await open(p);
     const r = await p.evaluate(() => ({ senders: state.senders.length, bundles: state.bundles.length, brb: state.messages.find(m => (m.text || '') === 'brb').isSystem, rules: Object.keys(state.chatMeta.corrections.rules).length, periods: state.chatMeta.corrections.periods.length, msgs: Object.keys(state.chatMeta.corrections.msgs), group: isGroupChat() }));
     await b.close();

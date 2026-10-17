@@ -254,6 +254,16 @@ function applyCorrections() {
       m._wasSender = m.sender; m.sender = null; m.isSystem = true; m.kind = 'system';
     }
   }
+  // A reply names whoever sent the message it quotes, after every correction
+  // above (a "sent by someone else", a line made a notice, a participant
+  // removed) — not only for quotes corrected by hand (audit BUG-05). O(N).
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    if (m.quotedIdx == null || m.isSystem) continue;
+    const q = msgs[m.quotedIdx];
+    const who = q && !q.isSystem ? q.sender || null : null;
+    if (q && m.quotedSender !== who) { _touch(i); m.quotedSender = who; }
+  }
   deriveChatModel();
 }
 
@@ -845,6 +855,56 @@ function openCorrModal() {
   trapFocus($('corr-modal'));
 }
 function closeCorrModal() { releaseFocusTrap(); $('corr-modal').classList.remove('open'); }
+/* What the viewer worked out by itself while reading the export (Lai,
+   2026-10-15: "make every operation transparent and readable"): each
+   decision it made without asking, with how many lines it touched and where
+   to change it. The choices with a setting (group, business, dates) are in
+   the section below; this lists the rest. O(N), on opening the window. */
+function _corrReadSection() {
+  const sec = _corrEl('div', 'corr-sec corr-read');
+  sec.appendChild(_corrEl('h4', null, t('corr.readSection')));
+  sec.appendChild(_corrEl('div', 'corr-hint', t('corr.readIntro')));
+  // Counted on the lines as the viewer read them, before the reader's own
+  // corrections (those are listed further down).
+  let notices = 0, replies = 0, reactions = 0, copies = 0;
+  for (const cur of state.messages) {
+    if (cur._isReactionRecord) continue;
+    if (cur.hiddenCopy) copies++;
+    const m = cur._orig ? { ...cur, ...cur._orig } : cur;
+    if (m.isSystem || isEventKind(m)) notices++;
+    if (m.quotedIdx != null) replies++;
+    if (Array.isArray(m.reactions)) reactions += m.reactions.length;
+  }
+  const line = (text, btn, run) => {
+    const r = _corrEl('div', 'corr-item');
+    r.appendChild(_corrEl('span', 'corr-item-label', text));
+    if (btn) {
+      const b = _corrEl('button', 'pm-btn', btn);
+      b.type = 'button';
+      b.addEventListener('click', run);
+      r.appendChild(b);
+    }
+    sec.appendChild(r);
+  };
+  if (notices) line(t('corr.readNotices', { n: notices.toLocaleString() }));
+  if (replies) line(t('corr.readReplies', { n: replies.toLocaleString() }));
+  if (reactions) line(t('corr.readReactions', { n: reactions.toLocaleString() }));
+  if (state.bundles && state.bundles.length) line(t('corr.readAlbums', { n: state.bundles.length.toLocaleString() }));
+  if (copies) line(t('corr.readCopies', { n: copies.toLocaleString() }), t('copies.seeThem'), () => { closeCorrModal(); openHiddenCopies(); });
+  // Names that only ever appeared in group-notice shapes ("X joined") are
+  // read as notices, not as people (18-parse-and-render, pass 2).
+  for (const d of (state.diagnostics && state.diagnostics.demotedSenders) || []) {
+    const first = state.messages.findIndex(m => m._wasSender === d.name && m.isSystem);
+    line(t('corr.readDemoted', { name: d.name, n: d.msgCount.toLocaleString() }), first >= 0 ? t('corr.readShow') : null, async () => {
+      closeCorrModal();
+      await goToMessageByIdx(first);
+      openCorrSheet(first);
+    });
+  }
+  line(state.trigramIndex ? t('corr.readIndex', { n: state.messages.length.toLocaleString() }) : t('corr.readIndexBuilding'));
+  return sec;
+}
+
 function renderCorrModal() {
   const inner = $('corr-modal-inner');
   const keepScroll = inner.scrollTop;
@@ -861,6 +921,7 @@ function renderCorrModal() {
   head.appendChild(close);
   inner.appendChild(head);
   inner.appendChild(_corrEl('p', 'corr-intro', t('corr.modalIntro')));
+  inner.appendChild(_corrReadSection());
 
   // About this chat — each select applies at once.
   const sec = _corrEl('div', 'corr-sec');

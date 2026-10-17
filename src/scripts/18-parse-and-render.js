@@ -464,7 +464,10 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   state.chatId = opts.chatId || computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
   // Re-checked on every load: older versions stored imports unvalidated (L-11).
   state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  // Always re-read: a chat with no saved bookmarks must not inherit the
+  // bookmarks the previous chat kept aside (audit BUG-04).
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
+  else bookmarksFromStore(null);
   invalidateNameAvatarCache();
   // Photos seen on an earlier visit get their real box before the chat is
   // drawn (cached previews, 27); never wait long for it.

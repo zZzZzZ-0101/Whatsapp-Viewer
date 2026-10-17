@@ -92,7 +92,8 @@ export async function regressionScenarios({ check }) {
     await fromMenu(page, 'settings-btn');
     await page.setInputFiles('#data-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"type":"something-else"}') });
     await page.waitForTimeout(500);
-    check('R-L09 import alert is Chinese', dialogs.length === 1 && /[\u4e00-\u9fff]/.test(dialogs[0]), JSON.stringify(dialogs));
+    const said = await page.evaluate(() => $('corr-toast').classList.contains('open') ? $('corr-toast').textContent : '');
+    check('R-L09 the "not a backup" notice is Chinese', dialogs.length === 0 && /[\u4e00-\u9fff]/.test(said), JSON.stringify({ dialogs, said }));
     await browser.close();
   });
 

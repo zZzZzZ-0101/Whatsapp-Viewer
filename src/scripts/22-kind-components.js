@@ -109,7 +109,9 @@ function buildLocationCard(loc) {
     info.appendChild(_el('div', 'location-coords', `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`));
   }
   if (loc.url) {
-    const a = _el('a', 'location-link', t('kind.openInMaps') + ' ↗');
+    // An icon, not "↗": that arrow is an emoji in the built-in emoji font.
+    const a = _el('a', 'location-link', t('kind.openInMaps') + ' ');
+    a.appendChild(iconEl('external'));
     a.href = loc.url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';

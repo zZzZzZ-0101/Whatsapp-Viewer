@@ -171,6 +171,12 @@ npm run test:story   # Memories → Story: same wall all day, other real moments
                      #   unseen first, 📌 pin, ✕ for good, the fixed-wall switch (~2 min)
 npm run test:cache   # cached previews: second visit unpacks nothing for grids, shapes known,
                      #   copies search instant, 30-day forget, Settings, no backup (~1 min)
+npm run test:audit   # the 2026-10-17 outside audit: album "where am I", bookmark
+                     #   video/import/other chat, replies after a correction,
+                     #   Tab in panels, no alert(), 2-character CJK search  (~2 min)
+npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
+                     #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
+npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl

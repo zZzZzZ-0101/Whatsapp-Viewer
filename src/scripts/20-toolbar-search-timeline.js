@@ -411,12 +411,18 @@ async function jumpToISODate(isoStr) {
 
 /* searchCandidates(ql)
  * Candidate messages containing every trigram of the query (a superset of
- * the true matches; doSearch confirms with includes()). Returns null when
- * the index isn't built yet or the query is shorter than a trigram — the
+ * the true matches; doSearch confirms with includes()), or, for a
+ * two-character CJK word, every message with that pair. Returns null when
+ * the index isn't built yet or the query is too short for either — the
  * caller then scans every message. */
 function searchCandidates(ql) {
   const idx = state.trigramIndex;
-  if (!idx || ql.length < 3) return null;
+  if (!idx) return null;
+  if (ql.length === 2) {                  // a two-character CJK word: its own key
+    const k = _bgKey(ql, 0);
+    return k ? (_postings(idx, k) || []) : null;
+  }
+  if (ql.length < 3) return null;
   const keys = new Set();
   for (let p = 0; p + 3 <= ql.length; p++) keys.add(_tgKey(ql, p));
   const lists = [];
@@ -479,8 +485,9 @@ function doSearch(query, opts = {}) {
   if (ql || hasFilters) {
     let candidates = searchCandidates(ql);
     if (!candidates) {
-      // No index yet (it builds right after the chat appears) or a 1–2
-      // character query: scan everything. O(N), ~tens of ms at 123k.
+      // No index yet (it builds right after the chat appears), one
+      // character, or two that are not CJK: scan everything. O(N), ~tens
+      // of ms at 123k.
       candidates = new Array(state.messages.length);
       for (let i = 0; i < candidates.length; i++) candidates[i] = i;
     }

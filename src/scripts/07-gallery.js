@@ -288,7 +288,7 @@ async function _galDownloadSelectedAsZip() {
     await saveBlobAs(zipBlob, filename);
   } catch (err) {
     console.error('Bulk download failed:', err);
-    alert(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
+    showCorrToast(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
   } finally {
     overlay.remove();
     _galToggleSelectMode(false);
@@ -403,8 +403,12 @@ function refreshDividerCache() {
 function refreshMessageTopCache() {
   const chatArea = state.chatArea;
   if (!chatArea) { messageTopCache.list = []; messageTopCache.dirty = false; return; }
-  // We only need rows that have a msgIdx (not date dividers).
-  const rows = chatArea.querySelectorAll('.msg-row[data-msg-idx]');
+  // We only need rows that have a msgIdx (not date dividers), and only rows
+  // that take space: an album's other photos and hidden copies are
+  // display:none (offsetTop 0), which broke the sorted order the binary
+  // searches rely on — "where am I" jumped by hundreds of messages (audit
+  // BUG-01, 2026-10-17).
+  const rows = chatArea.querySelectorAll('.msg-row[data-msg-idx]:not(.bundle-ghost)');
   const list = new Array(rows.length);
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];

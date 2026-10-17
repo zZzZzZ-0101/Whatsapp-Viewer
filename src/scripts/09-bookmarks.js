@@ -2,6 +2,26 @@
    BOOKMARKS — star/unstar messages, view the saved list
    ============================================================ */
 
+/* What a bookmark keeps about its message (shown in the panel even when the
+   message is not on screen). Used by the star and by the import. */
+function _bookmarkRecord(msgIdx, added) {
+  const m = state.messages[msgIdx];
+  const bm = {
+    sender: m.sender,
+    date: m.date,
+    time: m.time,
+    text: m.text || '',
+    attachment: m.attachment || null,
+    preview: graphemeCut(m.text || '', 280) || (m.attachment ? `📎 ${m.attachment}` : ''),
+    added,
+  };
+  // If part of a bundle, store the bundle count for nicer display
+  if (state.bundleByMsgIdx && state.bundleByMsgIdx[msgIdx] !== undefined && state.bundleByMsgIdx[msgIdx] !== -1) {
+    bm.bundleCount = state.bundles[state.bundleByMsgIdx[msgIdx]].count;
+  }
+  return bm;
+}
+
 async function toggleBookmark(msgIdx) {
   if (msgIdx == null || isNaN(msgIdx)) return;
   if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
@@ -10,22 +30,7 @@ async function toggleBookmark(msgIdx) {
   if (wasSet) {
     delete state.chatMeta.bookmarks[msgIdx];
   } else {
-    const m = state.messages[msgIdx];
-    const bm = {
-      sender: m.sender,
-      date: m.date,
-      time: m.time,
-      text: m.text || '',
-      attachment: m.attachment || null,
-      preview: graphemeCut(m.text || '', 280) || (m.attachment ? `📎 ${m.attachment}` : ''),
-      added: Date.now(),
-    };
-    // If part of a bundle, store the bundle count for nicer display
-    if (state.bundleByMsgIdx && state.bundleByMsgIdx[msgIdx] !== undefined && state.bundleByMsgIdx[msgIdx] !== -1) {
-      const bundle = state.bundles[state.bundleByMsgIdx[msgIdx]];
-      bm.bundleCount = bundle.count;
-    }
-    state.chatMeta.bookmarks[msgIdx] = bm;
+    state.chatMeta.bookmarks[msgIdx] = _bookmarkRecord(msgIdx, Date.now());
   }
   state.chatMeta.lastOpenedAt = Date.now();
   await dbPut(state.chatMeta);
@@ -64,6 +69,7 @@ function openBookmarks() {
   if (ids.length === 0) {
     body.innerHTML = `<div class="bm-empty">${t('bookmarks.empty')}</div>`;
     $('bookmarks').classList.add('open');
+    holdFocusIn($('bookmarks'));
     return;
   }
   for (const idx of ids) {
@@ -99,7 +105,7 @@ function openBookmarks() {
         thumbEl.addEventListener('click', e => {
           e.stopPropagation();
           // Hide bookmarks; closeLightbox will reopen via returnTo='bookmarks'.
-          $('bookmarks').classList.remove('open');
+          closeBookmarks();
           openLightboxFor(attachmentName, { returnTo: 'bookmarks' });
         });
       } else if (present && isVid) {
@@ -107,6 +113,10 @@ function openBookmarks() {
         thumbEl.className = 'bm-thumb bm-thumb-video';
         thumbEl.innerHTML = `<video preload="metadata" muted></video><div class="bm-thumb-play">${icon('play')}</div>`;
         setSrc(thumbEl.querySelector('video'));
+        thumbEl.title = t('bookmarks.playVideo');
+        // The player opens over the panel; closing it leaves the panel as it was
+        // (audit BUG-02: the tap did nothing).
+        thumbEl.addEventListener('click', e => { e.stopPropagation(); openMediaPlayer(idx); });
       } else if (!present) {
         thumbEl = document.createElement('div');
         thumbEl.className = 'bm-thumb bm-thumb-missing';
@@ -184,13 +194,14 @@ function openBookmarks() {
       // Don't jump if user clicked on edit controls or thumb (which has its own action)
       if (e.target.closest('.bm-note-editor') || e.target.closest('.bm-add-note') ||
           e.target.classList.contains('bm-note') || e.target.closest('.bm-thumb')) return;
-      $('bookmarks').classList.remove('open');
+      closeBookmarks();
       goToMessageByIdx(idx);
     });
 
     body.appendChild(card);
   }
   $('bookmarks').classList.add('open');
+  holdFocusIn($('bookmarks'));   // keyboard stays in the panel (audit UI-03)
 }
 
 function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
@@ -229,7 +240,12 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
   });
 }
 
-$('bm-close').addEventListener('click', () => $('bookmarks').classList.remove('open'));
+/* Keyboard focus stays in the open panel and goes back where it was (audit UI-03). */
+function closeBookmarks() {
+  releaseFocusFrom($('bookmarks'));
+  $('bookmarks').classList.remove('open');
+}
+$('bm-close').addEventListener('click', closeBookmarks);
 $('bookmarks-btn').addEventListener('click', openBookmarks);
 $('bm-sort').addEventListener('change', async e => {
   if (!state.chatMeta) return;
@@ -247,7 +263,7 @@ $('bm-export').addEventListener('click', async () => {
   const bookmarks = (state.chatMeta && state.chatMeta.bookmarks) || {};
   const ids = Object.keys(bookmarks).map(n => parseInt(n, 10)).filter(n => !isNaN(n));
   if (!ids.length) {
-    alert(t('bookmarks.exportEmpty'));
+    showCorrToast(t('bookmarks.exportEmpty'));
     return;
   }
   const out = {
@@ -287,7 +303,7 @@ $('bm-import-input').addEventListener('change', async (e) => {
     const txt = await file.text();
     const data = JSON.parse(txt);
     if (!data || data.type !== 'whatsapp-chat-viewer-bookmarks' || !Array.isArray(data.bookmarks)) {
-      alert(t('bookmarks.importBadFile'));
+      showCorrToast(t('bookmarks.importBadFile'));
       return;
     }
     if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
@@ -317,7 +333,9 @@ $('bm-import-input').addEventListener('change', async (e) => {
       if (idx === undefined) { missed++; continue; }
       // Don't blow away an existing bookmark — merge.
       if (!state.chatMeta.bookmarks[idx]) {
-        state.chatMeta.bookmarks[idx] = { added: b.added || Date.now(), note: b.note || '' };
+        // The whole record, as the star makes it (audit BUG-03: only the
+        // date and note were kept, so the panel showed "System ·").
+        state.chatMeta.bookmarks[idx] = { ..._bookmarkRecord(idx, b.added || Date.now()), note: b.note || '' };
       } else if (b.note && !state.chatMeta.bookmarks[idx].note) {
         state.chatMeta.bookmarks[idx].note = b.note;
       }
@@ -330,17 +348,15 @@ $('bm-import-input').addEventListener('change', async (e) => {
       if (el) el.classList.add('bookmarked');
     }
     openBookmarks();
-    alert(t('bookmarks.importResult', { matched, missed }));
+    showCorrToast(t('bookmarks.importResult', { matched, missed }));
   } catch (err) {
     console.error('Bookmark import failed:', err);
-    alert(t('bookmarks.importBadFile') + ': ' + (err.message || err));
+    showCorrToast(t('bookmarks.importBadFile') + ': ' + (err.message || err));
   }
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('bookmarks').classList.contains('open')) {
-    $('bookmarks').classList.remove('open');
-  }
+  if (e.key === 'Escape' && $('bookmarks').classList.contains('open')) closeBookmarks();
 });
 
 // "B" shortcut to bookmark the currently-focused / most-visible message

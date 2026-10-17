@@ -3,9 +3,12 @@
    ============================================================ */
 
 const SETTINGS_KEY = 'wa-viewer-settings-v1';
+/* "WV Noto Emoji" (styles/14) comes first: it holds emoji only, so text
+   falls through to the system fonts; where it can't be drawn (Safari) the
+   device's own emoji follow at the end. */
 const FONT_STACKS = {
-  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
-  serif: 'ui-serif, "New York", Georgia, Cambria, "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+  system: '"WV Noto Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+  serif: '"WV Noto Emoji", ui-serif, "New York", Georgia, Cambria, "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
 };
 /* ============================================================
    PANDA & PIG (Phase 5) — Lai's line-doodle themes and Q萌 mascots.
@@ -655,12 +658,12 @@ $('global-wp-file').addEventListener('change', async e => {
   if (!file) return;
   // Same rules as a chat's own background (L-43: it had no limit and is
   // kept in localStorage, ~5 MB a site — a big photo silently wasn't kept).
-  if (file.size > 8 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
+  if (file.size > 8 * 1024 * 1024) { showCorrToast(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
   const dataUrl = await scaledJpeg(file, 1600);
   if (!dataUrl) return;
   settings.globalBg = dataUrl;
   applySettings(settings);
-  if (!saveSettings(settings)) alert(t('alert.wallpaperNotKept'));
+  if (!saveSettings(settings)) showCorrToast(t('alert.wallpaperNotKept'));
   $('clear-global-wp').style.display = 'inline-block';
 });
 $('clear-global-wp').addEventListener('click', () => {
@@ -701,7 +704,7 @@ function scaledJpeg(file, max) {
 async function handleChatBgUpload(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
-    alert(t('alert.imageTooBig', { mb: 8 }));
+    showCorrToast(t('alert.imageTooBig', { mb: 8 }));
     return;
   }
   const dataUrl = await scaledJpeg(file, 1600);
@@ -802,7 +805,7 @@ $('data-export').addEventListener('click', async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (err) {
-    alert(t('alert.exportFailed', { msg: err.message }));
+    showCorrToast(t('alert.exportFailed', { msg: err.message }));
   }
 });
 
@@ -814,7 +817,7 @@ $('data-import-file').addEventListener('change', async e => {
     const text = await file.text();
     const data = JSON.parse(text);
     if (!data || data.type !== 'whatsapp-viewer-backup') {
-      alert(t('alert.notBackup'));
+      showCorrToast(t('alert.notBackup'));
       return;
     }
     const chats = Array.isArray(data.chats) ? data.chats : [];
@@ -834,12 +837,13 @@ $('data-import-file').addEventListener('change', async e => {
       if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
-    alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
     // The open chat was in the backup: open it again from its own files so
-    // the import shows now and its old copy in memory is gone (L-48).
+    // the import shows now and its old copy in memory is gone (L-48). The
+    // notice comes after (re-opening a chat closes any notice).
     if (openChatImported) { closeSettings(); await reopenCurrentChat(); }
+    showCorrToast(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
   } catch (err) {
-    alert(t('alert.importFailed', { msg: err.message }));
+    showCorrToast(t('alert.importFailed', { msg: err.message }));
   }
   e.target.value = '';
 });

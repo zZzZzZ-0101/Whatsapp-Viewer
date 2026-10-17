@@ -6,6 +6,58 @@ years from now with a different model.
 
 ---
 
+## 2026-10-17 · Outside audit taken in, Save as PDF, "what the viewer decided", Noto emoji built in
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` (restarted from `main`
+after PR #5 was merged; PR #6 opened for this work).
+
+**Done and pushed:**
+- **L-55 outside audit.** Lai had another AI (Gemini) review the code. Every claim was checked; five bugs
+  held up and were reproduced first in the new **`test:audit`**, then fixed.
+  - BUG-01 (the big one): album/hidden-copy rows broke `messageTopCache`'s order, so "where am I" was off
+    by up to 362 messages.
+  - Also fixed: bookmark video tap, bookmark import, kept-aside bookmarks leaking to the next chat,
+    replies after a sender correction, Tab in panels, 14 `alert()` boxes → quiet notice.
+  - Two-character Chinese/Japanese/Korean search is indexed: 48–80 ms → 6–10 ms at 123k, identical
+    results.
+  - Not taken, with reasons: LEGACY L-55 and DECISIONS 2026-10-17.
+- **L-56 Save chat as PDF** (the audit's own addition): ⚙ menu only; albums as one card; local dates;
+  long messages over several pages; light paper prints light.
+- **L-57 "What the viewer worked out by itself"** (Lai: make every operation transparent) at the top of My
+  corrections: notices, replies, reactions, albums, copies, names read as notices (with "Show the line"),
+  search index.
+- **L-58 Emoji: Noto Color Emoji built in** (Lai chose it after seeing four styles side by side).
+  - COLRv1 data: URL with `tech(color-COLRv1)` and an emoji-only range; Safari keeps Apple's emoji.
+  - The file is now 3.6 MB. Other styles are only links in the manuals.
+  - `tools/noto-emoji.mjs` rebuilds the font; licence in `docs/licences/`.
+- An independent review (reviewer agent) found no must-fix problems. Its should-fix and nit points are
+  fixed: PDF pagination, light-paper print, chat switch, "edited", CJK width, print timer, reply names,
+  ↗ → icon.
+
+**Measured (local Chromium, last build):**
+- New suites: audit 25 · emoji 11.
+- Every other suite green on this branch: smoke 43 · zip 57 · parser 35 · chars 7 · corrections 49 ·
+  combine 44 · memories 60 · media 21 · app 11 · phone 34 · a11y 3 · scrub 41 · glitch 47 · steady 5+5 ·
+  copies 17 · torture 13 · personas 13 · appearance 21 · truth 23 · ai 15 · story 15 · cache 11 · props 9 ·
+  corpus 102; check and lint clean.
+- Bench 123k (vs 2026-10-15): load 1785 → 1998 ms, heap 59.9 → 64.1 MB, 800 rows, search 1.4 ms. All
+  targets met; the extra comes from the 2.5 MB font in the file.
+- Chinese 123k synthetic: index postings +29 %, heap +1.5 MB.
+
+**Not verified / open for Lai:**
+- Safari / iPhone: Noto should be skipped there (Apple's emoji shown) — not tested on a real device; the
+  PDF print path on phones likewise.
+- The two-character index on a real Chinese chat (more distinct pairs than the synthetic one).
+- Small focus gaps the review noted (one shared focus trap: after a sheet opens and closes over Memories
+  or Bookmarks, the panel has no trap until reopened) — left as they were.
+
+**Next (in order):**
+1. Lai merges PR #6.
+2. Lai looks at the real export: the PDF, the new My corrections section, Noto emoji.
+3. ROADMAP Phase 6 step 3 (missing-glyph hint for rare CJK), then Phase 7 release.
+
+---
+
 ## 2026-10-16 · Photos twice made transparent, cached previews, one ⚙ in the header — PR #5 green
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`,

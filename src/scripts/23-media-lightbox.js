@@ -319,7 +319,7 @@ if (lbDownload && !lbDownload._wired) {
       await saveBlobAs(blob, item.filename);
     } catch (err) {
       console.error('Download failed:', err);
-      alert(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
+      showCorrToast(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
     }
   });
 }

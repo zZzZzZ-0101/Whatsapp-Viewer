@@ -369,11 +369,9 @@ Read CLAUDE.md, docs/LEGACY_ISSUES.md (L-23) and tests/e2e/characters.mjs first.
    combining marks, invalid UTF-8/UTF-16, very long lines. Run it through every
    surface (bubble, search, analytics, word cloud, Rewind, bookmarks, gallery, export)
    and reproduce any crash or broken character before fixing it.
-2. Emoji style packs (Lai's decision: offline packs, not online fetching): a pack is a
-   separate file (font with unicode-range, or sprite) the user drops in once; stored
-   in IndexedDB; Settings → Emoji style: System / Noto / Twemoji / Fluent / OpenMoji.
-   Build the packs with a tool in tools/, licences and attribution in the repo.
-   Measure size and memory; the main file must not grow.
+2. ~~Emoji style packs~~ — DONE differently (2026-10-17, Lai): Google's Noto Color
+   Emoji is built into the file for Chrome / Edge / Firefox (Safari keeps Apple's);
+   other free styles are only links in the manual. See DECISIONS 2026-10-17.
 3. Missing-glyph fallback for rare CJK characters (optional CJK pack) and a visible
    hint when the system font has no glyph, instead of a silent box.
 Plan first and wait for approval.

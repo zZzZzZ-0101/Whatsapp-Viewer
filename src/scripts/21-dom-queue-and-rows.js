@@ -644,7 +644,9 @@ async function renderBackward(newStart, oldStart) {
     frag.appendChild(el);
   }
 
-  // Insert at top
+  // Insert at top. Only the rows added here can hold media not yet watched:
+  // look in them, not in the whole window (audit ALG-07).
+  const newMedia = state.observer ? frag.querySelectorAll('.media-wrap, .album-tile') : null;
   chatArea.insertBefore(frag, chatArea.firstChild);
   state.renderStartIdx = newStart;
 
@@ -676,8 +678,8 @@ async function renderBackward(newStart, oldStart) {
   invalidateDividerCache();
 
   // Observe new media
-  if (state.observer) {
-    chatArea.querySelectorAll('.media-wrap, .album-tile').forEach(el => {
+  if (newMedia) {
+    newMedia.forEach(el => {
       if (el.dataset.observed !== '1') {
         state.observer.observe(el);
         el.dataset.observed = '1';
@@ -771,12 +773,13 @@ async function renderForwardAppend(oldEnd, newEnd) {
     if (state.highlightedMsgs.has(i)) el.classList.add('has-match');
     frag.appendChild(el);
   }
+  const newMedia = state.observer ? frag.querySelectorAll('.media-wrap, .album-tile') : null;
   chatArea.appendChild(frag);
   state.renderEndIdx = newEnd;
   invalidateDividerCache();
   // Observe new media
-  if (state.observer) {
-    chatArea.querySelectorAll('.media-wrap, .album-tile').forEach(el => {
+  if (newMedia) {
+    newMedia.forEach(el => {
       if (el.dataset.observed !== '1') {
         state.observer.observe(el);
         el.dataset.observed = '1';

@@ -87,6 +87,9 @@ for (const theme of ['light/panda/bamboo', 'dark/none/default']) {
   await page.evaluate(() => openCorrModal()); await page.waitForTimeout(300);
   await run(`${theme} · my corrections`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await page.evaluate(() => openChatPdfModal()); await page.waitForTimeout(300);
+  await run(`${theme} · save as PDF`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 }
 
 // Group by rule.

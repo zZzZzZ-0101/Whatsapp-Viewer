@@ -46,6 +46,9 @@ function trapFocus(containerEl) {
   const prev = document.activeElement;
   const listener = e => {
     if (e.key !== 'Tab') return;
+    // A photo or video opened on top keeps its own Tab order.
+    const viewer = document.querySelector('#lightbox.open, #media-player.open');
+    if (viewer && viewer !== containerEl && !containerEl.contains(viewer)) return;
     const focusable = _focusableIn(containerEl);
     if (focusable.length === 0) {
       // No tabbable controls inside — pin focus to the container itself
@@ -86,6 +89,15 @@ function trapFocus(containerEl) {
     if (containerEl.tabIndex < 0) containerEl.tabIndex = -1;
     containerEl.focus({ preventScroll: true });
   }
+}
+
+/* For panels re-rendered while open (Bookmarks, Memories): trap once, and
+   release only the trap that is theirs. */
+function holdFocusIn(el) {
+  if (!(_focusTrap && _focusTrap.containerEl === el)) trapFocus(el);
+}
+function releaseFocusFrom(el) {
+  if (_focusTrap && _focusTrap.containerEl === el) releaseFocusTrap();
 }
 
 function releaseFocusTrap() {
@@ -159,6 +171,7 @@ const OVERLAY_PRIORITY = [
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
+  ['#pdf-modal',      () => closeChatPdfModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],
@@ -169,7 +182,7 @@ const OVERLAY_PRIORITY = [
   ['#info-modal',     () => closeInfoModal()],
   ['#bundle-gallery', () => closeBundleGallery()],
   ['#analytics',      () => closeAnalytics()],
-  ['#bookmarks',      () => $('bookmarks').classList.remove('open')],
+  ['#bookmarks',      () => closeBookmarks()],
   ['#gallery',        () => closeGallery()],
 ];
 

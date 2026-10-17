@@ -211,7 +211,8 @@ shows on the left). Your answer is remembered. You can change it any time with
 - Buttons — four, kept simple: **Gallery**, **Memories** (heart),
   **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
   reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
-  you dropped several chats), **How this viewer works**, then **Refresh chat
+  you dropped several chats), **Save chat as PDF…** (§9), **How this viewer
+  works**, then **Refresh chat
   view** (rebuilds the visible part if something ever looks stuck) and **Load
   a different chat** (reloads the page). Esc or a click outside closes it.
   Before a chat is open, ⚙ is simply Settings.
@@ -387,6 +388,25 @@ year, with photos and your notes. Untick **In the book** to leave one out.
 **Print or save as PDF** opens the print dialog — choose "Save as PDF" to
 keep a file. Every other Memories page can be printed the same way.
 
+### The whole chat as a PDF
+
+**⚙ → Save chat as PDF…** makes a PDF of the chat as it looks: bubbles,
+colours, date dividers, who said what. Choose **the whole chat**, **from one
+day to another**, or **bookmarked messages only**, and whether it looks **as
+on screen** or on **light paper** for printing. A photo, video, voice message
+or file is a small labelled card (an album is one card: "Album · 4 photos").
+The window shows the first page roughly, how many messages and about how many
+pages.
+
+- **Download PDF** makes the file on this device. Its pages are pictures, so
+  every script and emoji shows as on screen, but the words cannot be selected
+  or searched. At most 2,000 messages at a time — choose days to save
+  another part.
+- **Print…** opens the print dialog: choose **Save as PDF** there for a PDF
+  whose words you can select and search.
+
+Nothing leaves your device either way.
+
 ## 10. Memories
 
 The **heart** button opens Memories. It reopens where you left it. Clicking
@@ -485,8 +505,17 @@ is never changed — and every correction can be undone.
 
 After every correction a note says **Saved** with **Undo** for a few seconds.
 
-**My corrections** (from the menu, or Contact info → My corrections) lists
-everything you corrected, with **Go to** and **Undo**, and lets you set:
+**My corrections** (from the menu, or Contact info → My corrections) starts
+with **What the viewer worked out by itself**: every decision it made without
+asking, with how many lines it touched — lines read as WhatsApp notices (not
+counted in Memories, not found by search), replies linked to the message they
+quote, reactions placed under their message, albums made from photos sent
+together, photo copies hidden, names that only appear in group notices and
+are read as notices (**Show the line** opens "Not right?" on it), and the
+search index it keeps in the background while the chat is open.
+
+It then lists everything you corrected, with **Go to** and **Undo**, and lets
+you set:
 
 - whether the chat is a group or one-to-one, whether it is a business account,
   and how dates are written (day first, month first, year first);
@@ -560,6 +589,15 @@ one open.
 **Appearance:** message text size, bubble width, chat column width, density
 (compact / normal / spacious), font (System or Serif — both use fonts already
 on your device), and **language** (English / 中文).
+
+**Emoji** are drawn in Google's **Noto Color Emoji** style, built into the
+viewer (nothing is downloaded), so they look the same on every computer and
+Android phone in Chrome, Edge and Firefox. Safari (iPhone, iPad, Mac) cannot
+draw this kind of font and shows Apple's own emoji instead. Letters, digits
+and Chinese are not affected. Other free emoji styles, for anyone who wants
+them: [Twemoji](https://github.com/jdecked/twemoji),
+[OpenMoji](https://openmoji.org) and
+[Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Microsoft).
 
 **Theme · Skin · Accent** — three separate choices:
 
