@@ -1208,7 +1208,7 @@ function memPageCollections() {
       const i = places[k], m = state.messages[i], loc = m.meta || {};
       const what = loc.live ? t('kind.liveLocation') : (loc.place || (loc.lat != null ? `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}` : t('kind.location')));
       h += `<div class="mem-li"><span class="mem-play off">${icon('place')}</span><span class="mem-li-main">${_ME(what)}</span><span class="mem-dim">${_ME(getResolvedDisplayName(m.sender) || m.sender || '')} · ${_ME(memDayLabel(model.msgDay[i]))}</span>` +
-        (loc.url ? `<a class="mem-link" href="${_ME(loc.url)}" target="_blank" rel="noopener noreferrer" title="${_ME(t('kind.opensOutside'))}">${_ME(t('kind.openInMaps'))} ↗</a>` : '') +
+        (loc.url ? `<a class="mem-link" href="${_ME(loc.url)}" target="_blank" rel="noopener noreferrer" title="${_ME(t('kind.opensOutside'))}">${_ME(t('kind.openInMaps'))} ${icon('external')}</a>` : '') +
         `<button type="button" class="mem-link" data-mem-go="${i}">${_ME(t('mem.inChat'))} →</button></div>`;
     }
     h += '</div>';

@@ -240,15 +240,6 @@ function applyCorrections() {
       msgs[i].quotedIdx = j >= 0 ? j : null;
       msgs[i].quotedSender = j >= 0 ? msgs[j].sender : null;
     }
-    // A reply names whoever sent the message it quotes — after a "sent by
-    // someone else" correction too, not only for quotes corrected by hand
-    // (audit BUG-05). O(N), one comparison per reply.
-    for (let i = 0; i < msgs.length; i++) {
-      const m = msgs[i];
-      if (m.quotedIdx == null || m.isSystem) continue;
-      const q = msgs[m.quotedIdx];
-      if (q && q.sender && m.quotedSender !== q.sender) { _touch(i); m.quotedSender = q.sender; }
-    }
   }
   // "Not a real participant" (profile → remove) is applied last, after
   // merges and corrections, so a merged or re-attributed line follows it —
@@ -262,6 +253,16 @@ function applyCorrections() {
       _touch(i);
       m._wasSender = m.sender; m.sender = null; m.isSystem = true; m.kind = 'system';
     }
+  }
+  // A reply names whoever sent the message it quotes, after every correction
+  // above (a "sent by someone else", a line made a notice, a participant
+  // removed) — not only for quotes corrected by hand (audit BUG-05). O(N).
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    if (m.quotedIdx == null || m.isSystem) continue;
+    const q = msgs[m.quotedIdx];
+    const who = q && !q.isSystem ? q.sender || null : null;
+    if (q && m.quotedSender !== who) { _touch(i); m.quotedSender = who; }
   }
   deriveChatModel();
 }
@@ -863,10 +864,13 @@ function _corrReadSection() {
   const sec = _corrEl('div', 'corr-sec corr-read');
   sec.appendChild(_corrEl('h4', null, t('corr.readSection')));
   sec.appendChild(_corrEl('div', 'corr-hint', t('corr.readIntro')));
+  // Counted on the lines as the viewer read them, before the reader's own
+  // corrections (those are listed further down).
   let notices = 0, replies = 0, reactions = 0, copies = 0;
-  for (const m of state.messages) {
-    if (m._isReactionRecord) continue;
-    if (m.hiddenCopy) copies++;
+  for (const cur of state.messages) {
+    if (cur._isReactionRecord) continue;
+    if (cur.hiddenCopy) copies++;
+    const m = cur._orig ? { ...cur, ...cur._orig } : cur;
     if (m.isSystem || isEventKind(m)) notices++;
     if (m.quotedIdx != null) replies++;
     if (Array.isArray(m.reactions)) reactions += m.reactions.length;
@@ -891,7 +895,7 @@ function _corrReadSection() {
   // read as notices, not as people (18-parse-and-render, pass 2).
   for (const d of (state.diagnostics && state.diagnostics.demotedSenders) || []) {
     const first = state.messages.findIndex(m => m._wasSender === d.name && m.isSystem);
-    line(t('corr.readDemoted', { name: d.name, n: d.msgCount }), first >= 0 ? t('corr.readShow') : null, async () => {
+    line(t('corr.readDemoted', { name: d.name, n: d.msgCount.toLocaleString() }), first >= 0 ? t('corr.readShow') : null, async () => {
       closeCorrModal();
       await goToMessageByIdx(first);
       openCorrSheet(first);

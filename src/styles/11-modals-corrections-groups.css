@@ -767,7 +767,7 @@
     flex-direction: column;
     gap: 6px;
   }
-  .pdf-preview-box.pdf-light-paper {
+  .pdf-preview-box.pdf-light-paper, #chat-print-view.pdf-light-paper {
     background: #efeae2;
     color: #111b21;
     --bubble-me: #d9fdd3;
@@ -901,4 +901,6 @@
       color: #111b21 !important;
     }
     body.print-chat .pdf-msg-row { break-inside: avoid; }
+    /* Light paper: the page itself is light too (not the dark theme's background). */
+    html:has(#chat-print-view.pdf-light-paper), body.print-chat:has(#chat-print-view.pdf-light-paper) { background: #efeae2 !important; }
   }

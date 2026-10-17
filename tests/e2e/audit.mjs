@@ -20,7 +20,10 @@
                  a way to the line), the background search index; Chinese
      A10 Save chat as PDF (the audit's own addition, taken in): one ⚙ item,
                  an album is one card, the days are the reader's own, a real
-                 PDF downloads, Esc closes, Chinese
+                 PDF downloads, Esc closes, Chinese; and (independent review)
+                 a message longer than a page goes on to the next page, "edited"
+                 shows, another chat starts fresh, light paper prints light,
+                 print mode lasts until printing ends
      A8  zero network requests, no page errors
 
    Usage: node tests/e2e/audit.mjs     (exit 1 on any failure)
@@ -292,6 +295,47 @@ const a10c = await page.evaluate(async () => {
   return { zh, closed };
 });
 check('A10 in Chinese too; Esc closes it', a10c.zh[0] === '把聊天保存为 PDF' && a10c.zh[1] && a10c.closed, JSON.stringify(a10c));
+
+// A10b — what the independent review found in it.
+const DP = 'tests/out/fx-audit-pdf';
+writeChat(DP, [
+  '[05/04/2026, 09:00:00] Ann Lee: a short hello',
+  '[05/04/2026, 09:01:00] Bo Chen: ' + Array.from({ length: 140 }, (_, i) => `line ${i + 1} of a long letter`).join('\n'),
+  '[05/04/2026, 09:02:00] Ann Lee: changed my mind <This message was edited>',
+], {});
+const a10d = await page.evaluate(async () => {
+  // Chat A's dialog left on "dates" …
+  openChatPdfModal();
+  $('pdf-range').value = 'dates'; $('pdf-from').value = '2026-02-02'; $('pdf-to').value = '2026-02-02';
+  renderChatPdfPreview();
+  return { range: $('pdf-range').value };
+});
+await dropFolder(page, DP);                      // … and another chat is opened while it is open
+await settle(page, 600);
+const a10e = await page.evaluate(async () => {
+  const closedOnLoad = !$('pdf-modal').classList.contains('open');
+  openChatPdfModal();
+  const fresh = { range: $('pdf-range').value, from: $('pdf-from').value, to: $('pdf-to').value, edited: /edited/.test($('pdf-preview').textContent) };
+  const long = state.messages.findIndex(m => /line 140 of/.test(m.text || ''));
+  const pages = b => (new TextDecoder('latin1').decode(b).match(/\/Type \/Page\b/g) || []).length;
+  const longPages = pages(await buildChatPdfBytes([long], { lightPaper: true }));
+  // Print mode: lasts until afterprint, however print() behaves.
+  const realPrint = window.print; window.print = () => {};
+  $('pdf-theme').value = 'light';
+  printChatPdf();
+  document.body.classList.add('theme-dark');
+  const them = document.querySelector('#chat-print-view .pdf-msg-row.them .pdf-bubble');
+  const bubble = them ? getComputedStyle(them).backgroundColor : '';
+  await new Promise(r => setTimeout(r, 2000));
+  const still = document.body.classList.contains('print-chat');
+  window.dispatchEvent(new Event('afterprint'));
+  const after = document.body.classList.contains('print-chat');
+  document.body.classList.remove('theme-dark'); window.print = realPrint; $('pdf-theme').value = 'current';
+  return { closedOnLoad, fresh, longPages, bubble, still, after };
+});
+check('A10 another chat opened: the dialog closed, and it starts again with that chat (whole chat, its own days)', a10d.range === 'dates' && a10e.closedOnLoad && a10e.fresh.range === 'all' && a10e.fresh.from === '2026-04-05' && a10e.fresh.to === '2026-04-05', JSON.stringify({ a10d, a10e }));
+check(`A10 a 140-line message goes on over ${a10e.longPages} pages (none of it cut off); "edited" shows`, a10e.longPages >= 3 && a10e.fresh.edited, JSON.stringify(a10e));
+check('A10 printing on light paper from the dark theme: light bubbles; print mode lasts until printing ends', a10e.bubble === 'rgb(255, 255, 255)' && a10e.still && !a10e.after, JSON.stringify(a10e));
 
 // ---------- A9 · ALG-02 ----------
 console.log('\nA9  two-character CJK searches: indexed, and exactly right');

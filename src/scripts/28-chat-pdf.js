@@ -30,6 +30,13 @@ const PDF_MAX_MSGS = 2000;
 const PDF_PREVIEW_LIMIT = 40;
 let _pdfSelectedIndices = [];
 let _pdfBusy = false;
+let _pdfChatId = null;   // the chat the dialog's choices belong to
+
+/* Today as the reader's calendar has it (toISOString is UTC). */
+function _pdfToday() {
+  const x = new Date();
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
 
 function _pdfChatTitle() {
   if (isGroupChat()) return getResolvedGroupName() || t('group.defaultName');
@@ -146,7 +153,7 @@ function _pdfBuildDomNodes(indices, { maxItems = Infinity } = {}) {
   hTitle.textContent = _pdfChatTitle();
   const hSub = document.createElement('div');
   hSub.className = 'pdf-doc-sub';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = _pdfToday();
   hSub.textContent = t('analytics.printSub', {
     from: formatDate(firstMsg.date),
     to: formatDate(lastMsg.date),
@@ -203,7 +210,7 @@ function _pdfBuildDomNodes(indices, { maxItems = Infinity } = {}) {
       bubble.appendChild(qEl);
     }
 
-    const media = _pdfMediaInfo(m, idx);
+    const media = sys ? null : _pdfMediaInfo(m, idx);
     if (media) {
       const ph = document.createElement('div');
       ph.className = 'pdf-media-ph';
@@ -234,7 +241,7 @@ function _pdfBuildDomNodes(indices, { maxItems = Infinity } = {}) {
         : t('msg.deletedSomeone');
     } else if (sys) {
       bodyText = (m.kind && m.kind !== 'text' && typeof kindPreview === 'function' && kindPreview(m)) || m.text || '';
-    } else if (!media || (m.text && m.text !== m.attachment)) {
+    } else if (!media || (m.text && m.text !== m.attachment && m.text !== media.detail)) {
       bodyText = m.text || '';
     }
 
@@ -249,7 +256,7 @@ function _pdfBuildDomNodes(indices, { maxItems = Infinity } = {}) {
       meta.className = 'pdf-meta';
       const parts = [];
       if (bmMap[idx]) parts.push('★');
-      if (m.isEdited) parts.push(t('msg.edited'));
+      if (m.edited) parts.push(t('msg.edited'));
       if (m.time) parts.push(formatTime(m.time));
       if (m.reactions && m.reactions.length) {
         parts.push(m.reactions.map(r => r.emoji).join(''));
@@ -305,6 +312,13 @@ function openChatPdfModal() {
   closeHeaderMenu(false);
   if ($('profile-modal') && $('profile-modal').classList.contains('open')) closeProfileModal();
 
+  // Another chat since the dialog was last open: its choices start again.
+  if (_pdfChatId !== state.chatId) {
+    _pdfChatId = state.chatId;
+    $('pdf-range').value = 'all';
+    $('pdf-from').value = '';
+    $('pdf-to').value = '';
+  }
   // Pre-fill date range bounds from the chat's first and last date
   const firstDate = state.messages[0] && state.messages[0].date;
   const lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
@@ -340,7 +354,7 @@ function _pdfWrapLines(ctx, text, maxWidth) {
   const paragraphs = String(text || '').split('\n');
   for (const para of paragraphs) {
     if (!para) { out.push(''); continue; }
-    let line = '';
+    let line = '', cut = -1;   // cut: where the line may break (after a space)
     const segs = (typeof _graphemeSeg !== 'undefined' && _graphemeSeg)
       ? Array.from(_graphemeSeg.segment(para), s => s.segment)
       : Array.from(para);
@@ -348,11 +362,15 @@ function _pdfWrapLines(ctx, text, maxWidth) {
       const ch = segs[i];
       const test = line + ch;
       if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-        out.push(line);
-        line = ch;
+        // Break after the last space rather than inside a word; CJK (no
+        // spaces) still breaks between characters.
+        if (cut > 0 && !/\s/.test(ch)) { out.push(line.slice(0, cut).trimEnd()); line = line.slice(cut) + ch; }
+        else { out.push(line.trimEnd()); line = /\s/.test(ch) ? '' : ch; }
+        cut = -1;
       } else {
         line = test;
       }
+      if (/\s/.test(ch) && line) cut = line.length;
     }
     if (line) out.push(line);
   }
@@ -484,6 +502,29 @@ function _packJpegsIntoPdf(jpegPages) {
   return out;
 }
 
+/* A bubble's height on the canvas page. */
+function _pdfBoxH(o) {
+  let h = 22;                                   // top + bottom padding
+  if (o.showSender) h += 28;
+  if (o.quoteLine) h += 44;
+  if (o.media) h += 72;
+  h += o.lines.length * (o.sys ? 28 : 32);
+  if (!o.sys && !o.noMeta) h += 26;             // the time row
+  return h;
+}
+/* Text cut (whole characters) to fit `maxW` pixels in the current font. */
+function _pdfFit(ctx, text, maxW) {
+  text = String(text || '');
+  if (ctx.measureText(text).width <= maxW) return text;
+  const segs = _graphemeSeg ? Array.from(_graphemeSeg.segment(text), x => x.segment) : Array.from(text);
+  let out = '';
+  for (const g of segs) {
+    if (ctx.measureText(out + g + '…').width > maxW) break;
+    out += g;
+  }
+  return out.trimEnd() + '…';
+}
+
 async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = null } = {}) {
   const W = 1190, H = 1684; // 2× A4 at 72 DPI
   const PAD_X = 64, TOP_Y = 64, BOTTOM_Y = H - 76;
@@ -518,7 +559,7 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
     const showSender = !sys && !isMe && m.sender && m.sender !== lastSender;
     lastSender = sys ? null : m.sender;
 
-    const media = _pdfMediaInfo(m, idx);
+    const media = sys ? null : _pdfMediaInfo(m, idx);
     let bodyText = '';
     if (m.isDeleted) {
       bodyText = m.sender === state.myName ? t('msg.deletedYou')
@@ -526,7 +567,7 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
         : t('msg.deletedSomeone');
     } else if (sys) {
       bodyText = (m.kind && m.kind !== 'text' && typeof kindPreview === 'function' && kindPreview(m)) || m.text || '';
-    } else if (!media || (m.text && m.text !== m.attachment)) {
+    } else if (!media || (m.text && m.text !== m.attachment && m.text !== media.detail)) {
       bodyText = m.text || '';
     }
 
@@ -537,29 +578,31 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
     let quoteLine = '';
     if (!sys && m.quotedText) {
       const qWho = m.quotedSender ? (getResolvedDisplayName(m.quotedSender) || m.quotedSender) + ': ' : '';
-      quoteLine = truncateText(qWho + m.quotedText.replace(/\s+/g, ' '), 85);
+      quoteLine = truncateText(qWho + m.quotedText.replace(/\s+/g, ' '), 200);
     }
 
-    let boxH = 22; // top + bottom padding
-    if (showSender) boxH += 28;
-    if (quoteLine) boxH += 44;
-    if (media) boxH += 72;
-    if (lines.length) boxH += lines.length * (sys ? 28 : 32);
-    if (!sys) boxH += 26; // timestamp row
-
-    ops.push({
-      type: 'msg',
-      m,
-      idx,
-      sys,
-      isMe,
-      showSender,
-      quoteLine,
-      media,
-      lines,
-      boxH,
-      h: boxH + 10,
-    });
+    const op = { type: 'msg', m, idx, sys, isMe, showSender, quoteLine, media, lines, noMeta: false };
+    // A message taller than a page goes on over the next pages, its lines
+    // split between them (they were cut off at the page's end).
+    const maxH = BOTTOM_Y - TOP_Y - 10, lineH = sys ? 28 : 32;
+    if (_pdfBoxH(op) > maxH) {
+      let rest = lines, first = true;
+      while (rest.length) {
+        const part = { ...op, lines: [], noMeta: true };
+        if (!first) { part.showSender = false; part.quoteLine = ''; part.media = null; }
+        const room = Math.max(1, Math.floor((maxH - _pdfBoxH(part)) / lineH));
+        const lastRoom = Math.max(1, Math.floor((maxH - _pdfBoxH({ ...part, noMeta: false })) / lineH));
+        part.lines = rest.slice(0, rest.length <= lastRoom ? rest.length : room);
+        rest = rest.slice(part.lines.length);
+        if (!rest.length) part.noMeta = false;
+        part.boxH = _pdfBoxH(part); part.h = part.boxH + 10;
+        ops.push(part);
+        first = false;
+      }
+    } else {
+      op.boxH = _pdfBoxH(op); op.h = op.boxH + 10;
+      ops.push(op);
+    }
   }
 
   // Paginate ops into pages
@@ -579,13 +622,19 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
 
   const firstMsg = state.messages[indices[0]];
   const lastMsg = state.messages[indices[indices.length - 1]];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = _pdfToday();
   const subTitle = firstMsg && lastMsg ? t('analytics.printSub', {
     from: formatDate(firstMsg.date),
     to: formatDate(lastMsg.date),
     n: indices.length.toLocaleString(),
     today: formatDate(today),
   }) : '';
+
+  // The built-in emoji font loads only when an emoji has been on screen; a
+  // canvas does not wait for fonts, so load what these pages draw first.
+  let sample = '📷🎬🎤📍👤📊✨📎★';
+  for (const op of ops) if (op.type === 'msg') { sample += op.lines.join('') + (op.m.reactions ? op.m.reactions.map(r => r.emoji).join('') : ''); if (sample.length > 20000) break; }
+  try { await document.fonts.load(`24px ${fontStack}`, sample); } catch (_) { /* draw with what is there */ }
 
   const jpegPages = [];
   for (let p = 0; p < pages.length; p++) {
@@ -602,12 +651,12 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
       ctx.fillStyle = pal.headerText;
       ctx.font = `bold 30px ${fontStack}`;
       ctx.textAlign = 'left';
-      ctx.fillText(truncateText(_pdfChatTitle(), 48), PAD_X + 24, cy + 42);
+      ctx.fillText(_pdfFit(ctx, _pdfChatTitle(), W - PAD_X * 2 - 48), PAD_X + 24, cy + 42);
 
       ctx.font = `20px ${fontStack}`;
       ctx.fillStyle = pal.headerText;
       ctx.globalAlpha = 0.88;
-      ctx.fillText(truncateText(subTitle, 75), PAD_X + 24, cy + 72);
+      ctx.fillText(_pdfFit(ctx, subTitle, W - PAD_X * 2 - 48), PAD_X + 24, cy + 72);
       ctx.globalAlpha = 1;
       cy += 112;
     }
@@ -679,7 +728,7 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
         const sc = getSenderColors(m.sender);
         ctx.fillStyle = pal.isDark ? sc.label : sc.labelLight;
         ctx.font = `bold 21px ${fontStack}`;
-        ctx.fillText(truncateText(getResolvedDisplayName(m.sender) || m.sender, 40), bx + 18, iy + 18);
+        ctx.fillText(_pdfFit(ctx, getResolvedDisplayName(m.sender) || m.sender, bw - 36), bx + 18, iy + 18);
         iy += 28;
       }
 
@@ -691,7 +740,7 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
         ctx.fillRect(bx + 16, iy, 5, 36);
         ctx.fillStyle = pal.textDim;
         ctx.font = `20px ${fontStack}`;
-        ctx.fillText(truncateText(quoteLine, 52), bx + 30, iy + 25);
+        ctx.fillText(_pdfFit(ctx, quoteLine, bw - 46), bx + 30, iy + 25);
         iy += 44;
       }
 
@@ -729,11 +778,11 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
         ctx.textAlign = 'left';
         ctx.font = `bold 21px ${fontStack}`;
         ctx.fillStyle = pal.text;
-        ctx.fillText(truncateText(media.kindLabel, 34), bx + 72, iy + (media.detail ? 26 : 37));
+        ctx.fillText(_pdfFit(ctx, media.kindLabel, bw - 104), bx + 72, iy + (media.detail ? 26 : 37));
         if (media.detail) {
           ctx.font = `18px ${fontStack}`;
           ctx.fillStyle = pal.textDim;
-          ctx.fillText(truncateText(media.detail, 42), bx + 72, iy + 50);
+          ctx.fillText(_pdfFit(ctx, media.detail, bw - 104), bx + 72, iy + 50);
         }
         iy += 72;
       }
@@ -747,18 +796,19 @@ async function buildChatPdfBytes(indices, { lightPaper = false, onProgress = nul
         }
       }
 
-      // Timestamp / bookmark / reactions footer inside bubble
-      const metaParts = [];
-      if (bmMap[idx]) metaParts.push('★');
-      if (m.isEdited) metaParts.push(t('msg.edited'));
-      if (m.time) metaParts.push(formatTime(m.time));
-      if (m.reactions && m.reactions.length) {
-        metaParts.push(m.reactions.map(r => r.emoji).join(''));
+      // Timestamp / bookmark / reactions footer inside bubble (on the last
+      // part of a message that runs over pages)
+      if (!op.noMeta) {
+        const metaParts = [];
+        if (bmMap[idx]) metaParts.push('★');
+        if (m.edited) metaParts.push(t('msg.edited'));
+        if (m.time) metaParts.push(formatTime(m.time));
+        if (m.reactions && m.reactions.length) metaParts.push(m.reactions.map(r => r.emoji).join(''));
+        ctx.font = `18px ${fontStack}`;
+        ctx.fillStyle = pal.textDim;
+        ctx.textAlign = 'right';
+        ctx.fillText(metaParts.join(' · '), bx + bw - 16, cy + boxH - 10);
       }
-      ctx.font = `18px ${fontStack}`;
-      ctx.fillStyle = pal.textDim;
-      ctx.textAlign = 'right';
-      ctx.fillText(metaParts.join(' · '), bx + bw - 16, cy + boxH - 10);
 
       cy += op.h;
     }
@@ -832,9 +882,10 @@ function printChatPdf() {
     host.replaceChildren();
     window.removeEventListener('afterprint', done);
   };
+  // Only afterprint ends print mode (as Memories does): on phones print()
+  // returns at once, and a timer could undo it before the page is printed.
   window.addEventListener('afterprint', done);
-  window.print();
-  setTimeout(done, 1500);
+  try { window.print(); } catch (_) { done(); }
 }
 
 $('export-pdf-item').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openChatPdfModal(); });
