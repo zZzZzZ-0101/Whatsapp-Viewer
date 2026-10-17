@@ -505,8 +505,17 @@ is never changed — and every correction can be undone.
 
 After every correction a note says **Saved** with **Undo** for a few seconds.
 
-**My corrections** (from the menu, or Contact info → My corrections) lists
-everything you corrected, with **Go to** and **Undo**, and lets you set:
+**My corrections** (from the menu, or Contact info → My corrections) starts
+with **What the viewer worked out by itself**: every decision it made without
+asking, with how many lines it touched — lines read as WhatsApp notices (not
+counted in Memories, not found by search), replies linked to the message they
+quote, reactions placed under their message, albums made from photos sent
+together, photo copies hidden, names that only appear in group notices and
+are read as notices (**Show the line** opens "Not right?" on it), and the
+search index it keeps in the background while the chat is open.
+
+It then lists everything you corrected, with **Go to** and **Undo**, and lets
+you set:
 
 - whether the chat is a group or one-to-one, whether it is a business account,
   and how dates are written (day first, month first, year first);

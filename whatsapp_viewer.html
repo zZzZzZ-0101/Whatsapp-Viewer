@@ -6126,6 +6126,17 @@ const STRINGS = {
     'analytics.wordTitle': '{n} — click to search · right-click to hide',
     'corr.modalTitle': 'My corrections',
     'corr.modalIntro': 'Your own notes on top of the export — the export itself is never changed. They\'re included in backups.',
+    'corr.readSection': 'What the viewer worked out by itself',
+    'corr.readIntro': 'Reading the export, it decided these without asking. Each one can be changed: a line with “Not right?”, the chat with the choices below.',
+    'corr.readNotices': 'Lines read as WhatsApp notices (calls, joins, pins…): {n}. They stay in the chat but are not counted in Memories or found by search.',
+    'corr.readReplies': 'Replies linked to the message they quote: {n} (tap a quote to go there)',
+    'corr.readReactions': 'Reactions shown under the message they were for: {n}',
+    'corr.readAlbums': 'Albums made from photos sent together: {n}',
+    'corr.readCopies': 'Photos the export holds twice, hidden (the other copy stays): {n}',
+    'corr.readDemoted': '“{name}” appears only in group-notice lines ({n}), so it is read as a notice, not a person',
+    'corr.readShow': 'Show the line',
+    'corr.readIndex': 'In the background: a search index of {n} messages, kept only while the chat is open',
+    'corr.readIndexBuilding': 'In the background: the search index is still being built (search reads every message meanwhile)',
     'corr.chatSection': 'About this chat',
     'corr.groupLabel': 'This chat is',
     'corr.auto': 'Automatic ({v})',
@@ -6829,6 +6840,17 @@ const STRINGS = {
     'analytics.wordTitle': '{n} — 点击搜索 · 右键隐藏',
     'corr.modalTitle': '我的更正',
     'corr.modalIntro': '你在导出之上的批注——导出文件本身不会被修改。备份时会一起导出。',
+    'corr.readSection': '查看器自己判断的事',
+    'corr.readIntro': '读取导出文件时，它没有问你就做了下面这些判断。每一项都可以改：某一行用"不对？"，整个聊天用下面的选项。',
+    'corr.readNotices': '{n} 行是 WhatsApp 通知（通话、加入、置顶等）：显示在聊天里，但不计入回忆，也不会被搜到',
+    'corr.readReplies': '{n} 条回复已连到它引用的那条消息（点引用就能跳过去）',
+    'corr.readReactions': '{n} 个表情回应显示在它们对应的消息下面',
+    'corr.readAlbums': '{n} 组一起发送的照片显示为相册',
+    'corr.readCopies': '导出里重复的 {n} 张照片已隐藏（另一份保留）',
+    'corr.readDemoted': '"{name}"只出现在 {n} 行群通知里，所以被当作通知，而不是一个人',
+    'corr.readShow': '显示那一行',
+    'corr.readIndex': '后台：{n} 条消息的搜索索引，只在聊天打开时存在',
+    'corr.readIndexBuilding': '后台：搜索索引还在建立（在此期间搜索会逐条查找）',
     'corr.chatSection': '关于这个聊天',
     'corr.groupLabel': '这个聊天是',
     'corr.auto': '自动（{v}）',
@@ -16008,6 +16030,53 @@ function openCorrModal() {
   trapFocus($('corr-modal'));
 }
 function closeCorrModal() { releaseFocusTrap(); $('corr-modal').classList.remove('open'); }
+/* What the viewer worked out by itself while reading the export (Lai,
+   2026-10-15: "make every operation transparent and readable"): each
+   decision it made without asking, with how many lines it touched and where
+   to change it. The choices with a setting (group, business, dates) are in
+   the section below; this lists the rest. O(N), on opening the window. */
+function _corrReadSection() {
+  const sec = _corrEl('div', 'corr-sec corr-read');
+  sec.appendChild(_corrEl('h4', null, t('corr.readSection')));
+  sec.appendChild(_corrEl('div', 'corr-hint', t('corr.readIntro')));
+  let notices = 0, replies = 0, reactions = 0, copies = 0;
+  for (const m of state.messages) {
+    if (m._isReactionRecord) continue;
+    if (m.hiddenCopy) copies++;
+    if (m.isSystem || isEventKind(m)) notices++;
+    if (m.quotedIdx != null) replies++;
+    if (Array.isArray(m.reactions)) reactions += m.reactions.length;
+  }
+  const line = (text, btn, run) => {
+    const r = _corrEl('div', 'corr-item');
+    r.appendChild(_corrEl('span', 'corr-item-label', text));
+    if (btn) {
+      const b = _corrEl('button', 'pm-btn', btn);
+      b.type = 'button';
+      b.addEventListener('click', run);
+      r.appendChild(b);
+    }
+    sec.appendChild(r);
+  };
+  if (notices) line(t('corr.readNotices', { n: notices.toLocaleString() }));
+  if (replies) line(t('corr.readReplies', { n: replies.toLocaleString() }));
+  if (reactions) line(t('corr.readReactions', { n: reactions.toLocaleString() }));
+  if (state.bundles && state.bundles.length) line(t('corr.readAlbums', { n: state.bundles.length.toLocaleString() }));
+  if (copies) line(t('corr.readCopies', { n: copies.toLocaleString() }), t('copies.seeThem'), () => { closeCorrModal(); openHiddenCopies(); });
+  // Names that only ever appeared in group-notice shapes ("X joined") are
+  // read as notices, not as people (18-parse-and-render, pass 2).
+  for (const d of (state.diagnostics && state.diagnostics.demotedSenders) || []) {
+    const first = state.messages.findIndex(m => m._wasSender === d.name && m.isSystem);
+    line(t('corr.readDemoted', { name: d.name, n: d.msgCount }), first >= 0 ? t('corr.readShow') : null, async () => {
+      closeCorrModal();
+      await goToMessageByIdx(first);
+      openCorrSheet(first);
+    });
+  }
+  line(state.trigramIndex ? t('corr.readIndex', { n: state.messages.length.toLocaleString() }) : t('corr.readIndexBuilding'));
+  return sec;
+}
+
 function renderCorrModal() {
   const inner = $('corr-modal-inner');
   const keepScroll = inner.scrollTop;
@@ -16024,6 +16093,7 @@ function renderCorrModal() {
   head.appendChild(close);
   inner.appendChild(head);
   inner.appendChild(_corrEl('p', 'corr-intro', t('corr.modalIntro')));
+  inner.appendChild(_corrReadSection());
 
   // About this chat — each select applies at once.
   const sec = _corrEl('div', 'corr-sec');

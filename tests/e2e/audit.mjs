@@ -15,6 +15,9 @@
      A7  UI-05   no blocking alert() box anywhere; the quiet notice instead
      A9  ALG-02  two-character Chinese/Japanese/Korean searches use the index
                  and find exactly what reading every message finds
+     A11 "What the viewer worked out by itself" (Lai: make every operation
+                 transparent): replies, albums, a name read as a notice (with
+                 a way to the line), the background search index; Chinese
      A10 Save chat as PDF (the audit's own addition, taken in): one ⚙ item,
                  an album is one card, the days are the reader's own, a real
                  PDF downloads, Esc closes, Chinese
@@ -45,6 +48,7 @@ const DA = 'tests/out/fx-audit-a', DB = 'tests/out/fx-audit-b';
   const L = [], F = {};
   const at = (d, m, s) => `[0${d}/02/2026, 10:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}]`;
   for (let i = 0; i < 20; i++) L.push(`${at(1, i, 0)} ${i % 2 ? 'Ann Lee' : 'Bo Chen'}: hello number ${i}`);
+  L.push(`${at(1, 30, 0)} Weekend Trip: `);          // a group's name leaking as a "sender" (an empty line)
   L.push(`${at(2, 1, 0)} Ann Lee: the pebble beach at dawn was lovely`);
   L.push(`${at(2, 2, 0)} Bo Chen: > the pebble beach at dawn was lovely`, 'yes, let us go back in spring');
   F['00000001-VIDEO-2026-02-02-10-03-00.mp4'] = Buffer.from('not really a video');
@@ -217,6 +221,34 @@ const a4 = await page.evaluate(async a => {
   return { chatB: state.chatId, chatA: a, bKeys: Object.keys(b.bookmarks || {}), aKept: !!(aRec.bookmarks || {}).fzzzzzz };
 }, chatA);
 check("A4 chat B's bookmarks hold only its own; chat A still keeps its kept-aside one", a4.chatB !== a4.chatA && a4.bKeys.length === 1 && !a4.bKeys.includes('fzzzzzz') && a4.aKept, JSON.stringify(a4));
+
+// ---------- A11 · what the viewer decided on its own ----------
+console.log('\nA11 what the viewer worked out by itself');
+await page.reload();
+await page.waitForSelector('#in-folder', { state: 'attached' });
+await loadFixture(page, DA);
+await settle(page, 600);
+const a11 = await page.evaluate(async () => {
+  await new Promise(r => { const w = () => state.trigramIndex ? r() : setTimeout(w, 100); w(); });
+  openCorrModal();
+  const sec = document.querySelector('#corr-modal .corr-read');
+  const text = sec ? sec.textContent : '';
+  const btn = sec && [...sec.querySelectorAll('button')].find(b => /Show the line/.test(b.textContent));
+  return { text, hasBtn: !!btn };
+});
+check('A11 it says what it decided: replies linked, albums, the search index', /Replies linked to the message they quote: 1/.test(a11.text) && /Albums made from photos sent together: 1/.test(a11.text) && /search index of \d+ messages/.test(a11.text), a11.text);
+check('A11 a name it read as a notice is named, with a way to that line', /“Weekend Trip” appears only in group-notice lines \(1\)/.test(a11.text) && a11.hasBtn, a11.text);
+await page.click('#corr-modal .corr-read button');
+await page.waitForSelector('#corr-sheet.open', { timeout: 5000 }).catch(() => {});
+const a11b = await page.evaluate(() => {
+  const open = $('corr-sheet').classList.contains('open');
+  closeCorrSheet();
+  setLanguage('zh'); openCorrModal();
+  const zh = document.querySelector('#corr-modal .corr-read').textContent;
+  closeCorrModal(); setLanguage('en');
+  return { open, zh };
+});
+check('A11 "Show the line" opens "Not right?" on it; in Chinese too', a11b.open && /查看器自己判断的事/.test(a11b.zh) && /“?"?Weekend Trip"?”?只出现在 1 行群通知里/.test(a11b.zh), JSON.stringify(a11b));
 
 // ---------- A10 · Save chat as PDF ----------
 console.log('\nA10 Save chat as PDF');
