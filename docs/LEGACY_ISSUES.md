@@ -770,6 +770,66 @@ item; Esc closes and returns focus to ⚙ (first in OVERLAY_PRIORITY). Before
 a chat is open, ⚙ Settings stays in the header. Tests reach these buttons
 through `fromMenu()` (harness). Evidence: `test:truth` T10 (6 checks).
 
+## L-55 Outside audit (Gemini, at Lai's request): five bugs — **FIXED 2026-10-17**
+
+Lai had another AI read the code (its notes were not added to the repo; the
+findings are below). Every claim was checked against the code; these held up
+and were reproduced first in the new `test:audit` (10 of 13 checks failed on
+the old build):
+
+- **BUG-01** — album members and hidden photo copies are `display:none` rows
+  (offsetTop 0) inside `messageTopCache`, breaking the sorted order its binary
+  searches need: "where am I" (date strip, timeline thumb) was wrong at 161 of
+  300 scroll positions, off by up to 362 messages. Fix: the cache skips
+  `.bundle-ghost`. A1: 0 of 120 positions off by more than one.
+- **BUG-02** — tapping a video in Bookmarks did nothing; it opens the player.
+- **BUG-03** — imported bookmarks kept only date + note, so the panel showed
+  "System ·" with no text; they now keep the whole record (`_bookmarkRecord`).
+- **BUG-04** — bookmarks kept aside for one chat (`_bmOrphans`) were written
+  into the next chat opened in the same page; re-read on every chat load.
+- **BUG-05** — after "sent by someone else", replies still named the old
+  sender; `applyCorrections` refreshes every reply's quoted sender.
+- **UI-03** — Tab left Bookmarks, Memories and an album; they hold focus now
+  (`holdFocusIn` / `releaseFocusFrom`); a photo or video on top keeps its own.
+- **UI-05** — 14 `alert()` boxes → the quiet notice (now above the lightbox).
+- **ALG-07** — only rows just added are searched for media to watch.
+- **ALG-02** — two-character Chinese / Japanese / Korean searches read every
+  message (48–80 ms at 123k); CJK pairs are indexed: 6–10 ms, identical results
+  (A9: 65 queries), +1.5 MB heap.
+
+Not taken (and why): UI-02 (that ✕ is already hidden), UI-04 (language lives
+in Settings, Lai's simpler header), ALG-01 (scroll-mapping rewrite; BUG-01's
+fix is enough), ALG-04/05/06 (need real chats/photos to justify), and
+`content-visibility` on rows (retracted below — it broke scrolling).
+
+## L-56 Save chat as PDF — **DONE 2026-10-17**
+
+From the same audit, taken in with changes: one ⚙ item; an album is one
+card; the date range in local time (east of Greenwich it offered the day
+before — reproduced in Asia/Shanghai); no "current view" / "photo previews"
+choice (the previews read a cache that doesn't exist); accessible; no alert.
+Download = picture pages (any script/emoji, text not selectable, ≤ 2,000
+messages); Print… = the browser's Save as PDF with selectable text.
+Evidence: `test:audit` A10 (5), `test:a11y` covers it.
+
+## L-57 "Make every operation transparent": what the viewer decided by itself — **DONE 2026-10-17**
+
+My corrections opens with each decision the viewer made without asking and
+how many lines it touched: notices (not in Memories/search), replies linked,
+reactions placed, albums, hidden copies, names read as notices (until now a
+silent diagnostic; "Show the line" opens "Not right?" on it), the search
+index. Group / business / date order already showed "Auto (…)". Evidence:
+`test:audit` A11 (3).
+
+## L-58 Emoji look the same everywhere: Noto built in — **DONE 2026-10-17**
+
+Lai: "the emoji just uses the Noto one, the others just provide the links";
+chose built in for Chrome/Edge/Firefox. Noto Color Emoji COLRv1 embedded
+(`styles/14-noto-emoji.css`, emoji-only range, `tech(color-COLRv1)`), file
+1.1 → 3.6 MB; Safari keeps Apple's. Links to Twemoji / OpenMoji / Fluent in
+the manuals. Evidence: `test:emoji` 11/11 (ZWJ, skin tone, flag; text
+untouched; loaded only when an emoji is on screen). Not verified on Safari.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

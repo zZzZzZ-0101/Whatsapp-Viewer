@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* ============================================================
-   The 2026-10-17 outside audit (docs/CLAUDE_REVIEW_AND_SUGGESTIONS.md,
-   written by another AI at Lai's request): every finding that held up,
-   reproduced here first, then fixed. Synthetic chats only.
+   The 2026-10-17 outside audit (another AI's review, at Lai's request;
+   summarised in docs/LEGACY_ISSUES.md L-55…L-57): every finding that held
+   up, reproduced here first, then fixed. Synthetic chats only.
 
      A1  BUG-01  "where am I" (date strip, timeline thumb) is right while an
                  album or a hidden photo copy is inside the rendered window
