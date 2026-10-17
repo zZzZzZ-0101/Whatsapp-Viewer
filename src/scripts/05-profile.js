@@ -307,7 +307,7 @@ function closeProfileModal() {
 // each handler.
 function downscaleImageToDataUrl(file, callback) {
   if (!file) return;
-  if (file.size > 6 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 6 })); return; }
+  if (file.size > 6 * 1024 * 1024) { showCorrToast(t('alert.imageTooBig', { mb: 6 })); return; }
   const reader = new FileReader();
   reader.onload = ev => {
     const img = new Image();

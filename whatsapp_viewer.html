@@ -4148,7 +4148,7 @@
   .copy-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--border); }
   .corr-toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
-    z-index: calc(var(--z-modal) + 3); display: flex; align-items: center; gap: 14px;
+    z-index: calc(var(--z-media-player) + 1); display: flex; align-items: center; gap: 14px;   /* above a photo or video too: it carries download errors */
     background: #1f2c33; color: #e9edef; border-radius: 10px; padding: 10px 14px;
     font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
     opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
@@ -6250,6 +6250,7 @@ const STRINGS = {
     'alert.importedSkipped': 'Imported {n} chat profile(s). {dropped} unsafe or invalid item(s) were skipped (for example a photo that was not an image).',
     'alert.importFailed': 'Import failed: {msg}',
     'bookmarks.openLightbox': 'Click to open in lightbox',
+    'bookmarks.playVideo': 'Play the video',
     'bookmarks.mediaNotLoaded': 'Chat files not loaded — re-open the chat to see this media',
     'lightbox.counter': '{i} of {n}',
     'analytics.responseTimes': 'Response times (median)',
@@ -6924,6 +6925,7 @@ const STRINGS = {
     'alert.importedSkipped': '已导入 {n} 个聊天配置。已跳过 {dropped} 个不安全或无效的项目(例如不是图片的头像)。',
     'alert.importFailed': '导入失败:{msg}',
     'bookmarks.openLightbox': '点击在大图中打开',
+    'bookmarks.playVideo': '播放视频',
     'bookmarks.mediaNotLoaded': '聊天文件未加载 — 重新打开聊天即可查看此媒体',
     'lightbox.counter': '第 {i} / {n} 张',
     'analytics.responseTimes': '回复时间(中位数)',
@@ -8560,7 +8562,7 @@ function closeProfileModal() {
 // each handler.
 function downscaleImageToDataUrl(file, callback) {
   if (!file) return;
-  if (file.size > 6 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 6 })); return; }
+  if (file.size > 6 * 1024 * 1024) { showCorrToast(t('alert.imageTooBig', { mb: 6 })); return; }
   const reader = new FileReader();
   reader.onload = ev => {
     const img = new Image();
@@ -8892,6 +8894,9 @@ function trapFocus(containerEl) {
   const prev = document.activeElement;
   const listener = e => {
     if (e.key !== 'Tab') return;
+    // A photo or video opened on top keeps its own Tab order.
+    const viewer = document.querySelector('#lightbox.open, #media-player.open');
+    if (viewer && viewer !== containerEl && !containerEl.contains(viewer)) return;
     const focusable = _focusableIn(containerEl);
     if (focusable.length === 0) {
       // No tabbable controls inside — pin focus to the container itself
@@ -8932,6 +8937,15 @@ function trapFocus(containerEl) {
     if (containerEl.tabIndex < 0) containerEl.tabIndex = -1;
     containerEl.focus({ preventScroll: true });
   }
+}
+
+/* For panels re-rendered while open (Bookmarks, Memories): trap once, and
+   release only the trap that is theirs. */
+function holdFocusIn(el) {
+  if (!(_focusTrap && _focusTrap.containerEl === el)) trapFocus(el);
+}
+function releaseFocusFrom(el) {
+  if (_focusTrap && _focusTrap.containerEl === el) releaseFocusTrap();
 }
 
 function releaseFocusTrap() {
@@ -9015,7 +9029,7 @@ const OVERLAY_PRIORITY = [
   ['#info-modal',     () => closeInfoModal()],
   ['#bundle-gallery', () => closeBundleGallery()],
   ['#analytics',      () => closeAnalytics()],
-  ['#bookmarks',      () => $('bookmarks').classList.remove('open')],
+  ['#bookmarks',      () => closeBookmarks()],
   ['#gallery',        () => closeGallery()],
 ];
 
@@ -9357,7 +9371,7 @@ async function _galDownloadSelectedAsZip() {
     await saveBlobAs(zipBlob, filename);
   } catch (err) {
     console.error('Bulk download failed:', err);
-    alert(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
+    showCorrToast(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
   } finally {
     overlay.remove();
     _galToggleSelectMode(false);
@@ -9472,8 +9486,12 @@ function refreshDividerCache() {
 function refreshMessageTopCache() {
   const chatArea = state.chatArea;
   if (!chatArea) { messageTopCache.list = []; messageTopCache.dirty = false; return; }
-  // We only need rows that have a msgIdx (not date dividers).
-  const rows = chatArea.querySelectorAll('.msg-row[data-msg-idx]');
+  // We only need rows that have a msgIdx (not date dividers), and only rows
+  // that take space: an album's other photos and hidden copies are
+  // display:none (offsetTop 0), which broke the sorted order the binary
+  // searches rely on — "where am I" jumped by hundreds of messages (audit
+  // BUG-01, 2026-10-17).
+  const rows = chatArea.querySelectorAll('.msg-row[data-msg-idx]:not(.bundle-ghost)');
   const list = new Array(rows.length);
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -10326,12 +10344,12 @@ $('global-wp-file').addEventListener('change', async e => {
   if (!file) return;
   // Same rules as a chat's own background (L-43: it had no limit and is
   // kept in localStorage, ~5 MB a site — a big photo silently wasn't kept).
-  if (file.size > 8 * 1024 * 1024) { alert(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
+  if (file.size > 8 * 1024 * 1024) { showCorrToast(t('alert.imageTooBig', { mb: 8 })); e.target.value = ''; return; }
   const dataUrl = await scaledJpeg(file, 1600);
   if (!dataUrl) return;
   settings.globalBg = dataUrl;
   applySettings(settings);
-  if (!saveSettings(settings)) alert(t('alert.wallpaperNotKept'));
+  if (!saveSettings(settings)) showCorrToast(t('alert.wallpaperNotKept'));
   $('clear-global-wp').style.display = 'inline-block';
 });
 $('clear-global-wp').addEventListener('click', () => {
@@ -10372,7 +10390,7 @@ function scaledJpeg(file, max) {
 async function handleChatBgUpload(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
-    alert(t('alert.imageTooBig', { mb: 8 }));
+    showCorrToast(t('alert.imageTooBig', { mb: 8 }));
     return;
   }
   const dataUrl = await scaledJpeg(file, 1600);
@@ -10473,7 +10491,7 @@ $('data-export').addEventListener('click', async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (err) {
-    alert(t('alert.exportFailed', { msg: err.message }));
+    showCorrToast(t('alert.exportFailed', { msg: err.message }));
   }
 });
 
@@ -10485,7 +10503,7 @@ $('data-import-file').addEventListener('change', async e => {
     const text = await file.text();
     const data = JSON.parse(text);
     if (!data || data.type !== 'whatsapp-viewer-backup') {
-      alert(t('alert.notBackup'));
+      showCorrToast(t('alert.notBackup'));
       return;
     }
     const chats = Array.isArray(data.chats) ? data.chats : [];
@@ -10505,12 +10523,13 @@ $('data-import-file').addEventListener('change', async e => {
       if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
-    alert(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
     // The open chat was in the backup: open it again from its own files so
-    // the import shows now and its old copy in memory is gone (L-48).
+    // the import shows now and its old copy in memory is gone (L-48). The
+    // notice comes after (re-opening a chat closes any notice).
     if (openChatImported) { closeSettings(); await reopenCurrentChat(); }
+    showCorrToast(t(report.dropped ? 'alert.importedSkipped' : 'alert.imported', { n: imported, dropped: report.dropped }));
   } catch (err) {
-    alert(t('alert.importFailed', { msg: err.message }));
+    showCorrToast(t('alert.importFailed', { msg: err.message }));
   }
   e.target.value = '';
 });
@@ -10518,6 +10537,26 @@ $('data-import-file').addEventListener('change', async e => {
 /* ============================================================
    BOOKMARKS — star/unstar messages, view the saved list
    ============================================================ */
+
+/* What a bookmark keeps about its message (shown in the panel even when the
+   message is not on screen). Used by the star and by the import. */
+function _bookmarkRecord(msgIdx, added) {
+  const m = state.messages[msgIdx];
+  const bm = {
+    sender: m.sender,
+    date: m.date,
+    time: m.time,
+    text: m.text || '',
+    attachment: m.attachment || null,
+    preview: graphemeCut(m.text || '', 280) || (m.attachment ? `📎 ${m.attachment}` : ''),
+    added,
+  };
+  // If part of a bundle, store the bundle count for nicer display
+  if (state.bundleByMsgIdx && state.bundleByMsgIdx[msgIdx] !== undefined && state.bundleByMsgIdx[msgIdx] !== -1) {
+    bm.bundleCount = state.bundles[state.bundleByMsgIdx[msgIdx]].count;
+  }
+  return bm;
+}
 
 async function toggleBookmark(msgIdx) {
   if (msgIdx == null || isNaN(msgIdx)) return;
@@ -10527,22 +10566,7 @@ async function toggleBookmark(msgIdx) {
   if (wasSet) {
     delete state.chatMeta.bookmarks[msgIdx];
   } else {
-    const m = state.messages[msgIdx];
-    const bm = {
-      sender: m.sender,
-      date: m.date,
-      time: m.time,
-      text: m.text || '',
-      attachment: m.attachment || null,
-      preview: graphemeCut(m.text || '', 280) || (m.attachment ? `📎 ${m.attachment}` : ''),
-      added: Date.now(),
-    };
-    // If part of a bundle, store the bundle count for nicer display
-    if (state.bundleByMsgIdx && state.bundleByMsgIdx[msgIdx] !== undefined && state.bundleByMsgIdx[msgIdx] !== -1) {
-      const bundle = state.bundles[state.bundleByMsgIdx[msgIdx]];
-      bm.bundleCount = bundle.count;
-    }
-    state.chatMeta.bookmarks[msgIdx] = bm;
+    state.chatMeta.bookmarks[msgIdx] = _bookmarkRecord(msgIdx, Date.now());
   }
   state.chatMeta.lastOpenedAt = Date.now();
   await dbPut(state.chatMeta);
@@ -10581,6 +10605,7 @@ function openBookmarks() {
   if (ids.length === 0) {
     body.innerHTML = `<div class="bm-empty">${t('bookmarks.empty')}</div>`;
     $('bookmarks').classList.add('open');
+    holdFocusIn($('bookmarks'));
     return;
   }
   for (const idx of ids) {
@@ -10616,7 +10641,7 @@ function openBookmarks() {
         thumbEl.addEventListener('click', e => {
           e.stopPropagation();
           // Hide bookmarks; closeLightbox will reopen via returnTo='bookmarks'.
-          $('bookmarks').classList.remove('open');
+          closeBookmarks();
           openLightboxFor(attachmentName, { returnTo: 'bookmarks' });
         });
       } else if (present && isVid) {
@@ -10624,6 +10649,10 @@ function openBookmarks() {
         thumbEl.className = 'bm-thumb bm-thumb-video';
         thumbEl.innerHTML = `<video preload="metadata" muted></video><div class="bm-thumb-play">${icon('play')}</div>`;
         setSrc(thumbEl.querySelector('video'));
+        thumbEl.title = t('bookmarks.playVideo');
+        // The player opens over the panel; closing it leaves the panel as it was
+        // (audit BUG-02: the tap did nothing).
+        thumbEl.addEventListener('click', e => { e.stopPropagation(); openMediaPlayer(idx); });
       } else if (!present) {
         thumbEl = document.createElement('div');
         thumbEl.className = 'bm-thumb bm-thumb-missing';
@@ -10701,13 +10730,14 @@ function openBookmarks() {
       // Don't jump if user clicked on edit controls or thumb (which has its own action)
       if (e.target.closest('.bm-note-editor') || e.target.closest('.bm-add-note') ||
           e.target.classList.contains('bm-note') || e.target.closest('.bm-thumb')) return;
-      $('bookmarks').classList.remove('open');
+      closeBookmarks();
       goToMessageByIdx(idx);
     });
 
     body.appendChild(card);
   }
   $('bookmarks').classList.add('open');
+  holdFocusIn($('bookmarks'));   // keyboard stays in the panel (audit UI-03)
 }
 
 function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
@@ -10746,7 +10776,12 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
   });
 }
 
-$('bm-close').addEventListener('click', () => $('bookmarks').classList.remove('open'));
+/* Keyboard focus stays in the open panel and goes back where it was (audit UI-03). */
+function closeBookmarks() {
+  releaseFocusFrom($('bookmarks'));
+  $('bookmarks').classList.remove('open');
+}
+$('bm-close').addEventListener('click', closeBookmarks);
 $('bookmarks-btn').addEventListener('click', openBookmarks);
 $('bm-sort').addEventListener('change', async e => {
   if (!state.chatMeta) return;
@@ -10764,7 +10799,7 @@ $('bm-export').addEventListener('click', async () => {
   const bookmarks = (state.chatMeta && state.chatMeta.bookmarks) || {};
   const ids = Object.keys(bookmarks).map(n => parseInt(n, 10)).filter(n => !isNaN(n));
   if (!ids.length) {
-    alert(t('bookmarks.exportEmpty'));
+    showCorrToast(t('bookmarks.exportEmpty'));
     return;
   }
   const out = {
@@ -10804,7 +10839,7 @@ $('bm-import-input').addEventListener('change', async (e) => {
     const txt = await file.text();
     const data = JSON.parse(txt);
     if (!data || data.type !== 'whatsapp-chat-viewer-bookmarks' || !Array.isArray(data.bookmarks)) {
-      alert(t('bookmarks.importBadFile'));
+      showCorrToast(t('bookmarks.importBadFile'));
       return;
     }
     if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
@@ -10834,7 +10869,9 @@ $('bm-import-input').addEventListener('change', async (e) => {
       if (idx === undefined) { missed++; continue; }
       // Don't blow away an existing bookmark — merge.
       if (!state.chatMeta.bookmarks[idx]) {
-        state.chatMeta.bookmarks[idx] = { added: b.added || Date.now(), note: b.note || '' };
+        // The whole record, as the star makes it (audit BUG-03: only the
+        // date and note were kept, so the panel showed "System ·").
+        state.chatMeta.bookmarks[idx] = { ..._bookmarkRecord(idx, b.added || Date.now()), note: b.note || '' };
       } else if (b.note && !state.chatMeta.bookmarks[idx].note) {
         state.chatMeta.bookmarks[idx].note = b.note;
       }
@@ -10847,17 +10884,15 @@ $('bm-import-input').addEventListener('change', async (e) => {
       if (el) el.classList.add('bookmarked');
     }
     openBookmarks();
-    alert(t('bookmarks.importResult', { matched, missed }));
+    showCorrToast(t('bookmarks.importResult', { matched, missed }));
   } catch (err) {
     console.error('Bookmark import failed:', err);
-    alert(t('bookmarks.importBadFile') + ': ' + (err.message || err));
+    showCorrToast(t('bookmarks.importBadFile') + ': ' + (err.message || err));
   }
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('bookmarks').classList.contains('open')) {
-    $('bookmarks').classList.remove('open');
-  }
+  if (e.key === 'Escape' && $('bookmarks').classList.contains('open')) closeBookmarks();
 });
 
 // "B" shortcut to bookmark the currently-focused / most-visible message
@@ -10900,6 +10935,7 @@ function openAnalytics(page) {
   if (page) _mem.page = page;
   $('an-body').innerHTML = '<div class="an-loading">' + escapeHtml(t('analytics.computing')) + '</div>';
   $('analytics').classList.add('open');
+  holdFocusIn($('analytics'));            // keyboard stays in Memories (audit UI-03)
   // Defer to next frame so the overlay paints first
   requestAnimationFrame(() => {
     setTimeout(() => {
@@ -10913,6 +10949,7 @@ function openAnalytics(page) {
 }
 function closeAnalytics() {
   if ($('analytics').classList.contains('open')) _mem.scroll[_mem.page] = $('an-body').scrollTop;
+  releaseFocusFrom($('analytics'));
   $('analytics').classList.remove('open');
   if (_memIO) _memIO.disconnect();
 }
@@ -10960,15 +10997,16 @@ function openBundleGallery(bundle) {
     tile.addEventListener('click', () => {
       // Hide the album view; closeLightbox will reopen this exact bundle
       // via returnTo='album' + the captured bundle reference.
-      $('bundle-gallery').classList.remove('open');
+      closeBundleGallery();
       openLightboxFor(m.attachment, { returnTo: 'album', returnBundle: bundle });
     });
     grid.appendChild(tile);
   }
   body.appendChild(grid);
   $('bundle-gallery').classList.add('open');
+  holdFocusIn($('bundle-gallery'));       // audit UI-03
 }
-function closeBundleGallery() { $('bundle-gallery').classList.remove('open'); }
+function closeBundleGallery() { releaseFocusFrom($('bundle-gallery')); $('bundle-gallery').classList.remove('open'); }
 $('bg-close').addEventListener('click', closeBundleGallery);
 
 function renderAnalytics() {
@@ -13514,6 +13552,7 @@ function resetState() {
   if ($('gallery').classList.contains('open')) $('gallery').classList.remove('open');
   if ($('bookmarks').classList.contains('open')) $('bookmarks').classList.remove('open');
   if ($('analytics').classList.contains('open')) $('analytics').classList.remove('open');
+  releaseFocusTrap();
 }
 
 /* ---------- Opening exports: drops, pickers, zips, several chats ----------
@@ -15099,6 +15138,15 @@ function applyCorrections() {
       const j = r.quote ? want.get(parseInt(r.quote, 36)) : -1;
       msgs[i].quotedIdx = j >= 0 ? j : null;
       msgs[i].quotedSender = j >= 0 ? msgs[j].sender : null;
+    }
+    // A reply names whoever sent the message it quotes — after a "sent by
+    // someone else" correction too, not only for quotes corrected by hand
+    // (audit BUG-05). O(N), one comparison per reply.
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (m.quotedIdx == null || m.isSystem) continue;
+      const q = msgs[m.quotedIdx];
+      if (q && q.sender && m.quotedSender !== q.sender) { _touch(i); m.quotedSender = q.sender; }
     }
   }
   // "Not a real participant" (profile → remove) is applied last, after
@@ -16840,7 +16888,10 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   state.chatId = opts.chatId || computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
   // Re-checked on every load: older versions stored imports unvalidated (L-11).
   state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  // Always re-read: a chat with no saved bookmarks must not inherit the
+  // bookmarks the previous chat kept aside (audit BUG-04).
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
+  else bookmarksFromStore(null);
   invalidateNameAvatarCache();
   // Photos seen on an earlier visit get their real box before the chat is
   // drawn (cached previews, 27); never wait long for it.
@@ -17047,27 +17098,39 @@ function isSearchable(m) {
 function _tgKey(s, p) {
   return s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
 }
+/* Chinese, Japanese and Korean words are often two characters (吃饭, 妈妈,
+   사랑), shorter than a trigram, so those searches read every message.
+   Pairs with a CJK character get a key of their own (negative, so it never
+   meets a trigram key). Audit ALG-02, 2026-10-17. */
+function _isCjkUnit(c) {
+  return (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0xF900 && c <= 0xFAFF);
+}
+function _bgKey(s, p) {
+  const a = s.charCodeAt(p), b = s.charCodeAt(p + 1);
+  return _isCjkUnit(a) || _isCjkUnit(b) ? -(a * 65536 + b) - 1 : 0;
+}
 async function buildSearchIndex(gen) {
   const msgs = state.messages, N = msgs.length;
-  const ids = new Map();                   // trigram key → id
+  const ids = new Map();                   // trigram / CJK-pair key → id
   let counts = [], lastSeen = [];          // per id
   let stream = new Uint32Array(1 << 16), len = 0;
   const msgEnd = new Uint32Array(N);       // stream end per message
   const SLICE = 4000;
+  const add = (key, i) => {
+    let id = ids.get(key);
+    if (id === undefined) { id = counts.length; ids.set(key, id); counts.push(0); lastSeen.push(-1); }
+    if (lastSeen[id] === i) return;
+    lastSeen[id] = i;
+    counts[id]++;
+    if (len === stream.length) { const g = new Uint32Array(len * 2); g.set(stream); stream = g; }
+    stream[len++] = id;
+  };
   for (let i = 0; i < N; i++) {
     const m = msgs[i];
     if (isSearchable(m)) {
       const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
-      for (let p = 0, L = hay.length - 2; p < L; p++) {
-        const key = _tgKey(hay, p);
-        let id = ids.get(key);
-        if (id === undefined) { id = counts.length; ids.set(key, id); counts.push(0); lastSeen.push(-1); }
-        if (lastSeen[id] === i) continue;
-        lastSeen[id] = i;
-        counts[id]++;
-        if (len === stream.length) { const g = new Uint32Array(len * 2); g.set(stream); stream = g; }
-        stream[len++] = id;
-      }
+      for (let p = 0, L = hay.length - 2; p < L; p++) add(_tgKey(hay, p), i);
+      for (let p = 0, L = hay.length - 1; p < L; p++) { const k = _bgKey(hay, p); if (k) add(k, i); }
     }
     msgEnd[i] = len;
     if (i % SLICE === SLICE - 1) {
@@ -18042,12 +18105,18 @@ async function jumpToISODate(isoStr) {
 
 /* searchCandidates(ql)
  * Candidate messages containing every trigram of the query (a superset of
- * the true matches; doSearch confirms with includes()). Returns null when
- * the index isn't built yet or the query is shorter than a trigram — the
+ * the true matches; doSearch confirms with includes()), or, for a
+ * two-character CJK word, every message with that pair. Returns null when
+ * the index isn't built yet or the query is too short for either — the
  * caller then scans every message. */
 function searchCandidates(ql) {
   const idx = state.trigramIndex;
-  if (!idx || ql.length < 3) return null;
+  if (!idx) return null;
+  if (ql.length === 2) {                  // a two-character CJK word: its own key
+    const k = _bgKey(ql, 0);
+    return k ? (_postings(idx, k) || []) : null;
+  }
+  if (ql.length < 3) return null;
   const keys = new Set();
   for (let p = 0; p + 3 <= ql.length; p++) keys.add(_tgKey(ql, p));
   const lists = [];
@@ -18110,8 +18179,9 @@ function doSearch(query, opts = {}) {
   if (ql || hasFilters) {
     let candidates = searchCandidates(ql);
     if (!candidates) {
-      // No index yet (it builds right after the chat appears) or a 1–2
-      // character query: scan everything. O(N), ~tens of ms at 123k.
+      // No index yet (it builds right after the chat appears), one
+      // character, or two that are not CJK: scan everything. O(N), ~tens
+      // of ms at 123k.
       candidates = new Array(state.messages.length);
       for (let i = 0; i < candidates.length; i++) candidates[i] = i;
     }
@@ -18857,7 +18927,9 @@ async function renderBackward(newStart, oldStart) {
     frag.appendChild(el);
   }
 
-  // Insert at top
+  // Insert at top. Only the rows added here can hold media not yet watched:
+  // look in them, not in the whole window (audit ALG-07).
+  const newMedia = state.observer ? frag.querySelectorAll('.media-wrap, .album-tile') : null;
   chatArea.insertBefore(frag, chatArea.firstChild);
   state.renderStartIdx = newStart;
 
@@ -18889,8 +18961,8 @@ async function renderBackward(newStart, oldStart) {
   invalidateDividerCache();
 
   // Observe new media
-  if (state.observer) {
-    chatArea.querySelectorAll('.media-wrap, .album-tile').forEach(el => {
+  if (newMedia) {
+    newMedia.forEach(el => {
       if (el.dataset.observed !== '1') {
         state.observer.observe(el);
         el.dataset.observed = '1';
@@ -18984,12 +19056,13 @@ async function renderForwardAppend(oldEnd, newEnd) {
     if (state.highlightedMsgs.has(i)) el.classList.add('has-match');
     frag.appendChild(el);
   }
+  const newMedia = state.observer ? frag.querySelectorAll('.media-wrap, .album-tile') : null;
   chatArea.appendChild(frag);
   state.renderEndIdx = newEnd;
   invalidateDividerCache();
   // Observe new media
-  if (state.observer) {
-    chatArea.querySelectorAll('.media-wrap, .album-tile').forEach(el => {
+  if (newMedia) {
+    newMedia.forEach(el => {
       if (el.dataset.observed !== '1') {
         state.observer.observe(el);
         el.dataset.observed = '1';
@@ -20268,7 +20341,7 @@ if (lbDownload && !lbDownload._wired) {
       await saveBlobAs(blob, item.filename);
     } catch (err) {
       console.error('Download failed:', err);
-      alert(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
+      showCorrToast(t('alert.downloadFailed', { msg: err && err.message ? err.message : String(err) }));
     }
   });
 }

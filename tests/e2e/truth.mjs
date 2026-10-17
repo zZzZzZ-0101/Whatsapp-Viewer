@@ -150,7 +150,8 @@ dialogs.length = 0;
 await setWp();
 await page.evaluate(() => { Storage.prototype.setItem = window.__realSet; });
 const told = await page.evaluate(() => t('alert.wallpaperNotKept'));
-check('T5 when the browser can\'t keep it, the reader is told', dialogs.includes(told), JSON.stringify(dialogs));
+const toast = await page.evaluate(() => $('corr-toast').textContent);
+check('T5 when the browser can\'t keep it, the reader is told', toast.includes(told) && !dialogs.length, JSON.stringify({ toast, dialogs }));
 await page.evaluate(() => { $('clear-global-wp').click(); closeSettings(); });
 
 // T6 — removing a photo the reader set.

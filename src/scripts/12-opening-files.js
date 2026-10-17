@@ -156,6 +156,7 @@ function resetState() {
   if ($('gallery').classList.contains('open')) $('gallery').classList.remove('open');
   if ($('bookmarks').classList.contains('open')) $('bookmarks').classList.remove('open');
   if ($('analytics').classList.contains('open')) $('analytics').classList.remove('open');
+  releaseFocusTrap();
 }
 
 /* ---------- Opening exports: drops, pickers, zips, several chats ----------

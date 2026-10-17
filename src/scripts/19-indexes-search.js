@@ -103,27 +103,39 @@ function isSearchable(m) {
 function _tgKey(s, p) {
   return s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
 }
+/* Chinese, Japanese and Korean words are often two characters (吃饭, 妈妈,
+   사랑), shorter than a trigram, so those searches read every message.
+   Pairs with a CJK character get a key of their own (negative, so it never
+   meets a trigram key). Audit ALG-02, 2026-10-17. */
+function _isCjkUnit(c) {
+  return (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0xF900 && c <= 0xFAFF);
+}
+function _bgKey(s, p) {
+  const a = s.charCodeAt(p), b = s.charCodeAt(p + 1);
+  return _isCjkUnit(a) || _isCjkUnit(b) ? -(a * 65536 + b) - 1 : 0;
+}
 async function buildSearchIndex(gen) {
   const msgs = state.messages, N = msgs.length;
-  const ids = new Map();                   // trigram key → id
+  const ids = new Map();                   // trigram / CJK-pair key → id
   let counts = [], lastSeen = [];          // per id
   let stream = new Uint32Array(1 << 16), len = 0;
   const msgEnd = new Uint32Array(N);       // stream end per message
   const SLICE = 4000;
+  const add = (key, i) => {
+    let id = ids.get(key);
+    if (id === undefined) { id = counts.length; ids.set(key, id); counts.push(0); lastSeen.push(-1); }
+    if (lastSeen[id] === i) return;
+    lastSeen[id] = i;
+    counts[id]++;
+    if (len === stream.length) { const g = new Uint32Array(len * 2); g.set(stream); stream = g; }
+    stream[len++] = id;
+  };
   for (let i = 0; i < N; i++) {
     const m = msgs[i];
     if (isSearchable(m)) {
       const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
-      for (let p = 0, L = hay.length - 2; p < L; p++) {
-        const key = _tgKey(hay, p);
-        let id = ids.get(key);
-        if (id === undefined) { id = counts.length; ids.set(key, id); counts.push(0); lastSeen.push(-1); }
-        if (lastSeen[id] === i) continue;
-        lastSeen[id] = i;
-        counts[id]++;
-        if (len === stream.length) { const g = new Uint32Array(len * 2); g.set(stream); stream = g; }
-        stream[len++] = id;
-      }
+      for (let p = 0, L = hay.length - 2; p < L; p++) add(_tgKey(hay, p), i);
+      for (let p = 0, L = hay.length - 1; p < L; p++) { const k = _bgKey(hay, p); if (k) add(k, i); }
     }
     msgEnd[i] = len;
     if (i % SLICE === SLICE - 1) {

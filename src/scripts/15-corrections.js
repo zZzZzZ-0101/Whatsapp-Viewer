@@ -240,6 +240,15 @@ function applyCorrections() {
       msgs[i].quotedIdx = j >= 0 ? j : null;
       msgs[i].quotedSender = j >= 0 ? msgs[j].sender : null;
     }
+    // A reply names whoever sent the message it quotes — after a "sent by
+    // someone else" correction too, not only for quotes corrected by hand
+    // (audit BUG-05). O(N), one comparison per reply.
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (m.quotedIdx == null || m.isSystem) continue;
+      const q = msgs[m.quotedIdx];
+      if (q && q.sender && m.quotedSender !== q.sender) { _touch(i); m.quotedSender = q.sender; }
+    }
   }
   // "Not a real participant" (profile → remove) is applied last, after
   // merges and corrections, so a merged or re-attributed line follows it —

@@ -15,6 +15,7 @@ function openAnalytics(page) {
   if (page) _mem.page = page;
   $('an-body').innerHTML = '<div class="an-loading">' + escapeHtml(t('analytics.computing')) + '</div>';
   $('analytics').classList.add('open');
+  holdFocusIn($('analytics'));            // keyboard stays in Memories (audit UI-03)
   // Defer to next frame so the overlay paints first
   requestAnimationFrame(() => {
     setTimeout(() => {
@@ -28,6 +29,7 @@ function openAnalytics(page) {
 }
 function closeAnalytics() {
   if ($('analytics').classList.contains('open')) _mem.scroll[_mem.page] = $('an-body').scrollTop;
+  releaseFocusFrom($('analytics'));
   $('analytics').classList.remove('open');
   if (_memIO) _memIO.disconnect();
 }
@@ -75,15 +77,16 @@ function openBundleGallery(bundle) {
     tile.addEventListener('click', () => {
       // Hide the album view; closeLightbox will reopen this exact bundle
       // via returnTo='album' + the captured bundle reference.
-      $('bundle-gallery').classList.remove('open');
+      closeBundleGallery();
       openLightboxFor(m.attachment, { returnTo: 'album', returnBundle: bundle });
     });
     grid.appendChild(tile);
   }
   body.appendChild(grid);
   $('bundle-gallery').classList.add('open');
+  holdFocusIn($('bundle-gallery'));       // audit UI-03
 }
-function closeBundleGallery() { $('bundle-gallery').classList.remove('open'); }
+function closeBundleGallery() { releaseFocusFrom($('bundle-gallery')); $('bundle-gallery').classList.remove('open'); }
 $('bg-close').addEventListener('click', closeBundleGallery);
 
 function renderAnalytics() {
