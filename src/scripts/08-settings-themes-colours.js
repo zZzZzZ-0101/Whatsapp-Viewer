@@ -176,6 +176,7 @@ const DEFAULT_SETTINGS = {
   density: 'normal',
   fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
   theme: 'light',           // surfaces: bright | light | clean | dark
+  themePicked: false,       // false: the theme follows the device's light / dark setting (2026-11-23)
   skin: 'panda',            // decoration: none | panda | pig
   accent: 'bamboo',         // colour (ACCENT_PALETTES) — light + panda + bamboo = 竹林, Lai's default since Phase 5
   doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
@@ -257,6 +258,11 @@ function sanitizeSettings(raw, report) {
   num('chatWidth', 600, 1600);
   oneOf('density', ['compact', 'normal', 'spacious']);
   oneOf('theme', THEME_KEYS);
+  // A theme other than the default was chosen by the reader in an older
+  // version (there was no device-following then): it stays theirs.
+  if (typeof raw.themePicked === 'boolean') out.themePicked = raw.themePicked;
+  else if (raw.themePicked !== undefined) bad();
+  else out.themePicked = out.theme !== DEFAULT_SETTINGS.theme;
   oneOf('skin', SKIN_KEYS);
   oneOf('doodleDensity', Object.keys(DOODLE_DENSITY));
   oneOf('doodleLine', Object.keys(DOODLE_LINE));
@@ -542,7 +548,21 @@ function applyChatBackground() {
 }
 
 let settings = loadSettings();
+/* Until the reader picks a theme, the viewer follows the device: a phone in
+   dark mode opens it dark (2026-11-23 walk-through: a reader at night got a
+   bright screen), and it changes with the device. A picked theme stays. */
+const _darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function deviceTheme(s) {
+  return !s.themePicked && _darkScheme ? (_darkScheme.matches ? 'dark' : DEFAULT_SETTINGS.theme) : s.theme;
+}
+settings.theme = deviceTheme(settings);
 applySettings(settings);
+if (_darkScheme && _darkScheme.addEventListener) _darkScheme.addEventListener('change', () => {
+  if (settings.themePicked) return;
+  settings.theme = deviceTheme(settings);
+  applySettings(settings);
+  if ($('settings-modal').classList.contains('open')) syncAppearanceUI();
+});
 
 /* Activity logs were removed at Lai's request (L-10, Phase 1): a comfort
    tool should not keep a record of which chat someone opened and for how
@@ -630,7 +650,13 @@ for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-l
 /* Theme · Skin · Accent: three grids, one choice each; a click changes only
    its own setting. The skin tiles show the mascot in the current theme and
    accent; the pattern controls appear only with a skin. */
+/* Says, under Theme, that it follows the device until one is picked. */
+function syncThemeHint() {
+  const h = $('theme-follow-hint');
+  if (h) h.hidden = !!settings.themePicked;
+}
 function syncAppearanceUI() {
+  syncThemeHint();
   for (const [grid, key] of [['wp-grid', 'theme'], ['skin-grid', 'skin'], ['accent-grid', 'accent']]) {
     $(grid).querySelectorAll('.theme-tile').forEach(t => {
       t.classList.toggle('active', t.dataset[key] === settings[key]);
@@ -648,7 +674,11 @@ function syncAppearanceUI() {
 for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid', 'skin', SKIN_KEYS], ['accent-grid', 'accent', ACCENT_KEYS]]) {
   $(grid).addEventListener('click', e => {
     const tile = e.target.closest('.theme-tile');
-    if (!tile || !valid.includes(tile.dataset[key]) || settings[key] === tile.dataset[key]) return;
+    if (!tile || !valid.includes(tile.dataset[key])) return;
+    // Tapping a theme — even the one showing — makes it the reader's own:
+    // from then on it no longer follows the device.
+    if (key === 'theme' && !settings.themePicked) { settings.themePicked = true; saveSettings(settings); syncThemeHint(); }
+    if (settings[key] === tile.dataset[key]) return;
     settings[key] = tile.dataset[key];
     applySettings(settings);
     saveSettings(settings);
