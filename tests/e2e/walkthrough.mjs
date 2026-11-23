@@ -107,6 +107,18 @@ const w1e = await here();
 check('W1 after a layer closed, the next Back from the chat warns again (does not leave at once)', /whatsapp_viewer/.test(w1f.url) && w1f.chat > 0, JSON.stringify(w1f));
 check('W1 a second Back right after the first leaves the viewer', !/whatsapp_viewer/.test(w1e.url), JSON.stringify(w1e));
 
+// The page never starts a history step of its own when something closes:
+// one in flight cancelled a reload that came right after (story suite).
+await page.goto(pathToFileURL(VIEWER).href);
+await page.setInputFiles('#in-folder', FX);
+await waitForChat(page);
+await page.evaluate(() => openBookmarks());
+await page.waitForSelector('#bookmarks.open');
+await page.evaluate(() => closeBookmarks());
+let reloaded = true;
+await page.reload().catch(e => { reloaded = String(e.message || e).slice(0, 80); });
+check('W1 closing a panel and reloading at once: the reload happens', reloaded === true && await page.$('#in-folder') !== null, String(reloaded));
+
 // ---------- W2 ----------
 console.log('\nW2  search on a phone');
 await page.goto(pathToFileURL(VIEWER).href);
