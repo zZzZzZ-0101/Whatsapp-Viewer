@@ -869,6 +869,33 @@ by one"). Code, docs and tests checked against each other:
 - Left as they are (error paths hard to trigger, helpers only reached through
   the paths above): the remaining ~27 functions in `npm run coverage`.
 
+## L-60 Five imagined readers used the site: 12 findings — **FIXED 2026-11-23**
+
+Lai: "play a few people with real personalities, use the site, see what is
+missing and what the UI could do better". Five walk-throughs in real Chromium
+with synthetic chats and real-shaped photos: a widow of 63 on a phone in
+Chinese; an impatient engineer on the keyboard with a 120k-message group; a
+daughter making her mother a book (dark theme, PDF); a son combining his and
+his late father's exports on a tablet; a teenager at night on a dark phone.
+Each finding was reproduced in `test:walk` (W1–W9) before it was fixed:
+1. **Back left the site** (phones): the chat was lost. Back now closes the top
+   layer; with only the chat open the first Back warns, a second leaves.
+2. **Search on a phone** squeezed the chat to 110 px; results now cover the
+   screen, a tap shows the message, "Back to results".
+3. **× on a bookmark deleted it and its note at once** — now Undo.
+4. **The device's dark mode was ignored** — followed until a theme is picked.
+5. **The chat's name in the header was unreachable by keyboard** — a button now;
+   ⚙ → Contact or group info.
+6. **"The whole chat" PDF saved only the first 2,000** — now in parts.
+7. The info text pointed at a ⇄ button that had moved into ⚙.
+8. The "where am I" strip showed file names ("📎 00000002-AUDIO-…").
+9. Phone chrome took 275 of 844 px — "Jump to a date…" moved into ⚙ (227 px).
+10. 57 Chinese strings had half-width punctuation (now a static check).
+11. "Chat column width" on a phone; 12. iPhone led with "Choose folder".
+Checked and fine: combining from Contact info, Memories never pops up, zero
+requests, no errors. Not verifiable here: real iPhone / Safari (item 12, Back
+swipe), the native date picker's language.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
