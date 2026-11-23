@@ -36,6 +36,12 @@ function wireChatChromeOnce() {
     // 1-on-1: instant swap
     switchActiveUser(state.theirName);
   };
+  // Contact / group info, also from the ⚙ menu (2026-11-23 walk-through).
+  $('contact-info-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    closeHeaderMenu();
+    openProfileModal();
+  });
   // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
   $('about-item').addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();

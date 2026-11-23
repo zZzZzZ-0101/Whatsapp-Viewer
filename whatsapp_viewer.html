@@ -561,6 +561,8 @@
   }
 
   #contact-info { flex: 1; min-width: 0; }
+  body.chat-open #contact-info { cursor: pointer; border-radius: 8px; }
+  #contact-info:focus-visible { outline: 2px solid var(--hero-text); outline-offset: 3px; }
   #contact-name {
     font-size: 16px;
     font-weight: 500;
@@ -5323,7 +5325,7 @@
 
 <header id="topbar">
   <div id="avatar">?</div>
-  <div id="contact-info">
+  <div id="contact-info" role="button" tabindex="-1">
     <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
     <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
     <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
@@ -5351,6 +5353,7 @@
       <button class="refresh-item proxy-item" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
       <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
       <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item" id="contact-info-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contact"/></svg><span data-i18n="menu.contactInfo">Contact or group info</span></button>
       <button class="refresh-item" id="export-pdf-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.menu">Save chat as PDF…</span></button>
       <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
       <div class="refresh-sep" role="separator"></div>
@@ -6268,7 +6271,7 @@ const STRINGS = {
     'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.section.keys': 'Keyboard shortcuts',
-    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button.',
+    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> (or the phone\'s Back) closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button.',
     'info.signoff': '<strong>~ Lai</strong>',
     'userSwitcher.title': 'View chat as…',
     'userSwitcher.msgCount': '{n} messages',
@@ -6385,6 +6388,7 @@ const STRINGS = {
     'bookmarks.removed': 'Bookmark removed.',
     'bookmarks.removedNote': 'Bookmark and its note removed.',
     'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
+    'menu.contactInfo': 'Contact or group info',
     'analytics.moreLinks': '+ {n} more',
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
@@ -7003,7 +7007,7 @@ const STRINGS = {
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>:字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置(名字、照片、书签)只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.section.keys': '键盘快捷键',
-    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong> 关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。',
+    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong>（或手机的返回键）关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。',
     'info.signoff': '<strong>~ Lai</strong>',
     'userSwitcher.title': '以谁的视角查看…',
     'userSwitcher.msgCount': '{n} 条消息',
@@ -7120,6 +7124,7 @@ const STRINGS = {
     'bookmarks.removed': '已移除书签。',
     'bookmarks.removedNote': '已移除书签和它的备注。',
     'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
+    'menu.contactInfo': '联系人或群组信息',
     'analytics.moreLinks': '另外 {n} 个',
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
@@ -9095,9 +9100,16 @@ $('pm-gallery-btn').addEventListener('click', () => {
   openGallery();
 });
 
-// Header avatar / name click → open profile
+// Header avatar / name click → open profile. The name block is a real
+// button while a chat is open (Tab, Enter / Space — 2026-11-23 walk-through:
+// keyboard and screen-reader users could never reach Contact info).
 $('avatar').addEventListener('click', openProfileModal);
-$('contact-name').addEventListener('click', openProfileModal);
+$('contact-info').addEventListener('click', openProfileModal);
+$('contact-info').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  openProfileModal();
+});
 $('gallery-btn') && $('gallery-btn').addEventListener('click', () => openGallery());
 
 // "How does this work?" info modal — opened from the hero info button
@@ -13968,6 +13980,7 @@ function resetState() {
   $('swap-btn').style.display = 'none';
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
+  $('contact-info').tabIndex = -1;
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
@@ -17448,6 +17461,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   $('swap-btn').style.display = 'flex';
   $('refresh-menu-wrapper').style.display = 'inline-block';
   document.body.classList.add('chat-open');
+  $('contact-info').tabIndex = 0;          // the chat's name opens Contact info (keyboard too)
   $('gallery-btn').style.display = 'flex';
   $('switch-chat-btn').style.display = chatSources.list.length > 1 ? 'flex' : 'none';
   $('analytics-btn').style.display = 'flex';
@@ -18249,6 +18263,12 @@ function wireChatChromeOnce() {
     // 1-on-1: instant swap
     switchActiveUser(state.theirName);
   };
+  // Contact / group info, also from the ⚙ menu (2026-11-23 walk-through).
+  $('contact-info-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    closeHeaderMenu();
+    openProfileModal();
+  });
   // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
   $('about-item').addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();

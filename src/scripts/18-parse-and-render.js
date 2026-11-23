@@ -515,6 +515,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   $('swap-btn').style.display = 'flex';
   $('refresh-menu-wrapper').style.display = 'inline-block';
   document.body.classList.add('chat-open');
+  $('contact-info').tabIndex = 0;          // the chat's name opens Contact info (keyboard too)
   $('gallery-btn').style.display = 'flex';
   $('switch-chat-btn').style.display = chatSources.list.length > 1 ? 'flex' : 'none';
   $('analytics-btn').style.display = 'flex';

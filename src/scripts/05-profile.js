@@ -583,9 +583,16 @@ $('pm-gallery-btn').addEventListener('click', () => {
   openGallery();
 });
 
-// Header avatar / name click → open profile
+// Header avatar / name click → open profile. The name block is a real
+// button while a chat is open (Tab, Enter / Space — 2026-11-23 walk-through:
+// keyboard and screen-reader users could never reach Contact info).
 $('avatar').addEventListener('click', openProfileModal);
-$('contact-name').addEventListener('click', openProfileModal);
+$('contact-info').addEventListener('click', openProfileModal);
+$('contact-info').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  openProfileModal();
+});
 $('gallery-btn') && $('gallery-btn').addEventListener('click', () => openGallery());
 
 // "How does this work?" info modal — opened from the hero info button

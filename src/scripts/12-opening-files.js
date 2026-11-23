@@ -120,6 +120,7 @@ function resetState() {
   $('swap-btn').style.display = 'none';
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
+  $('contact-info').tabIndex = -1;
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
