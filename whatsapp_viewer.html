@@ -526,7 +526,9 @@
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }
     #timeline-bar .tl-date.tl-end { margin-left: auto; }
+    body.chat-open .refresh-item.phone-only { display: flex; }
   }
+  .refresh-item.phone-only { display: none; }
   .refresh-item {
     background: transparent; border: none; padding: 10px 14px;
     text-align: left; font-size: 13.5px; color: var(--text);
@@ -746,6 +748,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  /* "Jump to date" lives in the ⚙ menu on a phone: its own row took ~45 px
+     of the chat (2026-11-23 walk-through). It shows while being used. */
+  @media (max-width: 600px) {
+    .tb-date { display: none; }
+    body.date-jump-open .tb-date { display: flex; }
   }
   .tb-date label {
     font-size: 12px;
@@ -5353,6 +5361,7 @@
       <button class="refresh-item proxy-item" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
       <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
       <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item phone-only" id="date-jump-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><span data-i18n="menu.jumpDate">Jump to a date…</span></button>
       <button class="refresh-item" id="contact-info-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contact"/></svg><span data-i18n="menu.contactInfo">Contact or group info</span></button>
       <button class="refresh-item" id="export-pdf-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.menu">Save chat as PDF…</span></button>
       <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
@@ -6393,6 +6402,7 @@ const STRINGS = {
     'bookmarks.removedNote': 'Bookmark and its note removed.',
     'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
     'menu.contactInfo': 'Contact or group info',
+    'menu.jumpDate': 'Jump to a date…',
     'ps.photo': 'Photo',
     'ps.video': 'Video',
     'ps.voice': 'Voice message',
@@ -7139,6 +7149,7 @@ const STRINGS = {
     'bookmarks.removedNote': '已移除书签和它的备注。',
     'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
     'menu.contactInfo': '联系人或群组信息',
+    'menu.jumpDate': '跳转到日期…',
     'ps.photo': '照片',
     'ps.video': '视频',
     'ps.voice': '语音消息',
@@ -18468,7 +18479,17 @@ function wireToolbar() {
   // ---- Date picker ---- (range: setDatePickerBounds, per chat)
   $('date-picker').addEventListener('change', e => {
     if (!e.target.value) return;
+    document.body.classList.remove('date-jump-open');   // a phone: put the box away again
     jumpToISODate(e.target.value);
+  });
+  // A phone: ⚙ → "Jump to a date…" shows the date box and opens its picker.
+  $('date-jump-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    closeHeaderMenu();
+    document.body.classList.add('date-jump-open');
+    const dp = $('date-picker');
+    dp.focus();
+    try { if (dp.showPicker) dp.showPicker(); } catch (_) { /* no picker API: the focused box is there to tap */ }
   });
 
   // ---- Timeline slider ----

@@ -254,7 +254,8 @@ shows on the left). Your answer is remembered. You can change it any time with
 - Under it, a strip shows the date and the first visible message.
 - **Jump to date** opens the nearest day that has messages. (The empty date
   box, e.g. "dd/mm/yyyy", is drawn by your browser in your computer's
-  language; the viewer cannot change it.)
+  language; the viewer cannot change it.) On a phone it is in the ⚙ menu —
+  **Jump to a date…** — so the chat keeps more of the screen.
 - **↓** (bottom right) takes you back to the newest message.
 - After jumping in from Memories, a **Back to Memories** pill takes you back
   to the same place in Memories.

@@ -202,7 +202,17 @@ function wireToolbar() {
   // ---- Date picker ---- (range: setDatePickerBounds, per chat)
   $('date-picker').addEventListener('change', e => {
     if (!e.target.value) return;
+    document.body.classList.remove('date-jump-open');   // a phone: put the box away again
     jumpToISODate(e.target.value);
+  });
+  // A phone: ⚙ → "Jump to a date…" shows the date box and opens its picker.
+  $('date-jump-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    closeHeaderMenu();
+    document.body.classList.add('date-jump-open');
+    const dp = $('date-picker');
+    dp.focus();
+    try { if (dp.showPicker) dp.showPicker(); } catch (_) { /* no picker API: the focused box is there to tap */ }
   });
 
   // ---- Timeline slider ----

@@ -26,6 +26,9 @@
          only the first 2,000 and said so in small print; now it is in parts
          — "Part 1 of 3", next / previous, the file named by its part, and
          the dialog stays open on the next part after a download
+     W8  a phone keeps more of the screen for the chat: "Jump to date" is in
+         the ⚙ menu instead of a row of its own (search, date and timeline
+         took 270 of 844 px); a computer keeps the row
      W10 zero network requests, no page errors
 
    Usage: node tests/e2e/walkthrough.mjs     (exit 1 on any failure)
@@ -248,6 +251,30 @@ console.log('\nW7  Save as PDF in parts');
   const after = await p3.evaluate(() => ({ open: $('pdf-modal').classList.contains('open'), sum: $('pdf-summary').textContent }));
   check('W7 the file is named by its part, and the dialog stays open on part 2', / \(part 1 of 3\)\.pdf$/.test(dl.suggestedFilename()) && after.open && /^Part 2 of 3/.test(after.sum), JSON.stringify({ file: dl.suggestedFilename(), ...after }));
   await ctx3.close();
+}
+
+// ---------- W8 ----------
+console.log('\nW8  the phone\'s toolbar');
+{
+  const geo = () => page.evaluate(() => ({ dateRow: getComputedStyle(document.querySelector('.tb-date')).display, chromeBottom: Math.round($('position-strip').getBoundingClientRect().bottom), item: (() => { const it = $('date-jump-item'); return !!it && getComputedStyle(it).display !== 'none'; })() }));
+  const before = await geo();
+  check('W8 on a phone the date row is gone: header, search, timeline and strip end by 235 px (were 275)', before.dateRow === 'none' && before.chromeBottom <= 235, JSON.stringify(before));
+  await page.click('#refresh-menu-btn');
+  const shown = await page.evaluate(() => { const it = $('date-jump-item'); return !!it && getComputedStyle(it).display !== 'none'; });
+  await page.click('#date-jump-item');
+  await page.waitForTimeout(300);
+  const opened = await page.evaluate(() => ({ row: getComputedStyle(document.querySelector('.tb-date')).display, focus: document.activeElement && document.activeElement.id }));
+  const target = await page.evaluate(() => state.messages[Math.floor(state.messages.length / 2)].date);
+  const iso = await page.evaluate(d => { const x = new Date(parseDateMs(d)); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }, target);
+  await page.evaluate(v => { const dp = $('date-picker'); dp.value = v; dp.dispatchEvent(new Event('change', { bubbles: true })); }, iso);
+  await page.waitForTimeout(900);
+  const jumped = await page.evaluate(() => ({ row: getComputedStyle(document.querySelector('.tb-date')).display, strip: $('ps-date').textContent }));
+  check('W8 ⚙ → "Jump to date…" shows the date box (focused); choosing a day jumps there and puts it away', shown && opened.row !== 'none' && opened.focus === 'date-picker' && jumped.row === 'none' && jumped.strip.length > 0, JSON.stringify({ shown, opened, jumped, iso }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(200);
+  const desk = await geo();
+  check('W8 a computer keeps the date box in the toolbar, and no menu item for it', desk.dateRow !== 'none' && !desk.item, JSON.stringify(desk));
+  await page.setViewportSize({ width: 390, height: 844 });
 }
 
 // ---------- W10 ----------

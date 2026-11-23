@@ -32,7 +32,9 @@
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }
     #timeline-bar .tl-date.tl-end { margin-left: auto; }
+    body.chat-open .refresh-item.phone-only { display: flex; }
   }
+  .refresh-item.phone-only { display: none; }
   .refresh-item {
     background: transparent; border: none; padding: 10px 14px;
     text-align: left; font-size: 13.5px; color: var(--text);
@@ -252,6 +254,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  /* "Jump to date" lives in the ⚙ menu on a phone: its own row took ~45 px
+     of the chat (2026-11-23 walk-through). It shows while being used. */
+  @media (max-width: 600px) {
+    .tb-date { display: none; }
+    body.date-jump-open .tb-date { display: flex; }
   }
   .tb-date label {
     font-size: 12px;
