@@ -176,6 +176,8 @@ npm run test:audit   # the 2026-10-17 outside audit: album "where am I", bookmar
                      #   Tab in panels, no alert(), 2-character CJK search  (~2 min)
 npm run test:newer   # a newer export of the same chat: asked, "Use it" brings back names,
                      #   bookmarks, corrections; different chat / undo; groups; old records (~1 min)
+npm run test:features # what no suite ran before (2026-11-23 coverage): bookmark notes, contact
+                     #   photo, chat background, gallery keys, Save file, folder drops… (~1 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

@@ -224,6 +224,9 @@ const OVERLAY_PRIORITY = [
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  // An inline editor inside an overlay (a bookmark's note) cancels itself on
+  // Esc; the overlay stays open (2026-11-23: Esc there closed Bookmarks).
+  if (e.target && e.target.closest && e.target.closest('[data-own-esc]')) return;
   for (const [sel, closeFn] of OVERLAY_PRIORITY) {
     const el = document.querySelector(sel);
     if (el && el.classList.contains('open')) {

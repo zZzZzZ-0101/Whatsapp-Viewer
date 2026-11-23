@@ -209,6 +209,7 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
   contentEl.querySelectorAll('.bm-note, .bm-note-editor').forEach(n => n.remove());
   const wrap = document.createElement('div');
   wrap.className = 'bm-note-editor';
+  wrap.dataset.ownEsc = '';        // Esc cancels the note, not the panel (06, Esc dispatcher)
   const input = document.createElement('input');
   input.type = 'text';
   input.placeholder = t('bookmarks.notePh');
@@ -236,7 +237,7 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
   cancelBtn.addEventListener('click', e => { e.stopPropagation(); openBookmarks(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') save();
-    else if (e.key === 'Escape') openBookmarks();
+    else if (e.key === 'Escape') { e.stopPropagation(); openBookmarks(); }
   });
 }
 

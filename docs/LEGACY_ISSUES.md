@@ -845,6 +845,30 @@ chose built in for Chrome/Edge/Firefox. Noto Color Emoji COLRv1 embedded
 the manuals. Evidence: `test:emoji` 11/11 (ZWJ, skin tone, flag; text
 untouched; loaded only when an emoji is on screen). Not verified on Safari.
 
+## L-59 The 2026-11-23 scan: Tab after a dialog, untested features, Esc in a note — **FIXED 2026-11-23**
+
+A whole-repository scan (Lai: "scan the entire repository and refine it one
+by one"). Code, docs and tests checked against each other:
+- **Tab escaped a panel after a dialog closed over it** (Bookmarks, Memories):
+  the viewer held one focus trap at a time. Now a stack (06-focus-and-keys).
+  **Evidence:** `test:audit` A6b (failed 2/3 before).
+- **The coverage report missed everything a suite did before a reload** (14
+  suites reload) and every page a suite opened itself: it listed Save as PDF
+  as never run. Saved before every reload/close, on every page; all suites.
+  Real coverage: 93.9 % of named functions (was shown as 87.4 %).
+- **17 features no test had run** (bookmark notes, contact photo, chat
+  background, putting a person back, gallery keys, Save file, Search for a
+  word, Collections → hidden copies, folder drops, …) → `test:features`.
+  It found one bug: **Esc while editing a bookmark's note closed the whole
+  Bookmarks panel** (the central Esc dispatcher ran first); the note was
+  safe but vanished from view. Inline editors now mark `data-own-esc`.
+  **Evidence:** `test:features` F1.
+- Stale descriptions fixed: "Share → app" (removed 2026-10-14) in a code
+  comment and ARCHITECTURE; ARCHITECTURE, README, ROADMAP Phase 6, L-08,
+  the manuals' limits table. 96 lines of CSS for screens that no longer exist.
+- Left as they are (error paths hard to trigger, helpers only reached through
+  the paths above): the remaining ~27 functions in `npm run coverage`.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
