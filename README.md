@@ -26,10 +26,11 @@ after the app itself might not.
 | **Whole again** | Lost your history? Combine a friend's export (the years you lost) with your own (since you reinstalled): one timeline, no duplicates, your photos filled in — iPhone and Android, English and Chinese, even when the phones' clocks differ. |
 | **Correctable** | Right-click (long-press on a phone) anything the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order, a business — and fix it. Your corrections are notes on top of the export, each one undoable, kept in your backups. |
 | **Memories** | **On this day** in earlier years, firsts and milestones, the chat as a **story** month by month, **our words** (the phrases that are yours, English and Chinese), every **day** on a calendar with the ones that mattered, collections of photos, voice messages, places and links, people in groups, the numbers — and a **keepsake** book from your bookmarks to print or save as PDF. Gentle by default: nothing pops up, anything can be hidden. |
-| **Remember** | Search across years, a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery. |
+| **Remember** | Search across years (Chinese and Japanese too), a timeline you can scrub, jump to any date, bookmarks with notes, a media gallery — and **save the chat, or the days you choose, as a PDF**. |
 | **Private** | No account, no server, no upload. The page makes **zero network requests** — no web fonts, no CDN, the ZIP reader is built in. Your export is never modified. |
 | **Looks like home** | Three separate choices: a theme (Bright, Light, Clean, Dark), a skin (none, Lai's panda or pig with line-doodle wallpapers) and an accent colour (14, including the bamboo, ink, sakura and peach families); one set of hand-drawn line icons. All 168 combinations pass WCAG 2.1 AA contrast (checked with axe-core and `test:appearance`). |
 | **Fast** | A 123,000-message chat opens in about 2–3 s in the benchmark (a shared cloud machine); only what is on screen is drawn. |
+| **Emoji** | Google's Noto Color Emoji is built into the file, so every emoji looks the same on any computer (Chrome, Edge, Firefox); Safari and iPhone keep Apple's own. |
 | **Bilingual** | English and 简体中文 throughout. |
 
 <p align="center">
@@ -91,6 +92,17 @@ npm run test:a11y     # axe-core accessibility audit, every theme
 npm run lint          # ESLint on the viewer's script
 npm run test:props    # fast-check property tests
 npm run test:glitch   # the timeline with the real mouse: fast drags, after other pages, search panel open
+npm run test:steady   # the real wheel through photos of real shapes: the chat never jumps under the reader
+npm run test:copies   # photos the export holds twice: found, asked once, hidden as a correction
+npm run test:torture  # the hardest text WhatsApp can export, through every surface
+npm run test:personas # five kinds of users with real input: nothing breaks
+npm run test:appearance # theme · skin · accent: 168 combinations readable
+npm run test:truth    # what the screen and the manual promise, the viewer does
+npm run test:ai       # Copy for AI: nothing identifying, exactly what is previewed
+npm run test:story    # Memories → Story: one moment a day, pins, ✕ for good
+npm run test:cache    # cached previews: a second visit unpacks nothing for grids
+npm run test:audit    # the outside audit: album position, bookmarks, Tab in panels, PDF, 2-character search
+npm run test:emoji    # the built-in Noto emoji: emoji only, text untouched
 npm run test:stress   # 500 real drags / searches / jumps on 500k messages (~1 h)
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl
