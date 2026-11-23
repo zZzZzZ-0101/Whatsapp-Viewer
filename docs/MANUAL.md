@@ -433,8 +433,10 @@ pages.
 
 - **Download PDF** makes the file on this device. Its pages are pictures, so
   every script and emoji shows as on screen, but the words cannot be selected
-  or searched. At most 2,000 messages at a time — choose days to save
-  another part.
+  or searched. More than 2,000 messages are saved in parts of 2,000: the
+  dialog says "Part 1 of 3", **Next part ›** / **‹ Previous part** move
+  between them, each file is named by its part, and after a download the
+  dialog stays open on the next part.
 - **Print…** opens the print dialog: choose **Save as PDF** there for a PDF
   whose words you can select and search.
 
@@ -778,7 +780,7 @@ animation.
 | Chat background, wallpaper | up to 8 MB, stored at most 1600 px |
 | Display name | up to 200 characters |
 | Keepsake title / dedication | 120 / 1,000 characters |
-| Save chat as PDF | at most 2,000 messages at a time (choose days to save the rest) |
+| Save chat as PDF | 2,000 messages per file; a longer chat is saved in parts |
 | Copy for AI | at most 2,000 messages or 200,000 characters at a time |
 | The viewer file itself | about 3.6 MB, of which 2.5 MB is the built-in emoji font |
 | Replies and reactions | matched up to 80 messages back |

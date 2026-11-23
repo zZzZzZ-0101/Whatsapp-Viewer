@@ -22,6 +22,10 @@
          Enter); "Contact info" is in the ⚙ menu too
      W6  the "where am I" strip names a photo, a voice message, a sticker as
          WhatsApp does, not by file name ("📎 00000002-AUDIO-…")
+     W7  Save as PDF with more than 2,000 messages: "The whole chat" saved
+         only the first 2,000 and said so in small print; now it is in parts
+         — "Part 1 of 3", next / previous, the file named by its part, and
+         the dialog stays open on the next part after a download
      W10 zero network requests, no page errors
 
    Usage: node tests/e2e/walkthrough.mjs     (exit 1 on any failure)
@@ -215,6 +219,36 @@ const onScreen = await page.evaluate(async () => {
 });
 check('W6 a photo, a voice message (with its caption) and a sticker are named, not shown as file names', strip.photo === '📷 Photo' && /^🎤 I love this song/.test(strip.voice || '') && strip.sticker === '✨ Sticker' && strip.fake === '🎤 Voice message' && /^📄 Week 3/.test(strip.doc) && !/PHOTO|AUDIO|STICKER/.test(Object.values(strip).join(' ')), JSON.stringify(strip));
 check('W6 the strip itself shows it', !/PHOTO|AUDIO|STICKER|📎/.test(onScreen), onScreen);
+
+// ---------- W7 ----------
+console.log('\nW7  Save as PDF in parts');
+{
+  const FXP = 'tests/out/fx-walk-pdf';
+  if (!fs.existsSync(FXP + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FXP, '--messages', '4600', '--media', '20', '--seed', '12'], { stdio: 'ignore' });
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+  const p3 = await ctx3.newPage();
+  await p3.route('**/*', r => { const u = r.request().url(); if (/^(file|blob|data):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
+  p3.on('pageerror', e => errors.push(String(e.message || e)));
+  await p3.goto(pathToFileURL(VIEWER).href);
+  await p3.setInputFiles('#in-folder', FXP);
+  await waitForChat(p3);
+  await p3.evaluate(() => openChatPdfModal());
+  await p3.waitForSelector('#pdf-modal.open');
+  const s1 = await p3.evaluate(() => ({ sum: $('pdf-summary').textContent, parts: !$('pdf-parts').hidden, first: _pdfSelectedIndices[0], n: _pdfSelectedIndices.length }));
+  check('W7 "The whole chat" over 2,000 messages says "Part 1 of 3" and offers the next part', /^Part 1 of 3: messages 1–2,000 of 4,\d{3}/.test(s1.sum) && s1.parts && s1.n === 2000, JSON.stringify(s1));
+  await p3.click('#pdf-part-next');
+  const s2 = await p3.evaluate(() => ({ sum: $('pdf-summary').textContent, first: _pdfSelectedIndices[0], n: _pdfSelectedIndices.length }));
+  await p3.click('#pdf-part-next');
+  const s3 = await p3.evaluate(() => ({ sum: $('pdf-summary').textContent, n: _pdfSelectedIndices.length, next: $('pdf-part-next').disabled, last: _pdfSelectedIndices[_pdfSelectedIndices.length - 1], lastMsg: (() => { for (let i = state.messages.length - 1; i >= 0; i--) if (!_pdfSkip(i)) return i; })() }));
+  check('W7 the parts follow on and the last one ends with the last message', s2.first > s1.first && /^Part 2 of 3: messages 2,001–4,000/.test(s2.sum) && /^Part 3 of 3/.test(s3.sum) && s3.next && s3.last === s3.lastMsg, JSON.stringify({ s2, s3 }));
+  await p3.click('#pdf-part-prev');
+  await p3.click('#pdf-part-prev');
+  const [dl] = await Promise.all([p3.waitForEvent('download', { timeout: 180000 }), p3.click('#pdf-download-btn')]);
+  await p3.waitForTimeout(500);
+  const after = await p3.evaluate(() => ({ open: $('pdf-modal').classList.contains('open'), sum: $('pdf-summary').textContent }));
+  check('W7 the file is named by its part, and the dialog stays open on part 2', / \(part 1 of 3\)\.pdf$/.test(dl.suggestedFilename()) && after.open && /^Part 2 of 3/.test(after.sum), JSON.stringify({ file: dl.suggestedFilename(), ...after }));
+  await ctx3.close();
+}
 
 // ---------- W10 ----------
 console.log('\nW10 privacy and errors');

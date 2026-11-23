@@ -28,6 +28,10 @@
 
 const PDF_MAX_MSGS = 2000;
 const PDF_PREVIEW_LIMIT = 40;
+/* More than PDF_MAX_MSGS messages are saved in parts of that size (2026-11-23
+   walk-through: "The whole chat" quietly saved only the first 2,000 of
+   5,936). _pdfPart is the part shown; it starts over when the choice does. */
+let _pdfPart = 0, _pdfParts = 1;
 let _pdfSelectedIndices = [];
 let _pdfBusy = false;
 let _pdfChatId = null;   // the chat the dialog's choices belong to
@@ -101,15 +105,16 @@ function _pdfCollectIndices() {
   const out = [];
   let totalMatched = 0;
   const N = state.messages.length;
-  if (!N) return { indices: out, totalMatched: 0, capped: false };
+  if (!N) return { indices: out, totalMatched: 0, capped: false, parts: 1, first: 0 };
+  const skip = _pdfPart * PDF_MAX_MSGS;
+  const take = i => { if (totalMatched >= skip && out.length < PDF_MAX_MSGS) out.push(i); totalMatched++; };
 
   if (mode === 'bookmarks') {
     const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
     const keys = Object.keys(bm).map(k => parseInt(k, 10)).filter(Number.isFinite).sort((a, b) => a - b);
     for (const i of keys) {
       if (!state.messages[i] || state.messages[i].hiddenCopy) continue;   // a bookmarked album photo stays
-      totalMatched++;
-      if (out.length < PDF_MAX_MSGS) out.push(i);
+      take(i);
     }
   } else if (mode === 'dates') {
     const fromVal = ($('pdf-from') && $('pdf-from').value) || '';
@@ -120,17 +125,17 @@ function _pdfCollectIndices() {
       if (_pdfSkip(i)) continue;
       const dMs = parseDateMs(state.messages[i].date);
       if (dMs < fromMs || dMs > toMs) continue;
-      totalMatched++;
-      if (out.length < PDF_MAX_MSGS) out.push(i);
+      take(i);
     }
   } else {
     for (let i = 0; i < N; i++) {
       if (_pdfSkip(i)) continue;
-      totalMatched++;
-      if (out.length < PDF_MAX_MSGS) out.push(i);
+      take(i);
     }
   }
-  return { indices: out, totalMatched, capped: totalMatched > out.length };
+  const parts = Math.max(1, Math.ceil(totalMatched / PDF_MAX_MSGS));
+  if (_pdfPart >= parts && _pdfPart > 0) { _pdfPart = parts - 1; return _pdfCollectIndices(); }
+  return { indices: out, totalMatched, capped: parts > 1, parts, first: skip };
 }
 
 function _pdfBuildDomNodes(indices, { maxItems = Infinity } = {}) {
@@ -275,7 +280,7 @@ function renderChatPdfPreview() {
   const rangeMode = ($('pdf-range') && $('pdf-range').value) || 'all';
   if ($('pdf-date-row')) $('pdf-date-row').style.display = rangeMode === 'dates' ? '' : 'none';
 
-  const { indices, totalMatched, capped } = _pdfCollectIndices();
+  const { indices, totalMatched, capped, parts, first } = _pdfCollectIndices();
   _pdfSelectedIndices = indices;
 
   const lightPaper = ($('pdf-theme') && $('pdf-theme').value) === 'light';
@@ -297,12 +302,19 @@ function renderChatPdfPreview() {
     p: estPages.toLocaleString(),
   });
   if (capped) {
-    summary += ' · ' + t('pdf.cappedNote', {
-      max: PDF_MAX_MSGS.toLocaleString(),
+    summary = t('pdf.partNote', {
+      part: (_pdfPart + 1).toLocaleString(), parts: parts.toLocaleString(),
+      from: (first + 1).toLocaleString(), to: (first + indices.length).toLocaleString(),
       total: totalMatched.toLocaleString(),
-    });
+    }) + ' · ' + summary;
   }
   if ($('pdf-summary')) $('pdf-summary').textContent = summary;
+  if ($('pdf-parts')) {
+    $('pdf-parts').hidden = !capped;
+    $('pdf-part-prev').disabled = _pdfPart === 0;
+    $('pdf-part-next').disabled = _pdfPart >= parts - 1;
+  }
+  _pdfParts = parts;
   if ($('pdf-download-btn')) $('pdf-download-btn').disabled = indices.length === 0 || _pdfBusy;
   if ($('pdf-print-btn')) $('pdf-print-btn').disabled = indices.length === 0 || _pdfBusy;
 }
@@ -318,6 +330,7 @@ function openChatPdfModal() {
     $('pdf-range').value = 'all';
     $('pdf-from').value = '';
     $('pdf-to').value = '';
+    _pdfPart = 0;
   }
   // Pre-fill date range bounds from the chat's first and last date
   const firstDate = state.messages[0] && state.messages[0].date;
@@ -852,11 +865,19 @@ async function downloadChatPdf() {
     const a = document.createElement('a');
     const safeName = (_pdfChatTitle() || 'chat').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'chat';
     a.href = url;
-    a.download = `${safeName}.pdf`;
+    a.download = _pdfParts > 1 ? `${safeName} (${t('pdf.partFile', { part: _pdfPart + 1, parts: _pdfParts })}).pdf` : `${safeName}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    // In parts: stay open on the next one, ready to save; close after the last.
+    if (_pdfParts > 1 && _pdfPart < _pdfParts - 1) {
+      showCorrToast(t('pdf.partSaved', { part: _pdfPart + 1, parts: _pdfParts }));
+      _pdfPart++;
+      _pdfBusy = false;
+      renderChatPdfPreview();
+      return;
+    }
     closeChatPdfModal();
     showCorrToast(t('pdf.done'));
   } catch (err) {
@@ -891,6 +912,9 @@ function printChatPdf() {
 $('export-pdf-item').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openChatPdfModal(); });
 $('pdf-cancel').addEventListener('click', closeChatPdfModal);
 $('pdf-modal').addEventListener('click', e => { if (e.target === $('pdf-modal')) closeChatPdfModal(); });
-for (const id of ['pdf-range', 'pdf-from', 'pdf-to', 'pdf-theme']) $(id).addEventListener('change', renderChatPdfPreview);
+for (const id of ['pdf-range', 'pdf-from', 'pdf-to']) $(id).addEventListener('change', () => { _pdfPart = 0; renderChatPdfPreview(); });
+$('pdf-theme').addEventListener('change', renderChatPdfPreview);
+$('pdf-part-prev').addEventListener('click', () => { if (_pdfPart > 0) { _pdfPart--; renderChatPdfPreview(); } });
+$('pdf-part-next').addEventListener('click', () => { if (_pdfPart < _pdfParts - 1) { _pdfPart++; renderChatPdfPreview(); } });
 $('pdf-download-btn').addEventListener('click', downloadChatPdf);
 $('pdf-print-btn').addEventListener('click', printChatPdf);
