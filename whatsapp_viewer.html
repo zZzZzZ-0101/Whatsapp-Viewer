@@ -13939,10 +13939,11 @@ async function handleFileList(files) {
    When this same file is served as the offline app (GitHub Pages, https),
    it links its manifest and registers the service worker that caches the
    app shell. Opened as a local file (file://), none of this runs — the page
-   asks for nothing. Files reach the app three ways, all on the device:
-   the pickers / drag-and-drop as always; Android "Share → Viewer-Zzz"
-   (the service worker keeps the shared .zip in a local cache, the page
-   opens it and deletes it); and desktop "Open with" (launchQueue). */
+   asks for nothing. Files reach the app two ways, both on the device: the
+   pickers / drag-and-drop as always, and desktop "Open with" (launchQueue,
+   the manifest's file_handlers). There is no "Share → app" on purpose
+   (removed 2026-10-14, L-39): Android delivers a share as an upload to the
+   app's address, which would reach the web server if the worker were gone. */
 (function installedApp() {
   if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
   const link = document.createElement('link');
