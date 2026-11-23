@@ -36,6 +36,61 @@ function loadPlaywright() {
 }
 export const { chromium } = loadPlaywright();
 
+/* Optional: record which functions run (npm run coverage). Off by default.
+   Every page of every browser a suite launches is recorded — openViewer's,
+   and the pages the app / phone / personas / scroll-steady suites open
+   themselves. V8 forgets a page's counts when the page goes away, so they
+   are saved before every reload / navigation and before a page, context or
+   browser closes (2026-11-23: 14 suites reload, and everything they did
+   before the reload was missing from the report). */
+if (process.env.WA_COVERAGE) {
+  const launch = chromium.launch.bind(chromium);
+  chromium.launch = async (...launchArgs) => {
+    const browser = await launch(...launchArgs);
+    const tracked = new Map();                       // page → save()
+    const track = async page => {
+      if (tracked.has(page)) return;
+      let on = false;
+      const begin = async () => { await page.coverage.startJSCoverage({ resetOnNavigation: false }); on = true; };
+      const save = async () => {
+        if (!on) return;
+        on = false;
+        try {
+          const cov = (await page.coverage.stopJSCoverage()).filter(e => e.url.endsWith(path.basename(VIEWER)));
+          if (!cov.length) return;
+          fs.mkdirSync(process.env.WA_COVERAGE, { recursive: true });
+          fs.writeFileSync(path.join(process.env.WA_COVERAGE, `cov-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`), JSON.stringify(cov));
+        } catch (e) { console.warn('[coverage] not recorded:', e.message); }
+      };
+      tracked.set(page, save);
+      await begin();
+      for (const m of ['reload', 'goto']) {
+        const nav = page[m].bind(page);
+        page[m] = async (...a) => { await save(); await begin(); return nav(...a); };
+      }
+      const pclose = page.close.bind(page);
+      page.close = async (...a) => { await save(); return pclose(...a); };
+    };
+    const saveAll = async () => { for (const save of tracked.values()) await save(); };
+    const hookNewPage = owner => {
+      const np = owner.newPage.bind(owner);
+      owner.newPage = async (...a) => { const page = await np(...a); await track(page); return page; };
+    };
+    hookNewPage(browser);
+    const nc = browser.newContext.bind(browser);
+    browser.newContext = async (...a) => {
+      const ctx = await nc(...a);
+      hookNewPage(ctx);
+      const cclose = ctx.close.bind(ctx);
+      ctx.close = async (...x) => { await saveAll(); return cclose(...x); };
+      return ctx;
+    };
+    const close = browser.close.bind(browser);
+    browser.close = async (...a) => { await saveAll(); return close(...a); };
+    return browser;
+  };
+}
+
 /* Open the viewer, block every network request (records them so a test can
    assert the zero-dependency rule), and collect console errors / page errors. */
 export async function openViewer({ viewport = { width: 1280, height: 860 } } = {}) {
@@ -53,19 +108,6 @@ export async function openViewer({ viewport = { width: 1280, height: 860 } } = {
     if (m.type() === 'error') errors.push(m.text());
     if (m.type() === 'warning') warnings.push(m.text());
   });
-  // Optional: record which functions run (npm run coverage). Off by default.
-  if (process.env.WA_COVERAGE) {
-    await page.coverage.startJSCoverage({ resetOnNavigation: false });
-    const close = browser.close.bind(browser);
-    browser.close = async () => {
-      try {
-        const cov = (await page.coverage.stopJSCoverage()).filter(e => e.url.endsWith(path.basename(VIEWER)));
-        fs.mkdirSync(process.env.WA_COVERAGE, { recursive: true });
-        fs.writeFileSync(path.join(process.env.WA_COVERAGE, `cov-${process.pid}-${Date.now()}.json`), JSON.stringify(cov));
-      } catch (e) { console.warn('[coverage] not recorded:', e.message); }
-      return close();
-    };
-  }
   await page.goto(pathToFileURL(VIEWER).href);
   return { browser, page, net, errors, warnings };
 }
