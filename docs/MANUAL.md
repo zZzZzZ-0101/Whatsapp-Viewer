@@ -735,6 +735,9 @@ animation.
 | Chat background, wallpaper | up to 8 MB, stored at most 1600 px |
 | Display name | up to 200 characters |
 | Keepsake title / dedication | 120 / 1,000 characters |
+| Save chat as PDF | at most 2,000 messages at a time (choose days to save the rest) |
+| Copy for AI | at most 2,000 messages or 200,000 characters at a time |
+| The viewer file itself | about 3.6 MB, of which 2.5 MB is the built-in emoji font |
 | Replies and reactions | matched up to 80 messages back |
 | Hidden periods | up to 200 |
 | Rows on screen at once | at most a few thousand (so the browser's Ctrl+F is redirected) |
