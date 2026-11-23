@@ -1828,6 +1828,8 @@
     transition: border-color 0.15s;
   }
 
+  /* A phone's chat is the screen's width: a column width means nothing there. */
+  @media (max-width: 600px) { #set-chat-width-row { display: none; } }
   .wp-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -5824,7 +5826,7 @@
       <input type="range" id="set-bubble-width" min="45" max="90" step="5" />
       <span class="setting-value" id="set-bubble-width-val"></span>
     </div>
-    <div class="setting-row">
+    <div class="setting-row" id="set-chat-width-row">
       <label for="set-chat-width" data-i18n="settings.chatWidth">Chat column width</label>
       <input type="range" id="set-chat-width" min="600" max="1600" step="20" />
       <span class="setting-value" id="set-chat-width-val"></span>
@@ -13927,6 +13929,16 @@ document.addEventListener('drop', async e => {
 
 /* Folder picker */
 $('btn-folder').addEventListener('click', () => $('in-folder').click());
+/* iPhone / iPad: Safari cannot pick a folder, so the start page leads with
+   "Pick ZIP" there (2026-11-23 walk-through). An iPad says "Mac": touch tells. */
+(function zipFirstOnIOS() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+  const folder = $('btn-folder'), zip = $('btn-zip');
+  folder.classList.add('ghost');
+  zip.classList.remove('ghost');
+  zip.parentNode.insertBefore(zip, folder);
+})();
 $('in-folder').addEventListener('change', e => {
   if (state.messages.length) resetState();
   handleFileList(Array.from(e.target.files));

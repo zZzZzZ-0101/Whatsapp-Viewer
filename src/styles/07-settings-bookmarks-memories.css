@@ -58,6 +58,8 @@
     transition: border-color 0.15s;
   }
 
+  /* A phone's chat is the screen's width: a column width means nothing there. */
+  @media (max-width: 600px) { #set-chat-width-row { display: none; } }
   .wp-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

@@ -29,6 +29,9 @@
      W8  a phone keeps more of the screen for the chat: "Jump to date" is in
          the ⚙ menu instead of a row of its own (search, date and timeline
          took 270 of 844 px); a computer keeps the row
+     W9  small things: a phone's Settings has no "chat column width" (no
+         meaning there); on an iPhone / iPad the start page leads with
+         "Pick ZIP" (Safari cannot pick a folder)
      W10 zero network requests, no page errors
 
    Usage: node tests/e2e/walkthrough.mjs     (exit 1 on any failure)
@@ -275,6 +278,29 @@ console.log('\nW8  the phone\'s toolbar');
   const desk = await geo();
   check('W8 a computer keeps the date box in the toolbar, and no menu item for it', desk.dateRow !== 'none' && !desk.item, JSON.stringify(desk));
   await page.setViewportSize({ width: 390, height: 844 });
+}
+
+// ---------- W9 ----------
+console.log('\nW9  small things');
+{
+  await page.evaluate(() => openSettings());
+  await page.waitForSelector('#settings-modal.open');
+  const rows = await page.evaluate(() => ({ chatWidth: getComputedStyle($('set-chat-width').closest('.setting-row')).display, bubble: getComputedStyle($('set-bubble-width').closest('.setting-row')).display }));
+  await page.evaluate(() => closeSettings());
+  check('W9 a phone\'s Settings hides "chat column width", keeps "bubble max width"', rows.chatWidth === 'none' && rows.bubble !== 'none', JSON.stringify(rows));
+  const primaryOf = async ua => {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: ua });
+    const p = await c.newPage();
+    await p.route('**/*', r => { const u = r.request().url(); if (/^(file|blob|data):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
+    p.on('pageerror', e => errors.push(String(e.message || e)));
+    await p.goto(pathToFileURL(VIEWER).href);
+    const r = await p.evaluate(() => ({ zip: !$('btn-zip').classList.contains('ghost'), folder: !$('btn-folder').classList.contains('ghost'), first: document.querySelector('.drop-options .opt-btn').id }));
+    await c.close();
+    return r;
+  };
+  const ios = await primaryOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1');
+  const android = await primaryOf('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36');
+  check('W9 on an iPhone "Pick ZIP" is the main button, first; elsewhere "Choose folder" stays', ios.zip && !ios.folder && ios.first === 'btn-zip' && android.folder && !android.zip && android.first === 'btn-folder', JSON.stringify({ ios, android }));
 }
 
 // ---------- W10 ----------

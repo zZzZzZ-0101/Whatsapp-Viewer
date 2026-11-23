@@ -622,7 +622,8 @@ one open.
 
 ⚙ → **Settings** (before a chat is open, the ⚙ button itself). Every change applies at once.
 
-**Appearance:** message text size, bubble width, chat column width, density
+**Appearance:** message text size, bubble width, chat column width (not on a
+phone, where the chat is the screen's width), density
 (compact / normal / spacious), font (System or Serif — both use fonts already
 on your device), and **language** (English / 中文).
 
@@ -704,7 +705,8 @@ only with a backup.
 
 The same file works on a phone, with the same header: Gallery, Memories,
 Bookmarks and **⚙**. Long-press a message for its menu. The
-header buttons are at least 40 px to tap.
+header buttons are at least 40 px to tap. On an iPhone or iPad the start page
+leads with **Pick ZIP**: Safari cannot pick a folder.
 
 **The Back button** (Android's key, the iPhone's swipe) closes what is on
 top — a photo, a panel, a dialog, the search results — one at a time, like
