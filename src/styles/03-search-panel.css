@@ -265,6 +265,15 @@
   @media (max-width: 720px) {
     #search-panel { width: 86vw; }
   }
+  /* A phone: the results cover the chat instead of sitting beside it (the
+     2026-11-23 walk-through: side by side, the chat was squeezed to a 110 px
+     strip and the page scrolled sideways). Tapping a result closes them and
+     shows the message, with "Back to results" (20-toolbar, 24-back-pill). */
+  @media (max-width: 600px) {
+    #search-panel { position: absolute; inset: 0; width: 100% !important; min-width: 0; max-width: none; border-right: 0; }
+    body.search-open #chat-area { min-width: 0; }
+    #search-panel .sp-resize-handle { display: none; }
+  }
 
   /* In light theme, the panel border looks better slightly stronger */
   body.theme-light #search-panel {

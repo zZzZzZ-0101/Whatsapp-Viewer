@@ -244,6 +244,100 @@ document.addEventListener('keydown', e => {
   // No overlay open → let the event continue (chat search Esc-to-clear etc.).
 }, true);  // capture phase — fires before any of the per-overlay handlers
 
+/* ============================================================
+   THE BACK BUTTON (2026-11-23, persona walk-through)
+
+   On a phone, Back (Android's key, iPhone's swipe) left the page: the chat
+   was gone and its files had to be picked again — a reader tapped a photo,
+   went "back", and lost the conversation. Now every open layer (a photo,
+   a panel, a dialog, a menu, the search results) is one step in the
+   browser's history, and Back closes the top one — the same order as Esc
+   (OVERLAY_PRIORITY, then the search panel). A layer closed another way
+   (Esc, ✕, a click outside) takes its step back with it, so Back never
+   has to "close" something already gone. With only the chat open, the
+   first Back keeps the chat and says that a second one leaves.
+
+   The steps are counted, not tracked one by one: after any change, the
+   number of open layers (+1 while a chat is open) is compared with the
+   number of steps pushed, and steps are pushed or taken back to match.
+   O(overlays) per change (17 selectors), batched to one check per task.
+   ============================================================ */
+let _histDepth = 0;          // steps this page has pushed on top of its own entry
+let _histIgnore = 0;         // history.go() calls of ours still to arrive as popstate
+let _histResync = false;     // a change came while one of ours was on its way
+let _histQueued = false;
+let _histLeaveUntil = 0;     // a second Back before this time leaves the viewer
+let _histLayers = 0;         // open layers at the last check
+
+function _openLayerCount() {
+  let n = 0;
+  for (const [sel] of OVERLAY_PRIORITY) { const el = document.querySelector(sel); if (el && el.classList.contains('open')) n++; }
+  if (document.body.classList.contains('search-open')) n++;
+  return n;
+}
+function _historyWanted() {
+  return (document.body.classList.contains('chat-open') ? 1 : 0) + _openLayerCount();
+}
+function syncHistory() {
+  _histQueued = false;
+  if (_histIgnore) { _histResync = true; return; }
+  const want = _historyWanted(), layers = _openLayerCount();
+  if (layers > _histLayers) _histLeaveUntil = 0;   // something opened: "press again" starts over
+  _histLayers = layers;
+  try {
+    if (want > _histDepth) {
+      while (_histDepth < want) history.pushState({ wv: ++_histDepth }, '');
+    } else if (want < _histDepth) {
+      const k = _histDepth - want;
+      _histDepth = want;
+      _histIgnore++;
+      history.go(-k);
+    }
+  } catch (_) { /* a browser that refuses history changes: Back behaves as before */ }
+}
+function _queueHistorySync() {
+  if (_histQueued) return;
+  _histQueued = true;
+  setTimeout(syncHistory, 0);
+}
+/* Back pressed (or Forward): close the top layer, or guard the chat. */
+window.addEventListener('popstate', e => {
+  const depth = (e.state && typeof e.state.wv === 'number') ? e.state.wv : 0;
+  if (_histIgnore) {
+    _histIgnore--;
+    if (!_histIgnore && _histResync) { _histResync = false; _queueHistorySync(); }
+    return;
+  }
+  if (depth > _histDepth) {                 // Forward into a closed layer: undo it
+    _histIgnore++;
+    history.go(_histDepth - depth);
+    return;
+  }
+  _histDepth = depth;
+  for (const [sel, closeFn] of OVERLAY_PRIORITY) {
+    const el = document.querySelector(sel);
+    if (el && el.classList.contains('open')) {
+      try { closeFn(); } catch (err) { console.warn('[back] close failed for', sel, err); }
+      _histLeaveUntil = 0;
+      _queueHistorySync();
+      return;
+    }
+  }
+  if (document.body.classList.contains('search-open')) { closeSearchPanel(); _histLeaveUntil = 0; _queueHistorySync(); return; }
+  if (document.body.classList.contains('chat-open')) {
+    if (Date.now() < _histLeaveUntil) { _histLeaveUntil = 0; history.back(); return; }   // leave the viewer
+    _histLeaveUntil = Date.now() + 4000;
+    showCorrToast(t('back.again'));
+    _queueHistorySync();                    // the chat's own step again
+  }
+});
+/* Every layer opens and closes by its class; watch those, not each caller. */
+(function watchLayers() {
+  const mo = new MutationObserver(_queueHistorySync);
+  for (const [sel] of OVERLAY_PRIORITY) { const el = document.querySelector(sel); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); }
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+
 /* ---------- Ctrl/Cmd+F → focus chat search ----------
    Hijacks the browser's built-in Find dialog. Justified because:
      1. Browser Find only sees the DOM that's rendered NOW. Our chat is

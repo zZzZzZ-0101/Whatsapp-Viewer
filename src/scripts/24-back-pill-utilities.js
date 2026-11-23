@@ -11,7 +11,8 @@
 
    Lifecycle:
      - Shown by showChatBackPill('memories') (called when a Memories page
-       sends the reader into the chat — memGoTo).
+       sends the reader into the chat — memGoTo), and by
+       showChatBackPill('search') when a phone reader taps a search result.
      - Hidden when the user clicks it (returning to source), dismisses it,
        opens the source overlay manually, or resets the chat. */
 let _backPillContext = null;
@@ -23,6 +24,8 @@ function showChatBackPill(context) {
   const label = pill.querySelector('.cbp-label');
   if (context === 'memories') {
     label.textContent = t('rewindBackPill');
+  } else if (context === 'search') {
+    label.textContent = t('pill.backToResults');
   } else {
     label.textContent = t('pill.back');
   }
@@ -52,6 +55,10 @@ function hideChatBackPill() {
     hideChatBackPill();
     if (ctx === 'memories') {
       openAnalytics();
+    } else if (ctx === 'search') {
+      openSearchPanel();
+      const card = document.querySelector(`#sp-list .sp-result[data-match-idx="${_spReturnTo}"]`);
+      if (card) card.scrollIntoView({ block: 'center' });
     }
   });
 })();

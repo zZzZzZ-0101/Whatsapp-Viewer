@@ -182,6 +182,13 @@ function wireToolbar() {
     if (!Number.isFinite(matchIdx)) return;
     // Find this matchIdx's position in state.matches so prev/next stay aligned.
     const pos = state.matches.indexOf(matchIdx);
+    // A phone: the results cover the chat — get out of the way, and leave a
+    // way back to them (2026-11-23 walk-through).
+    if (window.matchMedia('(max-width: 600px)').matches) {
+      _spReturnTo = matchIdx;
+      closeSearchPanel();
+      showChatBackPill('search');
+    }
     if (pos >= 0) goToMatch(pos);
     else goToMessageByIdx(matchIdx); // fallback for bundle ghosts etc.
   });

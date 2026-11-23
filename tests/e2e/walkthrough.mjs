@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+/* ============================================================
+   test:walk — what five imagined readers ran into (2026-11-23)
+
+   Lai: "play a few people with real personalities and use the site; see
+   what is missing and what the UI could do better." Each finding that held
+   up is reproduced here first, then fixed.
+
+     W1  the phone's Back button (Android back, iPhone swipe): closes the top
+         photo / panel / dialog — one layer per press, like Esc — instead of
+         leaving the site and losing the chat; Esc / ✕ leave no extra steps
+         behind; with only the chat open, the first Back asks ("press again
+         to leave") and keeps the chat, a second one leaves
+     W2  search on a phone: the results cover the screen (the chat was
+         squeezed to a 110 px strip); tapping one closes them and shows the
+         message, with "Back to results"; on a computer they stay side by side
+     W3  removing a bookmark (×, or the ☆ in the chat when it has a note) can be
+         undone — the note comes back with it, stored
+     W4  the first open follows the device's dark / light setting, live, until
+         the reader picks a theme; a picked theme stays
+     W5  the chat's name and photo in the header are a real button (Tab,
+         Enter); "Contact info" is in the ⚙ menu too
+     W10 zero network requests, no page errors
+
+   Usage: node tests/e2e/walkthrough.mjs     (exit 1 on any failure)
+   ============================================================ */
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { chromium, VIEWER, makeChecker, settle, waitForChat } from './harness.mjs';
+
+const { results, check } = makeChecker();
+const FX = 'tests/out/fx-walk';
+if (!fs.existsSync(FX + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FX, '--messages', '1500', '--seed', '11'], { stdio: 'ignore' });
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const page = await context.newPage();
+const net = [], errors = [];
+await page.route('**/*', r => { const u = r.request().url(); if (/^(file|blob|data):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
+page.on('pageerror', e => errors.push(String(e.message || e)));
+// A page the reader came from, so "leaving" has somewhere to go.
+await page.goto('about:blank');
+await page.goto(pathToFileURL(VIEWER).href);
+await page.setInputFiles('#in-folder', FX);
+await waitForChat(page);
+await settle(page, 600);
+
+/* The phone's Back: one step back in the browser's history. */
+async function back() {
+  await page.evaluate(() => history.back()).catch(() => {});
+  await page.waitForTimeout(450);
+}
+const here = () => page.evaluate(() => ({ url: location.href, chat: typeof state !== 'undefined' ? state.messages.length : 0 })).catch(() => ({ url: 'gone', chat: 0 }));
+const isOpen = sel => page.evaluate(s => !!document.querySelector(s + '.open'), sel).catch(() => false);
+
+// ---------- W1 ----------
+console.log('\nW1  the phone\'s Back button');
+await page.evaluate(() => { const i = state.galleryItems ? state.galleryItems.find(it => it.type === 'photo') : null; openGallery(); });
+await page.waitForSelector('#gallery.open .gal-clickable');
+await page.click('#gallery .gal-clickable');
+await page.waitForSelector('#lightbox.open');
+await back();
+const w1a = { lightbox: await isOpen('#lightbox'), gallery: await isOpen('#gallery'), ...(await here()) };
+check('W1 Back closes the photo first; the gallery under it stays', !w1a.lightbox && w1a.gallery && /whatsapp_viewer/.test(w1a.url) && w1a.chat > 0, JSON.stringify(w1a));
+await back();
+const w1b = { gallery: await isOpen('#gallery'), ...(await here()) };
+check('W1 a second Back closes the gallery; the chat is still there', !w1b.gallery && /whatsapp_viewer/.test(w1b.url) && w1b.chat > 0, JSON.stringify(w1b));
+
+// Closed with Esc / ✕: no step is left behind for Back to "close" again.
+await page.evaluate(() => openBookmarks());
+await page.waitForSelector('#bookmarks.open');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => openSettings());
+await page.waitForSelector('#settings-modal.open');
+await page.click('#settings-close, #settings-modal [id$="-close"]').catch(() => page.evaluate(() => closeSettings()));
+await page.waitForTimeout(450);
+await back();
+const w1c = { toast: await page.evaluate(() => $('corr-toast').classList.contains('open') ? $('corr-toast').textContent : ''), ...(await here()) };
+check('W1 with only the chat open, the first Back keeps the chat and says a second one leaves', /whatsapp_viewer/.test(w1c.url) && w1c.chat > 0 && /again/i.test(w1c.toast), JSON.stringify(w1c));
+// A search panel on a phone is a layer too.
+await page.evaluate(() => { $('search-input').value = 'the'; doSearch('the'); openSearchPanel(); });
+await page.waitForTimeout(300);
+await back();
+const w1d = { panel: await page.evaluate(() => document.body.classList.contains('search-open')), ...(await here()) };
+check('W1 Back closes the search results panel', !w1d.panel && w1d.chat > 0, JSON.stringify(w1d));
+// Two Backs in a row from the chat: the reader leaves (the first only warns —
+// the panel closed in between, so "press again" started over).
+await back();
+const w1f = await here();
+await page.evaluate(() => history.back()).catch(() => {});
+await page.waitForTimeout(900);
+const w1e = await here();
+check('W1 after a layer closed, the next Back from the chat warns again (does not leave at once)', /whatsapp_viewer/.test(w1f.url) && w1f.chat > 0, JSON.stringify(w1f));
+check('W1 a second Back right after the first leaves the viewer', !/whatsapp_viewer/.test(w1e.url), JSON.stringify(w1e));
+
+// ---------- W2 ----------
+console.log('\nW2  search on a phone');
+await page.goto(pathToFileURL(VIEWER).href);
+await page.setInputFiles('#in-folder', FX);
+await waitForChat(page);
+await settle(page, 400);
+await page.fill('#search-input', 'song');
+await page.press('#search-input', 'Enter');
+await page.waitForFunction(() => document.body.classList.contains('search-open') && document.querySelector('#sp-list .sp-result'), null, { timeout: 15000 });
+await settle(page, 300);
+const w2a = await page.evaluate(() => ({ panel: $('search-panel').getBoundingClientRect().width, vw: innerWidth }));
+check('W2 on a phone the results use the whole width', w2a.panel >= w2a.vw - 2, JSON.stringify(w2a));
+const target = await page.evaluate(() => +document.querySelector('#sp-list .sp-result').dataset.matchIdx);
+await page.click('#sp-list .sp-result');
+await page.waitForTimeout(900);
+const w2b = await page.evaluate(i => {
+  const row = state.messageEls[i], r = row && row.getBoundingClientRect(), ca = $('chat-area').getBoundingClientRect();
+  const pill = $('chat-back-pill');
+  return { panel: document.body.classList.contains('search-open'), visible: !!r && r.bottom > ca.top && r.top < ca.bottom && r.width > 0, chatW: Math.round(ca.width), pill: !pill.hidden && pill.textContent.trim() };
+}, target);
+check('W2 tapping a result closes the results and shows that message across the screen', !w2b.panel && w2b.visible && w2b.chatW >= 380, JSON.stringify(w2b));
+check('W2 a "Back to results" button appears', /results/i.test(w2b.pill || ''), JSON.stringify(w2b));
+await page.click('#chat-back-pill .cbp-label').catch(() => page.click('#chat-back-pill'));
+await page.waitForTimeout(400);
+const w2c = await page.evaluate(() => ({ panel: document.body.classList.contains('search-open'), cards: document.querySelectorAll('#sp-list .sp-result').length, pill: !$('chat-back-pill').hidden }));
+check('W2 it brings the same results back', w2c.panel && w2c.cards > 0 && !w2c.pill, JSON.stringify(w2c));
+await page.setViewportSize({ width: 1280, height: 800 });
+await page.waitForTimeout(300);
+const w2d = await page.evaluate(() => ({ panel: $('search-panel').getBoundingClientRect().width, chat: $('chat-area').getBoundingClientRect().width }));
+await page.click('#sp-list .sp-result');
+await page.waitForTimeout(600);
+const w2e = await page.evaluate(() => ({ open: document.body.classList.contains('search-open'), pill: !$('chat-back-pill').hidden }));
+check('W2 on a computer the results stay beside the chat, open after a tap', w2d.panel < 500 && w2d.chat > 700 && w2e.open && !w2e.pill, JSON.stringify({ ...w2d, ...w2e }));
+await page.setViewportSize({ width: 390, height: 844 });
+await page.evaluate(() => closeSearchPanel());
+
+// ---------- W3 ----------
+console.log('\nW3  removing a bookmark can be undone');
+const bmI = await page.evaluate(async () => { const i = state.messages.findIndex((m, j) => j > 20 && !m.isSystem && m.text); await toggleBookmark(i); state.chatMeta.bookmarks[i].note = 'our first trip'; await dbPut(state.chatMeta); openBookmarks(); return i; });
+await page.waitForSelector('#bookmarks.open .bm-remove');
+await page.click('#bookmarks .bm-remove');
+await page.waitForTimeout(300);
+const w3a = await page.evaluate(i => ({ gone: !state.chatMeta.bookmarks[i], undo: [...document.querySelectorAll('#corr-toast.open .corr-toast-undo')].map(b => b.textContent) }), bmI);
+check('W3 × removes the bookmark and offers Undo', w3a.gone && w3a.undo.length === 1, JSON.stringify(w3a));
+await page.click('#corr-toast .corr-toast-undo');
+await page.waitForTimeout(400);
+const w3b = await page.evaluate(async i => { const r = await dbGet(state.chatId); const k = 'f' + state.fps[i].toString(36); return { mem: state.chatMeta.bookmarks[i] && state.chatMeta.bookmarks[i].note, db: r.bookmarks[k] && r.bookmarks[k].note, card: (document.querySelector('#bookmarks .bm-note') || {}).textContent || null }; }, bmI);
+check('W3 Undo brings the bookmark back with its note, stored', w3b.mem === 'our first trip' && w3b.db === 'our first trip' && w3b.card === 'our first trip', JSON.stringify(w3b));
+await page.evaluate(() => closeBookmarks());
+await page.evaluate(i => toggleBookmark(i), bmI);           // the ☆ in the chat (or B)
+await page.waitForTimeout(300);
+const w3c = await page.evaluate(i => ({ gone: !state.chatMeta.bookmarks[i], undo: !!document.querySelector('#corr-toast.open .corr-toast-undo') }), bmI);
+await page.click('#corr-toast .corr-toast-undo').catch(() => {});
+await page.waitForTimeout(400);
+const w3d = await page.evaluate(i => state.chatMeta.bookmarks[i] && state.chatMeta.bookmarks[i].note, bmI);
+check('W3 un-starring a bookmark with a note offers Undo too, and it works', w3c.gone && w3c.undo && w3d === 'our first trip', JSON.stringify({ ...w3c, w3d }));
+
+// ---------- W4 ----------
+console.log('\nW4  the device\'s dark / light setting');
+{
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' });
+  const p2 = await ctx2.newPage();
+  await p2.route('**/*', r => { const u = r.request().url(); if (/^(file|blob|data):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
+  p2.on('pageerror', e => errors.push(String(e.message || e)));
+  await p2.goto(pathToFileURL(VIEWER).href);
+  const theme = () => p2.evaluate(() => ({ s: settings.theme, dark: document.body.classList.contains('theme-dark') }));
+  const a = await theme();
+  check('W4 a dark phone opens the viewer dark the first time', a.s === 'dark' && a.dark, JSON.stringify(a));
+  await p2.emulateMedia({ colorScheme: 'light' });
+  await p2.waitForTimeout(300);
+  const b = await theme();
+  check('W4 it follows the device when it switches to light', b.s === 'light' && !b.dark, JSON.stringify(b));
+  await p2.evaluate(() => { openSettings(); document.querySelector('#wp-grid .theme-tile[data-theme="clean"]').click(); closeSettings(); });
+  await p2.emulateMedia({ colorScheme: 'dark' });
+  await p2.reload();
+  const c = await theme();
+  check('W4 a theme the reader picked stays, whatever the device says', c.s === 'clean' && !c.dark, JSON.stringify(c));
+  await ctx2.close();
+}
+
+// ---------- W5 ----------
+console.log('\nW5  the header name is a button');
+await page.setViewportSize({ width: 1280, height: 800 });
+await page.evaluate(() => document.activeElement && document.activeElement.blur());
+let reached = null;
+for (let k = 0; k < 6 && !reached; k++) {
+  await page.keyboard.press('Tab');
+  reached = await page.evaluate(() => { const a = document.activeElement; return a && (a.id === 'contact-info' || a.id === 'avatar' || a.closest('#contact-info')) ? (a.getAttribute('role') || a.tagName) : null; });
+}
+await page.keyboard.press('Enter');
+await page.waitForTimeout(400);
+const w5a = { reached, open: await isOpen('#profile-modal') };
+check('W5 Tab reaches the chat\'s name; Enter opens Contact info', !!reached && w5a.open, JSON.stringify(w5a));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+await page.click('#refresh-menu-btn');
+const item = await page.$('#refresh-dropdown [data-i18n="menu.contactInfo"]');
+if (item) await item.click();
+await page.waitForTimeout(400);
+check('W5 "Contact info" in the ⚙ menu opens it', !!item && await isOpen('#profile-modal'));
+await page.keyboard.press('Escape');
+await page.setViewportSize({ width: 390, height: 844 });
+
+// ---------- W10 ----------
+console.log('\nW10 privacy and errors');
+check('W10 zero network requests', net.length === 0, net.slice(0, 3).join(', '));
+check('W10 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+await browser.close();
+const failed = results.filter(r => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

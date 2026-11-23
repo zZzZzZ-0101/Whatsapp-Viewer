@@ -1171,6 +1171,15 @@
   @media (max-width: 720px) {
     #search-panel { width: 86vw; }
   }
+  /* A phone: the results cover the chat instead of sitting beside it (the
+     2026-11-23 walk-through: side by side, the chat was squeezed to a 110 px
+     strip and the page scrolled sideways). Tapping a result closes them and
+     shows the message, with "Back to results" (20-toolbar, 24-back-pill). */
+  @media (max-width: 600px) {
+    #search-panel { position: absolute; inset: 0; width: 100% !important; min-width: 0; max-width: none; border-right: 0; }
+    body.search-open #chat-area { min-width: 0; }
+    #search-panel .sp-resize-handle { display: none; }
+  }
 
   /* In light theme, the panel border looks better slightly stronger */
   body.theme-light #search-panel {
@@ -6031,6 +6040,7 @@ const STRINGS = {
     'link.undone': 'This export has its own saved data again.',
     'link.readLine': 'This export uses what was saved for {name} (another export of the same chat).',
     'link.unlink': 'Not the same chat',
+    'back.again': 'Press Back again to leave the viewer — the chat would then have to be opened again.',
     'corr.menu.bookmark': 'Bookmark',
     'corr.menu.unbookmark': 'Remove bookmark',
     'corr.menu.copy': 'Copy text',
@@ -6370,6 +6380,7 @@ const STRINGS = {
     'alert.downloadFailed': 'Sorry, the download failed: {msg}',
     'lightbox.system': 'System',
     'pill.back': 'Back',
+    'pill.backToResults': 'Back to results',
     'analytics.moreLinks': '+ {n} more',
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
@@ -6761,6 +6772,7 @@ const STRINGS = {
     'link.undone': '这份导出又使用它自己保存的内容了。',
     'link.readLine': '这份导出使用的是为 {name} 保存的内容（同一个聊天的另一份导出）。',
     'link.unlink': '不是同一个聊天',
+    'back.again': '再按一次“返回”会离开查看器——之后需要重新打开聊天。',
     'corr.menu.bookmark': '加书签',
     'corr.menu.unbookmark': '取消书签',
     'corr.menu.copy': '复制文字',
@@ -7100,6 +7112,7 @@ const STRINGS = {
     'alert.downloadFailed': '抱歉,下载失败:{msg}',
     'lightbox.system': '系统',
     'pill.back': '返回',
+    'pill.backToResults': '返回搜索结果',
     'analytics.moreLinks': '另外 {n} 个',
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
@@ -9328,6 +9341,100 @@ document.addEventListener('keydown', e => {
   }
   // No overlay open → let the event continue (chat search Esc-to-clear etc.).
 }, true);  // capture phase — fires before any of the per-overlay handlers
+
+/* ============================================================
+   THE BACK BUTTON (2026-11-23, persona walk-through)
+
+   On a phone, Back (Android's key, iPhone's swipe) left the page: the chat
+   was gone and its files had to be picked again — a reader tapped a photo,
+   went "back", and lost the conversation. Now every open layer (a photo,
+   a panel, a dialog, a menu, the search results) is one step in the
+   browser's history, and Back closes the top one — the same order as Esc
+   (OVERLAY_PRIORITY, then the search panel). A layer closed another way
+   (Esc, ✕, a click outside) takes its step back with it, so Back never
+   has to "close" something already gone. With only the chat open, the
+   first Back keeps the chat and says that a second one leaves.
+
+   The steps are counted, not tracked one by one: after any change, the
+   number of open layers (+1 while a chat is open) is compared with the
+   number of steps pushed, and steps are pushed or taken back to match.
+   O(overlays) per change (17 selectors), batched to one check per task.
+   ============================================================ */
+let _histDepth = 0;          // steps this page has pushed on top of its own entry
+let _histIgnore = 0;         // history.go() calls of ours still to arrive as popstate
+let _histResync = false;     // a change came while one of ours was on its way
+let _histQueued = false;
+let _histLeaveUntil = 0;     // a second Back before this time leaves the viewer
+let _histLayers = 0;         // open layers at the last check
+
+function _openLayerCount() {
+  let n = 0;
+  for (const [sel] of OVERLAY_PRIORITY) { const el = document.querySelector(sel); if (el && el.classList.contains('open')) n++; }
+  if (document.body.classList.contains('search-open')) n++;
+  return n;
+}
+function _historyWanted() {
+  return (document.body.classList.contains('chat-open') ? 1 : 0) + _openLayerCount();
+}
+function syncHistory() {
+  _histQueued = false;
+  if (_histIgnore) { _histResync = true; return; }
+  const want = _historyWanted(), layers = _openLayerCount();
+  if (layers > _histLayers) _histLeaveUntil = 0;   // something opened: "press again" starts over
+  _histLayers = layers;
+  try {
+    if (want > _histDepth) {
+      while (_histDepth < want) history.pushState({ wv: ++_histDepth }, '');
+    } else if (want < _histDepth) {
+      const k = _histDepth - want;
+      _histDepth = want;
+      _histIgnore++;
+      history.go(-k);
+    }
+  } catch (_) { /* a browser that refuses history changes: Back behaves as before */ }
+}
+function _queueHistorySync() {
+  if (_histQueued) return;
+  _histQueued = true;
+  setTimeout(syncHistory, 0);
+}
+/* Back pressed (or Forward): close the top layer, or guard the chat. */
+window.addEventListener('popstate', e => {
+  const depth = (e.state && typeof e.state.wv === 'number') ? e.state.wv : 0;
+  if (_histIgnore) {
+    _histIgnore--;
+    if (!_histIgnore && _histResync) { _histResync = false; _queueHistorySync(); }
+    return;
+  }
+  if (depth > _histDepth) {                 // Forward into a closed layer: undo it
+    _histIgnore++;
+    history.go(_histDepth - depth);
+    return;
+  }
+  _histDepth = depth;
+  for (const [sel, closeFn] of OVERLAY_PRIORITY) {
+    const el = document.querySelector(sel);
+    if (el && el.classList.contains('open')) {
+      try { closeFn(); } catch (err) { console.warn('[back] close failed for', sel, err); }
+      _histLeaveUntil = 0;
+      _queueHistorySync();
+      return;
+    }
+  }
+  if (document.body.classList.contains('search-open')) { closeSearchPanel(); _histLeaveUntil = 0; _queueHistorySync(); return; }
+  if (document.body.classList.contains('chat-open')) {
+    if (Date.now() < _histLeaveUntil) { _histLeaveUntil = 0; history.back(); return; }   // leave the viewer
+    _histLeaveUntil = Date.now() + 4000;
+    showCorrToast(t('back.again'));
+    _queueHistorySync();                    // the chat's own step again
+  }
+});
+/* Every layer opens and closes by its class; watch those, not each caller. */
+(function watchLayers() {
+  const mo = new MutationObserver(_queueHistorySync);
+  for (const [sel] of OVERLAY_PRIORITY) { const el = document.querySelector(sel); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); }
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
 
 /* ---------- Ctrl/Cmd+F → focus chat search ----------
    Hijacks the browser's built-in Find dialog. Justified because:
@@ -17656,9 +17763,11 @@ function getSuggestions(prefix, limit = 6) {
 
 const SP_PAGE = 30;   // result rows added per lazy-load step
 
+let _spReturnTo = -1;      // the result a phone reader tapped (its card is shown again on return)
 function openSearchPanel() {
   const panel = $('search-panel');
   if (!panel) return;
+  if (_backPillContext === 'search') hideChatBackPill();
   panel.dataset.open = 'true';
   document.body.classList.add('search-open');
   state.searchPanelOpen = true;
@@ -18227,6 +18336,13 @@ function wireToolbar() {
     if (!Number.isFinite(matchIdx)) return;
     // Find this matchIdx's position in state.matches so prev/next stay aligned.
     const pos = state.matches.indexOf(matchIdx);
+    // A phone: the results cover the chat — get out of the way, and leave a
+    // way back to them (2026-11-23 walk-through).
+    if (window.matchMedia('(max-width: 600px)').matches) {
+      _spReturnTo = matchIdx;
+      closeSearchPanel();
+      showChatBackPill('search');
+    }
     if (pos >= 0) goToMatch(pos);
     else goToMessageByIdx(matchIdx); // fallback for bundle ghosts etc.
   });
@@ -20941,7 +21057,8 @@ function closeMediaPlayer() {
 
    Lifecycle:
      - Shown by showChatBackPill('memories') (called when a Memories page
-       sends the reader into the chat — memGoTo).
+       sends the reader into the chat — memGoTo), and by
+       showChatBackPill('search') when a phone reader taps a search result.
      - Hidden when the user clicks it (returning to source), dismisses it,
        opens the source overlay manually, or resets the chat. */
 let _backPillContext = null;
@@ -20953,6 +21070,8 @@ function showChatBackPill(context) {
   const label = pill.querySelector('.cbp-label');
   if (context === 'memories') {
     label.textContent = t('rewindBackPill');
+  } else if (context === 'search') {
+    label.textContent = t('pill.backToResults');
   } else {
     label.textContent = t('pill.back');
   }
@@ -20982,6 +21101,10 @@ function hideChatBackPill() {
     hideChatBackPill();
     if (ctx === 'memories') {
       openAnalytics();
+    } else if (ctx === 'search') {
+      openSearchPanel();
+      const card = document.querySelector(`#sp-list .sp-result[data-match-idx="${_spReturnTo}"]`);
+      if (card) card.scrollIntoView({ block: 'center' });
     }
   });
 })();
