@@ -6389,6 +6389,12 @@ const STRINGS = {
     'bookmarks.removedNote': 'Bookmark and its note removed.',
     'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
     'menu.contactInfo': 'Contact or group info',
+    'ps.photo': 'Photo',
+    'ps.video': 'Video',
+    'ps.voice': 'Voice message',
+    'ps.audio': 'Audio',
+    'ps.sticker': 'Sticker',
+    'ps.gif': 'GIF',
     'analytics.moreLinks': '+ {n} more',
     'alert.notBackup': 'That doesn\u2019t look like a WhatsApp Viewer backup file.',
     'alert.imageTooBig': 'Please choose an image under {mb} MB.',
@@ -7125,6 +7131,12 @@ const STRINGS = {
     'bookmarks.removedNote': '已移除书签和它的备注。',
     'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
     'menu.contactInfo': '联系人或群组信息',
+    'ps.photo': '照片',
+    'ps.video': '视频',
+    'ps.voice': '语音消息',
+    'ps.audio': '音频',
+    'ps.sticker': '贴纸',
+    'ps.gif': 'GIF 动图',
     'analytics.moreLinks': '另外 {n} 个',
     'alert.notBackup': '这看起来不是 WhatsApp Viewer 的备份文件。',
     'alert.imageTooBig': '请选择小于 {mb} MB 的图片。',
@@ -9905,6 +9917,30 @@ function refreshMessageTopCache() {
   messageTopCache.dirty = false;
 }
 
+/* One line for a message in the "where am I" strip. Media are named as
+   WhatsApp names them — "📷 Photo", "🎤 Voice message" — with the caption
+   when there is one; only a document keeps its file name (2026-11-23
+   walk-through: the strip read "📎 00000002-AUDIO-2023-09-0…"). */
+function positionPreview(m) {
+  if (m.isDeleted) {
+    return (m.deletedBy === state.myName) ? t('msg.deletedYou') :
+           (m.deletedBy ? t('msg.deletedBy', { name: getResolvedDisplayName(m.deletedBy) || m.deletedBy }) : t('msg.deletedSomeone'));
+  }
+  const kind = kindPreview(m);
+  if (kind) return kind;
+  const caption = (m.text || '').replace(/\s+/g, ' ').trim();
+  if (m.attachment) {
+    const f = m.attachment, name = displayFileName(f);
+    const [icon, key] = /STICKER/i.test(f) ? ['✨', 'ps.sticker']
+      : /\.gif$|GIF/i.test(f) ? ['🎞️', 'ps.gif']
+      : isImageExt(f) ? ['📷', 'ps.photo']
+      : isVideoExt(f) ? ['🎬', 'ps.video']
+      : isAudioExt(f) ? ['🎤', /AUDIO|PTT|voice/i.test(f) ? 'ps.voice' : 'ps.audio']
+      : ['📄', null];
+    return `${icon} ` + (caption || (key ? t(key) : name));
+  }
+  return caption;
+}
 function updateScrollDateIndicator() {
   const chatArea = state.chatArea;
   if (!chatArea) return;
@@ -9951,19 +9987,7 @@ function updateScrollDateIndicator() {
     if (topMsgIdx >= 0 && state.messages[topMsgIdx]) {
       const m = state.messages[topMsgIdx];
       const senderName = getResolvedDisplayName(m.sender) || m.sender || '';
-      let preview;
-      if (m.isDeleted) {
-        preview = (m.deletedBy === state.myName) ? t('msg.deletedYou') :
-                  (m.deletedBy ? t('msg.deletedBy', { name: getResolvedDisplayName(m.deletedBy) || m.deletedBy }) : t('msg.deletedSomeone'));
-      } else if (kindPreview(m)) {
-        preview = kindPreview(m);
-      } else if (m.attachment) {
-        preview = '📎 ' + (m.text || m.attachment.split(/[\\\/]/).pop());
-      } else if (m.text) {
-        preview = m.text.replace(/\s+/g, ' ').trim();
-      } else {
-        preview = '';
-      }
+      let preview = positionPreview(m);
       // Truncate
       if (preview.length > 120) preview = graphemeCut(preview, 117) + '…';
       msgEl.innerHTML = preview

@@ -419,6 +419,30 @@ function refreshMessageTopCache() {
   messageTopCache.dirty = false;
 }
 
+/* One line for a message in the "where am I" strip. Media are named as
+   WhatsApp names them — "📷 Photo", "🎤 Voice message" — with the caption
+   when there is one; only a document keeps its file name (2026-11-23
+   walk-through: the strip read "📎 00000002-AUDIO-2023-09-0…"). */
+function positionPreview(m) {
+  if (m.isDeleted) {
+    return (m.deletedBy === state.myName) ? t('msg.deletedYou') :
+           (m.deletedBy ? t('msg.deletedBy', { name: getResolvedDisplayName(m.deletedBy) || m.deletedBy }) : t('msg.deletedSomeone'));
+  }
+  const kind = kindPreview(m);
+  if (kind) return kind;
+  const caption = (m.text || '').replace(/\s+/g, ' ').trim();
+  if (m.attachment) {
+    const f = m.attachment, name = displayFileName(f);
+    const [icon, key] = /STICKER/i.test(f) ? ['✨', 'ps.sticker']
+      : /\.gif$|GIF/i.test(f) ? ['🎞️', 'ps.gif']
+      : isImageExt(f) ? ['📷', 'ps.photo']
+      : isVideoExt(f) ? ['🎬', 'ps.video']
+      : isAudioExt(f) ? ['🎤', /AUDIO|PTT|voice/i.test(f) ? 'ps.voice' : 'ps.audio']
+      : ['📄', null];
+    return `${icon} ` + (caption || (key ? t(key) : name));
+  }
+  return caption;
+}
 function updateScrollDateIndicator() {
   const chatArea = state.chatArea;
   if (!chatArea) return;
@@ -465,19 +489,7 @@ function updateScrollDateIndicator() {
     if (topMsgIdx >= 0 && state.messages[topMsgIdx]) {
       const m = state.messages[topMsgIdx];
       const senderName = getResolvedDisplayName(m.sender) || m.sender || '';
-      let preview;
-      if (m.isDeleted) {
-        preview = (m.deletedBy === state.myName) ? t('msg.deletedYou') :
-                  (m.deletedBy ? t('msg.deletedBy', { name: getResolvedDisplayName(m.deletedBy) || m.deletedBy }) : t('msg.deletedSomeone'));
-      } else if (kindPreview(m)) {
-        preview = kindPreview(m);
-      } else if (m.attachment) {
-        preview = '📎 ' + (m.text || m.attachment.split(/[\\\/]/).pop());
-      } else if (m.text) {
-        preview = m.text.replace(/\s+/g, ' ').trim();
-      } else {
-        preview = '';
-      }
+      let preview = positionPreview(m);
       // Truncate
       if (preview.length > 120) preview = graphemeCut(preview, 117) + '…';
       msgEl.innerHTML = preview

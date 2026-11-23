@@ -20,6 +20,8 @@
          the reader picks a theme; a picked theme stays
      W5  the chat's name and photo in the header are a real button (Tab,
          Enter); "Contact info" is in the ⚙ menu too
+     W6  the "where am I" strip names a photo, a voice message, a sticker as
+         WhatsApp does, not by file name ("📎 00000002-AUDIO-…")
      W10 zero network requests, no page errors
 
    Usage: node tests/e2e/walkthrough.mjs     (exit 1 on any failure)
@@ -197,6 +199,22 @@ await page.waitForTimeout(400);
 check('W5 "Contact info" in the ⚙ menu opens it', !!item && await isOpen('#profile-modal'));
 await page.keyboard.press('Escape');
 await page.setViewportSize({ width: 390, height: 844 });
+
+// ---------- W6 ----------
+console.log('\nW6  the "where am I" strip');
+const strip = await page.evaluate(() => {
+  const at = (re, cap) => state.messages.find(m => re.test(m.attachment || '') && (cap ? m.text : !m.text));
+  const P = m => m ? positionPreview(m) : null;
+  return { photo: P(at(/PHOTO/)), voice: P(at(/AUDIO/, true)), sticker: P(at(/STICKER/)), fake: positionPreview({ attachment: '00000002-AUDIO-2023-09-04.opus', text: '' }), doc: positionPreview({ attachment: 'Week 3 (Statistics).pdf', text: '' }) };
+});
+const onScreen = await page.evaluate(async () => {
+  const i = state.messages.findIndex(m => /PHOTO/.test(m.attachment || '') && !m.text);
+  await navigateTo(i);
+  await new Promise(r => setTimeout(r, 600));
+  return $('ps-msg').textContent;
+});
+check('W6 a photo, a voice message (with its caption) and a sticker are named, not shown as file names', strip.photo === '📷 Photo' && /^🎤 I love this song/.test(strip.voice || '') && strip.sticker === '✨ Sticker' && strip.fake === '🎤 Voice message' && /^📄 Week 3/.test(strip.doc) && !/PHOTO|AUDIO|STICKER/.test(Object.values(strip).join(' ')), JSON.stringify(strip));
+check('W6 the strip itself shows it', !/PHOTO|AUDIO|STICKER|📎/.test(onScreen), onScreen);
 
 // ---------- W10 ----------
 console.log('\nW10 privacy and errors');
