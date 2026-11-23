@@ -62,24 +62,20 @@
      all use the hero gradient like the top bar. */
   .ov-header,
   .gal-header,
-  .sp-header,
-  .pm-header {
+  .sp-header {
     background: var(--hero-bg);
     color: var(--hero-text);
     border-bottom-color: var(--card-border);
   }
   .ov-header .ov-title,
   .gal-header .gal-title,
-  .sp-header .sp-title,
-  .pm-header .pm-title { color: var(--hero-text); }
+  .sp-header .sp-title { color: var(--hero-text); }
   .ov-header .icon-btn,
   .gal-header .icon-btn,
-  .sp-header .icon-btn,
-  .pm-header .icon-btn { color: var(--hero-text-dim); }
+  .sp-header .icon-btn { color: var(--hero-text-dim); }
   .ov-header .icon-btn:hover,
   .gal-header .icon-btn:hover,
-  .sp-header .icon-btn:hover,
-  .pm-header .icon-btn:hover {
+  .sp-header .icon-btn:hover {
     background: var(--hero-info-bg);
     color: var(--hero-text);
   }

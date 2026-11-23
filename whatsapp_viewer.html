@@ -224,7 +224,7 @@
     --cream-doodle-opacity: 0.08;
   }
   body.theme-clean .ov-header, body.theme-clean .gal-header,
-  body.theme-clean .sp-header, body.theme-clean .pm-header { border-bottom: 1px solid #e3e8eb; }
+  body.theme-clean .sp-header { border-bottom: 1px solid #e3e8eb; }
   /* Buttons sit on --panel-2 surfaces here, so they need their own white face. */
   body.theme-clean .pm-btn:not(.primary) { background: #ffffff; border-color: var(--border); }
   body.theme-clean .pm-btn:not(.primary):hover { background: var(--panel-2); }
@@ -1485,24 +1485,20 @@
      all use the hero gradient like the top bar. */
   .ov-header,
   .gal-header,
-  .sp-header,
-  .pm-header {
+  .sp-header {
     background: var(--hero-bg);
     color: var(--hero-text);
     border-bottom-color: var(--card-border);
   }
   .ov-header .ov-title,
   .gal-header .gal-title,
-  .sp-header .sp-title,
-  .pm-header .pm-title { color: var(--hero-text); }
+  .sp-header .sp-title { color: var(--hero-text); }
   .ov-header .icon-btn,
   .gal-header .icon-btn,
-  .sp-header .icon-btn,
-  .pm-header .icon-btn { color: var(--hero-text-dim); }
+  .sp-header .icon-btn { color: var(--hero-text-dim); }
   .ov-header .icon-btn:hover,
   .gal-header .icon-btn:hover,
-  .sp-header .icon-btn:hover,
-  .pm-header .icon-btn:hover {
+  .sp-header .icon-btn:hover {
     background: var(--hero-info-bg);
     color: var(--hero-text);
   }
@@ -1857,7 +1853,6 @@
   .theme-tile.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,191,165,0.25); }
   .setting-hint { margin: -4px 0 8px; font-size: 12.5px; color: var(--text-dim); }
   .doodle-row[hidden] { display: none; }
-  .wp-group { grid-column: 1 / -1; font-size: 11.5px; font-weight: 600; color: var(--text-dim); margin-top: 4px; }
   .mascot-tile { flex-direction: column; gap: 3px; }
   .mascot-tile .tt-mascot { display: block; width: 34px; height: 34px; }
   .doodle-row .doodle-ctl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
@@ -1983,7 +1978,7 @@
   }
   .ov-header {
     /* Background/colour comes from the unified hero-gradient rule above
-       (.ov-header, .gal-header, .sp-header, .pm-header). Defining them
+       (.ov-header, .gal-header, .sp-header). Defining them
        again here used to override the hero green to var(--panel), which
        caused white-on-white text in the Bright theme — left to layout
        only. */
@@ -2891,12 +2886,6 @@
   .quoted.clickable { cursor: pointer; transition: background 0.12s; }
   .quoted.clickable:hover { background: rgba(0, 0, 0, 0.28); }
   body.theme-light .quoted.clickable:hover { background: rgba(0, 0, 0, 0.10); }
-  /* When the quoted message had a media attachment, show a small icon. */
-  .quoted .quoted-icon {
-    display: inline-block;
-    margin-right: 4px;
-    opacity: 0.7;
-  }
 
   /* ---------- Reactions cluster ----------
      Renders just below the bubble, hugging its outer edge. Each chip is
@@ -3747,7 +3736,7 @@
     transform: translateY(-2px);
   }
   .rc-name { color: var(--card-text); }
-  .rc-meta, .rc-sub { color: var(--card-text-dim); }
+  .rc-meta { color: var(--card-text-dim); }
 
   /* Animated subtle mesh gradient background for landing — kept for the
      space behind/around the cream section. */
@@ -3776,49 +3765,6 @@
   .landing-upload {
     border-right: 1px solid var(--border);
     justify-content: center;
-  }
-  .landing-manual {
-    margin-top: 32px;
-    background: rgba(0,0,0,0.15);
-    border: 1px solid var(--border-2);
-    border-radius: 12px;
-    padding: 20px 24px;
-    text-align: left;
-    color: var(--text);
-    font-size: 13.5px;
-    line-height: 1.5;
-    max-width: 480px;
-    margin-left: auto;
-    margin-right: auto;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  }
-  .landing-manual h3 {
-    margin: 0 0 14px;
-    color: var(--accent-ink, var(--accent));
-    font-size: 15px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .landing-manual ul {
-    margin: 0;
-    padding-left: 20px;
-    color: var(--text-dim);
-  }
-  .landing-manual li {
-    margin-bottom: 8px;
-  }
-  .landing-manual li strong {
-    color: var(--text);
-    font-weight: 500;
-  }
-  .landing-manual code {
-    background: rgba(255,255,255,0.1);
-    padding: 2px 4px;
-    border-radius: 4px;
-    font-family: monospace;
-    font-size: 12px;
-    color: var(--text);
   }
   .landing-library {
     background: rgba(0,0,0,0.12);
@@ -5057,40 +5003,6 @@
     gap: 6px;
     align-content: start;
   }
-  .ag-tile {
-    aspect-ratio: 1 / 1;
-    background: var(--bg-2);
-    border-radius: 6px;
-    overflow: hidden;
-    cursor: pointer;
-    position: relative;
-    transition: filter 0.15s, transform 0.05s;
-  }
-  .ag-tile:hover { filter: brightness(0.88); }
-  .ag-tile:active { transform: scale(0.98); }
-  .ag-tile img {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .ag-tile-missing {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    color: var(--text-faint);
-    font-size: 13px;
-  }
-  .ag-tile-num {
-    position: absolute;
-    top: 6px; left: 6px;
-    background: rgba(0,0,0,0.55);
-    color: white;
-    font-size: 11px;
-    padding: 2px 6px;
-    border-radius: 10px;
-    pointer-events: none;
-  }
   .gal-date-group {
     margin-bottom: 24px;
   }
@@ -5376,7 +5288,7 @@
   }
   
   /* 4. Active tap states for better tactile feedback */
-  .pm-btn:active, .album-tile:active, .ag-tile:active, .gal-item:active, .theme-tile:active {
+  .pm-btn:active, .album-tile:active, .gal-item:active, .theme-tile:active {
     transform: scale(0.95) !important;
     transition: transform 0.05s !important;
   }

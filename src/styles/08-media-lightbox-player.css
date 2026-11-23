@@ -296,12 +296,6 @@
   .quoted.clickable { cursor: pointer; transition: background 0.12s; }
   .quoted.clickable:hover { background: rgba(0, 0, 0, 0.28); }
   body.theme-light .quoted.clickable:hover { background: rgba(0, 0, 0, 0.10); }
-  /* When the quoted message had a media attachment, show a small icon. */
-  .quoted .quoted-icon {
-    display: inline-block;
-    margin-right: 4px;
-    opacity: 0.7;
-  }
 
   /* ---------- Reactions cluster ----------
      Renders just below the bubble, hugging its outer edge. Each chip is

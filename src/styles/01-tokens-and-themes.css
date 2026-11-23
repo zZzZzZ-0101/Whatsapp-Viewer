@@ -217,7 +217,7 @@
     --cream-doodle-opacity: 0.08;
   }
   body.theme-clean .ov-header, body.theme-clean .gal-header,
-  body.theme-clean .sp-header, body.theme-clean .pm-header { border-bottom: 1px solid #e3e8eb; }
+  body.theme-clean .sp-header { border-bottom: 1px solid #e3e8eb; }
   /* Buttons sit on --panel-2 surfaces here, so they need their own white face. */
   body.theme-clean .pm-btn:not(.primary) { background: #ffffff; border-color: var(--border); }
   body.theme-clean .pm-btn:not(.primary):hover { background: var(--panel-2); }
