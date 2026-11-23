@@ -122,6 +122,9 @@ activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
 15 `transition: all`, 41 `backdrop-filter` declarations (stacked blurred bars),
 `refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
 Flagged June 2, never done.
+**2026-11-23 scan:** `transition: all` is down to **0** (`npm run check` counts
+them as `transition:all`); the 41 `backdrop-filter`s and the `offsetTop`
+re-reads remain. No measured slowdown has been reported; leave it until one is.
 
 ## L-09 Strings that bypass i18n — **FIXED 2026-10-11**
 

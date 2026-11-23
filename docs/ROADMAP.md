@@ -355,8 +355,9 @@ wait for approval.
 ## 阶段 6 · 表情与文字
 
 **目标**：再也不出现方框（□ / 带叉的方框）；表情可以在设置里换风格；文字和表情都经过"刁钻"测试。
-你的决定：**离线风格包**——每种风格是一个单独的文件，下载一次、拖进来，之后永远离线可用；主文件保持小。
-可以合法内置的免费风格：Google Noto（OFL）、Twitter Twemoji（CC-BY 4.0）、Microsoft Fluent（MIT）、OpenMoji（CC-BY-SA）。
+你的决定（2026-10-17，改过一次）：**Google Noto 彩色表情直接内置**在文件里（Chrome / Edge / Firefox 显示 Noto，
+Safari / iPhone 仍显示苹果自己的表情）；其他免费风格（Twemoji、OpenMoji、Fluent）只在使用手册里给链接。
+最早的想法是"离线风格包"（每种风格一个单独文件），看过四种风格对比后改成了内置 Noto——见 DECISIONS 2026-10-17。
 苹果、三星、WhatsApp 自己的表情是专有的，不能打包。
 
 提示词：
