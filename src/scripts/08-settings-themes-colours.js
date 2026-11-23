@@ -263,6 +263,9 @@ function sanitizeSettings(raw, report) {
   if (typeof raw.themePicked === 'boolean') out.themePicked = raw.themePicked;
   else if (raw.themePicked !== undefined) bad();
   else out.themePicked = out.theme !== DEFAULT_SETTINGS.theme;
+  // Following the device only ever gives the default or Dark: any other
+  // stored theme was the reader's choice.
+  if (!out.themePicked && out.theme !== DEFAULT_SETTINGS.theme && out.theme !== 'dark') out.themePicked = true;
   oneOf('skin', SKIN_KEYS);
   oneOf('doodleDensity', Object.keys(DOODLE_DENSITY));
   oneOf('doodleLine', Object.keys(DOODLE_LINE));
