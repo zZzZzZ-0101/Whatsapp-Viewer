@@ -342,7 +342,7 @@ function openChatPdfModal() {
 function closeChatPdfModal() {
   const modal = $('pdf-modal');
   if (!modal || !modal.classList.contains('open')) return;
-  releaseFocusTrap();
+  releaseFocusFrom(modal);
   modal.classList.remove('open');
 }
 

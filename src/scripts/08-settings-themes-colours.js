@@ -576,7 +576,7 @@ function syncSettingsUI() {
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
 }
 function closeSettings() {
-  releaseFocusTrap();
+  releaseFocusFrom($('settings-modal'));
   $('settings-modal').classList.remove('open');
 }
 

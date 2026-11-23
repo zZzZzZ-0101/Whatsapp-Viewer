@@ -8,17 +8,21 @@
    that opened it), so keyboard users can reach the next thing without
    re-Tabbing from the page top.
 
-   Single-trap design: only ONE trap is active at a time. Matches the
-   Esc dispatcher's "topmost overlay wins" semantics — opening a new
-   overlay implicitly releases the prior trap before installing its own.
+   A stack of traps (2026-11-23): overlays open on top of each other (a
+   dialog over Bookmarks or Memories), and only the TOP one holds Tab —
+   the same "topmost overlay wins" rule as the Esc dispatcher. Closing it
+   hands Tab back to the panel underneath; before, the viewer held one
+   trap at a time and the panel was left with none (Tab walked out to the
+   toolbar). Every overlay releases only its own trap (releaseFocusFrom),
+   so closing something twice can never take another overlay's boundary.
+   A trapped overlay is open while it has the .open class (all of them
+   do); one closed without releasing is dropped the next time it is
+   looked at. Depth is at most ~3, so every operation is O(depth).
 
-   Wired into open / close pairs of:
-     - settings modal     - info modal       - profile modal
-     - chat chooser       - gallery panel
    Lightbox and media-player are skipped: they're transient and have
    no meaningful internal Tab order. Arrow keys handle their navigation.
    ============================================================ */
-let _focusTrap = null;     // { containerEl, prevActiveEl, listener }
+const _focusTraps = [];    // [{ containerEl, prevActiveEl }]; the last one is on top
 
 function _focusableIn(el) {
   // Standard "focusable" selector. We then filter out invisible nodes
@@ -38,49 +42,21 @@ function _focusableIn(el) {
   });
 }
 
-function trapFocus(containerEl) {
-  if (!containerEl) return;
-  // Release any prior trap first — keeps the single-trap invariant even
-  // if a caller forgot to release before opening another overlay.
-  releaseFocusTrap();
-  const prev = document.activeElement;
-  const listener = e => {
-    if (e.key !== 'Tab') return;
-    // A photo or video opened on top keeps its own Tab order.
-    const viewer = document.querySelector('#lightbox.open, #media-player.open');
-    if (viewer && viewer !== containerEl && !containerEl.contains(viewer)) return;
-    const focusable = _focusableIn(containerEl);
-    if (focusable.length === 0) {
-      // No tabbable controls inside — pin focus to the container itself
-      // so Tab doesn't escape into the chat behind.
-      e.preventDefault();
-      if (containerEl.tabIndex < 0) containerEl.tabIndex = -1;
-      containerEl.focus({ preventScroll: true });
-      return;
-    }
-    const first  = focusable[0];
-    const last   = focusable[focusable.length - 1];
-    const active = document.activeElement;
-    if (e.shiftKey) {
-      // Backwards through the cycle: if at first OR focus has escaped
-      // the container, jump to last.
-      if (active === first || !containerEl.contains(active)) {
-        e.preventDefault();
-        last.focus();
-      }
-    } else {
-      // Forwards: if at last OR focus has escaped, wrap to first.
-      if (active === last || !containerEl.contains(active)) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  };
-  document.addEventListener('keydown', listener, true);
-  _focusTrap = { containerEl, prevActiveEl: prev, listener };
-  // Anchor focus inside the container. Prefer the close button (least
-  // destructive default — matches WAI-ARIA modal pattern: Esc/close
-  // is the "expected next action" if the user does nothing).
+/* The open overlay on top, after dropping any that were closed without
+   releasing their trap (a reset that only removed .open). */
+function _topFocusTrap() {
+  while (_focusTraps.length) {
+    const top = _focusTraps[_focusTraps.length - 1];
+    if (top.containerEl.isConnected && top.containerEl.classList.contains('open')) return top;
+    _focusTraps.pop();
+  }
+  return null;
+}
+
+/* Put focus inside an overlay: its close / primary button if it has one
+   (the WAI-ARIA modal pattern: the least destructive next action), else
+   its first control, else the overlay itself. */
+function _focusInto(containerEl) {
   const focusable = _focusableIn(containerEl);
   if (focusable.length) {
     const preferred = containerEl.querySelector('.pm-btn.primary, [id$="-close"], button.icon-btn');
@@ -91,28 +67,88 @@ function trapFocus(containerEl) {
   }
 }
 
-/* For panels re-rendered while open (Bookmarks, Memories): trap once, and
-   release only the trap that is theirs. */
-function holdFocusIn(el) {
-  if (!(_focusTrap && _focusTrap.containerEl === el)) trapFocus(el);
-}
-function releaseFocusFrom(el) {
-  if (_focusTrap && _focusTrap.containerEl === el) releaseFocusTrap();
+/* One listener for all traps: Tab cycles inside the top overlay. */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const top = _topFocusTrap();
+  if (!top) return;
+  const containerEl = top.containerEl;
+  // A photo or video opened on top keeps its own Tab order.
+  const viewer = document.querySelector('#lightbox.open, #media-player.open');
+  if (viewer && viewer !== containerEl && !containerEl.contains(viewer)) return;
+  const focusable = _focusableIn(containerEl);
+  if (focusable.length === 0) {
+    // No tabbable controls inside — pin focus to the container itself
+    // so Tab doesn't escape into the chat behind.
+    e.preventDefault();
+    if (containerEl.tabIndex < 0) containerEl.tabIndex = -1;
+    containerEl.focus({ preventScroll: true });
+    return;
+  }
+  const first  = focusable[0];
+  const last   = focusable[focusable.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey) {
+    // Backwards through the cycle: if at first OR focus has escaped
+    // the container, jump to last.
+    if (active === first || !containerEl.contains(active)) {
+      e.preventDefault();
+      last.focus();
+    }
+  } else {
+    // Forwards: if at last OR focus has escaped, wrap to first.
+    if (active === last || !containerEl.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+}, true);
+
+/* An overlay has opened (call after adding .open): it goes on top. Opening
+   one that is already in the stack moves it to the top and keeps the place
+   focus will go back to. */
+function trapFocus(containerEl) {
+  if (!containerEl) return;
+  const at = _focusTraps.findIndex(tr => tr.containerEl === containerEl);
+  const prevActiveEl = at >= 0 ? _focusTraps[at].prevActiveEl : document.activeElement;
+  if (at >= 0) _focusTraps.splice(at, 1);
+  _focusTraps.push({ containerEl, prevActiveEl });
+  _focusInto(containerEl);
 }
 
-function releaseFocusTrap() {
-  if (!_focusTrap) return;
-  document.removeEventListener('keydown', _focusTrap.listener, true);
-  const { prevActiveEl } = _focusTrap;
-  _focusTrap = null;
-  // Restore focus to whatever held it pre-open. The element may have
-  // been removed (modal opened from a re-rendered list, etc.) — guard
-  // both .isConnected and the focus() call itself.
+/* For panels re-rendered while open (Bookmarks, Memories): trap once —
+   a re-render under a dialog must not pull the panel over the dialog. */
+function holdFocusIn(el) {
+  if (!_focusTraps.some(tr => tr.containerEl === el)) trapFocus(el);
+}
+
+/* An overlay is closing: release its own trap. If it was on top, focus goes
+   back where it was before it opened, or — when that place is gone or
+   behind the overlay now on top — into the overlay now on top. */
+function releaseFocusFrom(el) {
+  const at = _focusTraps.findIndex(tr => tr.containerEl === el);
+  if (at < 0) return;
+  const wasTop = at === _focusTraps.length - 1;
+  const { prevActiveEl } = _focusTraps.splice(at, 1)[0];
+  if (!wasTop) return;
+  const under = _topFocusTrap();
   try {
-    if (prevActiveEl && prevActiveEl.focus && prevActiveEl.isConnected) {
+    if (prevActiveEl && prevActiveEl.focus && prevActiveEl.isConnected &&
+        (!under || under.containerEl.contains(prevActiveEl))) {
       prevActiveEl.focus({ preventScroll: true });
+    } else if (under) {
+      _focusInto(under.containerEl);
     }
   } catch (_) { /* prevActive removed from DOM — focus falls through to body, which is fine */ }
+}
+
+/* The chat is being closed (overlay reset): no overlay is left. */
+function releaseAllFocusTraps() {
+  const bottom = _focusTraps[0];
+  _focusTraps.length = 0;
+  try {
+    if (bottom && bottom.prevActiveEl && bottom.prevActiveEl.isConnected) bottom.prevActiveEl.focus({ preventScroll: true });
+  } catch (_) { /* nothing to give focus back to */ }
 }
 
 function openInfoModal() {
@@ -120,7 +156,7 @@ function openInfoModal() {
   trapFocus($('info-modal'));
 }
 function closeInfoModal() {
-  releaseFocusTrap();
+  releaseFocusFrom($('info-modal'));
   $('info-modal').classList.remove('open');
 }
 const heroInfoBtn = $('hero-info-btn');

@@ -62,7 +62,7 @@ function resetState() {
   state.combineReport = null;
   // Correction UI belongs to the chat that is being closed.
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusTrap(); } }
+  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -156,7 +156,7 @@ function resetState() {
   if ($('gallery').classList.contains('open')) $('gallery').classList.remove('open');
   if ($('bookmarks').classList.contains('open')) $('bookmarks').classList.remove('open');
   if ($('analytics').classList.contains('open')) $('analytics').classList.remove('open');
-  releaseFocusTrap();
+  releaseAllFocusTraps();
 }
 
 /* ---------- Opening exports: drops, pickers, zips, several chats ----------
@@ -460,7 +460,7 @@ function openChatChooser() {
 function closeChatChooser() {
   const el = $('chat-chooser');
   if (!el.classList.contains('open')) return;
-  releaseFocusTrap();
+  releaseFocusFrom(el);
   el.classList.remove('open');
 }
 $('cc-close').addEventListener('click', closeChatChooser);

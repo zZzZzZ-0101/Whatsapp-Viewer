@@ -293,7 +293,7 @@ function renderParticipantsList(senders, query) {
 }
 
 function closeProfileModal() {
-  releaseFocusTrap();
+  releaseFocusFrom($('profile-modal'));
   $('profile-modal').classList.remove('open');
 }
 

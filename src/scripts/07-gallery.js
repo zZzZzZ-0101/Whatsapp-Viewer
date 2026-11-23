@@ -23,7 +23,7 @@ function openGallery() {
 }
 
 function closeGallery() {
-  releaseFocusTrap();
+  releaseFocusFrom($('gallery'));
   $('gallery').classList.remove('open');
   // Clear loaded video/audio elements to free memory
   if (galleryState.moreIO) galleryState.moreIO.disconnect();

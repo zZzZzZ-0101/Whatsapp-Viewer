@@ -98,7 +98,7 @@ function renderAiCopy() {
   $('ai-size').textContent = size;
 }
 function closeAiCopy() {
-  releaseFocusTrap();
+  releaseFocusFrom($('ai-modal'));
   $('ai-modal').classList.remove('open');
   $('ai-text').value = '';       // nothing kept once the dialog is closed
   _aiIdx = [];
