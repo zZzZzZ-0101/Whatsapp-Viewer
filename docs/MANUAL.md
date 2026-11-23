@@ -232,12 +232,14 @@ shows on the left). Your answer is remembered. You can change it any time with
 ### The header
 
 - **Photo and name** — click either to open Contact info / Group info (§11).
+  With the keyboard: Tab to the name and press Enter. ⚙ → **Contact or group
+  info** opens it too.
 - Under the name: number of messages, days and media files; in a group, the
   members.
 - Buttons — four, kept simple: **Gallery**, **Memories** (heart),
   **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
   reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
-  you dropped several chats), **Save chat as PDF…** (§9), **How this viewer
+  you dropped several chats), **Contact or group info**, **Save chat as PDF…** (§9), **How this viewer
   works**, then **Refresh chat
   view** (rebuilds the visible part if something ever looks stuck) and **Load
   a different chat** (reloads the page). Esc or a click outside closes it.
@@ -314,6 +316,9 @@ with a line of context. Sort by oldest, newest, longest or shortest; filter by
 sender or by type (text, photos, videos, audio, links). Click a result to go
 there. Drag the panel's edge to make it wider; double-click the edge to reset.
 To close the panel, clear the search.
+
+On a phone the results cover the chat. Tapping one closes them and shows the
+message; **← Back to results** brings the same list back.
 
 ### Other ways to find
 
@@ -392,7 +397,9 @@ move between tiles; Enter opens.
 
 **★** in the header lists this chat's bookmarks. Sort by when you bookmarked
 or by chat date. Each shows the sender, date, text or photo, and your note.
-Click to go to the message; **×** removes the bookmark.
+Click to go to the message; **×** removes the bookmark. Changed your mind?
+**Undo** in the notice that appears puts it back with its note. Un-starring a
+bookmark that has a note offers Undo too.
 
 **Notes:** click **＋ add a note** (or an existing note), write, and press
 Enter or **Save** (Esc cancels).
@@ -628,6 +635,8 @@ them: [Twemoji](https://github.com/jdecked/twemoji),
 **Theme · Skin · Accent** — three separate choices:
 
 - **Theme** — the surfaces: **Bright**, **Light**, **Clean** or **Dark**.
+  Until you pick one, the viewer follows your device: dark when the device is
+  in dark mode, and it changes with it. Once you tap a theme it stays yours.
 - **Skin** — the decoration: **None**, **Panda** or **Pig** (a pattern behind
   the chat and the mascot). The skin never changes colours. With a skin, the
   **Pattern** row sets its density, line weight and strength.
@@ -694,6 +703,12 @@ The same file works on a phone, with the same header: Gallery, Memories,
 Bookmarks and **⚙**. Long-press a message for its menu. The
 header buttons are at least 40 px to tap.
 
+**The Back button** (Android's key, the iPhone's swipe) closes what is on
+top — a photo, a panel, a dialog, the search results — one at a time, like
+Esc. With only the chat open, the first Back keeps the chat and tells you
+that a second one leaves the viewer (the chat would then have to be opened
+again).
+
 When the viewer is served from a web address (https), it can be **installed**
 ("Add to Home screen"). The installed app keeps only itself for offline use —
 never your chats. Open an export with its pickers: save the export to Files
@@ -711,6 +726,8 @@ animation.
 | Enter / Shift+Enter | search box | Next / previous match |
 | Esc | search box | Clear the search |
 | Esc | anywhere | Close the topmost panel (menu, photo, Settings, Memories…) |
+| Back (browser / phone) | anywhere | The same as Esc; with only the chat open, a second Back leaves |
+| Tab, then Enter | the header | Open Contact or group info from the chat's name |
 | B | the chat | Bookmark the message in the middle of the screen |
 | Enter / Esc | a bookmark note | Save / cancel |
 | ← / → | photo viewer | Previous / next picture |
