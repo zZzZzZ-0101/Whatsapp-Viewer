@@ -103,6 +103,7 @@ npm run test:story    # Memories → Story: one moment a day, pins, ✕ for good
 npm run test:cache    # cached previews: a second visit unpacks nothing for grids
 npm run test:audit    # the outside audit: album position, bookmarks, Tab in panels, PDF, 2-character search
 npm run test:emoji    # the built-in Noto emoji: emoji only, text untouched
+npm run test:newer    # a newer export of the same chat finds what you saved there
 npm run test:stress   # 500 real drags / searches / jumps on 500k messages (~1 h)
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl

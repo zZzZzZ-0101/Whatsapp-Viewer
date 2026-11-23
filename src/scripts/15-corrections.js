@@ -901,6 +901,8 @@ function _corrReadSection() {
       openCorrSheet(first);
     });
   }
+  // Another export of this chat, linked by the reader (L-26).
+  if (state.chatLinkedFrom) line(t('link.readLine', { name: _savedChatName(state.chatMeta || {}) }), t('link.unlink'), () => { closeCorrModal(); unlinkEarlierChat(); });
   line(state.trigramIndex ? t('corr.readIndex', { n: state.messages.length.toLocaleString() }) : t('corr.readIndexBuilding'));
   return sec;
 }

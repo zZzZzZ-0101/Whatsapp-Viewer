@@ -72,6 +72,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/25-photo-copies.js` | photos the export contains twice: find look-alike pairs, ask once, hide copies (a correction) |
 | `scripts/27-preview-cache.js` | small photo previews + sizes + copies fingerprints kept per chat (own database, never in a backup, forgotten after 30 days) |
 | `scripts/28-chat-pdf.js` | ⚙ → Save chat as PDF: canvas pages packed into a PDF on this device, or the print dialog (outside audit, taken in with changes) |
+| `scripts/29-earlier-export.js` | the same chat, another export (L-26): a sample of message fingerprints per saved chat, "Use what you saved there?", the link and its undo |
 | `scripts/26-copy-for-ai.js` | Copy for AI (AI_BRIDGE Step 0): an anonymised excerpt in a preview; copies, never sends |
 
 Find a built-file line in the sources: `node tools/build.mjs --where 12345`.

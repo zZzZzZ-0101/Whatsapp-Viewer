@@ -283,12 +283,24 @@ newer export of the same chat has more or fewer lines before the bookmarked
 one. Corrections use fingerprints for exactly this reason; bookmarks could be
 re-keyed the same way (with a one-time migration).
 
-## L-26 A chat's saved data is found by participants + first date — **OPEN (later)**
+## L-26 A chat's saved data is found by participants + first date — **FIXED 2026-11-23 (asks; the reader links)**
 
 `computeChatId(senders, firstDate)`: a newer export whose first line differs
 (older messages trimmed, someone joined) does not find its names, photos,
 bookmarks or corrections. A fallback match on fingerprints of the overlapping
 messages would fix it. Pre-existing; affects every per-chat setting.
+
+**Fix (2026-11-23, Lai: "go with your recommendation" — ask, combined chats
+left out):** every single-export save keeps `sample` (64 message
+fingerprints spread through it). Opening an export that is not linked looks
+for a saved chat whose sample (or, for records from before, whose bookmark
+and correction fingerprints) is ≥ 3 and ≥ ¼ in this export, with something the
+reader saved, and asks (`#link-note`). "Use it" sets `linkedTo` on this
+export's own record (a pointer — nothing deleted), carries bookmarks made
+meanwhile, reopens; loading follows the link (`followChatLink`); Recent
+chats hides pointer records; "Not the same chat" in My corrections undoes it;
+"It's a different chat" → `notSameAs`. O(N + Σ sample) once per open.
+**Evidence:** `test:newer` N1–N10 (fails on the build before the fix).
 
 ## L-27 Android attachments with spaces or brackets in the name were text — **FIXED 2026-10-11**
 

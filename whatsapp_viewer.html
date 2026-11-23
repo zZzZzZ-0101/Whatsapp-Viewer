@@ -6014,6 +6014,23 @@ const STRINGS = {
     'who.question': 'Which one are you? (Often the chat was exported by the other person.)',
     'who.sub': '{n} messages · from {date}',
     'who.none': 'None of these — I\'m just reading',
+    // Same chat, another export (L-26, 29-earlier-export.js)
+    'link.label': 'A chat you opened before',
+    'link.question': 'This looks like the same chat as one you opened before — {name}, opened {ago}. Saved there: {saved}. Use it here?',
+    'link.questionNoDate': 'This looks like the same chat as one you opened before — {name}. Saved there: {saved}. Use it here?',
+    'link.sep': ', ',
+    'link.bookmarks': '{n} bookmarks',
+    'link.bookmarksOne': '1 bookmark',
+    'link.corrections': '{n} corrections',
+    'link.correctionsOne': '1 correction',
+    'link.names': 'names and photos',
+    'link.keepsake': 'the keepsake book',
+    'link.use': 'Use it',
+    'link.different': 'It\'s a different chat',
+    'link.done': 'Now showing what you saved for {name}. You can undo this in My corrections.',
+    'link.undone': 'This export has its own saved data again.',
+    'link.readLine': 'This export uses what was saved for {name} (another export of the same chat).',
+    'link.unlink': 'Not the same chat',
     'corr.menu.bookmark': 'Bookmark',
     'corr.menu.unbookmark': 'Remove bookmark',
     'corr.menu.copy': 'Copy text',
@@ -6728,6 +6745,22 @@ const STRINGS = {
     'who.question': '你是哪一位？（聊天常常是对方导出的。）',
     'who.sub': '{n} 条消息 · 从 {date} 开始',
     'who.none': '都不是——我只是在看',
+    'link.label': '以前打开过的聊天',
+    'link.question': '这看起来和你以前打开过的一个聊天是同一个——{name}，{ago}打开过。那里保存了：{saved}。要在这里使用吗？',
+    'link.questionNoDate': '这看起来和你以前打开过的一个聊天是同一个——{name}。那里保存了：{saved}。要在这里使用吗？',
+    'link.sep': '、',
+    'link.bookmarks': '{n} 个书签',
+    'link.bookmarksOne': '1 个书签',
+    'link.corrections': '{n} 处更正',
+    'link.correctionsOne': '1 处更正',
+    'link.names': '名字和头像',
+    'link.keepsake': '纪念册',
+    'link.use': '使用',
+    'link.different': '是另一个聊天',
+    'link.done': '现在显示的是你为 {name} 保存的内容。可以在"我的更正"里撤销。',
+    'link.undone': '这份导出又使用它自己保存的内容了。',
+    'link.readLine': '这份导出使用的是为 {name} 保存的内容（同一个聊天的另一份导出）。',
+    'link.unlink': '不是同一个聊天',
     'corr.menu.bookmark': '加书签',
     'corr.menu.unbookmark': '取消书签',
     'corr.menu.copy': '复制文字',
@@ -7601,6 +7634,7 @@ const state = {
   _inlineHighlightedIdx: null,
   // Profile & persistence
   chatId: null,          // deterministic id for this chat (senders + first date)
+  chatLinkedFrom: null,  // this export's own id when it uses another export's saved data (L-26)
   chatMeta: null,        // persisted meta: { displayNames, avatars, myName, ... }
   // Image bundling: 3+ consecutive image-only messages from same sender on same date
   bundles: [],           // [{firstIdx, lastIdx, count}]
@@ -8279,7 +8313,7 @@ async function refreshRecentChats() {
   const searchInput = $('lib-search');
   if (!container) return;
   let all = await dbGetAll();
-  all = all.filter(m => !m.hiddenFromRecents);
+  all = all.filter(m => !m.hiddenFromRecents && !m.linkedTo);   // a linked export shows as the chat it uses (L-26)
   // Sort: pinned first (by lastOpenedAt desc), then unpinned (by lastOpenedAt desc)
   all.sort((a, b) => {
     if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
@@ -10250,6 +10284,11 @@ function sanitizeChatMeta(raw, report) {
       if (k.note !== undefined) out.keepsake.note = k.note;
     } else { delete out.keepsake; bad(); }
   }
+  // Same chat, another export (L-26): this export's sample of message
+  // fingerprints, the chat it uses, and the chats it is not.
+  if (out.sample !== undefined && !(Array.isArray(out.sample) && out.sample.length <= 64 && out.sample.every(v => typeof v === 'string' && /^[0-9a-z]{1,12}$/.test(v)))) { delete out.sample; bad(); }
+  if (out.linkedTo !== undefined && !(typeof out.linkedTo === 'string' && out.linkedTo && out.linkedTo.length <= 4000 && out.linkedTo !== out.chatId)) { delete out.linkedTo; bad(); }
+  if (out.notSameAs !== undefined && !(Array.isArray(out.notSameAs) && out.notSameAs.length <= 50 && out.notSameAs.every(v => typeof v === 'string' && v.length <= 4000))) { delete out.notSameAs; bad(); }
   return out;
 }
 
@@ -13700,6 +13739,7 @@ function resetState() {
   state.corrTouched = [];
   state.combineReport = null;
   // Correction UI belongs to the chat that is being closed.
+  for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
   for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
@@ -13712,6 +13752,7 @@ function resetState() {
   state.renderEndIdx = 0;
   state._inlineHighlightedIdx = null;
   state.chatId = null;
+  state.chatLinkedFrom = null;
   state.chatMeta = null;
   // Names/avatars are memoised per sender name; a different chat (or the
   // same one after a backup import) must not see the previous chat's.
@@ -16044,6 +16085,8 @@ function _corrReadSection() {
       openCorrSheet(first);
     });
   }
+  // Another export of this chat, linked by the reader (L-26).
+  if (state.chatLinkedFrom) line(t('link.readLine', { name: _savedChatName(state.chatMeta || {}) }), t('link.unlink'), () => { closeCorrModal(); unlinkEarlierChat(); });
   line(state.trigramIndex ? t('corr.readIndex', { n: state.messages.length.toLocaleString() }) : t('corr.readIndexBuilding'));
   return sec;
 }
@@ -17182,8 +17225,13 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
 
   // Compute chat ID and load any saved metadata (display name, avatars, "me" choice).
   state.chatId = opts.chatId || computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
+  // Another export of the same chat the reader linked (L-26, 29): its saved
+  // data lives under the chat it was linked to.
+  const linked = await followChatLink(state.chatId, await dbGet(state.chatId));
+  state.chatLinkedFrom = linked.from;
+  if (linked.from) state.chatId = linked.rec.chatId;
   // Re-checked on every load: older versions stored imports unvalidated (L-11).
-  state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  state.chatMeta = sanitizeChatMeta(linked.rec);
   // Always re-read: a chat with no saved bookmarks must not inherit the
   // bookmarks the previous chat kept aside (audit BUG-04).
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
@@ -17270,6 +17318,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     metaToSave.messageCount = state.messages.length;
     metaToSave.firstDate = state.messages[0] && state.messages[0].date;
     metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
+    metaToSave.sample = chatSample();      // how another export of this chat finds it (L-26)
   }
   metaToSave.lastOpenedAt = Date.now();
   metaToSave.hiddenFromRecents = false;
@@ -17284,6 +17333,8 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
+  // Is this another export of a chat opened before? Asked, never assumed (L-26).
+  if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
   else setTimeout(scanPhotoCopiesOnce, 1500);
@@ -22851,6 +22902,179 @@ $('pdf-modal').addEventListener('click', e => { if (e.target === $('pdf-modal'))
 for (const id of ['pdf-range', 'pdf-from', 'pdf-to', 'pdf-theme']) $(id).addEventListener('change', renderChatPdfPreview);
 $('pdf-download-btn').addEventListener('click', downloadChatPdf);
 $('pdf-print-btn').addEventListener('click', printChatPdf);
+/* ============================================================
+   SAME CHAT, NEWER EXPORT (L-26, 2026-11-23)
+
+   A chat's saved data (names, photos, bookmarks and notes, corrections,
+   the keepsake) is stored under computeChatId(participants, first date).
+   A newer export of the same chat often starts later — WhatsApp trims old
+   messages, someone joined or left — so it got a key of its own and none
+   of what was saved. Bookmarks and corrections are already stored by
+   message fingerprint (L-25), so once the right record is found they land
+   on the right messages by themselves; only the chat-level lookup is new.
+
+   - Every save of a single export keeps a small SAMPLE: the fingerprints of
+     64 messages spread evenly through it (~700 bytes).
+   - When an export is opened on its own (not combined, not linked) and has
+     not been answered for, every other saved chat is checked: how many of
+     its sample messages — or, for a chat saved before samples existed, of
+     its bookmarked and corrected messages — are in this export. An identical
+     date, time, sender and text in two different chats is practically
+     impossible, so >= 3 found (or all, if it has fewer) and >= 1/4 of them
+     means the same conversation. Cost: the export's fingerprints into a Set,
+     O(N), then O(sample) per saved chat — a few ms, once per open.
+   - The reader is asked, never decided for ("corrections, not silent
+     guesses"). "Use it": this export's record gets linkedTo = that chat (a
+     pointer; nothing is deleted — rule 3), bookmarks made here meanwhile are
+     carried over, and the chat reopens with everything. "It's a different
+     chat": remembered (notSameAs), never asked again for that chat.
+   - Loading follows linkedTo (renderParsedChat → followChatLink); My
+     corrections → "What the viewer worked out" shows the link with
+     "Not the same chat", which removes it again.
+   Combined chats (16) are not offered: they have their own key, and they
+   only follow a link their earliest export already has.
+   ============================================================ */
+const LINK_SAMPLE = 64;
+
+/* The fingerprints this export is known by, kept with its record. */
+function chatSample() {
+  const fps = state.fps, n = fps ? fps.length : 0;
+  if (!n) return [];
+  const out = [], k = Math.min(LINK_SAMPLE, n);
+  for (let j = 0; j < k; j++) {
+    const i = k === 1 ? 0 : Math.round(j * (n - 1) / (k - 1));
+    out.push(fps[i].toString(36));
+  }
+  return [...new Set(out)];
+}
+
+/* A stored record that is only a pointer to another chat's record. Returns
+   { rec, from } — the record to use, and this export's own key when a link
+   was followed (else null). One hop only: a link never points at a link. */
+async function followChatLink(ownId, rec) {
+  if (!rec || typeof rec.linkedTo !== 'string' || !rec.linkedTo || rec.linkedTo === ownId) return { rec, from: null };
+  const target = await dbGet(rec.linkedTo);
+  if (!target || target.linkedTo) return { rec, from: null };
+  return { rec: target, from: ownId };
+}
+
+/* What a record holds that the reader made — what "Use it" would bring. */
+function _savedSummary(r) {
+  const n = o => (o && typeof o === 'object' ? Object.keys(o).length : 0);
+  const c = r.corrections || {};
+  const parts = [];
+  const bm = n(r.bookmarks);
+  if (bm) parts.push(t(bm === 1 ? 'link.bookmarksOne' : 'link.bookmarks', { n: bm.toLocaleString() }));
+  const corr = n(c.msgs) + n(c.rules) + n(c.aliases) + n(c.chat) + n(c.words) + (Array.isArray(c.periods) ? c.periods.length : 0) + n(c.days) + (Array.isArray(r.removedSenders) ? r.removedSenders.length : 0);
+  if (corr) parts.push(t(corr === 1 ? 'link.correctionsOne' : 'link.corrections', { n: corr.toLocaleString() }));
+  if (n(r.displayNames) || n(r.avatars) || r.groupPhoto || (r.groupName && r.groupName !== state.detectedGroupName) || r.customBg) parts.push(t('link.names'));
+  if (r.keepsake && (r.keepsake.title || r.keepsake.note)) parts.push(t('link.keepsake'));
+  return parts;
+}
+
+/* The name a saved chat goes by (as its card in the library shows it). */
+function _savedChatName(r) {
+  const senders = r.senders || [];
+  if (senders.length >= 3) return r.groupName || t('group.defaultName');
+  const me = r.myName || senders[senders.length - 1] || '';
+  const other = senders.find(s => s !== me) || senders[0] || '';
+  return (r.displayNames && r.displayNames[other]) || other || t('group.defaultName');
+}
+
+/* The saved chat this export most likely continues, or null. O(N + Σ sample). */
+async function findEarlierChat() {
+  if (!state.fps || !state.fps.length || !state.chatMeta || state.chatLinkedFrom) return null;
+  const own = state.chatMeta, refused = new Set(Array.isArray(own.notSameAs) ? own.notSameAs : []);
+  const all = await dbGetAll();
+  let have = null, best = null;
+  for (const raw of all) {
+    if (!raw || raw.chatId === state.chatId || raw.linkedTo || refused.has(raw.chatId)) continue;
+    let keys = Array.isArray(raw.sample) ? raw.sample.filter(k => typeof k === 'string') : [];
+    if (!keys.length) {          // saved before samples existed: its bookmarks and corrections
+      if (raw.bookmarks && typeof raw.bookmarks === 'object') for (const k of Object.keys(raw.bookmarks)) if (k[0] === 'f') keys.push(k.slice(1));
+      const msgs = raw.corrections && raw.corrections.msgs;
+      if (msgs && typeof msgs === 'object') keys.push(...Object.keys(msgs));
+      keys = [...new Set(keys)].slice(0, 400);
+    }
+    if (!keys.length) continue;
+    if (!have) have = new Set(state.fps);
+    let hit = 0;
+    for (const k of keys) if (/^[0-9a-z]{1,12}$/.test(k) && have.has(parseInt(k, 36))) hit++;
+    if (hit < Math.min(3, keys.length) || hit * 4 < keys.length) continue;
+    const r = sanitizeChatMeta(raw);
+    if (!r) continue;
+    const saved = _savedSummary(r);
+    if (!saved.length) continue;     // nothing the reader made there: nothing to bring
+    const score = hit / keys.length;
+    if (!best || score > best.score) best = { rec: r, score, saved };
+  }
+  return best;
+}
+
+/* After the chat is shown: ask once about a saved chat this export continues. */
+async function offerEarlierChat() {
+  const old = document.getElementById('link-note');
+  if (old) old.remove();
+  const gen = state.loadGen;
+  let found;
+  try { found = await findEarlierChat(); } catch (e) { console.warn('[same chat] not checked', e); return; }
+  if (!found || state.loadGen !== gen) return;
+  const r = found.rec;
+  const note = _corrEl('div', 'media-note copy-note link-note');
+  note.id = 'link-note';
+  note.setAttribute('role', 'group');
+  note.setAttribute('aria-label', t('link.label'));
+  const ago = r.lastOpenedAt ? timeAgo(r.lastOpenedAt) : '';
+  note.appendChild(_corrEl('span', 'who-q', t(ago ? 'link.question' : 'link.questionNoDate', { name: _savedChatName(r), ago, saved: found.saved.join(t('link.sep')) })));
+  const btn = (k, run, cls) => {
+    const b = _corrEl('button', 'pm-btn' + (cls ? ' ' + cls : ''), t(k));
+    b.type = 'button';
+    b.addEventListener('click', async () => { note.remove(); if (state.loadGen === gen) await run(); });
+    note.appendChild(b);
+  };
+  btn('link.use', () => linkToEarlierChat(r.chatId), 'primary');
+  btn('link.different', () => refuseEarlierChat(r.chatId));
+  btn('copies.notNow', () => {});
+  mainStage.appendChild(note);
+}
+
+/* "Use it": this export's record points at the saved chat; bookmarks made
+   here meanwhile go with it (the saved chat's own win where both have one). */
+async function linkToEarlierChat(targetId) {
+  const ownId = state.chatId;
+  if (!state.chatMeta || ownId === targetId) return;
+  state.chatMeta.linkedTo = targetId;
+  await dbPut(state.chatMeta);
+  const mine = await dbGet(ownId);
+  const carried = mine && mine.bookmarks && typeof mine.bookmarks === 'object' ? mine.bookmarks : null;
+  if (carried) await dbUpdate(targetId, rec => { rec.bookmarks = { ...carried, ...(rec.bookmarks || {}) }; });
+  await reopenCurrentChat();
+  showCorrToast(t('link.done', { name: _savedChatName(state.chatMeta || {}) }));
+}
+
+/* "It's a different chat": remembered, never asked again for that chat. */
+async function refuseEarlierChat(targetId) {
+  if (!state.chatMeta) return;
+  const list = Array.isArray(state.chatMeta.notSameAs) ? state.chatMeta.notSameAs.filter(x => x !== targetId) : [];
+  list.push(targetId);
+  state.chatMeta.notSameAs = list.slice(-50);
+  await dbPut(state.chatMeta);
+}
+
+/* "Not the same chat" (My corrections): the link goes; the export opens
+   with its own saved data again, and is not asked about that chat again. */
+async function unlinkEarlierChat() {
+  const ownId = state.chatLinkedFrom, targetId = state.chatId;
+  if (!ownId) return;
+  await dbUpdate(ownId, rec => {
+    delete rec.linkedTo;
+    const list = Array.isArray(rec.notSameAs) ? rec.notSameAs.filter(x => x !== targetId) : [];
+    list.push(targetId);
+    rec.notSameAs = list.slice(-50);
+  });
+  await reopenCurrentChat();
+  showCorrToast(t('link.undone'));
+}
 </script>
 </body>
 </html>

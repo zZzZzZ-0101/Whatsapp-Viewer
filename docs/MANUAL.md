@@ -186,6 +186,32 @@ its photo, name, number of messages, bookmarks and when you last opened it.
   again and the card comes back with everything you added.
 - With three or more chats, a filter box finds a chat by name.
 
+**A newer export of the same chat.** A later export of a chat often starts
+later than the one you opened before (WhatsApp leaves out the oldest
+messages; someone joined or left the group), so the viewer cannot tell by
+itself that it is the same chat. When it finds messages that are in both —
+the same date, time, sender and words — it asks, under the chat:
+
+> This looks like the same chat as one you opened before — *name*, opened
+> *when*. Saved there: *14 bookmarks, 3 corrections, names and photos*.
+> Use it here?
+
+- **Use it**: the chat opens again with everything you saved there — names,
+  photos, bookmarks and notes (each on its own message), corrections, the
+  Keepsake. Bookmarks you made in the newer export before answering come
+  along. Both exports then share one card in Recent chats and one set of
+  saved things; opening the older export still works, and a bookmark on a
+  message it doesn't have is kept, not lost.
+- **It's a different chat**: nothing changes, and you are not asked about that
+  chat again.
+- **Not now**: you are asked again the next time.
+- Changed your mind? **My corrections → What the viewer worked out by itself**
+  shows "This export uses what was saved for *name*" with **Not the same
+  chat**, which undoes it. Nothing is deleted either way.
+
+It only asks when the earlier chat has something you saved. Two exports
+combined into one timeline (§14) are not offered.
+
 ### A drop with more than one chat
 
 If the files contain several chats, **Which chat?** lists them. Pick one. You

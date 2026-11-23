@@ -462,8 +462,13 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
 
   // Compute chat ID and load any saved metadata (display name, avatars, "me" choice).
   state.chatId = opts.chatId || computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
+  // Another export of the same chat the reader linked (L-26, 29): its saved
+  // data lives under the chat it was linked to.
+  const linked = await followChatLink(state.chatId, await dbGet(state.chatId));
+  state.chatLinkedFrom = linked.from;
+  if (linked.from) state.chatId = linked.rec.chatId;
   // Re-checked on every load: older versions stored imports unvalidated (L-11).
-  state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  state.chatMeta = sanitizeChatMeta(linked.rec);
   // Always re-read: a chat with no saved bookmarks must not inherit the
   // bookmarks the previous chat kept aside (audit BUG-04).
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
@@ -550,6 +555,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     metaToSave.messageCount = state.messages.length;
     metaToSave.firstDate = state.messages[0] && state.messages[0].date;
     metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
+    metaToSave.sample = chatSample();      // how another export of this chat finds it (L-26)
   }
   metaToSave.lastOpenedAt = Date.now();
   metaToSave.hiddenFromRecents = false;
@@ -564,6 +570,8 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
+  // Is this another export of a chat opened before? Asked, never assumed (L-26).
+  if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
   else setTimeout(scanPhotoCopiesOnce, 1500);

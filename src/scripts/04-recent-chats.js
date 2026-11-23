@@ -7,7 +7,7 @@ async function refreshRecentChats() {
   const searchInput = $('lib-search');
   if (!container) return;
   let all = await dbGetAll();
-  all = all.filter(m => !m.hiddenFromRecents);
+  all = all.filter(m => !m.hiddenFromRecents && !m.linkedTo);   // a linked export shows as the chat it uses (L-26)
   // Sort: pinned first (by lastOpenedAt desc), then unpinned (by lastOpenedAt desc)
   all.sort((a, b) => {
     if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;

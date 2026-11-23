@@ -61,6 +61,7 @@ function resetState() {
   state.corrTouched = [];
   state.combineReport = null;
   // Correction UI belongs to the chat that is being closed.
+  for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
   for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
@@ -73,6 +74,7 @@ function resetState() {
   state.renderEndIdx = 0;
   state._inlineHighlightedIdx = null;
   state.chatId = null;
+  state.chatLinkedFrom = null;
   state.chatMeta = null;
   // Names/avatars are memoised per sender name; a different chat (or the
   // same one after a backup import) must not see the previous chat's.

@@ -321,6 +321,11 @@ function sanitizeChatMeta(raw, report) {
       if (k.note !== undefined) out.keepsake.note = k.note;
     } else { delete out.keepsake; bad(); }
   }
+  // Same chat, another export (L-26): this export's sample of message
+  // fingerprints, the chat it uses, and the chats it is not.
+  if (out.sample !== undefined && !(Array.isArray(out.sample) && out.sample.length <= 64 && out.sample.every(v => typeof v === 'string' && /^[0-9a-z]{1,12}$/.test(v)))) { delete out.sample; bad(); }
+  if (out.linkedTo !== undefined && !(typeof out.linkedTo === 'string' && out.linkedTo && out.linkedTo.length <= 4000 && out.linkedTo !== out.chatId)) { delete out.linkedTo; bad(); }
+  if (out.notSameAs !== undefined && !(Array.isArray(out.notSameAs) && out.notSameAs.length <= 50 && out.notSameAs.every(v => typeof v === 'string' && v.length <= 4000))) { delete out.notSameAs; bad(); }
   return out;
 }
 
