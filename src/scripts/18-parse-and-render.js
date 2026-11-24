@@ -22,10 +22,12 @@ async function parseChatText(text) {
   let mediaCount = 0;
   let current = null;
 
-  // Process lines in chunks so the UI thread can repaint the progress bar
-  // between batches. CHUNK_LINES is sized to keep total yield overhead under
-  // ~250ms even on 300k-line chats (~30 yields × ~8ms task-scheduling cost).
-  const CHUNK_LINES = 10000;
+  // Yield to the UI so the progress bar repaints — by time, not by a line
+  // count: every ~200 ms of work (2026-11-24: a yield every 10,000 lines cost
+  // ~4 ms of browser timer clamping each, 131 ms idle of 2.6 s at 300k).
+  // The clock is read every 2,000 lines: O(1).
+  const YIELD_MS = 200;
+  let lastYield = performance.now();
   for (let li = 0; li < totalLines; li++) {
     const raw = lines[li];
     const line = cleanLine(raw).trim();
@@ -99,10 +101,11 @@ async function parseChatText(text) {
         }
       }
     }
-    // Yield + repaint every CHUNK_LINES lines so the user sees real progress.
-    if (li > 0 && li % CHUNK_LINES === 0) {
+    // Yield + repaint about every YIELD_MS so the reader sees real progress.
+    if (li > 0 && li % 2000 === 0 && performance.now() - lastYield > YIELD_MS) {
       showLoadingProgress(t('parse.parsing'), li, totalLines);
       await new Promise(r => setTimeout(r, 0));
+      lastYield = performance.now();
     }
   }
   if (current) messages.push(current);

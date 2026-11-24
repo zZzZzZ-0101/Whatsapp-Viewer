@@ -651,9 +651,18 @@ const DELETED_PATTERNS = [
    <This message was edited>, <這條訊息已經過編輯>), traditional/simplified. */
 const EDITED_TRAILER_RE = /\s*<[^<>]*?(?:edited|\u7f16\u8f91|\u7de8\u8f2f)[^<>]*?>\s*$/i;
 
+/* Any of the 28 patterns, as two regexes (case-insensitive ones, the rest)
+   built once: one pass each instead of 28 tests per line — the same answer
+   (2026-11-24: 178 ms of 2.6 s at 300k messages). */
+let _sysAny = null;
 function looksLikeSystemMessage(text) {
   if (!text) return false;
-  for (const re of SYSTEM_PATTERNS) if (re.test(text)) return true;
+  if (!_sysAny) {
+    const alt = list => list.length ? new RegExp(list.map(r => '(?:' + r.source + ')').join('|'), list[0].flags) : null;
+    _sysAny = [alt(SYSTEM_PATTERNS.filter(r => r.flags === 'i')), alt(SYSTEM_PATTERNS.filter(r => r.flags === '')),
+      ...SYSTEM_PATTERNS.filter(r => r.flags !== 'i' && r.flags !== '')].filter(Boolean);
+  }
+  for (const re of _sysAny) if (re.test(text)) return true;
   return false;
 }
 
@@ -679,6 +688,10 @@ function cleanLine(line) {
    doesn't line up. O(line). */
 const _DIR_MARK_RE = /[\uFEFF\u200E\u200F\u202A-\u202E]/;
 function bodyWithMarks(raw, cleanBody) {
+  // Most lines hold no mark at all: then the clean body IS the typed body
+  // (the walk below would return it unchanged). O(1) amortised instead of a
+  // per-character walk — 160 ms of 2.6 s at 300k messages (2026-11-24).
+  if (!_DIR_MARK_RE.test(raw)) return cleanBody;
   const r = String(raw).replace(/[\s\uFEFF]+$/, '');
   let need = cleanBody.length, i = r.length;
   while (i > 0 && need > 0) { i--; if (!_DIR_MARK_RE.test(r[i])) need--; }
