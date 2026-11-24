@@ -96,6 +96,22 @@
     z-index: var(--z-chat-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   }
   code.wa-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; white-space: pre-wrap; }
+  /* WhatsApp's 2024 formatting: `inline code`, bullet / numbered lists and
+     quotes, as WhatsApp draws them (2026-11-24). */
+  code.wa-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em;
+    background: color-mix(in srgb, currentColor 10%, transparent); padding: 0.05em 0.35em; border-radius: 4px; }
+  .msg-text .wa-list { margin: 2px 0; padding-left: 1.4em; white-space: normal; }
+  .msg-text .wa-list li { margin: 1px 0; white-space: pre-wrap; }
+  .msg-text .wa-quote { margin: 3px 0; padding: 1px 0 1px 10px; border-left: 3px solid color-mix(in srgb, currentColor 35%, transparent);
+    color: color-mix(in srgb, currentColor 78%, transparent); white-space: pre-wrap; }
+  /* @mentions: a link to the person, in the accent ink (readable on every theme). */
+  .wa-mention { all: unset; color: var(--accent-ink, var(--accent)); font-weight: 600; cursor: pointer; border-radius: 3px; }
+  .wa-mention:hover { text-decoration: underline; }
+  .wa-mention:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* "~ Name": not in the exporter's contacts — the ~ is greyed, as in WhatsApp. */
+  .sender-name .name-tilde { opacity: 0.55; font-weight: 400; }
+  /* A video note (round video message). */
+  video.media-video.video-note { width: min(240px, 60vw); height: min(240px, 60vw); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #000; }
   .who-note .who-q { flex-basis: 100%; font-weight: 600; }
   .who-note .who-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
   .who-note .who-btn span { flex: none; min-width: 0; }

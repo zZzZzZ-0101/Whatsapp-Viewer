@@ -265,7 +265,14 @@ shows on the left). Your answer is remembered. You can change it any time with
 - **Your messages** on the right, everyone else's on the left. In groups each
   person has their own colour and their name on the first bubble of a run.
 - **Formatting** as in WhatsApp: `*bold*`, `_italic_`, `~strikethrough~`,
-  ```` ```monospace``` ````. Links are clickable and open in your browser.
+  ```` ```monospace``` ```` and `` `inline code` ``; lines that start with
+  `* ` or `- ` are a bulleted list, `1. ` a numbered list, `> ` a quote.
+  Links are clickable and open in your browser.
+- **@mentions** are shown as in WhatsApp — in colour, with the name you gave
+  the person — and a tap opens that person. Someone not in the exporter's
+  contacts appears as **~ Name** (the ~ greyed); a WhatsApp username
+  (`@name`) and a phone number work too.
+- **Video notes** (WhatsApp's round video messages) are shown round.
 - **Short emoji-only messages** (1–3 emoji) are shown large.
 - **Edited** and **deleted** messages are marked as WhatsApp marks them.
 - **Replies** show the quoted message above; click it to go to the original

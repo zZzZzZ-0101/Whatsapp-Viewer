@@ -1239,7 +1239,11 @@ function buildMessageEl(msg, idx) {
   if (!msg.isSystem && !isMe && state.senders.length >= 3 && isFirstOfRun) {
     const sn = document.createElement('div');
     sn.className = 'sender-name';
-    sn.textContent = getResolvedDisplayName(msg.sender) || msg.sender || '';
+    const shownName = getResolvedDisplayName(msg.sender) || msg.sender || '';
+    // "~ Name": someone not in the exporter's contacts — WhatsApp greys the ~.
+    const tilde = /^~[\s\u202f]*/.exec(shownName);
+    if (tilde) { sn.appendChild(_el('span', 'name-tilde', '~ ')); sn.appendChild(document.createTextNode(shownName.slice(tilde[0].length))); }
+    else sn.textContent = shownName;
     bubble.appendChild(sn);
   }
 

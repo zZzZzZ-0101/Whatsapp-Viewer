@@ -114,7 +114,8 @@ function graphemeCut(s, max) {
    torture test found a lone surrogate in avatars); WhatsApp's direction marks
    around phone numbers are skipped. O(1) graphemes. */
 function initialOf(name) {
-  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  // "~ Name" (not in the exporter's contacts) and "@username" show the name's letter.
+  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/^[~@\s\u202f]+/, '').trim();
   if (!s) return '?';
   const first = _graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0));
   return first.toUpperCase();
@@ -139,43 +140,133 @@ function graphemeCeil(s, i) {
   return i + 1;
 }
 
-/* WhatsApp text formatting: *bold*, _italic_, ~strikethrough~, ```mono```.
-   A marker opens after a start / space / punctuation and before a
-   non-space, and closes after a non-space before an end / space /
-   punctuation, on the same line (```mono``` may span lines) — so
-   snake_case, 2*3*4 and lone stars stay as typed. Nesting (*bold _it_*) is
-   recursive. Built from text nodes only: user text never becomes HTML.
-   O(length) per segment. */
-const _WA_FMT_RE = /```([\s\S]+?)```|(^|[^\p{L}\p{N}*_~`])([*_~])(?!\s)(?!\3)([^\n]*?[^\s])\3(?=$|[^\p{L}\p{N}*_~`])/gu;
+/* WhatsApp text formatting: *bold*, _italic_, ~strikethrough~, ```mono```,
+   and (2024) `inline code`. A marker opens after a start / space /
+   punctuation and before a non-space, and closes after a non-space before
+   an end / space / punctuation, on the same line (```mono``` may span
+   lines) — so snake_case, 2*3*4 and lone stars stay as typed. Nesting
+   (*bold _it_*) is recursive. Built from text nodes only: user text never
+   becomes HTML. O(length) per segment. */
+const _WA_FMT_RE = /```([\s\S]+?)```|(^|[^\p{L}\p{N}`])`([^`\n]+)`(?=$|[^\p{L}\p{N}`])|(^|[^\p{L}\p{N}*_~`])([*_~])(?!\s)(?!\5)([^\n]*?[^\s])\5(?=$|[^\p{L}\p{N}*_~`])/gu;
 const _WA_FMT_MAX = 4000;   // an unclosed marker scans to the end of its line (O(n²) worst case): very long texts stay plain
 const _WA_FMT_TAG = { '*': 'strong', _: 'em', '~': 's' };
 function appendWaFormatted(parent, text, depth = 0) {
   if (!text) return;
-  if (text.length > _WA_FMT_MAX || !/[*_~`]/.test(text)) { parent.appendChild(document.createTextNode(text)); return; }
+  if (text.length > _WA_FMT_MAX || !/[*_~`]/.test(text)) { appendWithMentions(parent, text); return; }
   const re = new RegExp(_WA_FMT_RE.source, 'gu');
   let last = 0, m;
   while ((m = re.exec(text))) {
     if (m[1] !== undefined) {
-      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m.index > last) appendWithMentions(parent, text.slice(last, m.index));
       const code = document.createElement('code');
       code.className = 'wa-mono';
       code.textContent = m[1];
       parent.appendChild(code);
-    } else {
+    } else if (m[3] !== undefined) {
       const open = m.index + m[2].length;
-      if (open > last) parent.appendChild(document.createTextNode(text.slice(last, open)));
-      const el = document.createElement(_WA_FMT_TAG[m[3]]);
-      if (depth < 3) appendWaFormatted(el, m[4], depth + 1); else el.textContent = m[4];
+      if (open > last) appendWithMentions(parent, text.slice(last, open));
+      const code = document.createElement('code');
+      code.className = 'wa-code';
+      code.textContent = m[3];
+      parent.appendChild(code);
+    } else {
+      const open = m.index + m[4].length;
+      if (open > last) appendWithMentions(parent, text.slice(last, open));
+      const el = document.createElement(_WA_FMT_TAG[m[5]]);
+      if (depth < 3) appendWaFormatted(el, m[6], depth + 1); else el.textContent = m[6];
       parent.appendChild(el);
     }
     last = re.lastIndex;
   }
-  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  if (last < text.length) appendWithMentions(parent, text.slice(last));
 }
 
-function renderRichText(el, text) {
-  el.textContent = '';
+/* ---- @mentions (2026-11-24) ----
+   In WhatsApp "@Name" is a link to that person, not text. Exports write it
+   three ways: iPhone wraps the name in invisible direction isolates
+   (@⁨Name⁩, U+2068 … U+2069), Android may write the number's digits
+   (@6591234567), and a plain "@Name". An isolated name is always a
+   mention; digits match a participant whose name is that number; a plain
+   name must be a participant's name (the longest wins, and it must end at a
+   word boundary: "@Bob" is not "@Bo"). The mention shows the reader's own
+   name for that person (WhatsApp shows the contact's name) and opens them.
+   The participants' names are indexed once per chat (sorted longest
+   first): O(P) per "@", and nothing at all for text without one. */
+let _mentionIdx = null;
+function _mentionIndex() {
+  if (_mentionIdx && _mentionIdx.gen === state.loadGen && _mentionIdx.n === (state.senders || []).length) return _mentionIdx;
+  const names = [], digits = new Map(), bare = s => String(s).replace(/^[~\s ]+/, '');
+  for (const s of state.senders || []) {
+    for (const v of new Set([s, bare(s), getResolvedDisplayName(s)])) if (v && v.length >= 2) names.push([v.toLowerCase(), s]);
+    if (/^[+\d\s()\-.‎‪-‮]+$/.test(s)) { const d = s.replace(/\D/g, ''); if (d.length >= 6) digits.set(d, s); }
+  }
+  names.sort((a, b) => b[0].length - a[0].length);
+  return (_mentionIdx = { gen: state.loadGen, n: (state.senders || []).length, names, digits });
+}
+const _MENTION_BOUNDARY = /[\p{L}\p{N}_]/u;
+function _findMention(text, at) {
+  const ix = _mentionIndex(), rest = text.slice(at + 1, at + 1 + 120);
+  if (rest[0] === '⁨') {                                 // @⁨Name⁩ (iPhone)
+    const end = rest.indexOf('⁩');
+    if (end > 1 && end <= 100 && !rest.slice(1, end).includes('\n')) {
+      const name = rest.slice(1, end), key = name.replace(/^[~\s ]+/, '').toLowerCase();
+      const hit = ix.names.find(([n]) => n === name.toLowerCase() || n === key);
+      const d = name.replace(/\D/g, '');
+      const sender = hit ? hit[1] : (d.length >= 6 && /^[+\d\s()\-.]+$/.test(name) ? _senderByDigits(ix, d) : null);
+      return { len: end + 2, sender, shown: name.replace(/^[~\s ]+/, '') };
+    }
+  }
+  const num = /^\+?\d[\d \-]{4,}\d/.exec(rest);                 // @6591234567 (Android)
+  if (num) {
+    const sender = _senderByDigits(ix, num[0].replace(/\D/g, ''));
+    if (sender) return { len: num[0].length + 1, sender, shown: num[0] };
+  }
+  const low = rest.toLowerCase();
+  for (const [n, sender] of ix.names) {
+    if (low.startsWith(n) && !_MENTION_BOUNDARY.test(rest.charAt(n.length))) return { len: n.length + 1, sender, shown: rest.slice(0, n.length) };
+  }
+  return null;
+}
+function _senderByDigits(ix, d) {
+  if (ix.digits.has(d)) return ix.digits.get(d);
+  for (const [k, s] of ix.digits) if (k.length >= 8 && d.length >= 8 && (k.endsWith(d.slice(-8)) && d.endsWith(k.slice(-8)))) return s;
+  return null;
+}
+function appendWithMentions(parent, text) {
   if (!text) return;
+  if (!text.includes('@') || !state.messages || !state.messages.length) { parent.appendChild(document.createTextNode(text)); return; }
+  let last = 0;
+  for (let at = text.indexOf('@'); at >= 0; at = text.indexOf('@', at + 1)) {
+    if (at > 0 && /[\p{L}\p{N}_.@]/u.test(text[at - 1])) continue;    // part of an e-mail address, not a mention
+    const m = _findMention(text, at);
+    if (!m) continue;
+    if (at > last) parent.appendChild(document.createTextNode(text.slice(last, at)));
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wa-mention';
+    if (m.sender) b.dataset.sender = m.sender;
+    b.textContent = '@' + (m.sender ? (getResolvedDisplayName(m.sender) || m.sender).replace(/^[~\s ]+/, '') : m.shown);
+    b.title = text.slice(at, at + m.len).replace(/[⁨⁩]/g, '');
+    parent.appendChild(b);
+    last = at + m.len;
+    at = last - 1;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+/* A mention opens its person: Contact info, filtered to them in a group. */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.wa-mention');
+  if (!b || !state.messages.length) return;
+  e.stopPropagation();
+  openProfileModal();
+  const who = b.dataset.sender, box = $('pm-participants-search');
+  if (who && box && isGroupChat()) {
+    box.value = getResolvedDisplayName(who) || who;
+    box.dispatchEvent(new Event('input'));
+  }
+}, true);
+
+function _renderInline(el, text) {
   URL_DETECT_RE.lastIndex = 0;
   let last = 0;
   let m;
@@ -204,6 +295,47 @@ function renderRichText(el, text) {
   if (last < text.length) {
     appendWaFormatted(el, text.slice(last));
   }
+}
+
+/* A message's text, as WhatsApp draws it: links, formatting, mentions, and
+   (2024) whole lines that start with "* " or "- " (a bullet list), "1. "
+   (a numbered list) or "> " (a quote). Consecutive lines of one kind make
+   one block; other lines stay text with their line breaks. O(length). */
+const _WA_BLOCK_LINE = /^(?:([*-]) (?=\S)|(\d{1,3})\. (?=\S)|> ?)/;
+function renderRichText(el, text) {
+  el.textContent = '';
+  if (!text) return;
+  if (!/(^|\n)(?:[*-] \S|\d{1,3}\. \S|>)/.test(text)) { _renderInline(el, text); return; }
+  const lines = text.split('\n');
+  let i = 0, para = [];
+  const flush = () => {
+    if (!para.length) return;
+    const span = document.createElement('span');
+    _renderInline(span, para.join('\n'));
+    while (span.firstChild) el.appendChild(span.firstChild);
+    para = [];
+  };
+  while (i < lines.length) {
+    const m = _WA_BLOCK_LINE.exec(lines[i]);
+    if (!m) { para.push(lines[i]); i++; continue; }
+    flush();
+    const kind = m[1] ? 'ul' : m[2] ? 'ol' : 'q';
+    const box = document.createElement(kind === 'q' ? 'blockquote' : kind);
+    box.className = kind === 'q' ? 'wa-quote' : 'wa-list';
+    if (kind === 'ol' && +m[2] > 1) box.start = +m[2];
+    const quoted = [];
+    while (i < lines.length) {
+      const k = _WA_BLOCK_LINE.exec(lines[i]);
+      if (!k || (k[1] ? 'ul' : k[2] ? 'ol' : 'q') !== kind) break;
+      const body = lines[i].slice(k[0].length);
+      if (kind === 'q') quoted.push(body);
+      else { const li = document.createElement('li'); _renderInline(li, body); box.appendChild(li); }
+      i++;
+    }
+    if (kind === 'q') _renderInline(box, quoted.join('\n'));
+    el.appendChild(box);
+  }
+  flush();
 }
 
 /* formatDate is called once per rendered message (and per date divider).

@@ -151,6 +151,24 @@ rules always decide English and Chinese.
 | security / encryption | `Your security code with X changed`, `Messages and calls are end-to-end encrypted…`, `您与 X 的安全代码已更改`, `消息和通话已进行端到端加密` | — |
 | disappearing | `X turned on disappearing messages`, `X updated the message timer` | — |
 
+### 4.2b Inside a message (2026-11-24, `test:fidelity`)
+
+| What | Export text | Shown as |
+|---|---|---|
+| mention (iPhone) | `@⁨Ana Lee⁩` — the name between U+2068 / U+2069 isolates | coloured "@Ana Lee" (the reader's name for her), opens her; an unknown isolated name is still a mention |
+| mention (Android) | `@6591234567` | matched to the participant whose name is that number (+ spaces / dashes ignored; last 8 digits) |
+| mention (plain) | `@Ana Lee,` | the longest participant name that ends at a word boundary — `@Bob` is not `@Bo`; `ana@example.com` is never one |
+| non-contact | `~ Ana` / `~ Ana` as the sender (WhatsApp shows people not in the exporter's contacts so) | `~` greyed; avatar letter A |
+| username (2026) | `@lai.user` as the sender | avatar letter L |
+| formatting 2024 | `` `code` ``, lines `* x` / `- x`, `1. x`, `> x` | inline code, bullet / numbered list, quote (a leading `>` block with text after it is still read as a reply) |
+| video note | `…PTV….mp4` (Android `PTV-2024…-WA0001.mp4`) | round video |
+
+**Unverified (need a real export line — Lai, 2026-11-24):** `video note
+omitted`, `Silenced voice call from unknown number`, `Missed voice call,
+Click to call back`, how a group **event** is written, and a **permanently
+pinned** message. Until a real line arrives they render as text; send one
+(names removed) and it goes into the corpus + lexicon.
+
 ### 4.3 Other sources
 
 | Source | Used for |
