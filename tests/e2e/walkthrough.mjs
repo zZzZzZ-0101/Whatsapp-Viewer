@@ -32,6 +32,9 @@
      W9  small things: a phone's Settings has no "chat column width" (no
          meaning there); on an iPhone / iPad the start page leads with
          "Pick ZIP" (Safari cannot pick a folder)
+     W11 a wrong file dropped: plain words and the export steps first, the
+         technical details folded away (no "send it to the maintainer");
+         "1 file" said as one
      W10 zero network requests, no page errors
 
    Usage: node tests/e2e/walkthrough.mjs     (exit 1 on any failure)
@@ -151,7 +154,7 @@ const w2d = await page.evaluate(() => ({ panel: $('search-panel').getBoundingCli
 await page.click('#sp-list .sp-result');
 await page.waitForTimeout(600);
 const w2e = await page.evaluate(() => ({ open: document.body.classList.contains('search-open'), pill: !$('chat-back-pill').hidden }));
-check('W2 on a computer the results stay beside the chat, open after a tap', w2d.panel < 500 && w2d.chat > 700 && w2e.open && !w2e.pill, JSON.stringify({ ...w2d, ...w2e }));
+check('W2 on a computer the results stay beside the chat (the sidebar too at 1280 px), open after a tap', w2d.panel < 500 && w2d.chat >= 560 && w2e.open && !w2e.pill, JSON.stringify({ ...w2d, ...w2e }));
 await page.setViewportSize({ width: 390, height: 844 });
 await page.evaluate(() => closeSearchPanel());
 
@@ -313,6 +316,28 @@ console.log('\nW9  small things');
   const ios = await primaryOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1');
   const android = await primaryOf('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36');
   check('W9 on an iPhone "Pick ZIP" is the main button, first; elsewhere "Choose folder" stays', ios.zip && !ios.folder && ios.first === 'btn-zip' && android.folder && !android.zip && android.first === 'btn-folder', JSON.stringify({ ios, android }));
+}
+
+// ---------- W11 ----------
+console.log('\nW11 a wrong file dropped');
+{
+  const { dropFiles } = await import('./harness.mjs');
+  const D = 'tests/out/fx-walk-wrong';
+  fs.mkdirSync(D, { recursive: true });
+  fs.writeFileSync(D + '/shopping list.txt', 'milk\neggs\nbread\n');
+  fs.writeFileSync(D + '/IMG-1.jpg', 'x');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(pathToFileURL(VIEWER).href);
+  await dropFiles(page, [{ name: 'shopping list.txt', path: D + '/shopping list.txt' }]);
+  await page.waitForSelector('.parse-diag', { timeout: 15000 });
+  const a = await page.evaluate(() => ({ h: document.querySelector('.parse-diag h2').textContent, how: document.querySelectorAll('.parse-diag .err-how li').length, folded: !document.querySelector('.parse-diag details').open, maint: /maintainer|维护者/.test(document.querySelector('.parse-diag').textContent) }));
+  check('W11 a shopping list: "doesn\'t look like a WhatsApp chat", the steps, details folded, no "send to the maintainer"', /look like a WhatsApp chat/.test(a.h) && a.how === 3 && a.folded && !a.maint, JSON.stringify(a));
+  await page.goto(pathToFileURL(VIEWER).href);
+  await dropFiles(page, [{ name: 'IMG-1.jpg', path: D + '/IMG-1.jpg' }]);
+  await page.waitForSelector('#loading .load-error', { timeout: 15000 });
+  const b = await page.evaluate(() => ({ msg: document.querySelector('#loading .load-error').textContent, how: document.querySelectorAll('#loading .err-how li').length }));
+  check('W11 a photo alone: "the file you dropped" (not "1 items"), with the steps', /the file you dropped/.test(b.msg) && !/1 items/.test(b.msg) && b.how === 3, JSON.stringify(b));
+  await page.setViewportSize({ width: 390, height: 844 });
 }
 
 // ---------- W10 ----------

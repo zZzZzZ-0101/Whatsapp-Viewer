@@ -18,6 +18,8 @@
          likewise
      F5  round video notes (PTV files) are drawn round
      F6  search finds a mentioned name; zero network requests, no errors
+     F7  a very long message folds with "Read more" (as WhatsApp); a tap
+         shows it all; a search hit in the folded part unfolds it
 
    Usage: node tests/e2e/fidelity.mjs     (exit 1 on any failure)
    ============================================================ */
@@ -44,6 +46,7 @@ const FX = 'tests/out/fx-fidelity';
     '* bread',
     '* *cheese*',
     `${at(10)} Bo: see you at 10`,
+    `${at(11)} Ana Lee: Long story. ` + 'We drove up the mountain road for hours and the view kept changing at every bend. '.repeat(30) + 'The very end: zebra crossing.',
   ];
   fs.writeFileSync(path.join(FX, '_chat.txt'), L.join('\n') + '\n');
   fs.writeFileSync(path.join(FX, '00000009-PTV-2026-01-06-10-08-00.mp4'), Buffer.from('not really a video'));
@@ -171,6 +174,27 @@ check('F5 a PTV video is drawn round and square', !!f5 && /video-note/.test(f5.c
 console.log('\nF6  search, privacy, errors');
 const f6 = await page.evaluate(async () => { $('search-input').value = 'Ana Lee are'; doSearch('Ana Lee are'); await new Promise(r => setTimeout(r, 400)); return state.matches.length; });
 check('F6 search finds the text around a mention (the invisible marks do not get in the way)', f6 === 1, String(f6));
+// ---------- F7 ----------
+console.log('\nF7  long messages');
+const f7 = await page.evaluate(async () => {
+  const i = state.messages.findIndex(m => (m.text || '').startsWith('Long story'));
+  await navigateTo(i);
+  await new Promise(r => setTimeout(r, 400));
+  const row = state.messageEls[i], t = row.querySelector('.msg-text'), more = row.querySelector('.read-more');
+  const folded = t.classList.contains('is-long') && t.getBoundingClientRect().height < t.scrollHeight;
+  const h0 = t.getBoundingClientRect().height;
+  more && more.click();
+  await new Promise(r => setTimeout(r, 100));
+  return { i, folded, label: more && more.textContent, h0: Math.round(h0), h1: Math.round(t.getBoundingClientRect().height), gone: !row.querySelector('.read-more') };
+});
+check('F7 a very long message folds with "Read more"; a tap shows it all', f7.folded && f7.label === 'Read more' && f7.h1 > f7.h0 * 1.5 && f7.gone, JSON.stringify(f7));
+await page.evaluate(() => closeSearchPanel());
+await page.evaluate(() => navigateTo(0));
+await page.fill('#search-input', 'zebra crossing');
+await page.press('#search-input', 'Enter');
+await page.waitForTimeout(900);
+const f7b = await page.evaluate(i => { const row = state.messageEls[i]; const t = row && row.querySelector('.msg-text'); const mark = t && t.querySelector('.highlight'); return { long: t && t.classList.contains('is-long'), mark: !!mark, visible: !!mark && mark.getBoundingClientRect().height > 0 }; }, f7.i);
+check('F7 a search hit in the folded part unfolds the message', f7b.long === false && f7b.mark, JSON.stringify(f7b));
 check('F6 zero network requests', net.length === 0, net.slice(0, 3).join(', '));
 check('F6 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 

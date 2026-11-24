@@ -445,16 +445,23 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
 
     // Theme colours (the fixed dark-theme greys were unreadable on light
     // themes), and a way to try another file.
+    // Plain words first, with the way to export a chat; the technical details
+    // folded away (2026-11-24: a first-time reader who dropped a shopping
+    // list got a hex dump and "send these lines to the maintainer").
     mainStage.innerHTML = `
       <div class="parse-diag">
-        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.error', { file: filename }))}</h2>
-        <p style="margin-bottom:18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
+        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.notChat'))}</h2>
+        <p style="margin-bottom:6px">${escapeHtml(t('parse.notChatBody', { file: filename }))}</p>
+        ${howToExportHtml()}
+        <button class="opt-btn ghost" onclick="location.reload()" style="margin:14px 0 18px">${escapeHtml(t('parse.tryAgain'))}</button>
+        <details class="pd-details"><summary>${escapeHtml(t('parse.details'))}</summary>
+        <p style="margin:10px 0 18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
         <div class="pd-box" style="font-size:12.5px">${lineDisplay || `<em>${escapeHtml(t('parse.fileEmpty'))}</em>`}</div>
         <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">${escapeHtml(t('parse.firstBytes'))}</h3>
         <pre class="pd-box" style="font-size:11.5px;overflow:auto">${hex.trim()}</pre>
         <p style="margin-top:18px;font-size:13px">${escapeHtml(t('parse.diagReasons'))}</p>
         <ul style="padding-left:22px;margin-top:6px;font-size:13px">${t('parse.diagReasonList')}</ul>
-        <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
+        </details>
       </div>`;
     return;
   }

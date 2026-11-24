@@ -58,8 +58,14 @@ function showError(msg) {
   mainStage.innerHTML = `
     <div id="loading">
       <div class="load-error" role="alert">${escapeHtml(msg)}</div>
+      ${howToExportHtml()}
       <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
     </div>`;
+}
+/* The three steps to get a chat out of WhatsApp, wherever a wrong file was
+   dropped (2026-11-24: first-time readers got only "no chat .txt found"). */
+function howToExportHtml() {
+  return `<div class="landing-how err-how"><h3>${escapeHtml(t('library.howTitle'))}</h3><ol><li>${escapeHtml(t('library.how1'))}</li><li>${t('library.how2')}</li><li>${escapeHtml(t('library.how3'))}</li></ol></div>`;
 }
 
 /* ---------- Parsing ---------- */

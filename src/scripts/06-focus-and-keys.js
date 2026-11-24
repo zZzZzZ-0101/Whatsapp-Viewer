@@ -208,6 +208,7 @@ const OVERLAY_PRIORITY = [
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
   ['#pdf-modal',      () => closeChatPdfModal()],
+  ['#archive-modal',  () => closeArchiveModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],

@@ -311,6 +311,7 @@ async function navigateTo(idx, opts = {}) {
       const textEl = el.querySelector('.msg-text');
       const persist = !!(opts.query || opts.persistHighlight);
       if (opts.query && textEl) {
+        unfoldMessage(textEl);                 // a hit may be in the folded part of a long message
         applyInlineHighlight(textEl, state.messages[targetIdx].text || '', opts.query);
         state._inlineHighlightedIdx = targetIdx;
       }
@@ -1336,6 +1337,15 @@ function buildMessageEl(msg, idx) {
     renderRichText(textDiv, text);
     if (msg.isSystem && _NOTICE_SVG[msg.kind]) { const ni = _el('span', 'notice-icon'); ni.appendChild(iconEl(_NOTICE_SVG[msg.kind])); textDiv.prepend(ni); }
     bubble.appendChild(textDiv);
+    // A very long message folds after ~18 lines with "Read more", as in
+    // WhatsApp (2026-11-24: one message filled several screens).
+    if (!msg.isSystem && (text.length > 1500 || text.split('\n', 32).length > 30)) {
+      textDiv.classList.add('is-long');
+      const more = _el('button', 'read-more', t('msg.readMore'));
+      more.type = 'button';
+      more.addEventListener('click', e => { e.stopPropagation(); unfoldMessage(textDiv); });
+      bubble.appendChild(more);
+    }
   }
 
   // Time + (optional) edited label
@@ -1378,3 +1388,13 @@ function buildMessageEl(msg, idx) {
   return row;
 }
 
+
+/* "Read more": the whole message. The reader asked for it, so the text grows
+   downward from where they are reading; row positions are measured again. */
+function unfoldMessage(textDiv) {
+  if (!textDiv || !textDiv.classList.contains('is-long')) return;
+  textDiv.classList.remove('is-long');
+  const more = textDiv.parentNode && textDiv.parentNode.querySelector(':scope > .read-more');
+  if (more) more.remove();
+  if (typeof refreshMessageTopCache === 'function') refreshMessageTopCache();
+}

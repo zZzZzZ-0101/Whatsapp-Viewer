@@ -236,6 +236,12 @@ shows on the left). Your answer is remembered. You can change it any time with
   info** opens it too.
 - Under the name: number of messages, days and media files; in a group, the
   members.
+- On a wide screen (1200 px and more) a column on the left shows the chat at
+  a glance — messages, days, photos & files; Media, Memories, Bookmarks — the
+  chat **month by month** (tap a month to go there; the month you are reading
+  is marked) and your other chats. The wallpaper fills the width; messages
+  keep to the column width set in Settings. A message longer than ~18 lines
+  folds with **Read more**.
 - Buttons — four, kept simple: **Gallery**, **Memories** (heart),
   **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
   reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
@@ -672,6 +678,24 @@ day** (on by default; see §10).
 
 ## 16. Your data
 
+### An archive copy — for the long term
+
+⚙ → **Save an archive copy…** saves one `.zip` you can keep for decades.
+Nothing in it needs this viewer:
+
+- `chat/` — the export exactly as WhatsApp wrote it (and, unless you untick
+  it, every photo, video and file it holds). Any text editor opens it; this
+  viewer reopens the folder.
+- `chat.html` — the conversation as a page with no script: any browser,
+  even with JavaScript off.
+- `chat.txt` — the conversation as plain text, with your names and
+  corrections.
+- `notes/` — your bookmarks and notes as text, and everything saved for the
+  chat as JSON.
+- `README.txt` — what each file is, in English and Chinese.
+
+The formats are described in `docs/FORMAT.md`.
+
 ### Where it lives
 
 In this browser on this device: one record per chat in the browser's database
@@ -750,9 +774,11 @@ animation.
 
 ## 19. When something goes wrong
 
-- **"No chat .txt file found"** — you dropped something without the chat
-  text. Drop the export `.zip` itself, or the folder that contains the
-  `.txt`.
+- **"There is no WhatsApp chat in what you dropped"** / **"This doesn't look
+  like a WhatsApp chat"** — you dropped something without the chat text (a
+  photo, a PDF, another .txt). The page shows the three steps to export a
+  chat; the details of what was read are folded under **Details**. Drop the
+  export `.zip` itself, or the folder that contains the chat `.txt`.
 - **"This file is not a ZIP archive"**, **"This ZIP is damaged"** — the file
   was cut short or is not an export. Export or copy it again.
 - **"This ZIP uses encryption or a compression method the viewer cannot

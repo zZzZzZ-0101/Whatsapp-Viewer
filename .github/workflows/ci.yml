@@ -48,4 +48,5 @@ jobs:
       - run: npm run test:walk
       - run: npm run test:spacing
       - run: npm run test:fidelity
+      - run: npm run test:archive
       - run: npm run test:corpus -- --strict

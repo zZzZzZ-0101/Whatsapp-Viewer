@@ -184,6 +184,8 @@ npm run test:spacing # precise layout: nothing overlaps or touches (< 4 px) on a
                      #   and phone; Save reachable in Contact / Group info at six sizes (~3 min)
 npm run test:fidelity # reads as WhatsApp shows it: formatting incl. lists / quotes / `code`,
                      #   @mentions (iPhone isolates, numbers, ~ names), round video notes (~1 min)
+npm run test:archive # the archive copy: the export byte for byte + media, chat.html with no
+                     #   script, plain text, notes, README — read back by Python (~1 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

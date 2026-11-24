@@ -73,7 +73,7 @@ function resetState() {
   // Correction UI belongs to the chat that is being closed.
   for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
+  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -288,7 +288,7 @@ async function openExportNodes(nodes) {
     return;
   }
   if (!sources.length) {
-    showError(t('load.noChat', { n: nodes.length.toLocaleString() }));
+    showError(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
     return;
   }
   chatSources.list = sources;

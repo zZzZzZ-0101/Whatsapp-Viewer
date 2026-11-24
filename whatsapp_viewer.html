@@ -1620,6 +1620,7 @@
     border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
   .side-month:hover, .side-chat:hover { background: var(--panel-2); }
   .side-month.on { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+  .side-month.on .side-month-n { color: var(--text); }      /* readable on every accent's tint (a11y) */
   .side-month-name { width: 3.2em; flex: none; }
   .side-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
   .side-bar i { display: block; height: 100%; background: var(--accent); opacity: .6; border-radius: 3px; }
@@ -3529,6 +3530,15 @@
   .wa-mention:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   /* "~ Name": not in the exporter's contacts — the ~ is greyed, as in WhatsApp. */
   .sender-name .name-tilde { opacity: 0.55; font-weight: 400; }
+  /* A very long message folds after ~18 lines ("Read more", as WhatsApp). */
+  .msg-text.is-long { max-height: calc(1.45em * 18); overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent); mask-image: linear-gradient(to bottom, #000 80%, transparent); }
+  .read-more { all: unset; display: inline-block; margin-top: 4px; color: var(--accent-ink, var(--accent)); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .read-more:hover { text-decoration: underline; }
+  .read-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  /* Wrong file dropped: the export steps under the message. */
+  .err-how { max-width: 460px; margin: 16px auto 0; text-align: left; }
+  .pd-details summary { cursor: pointer; color: var(--text-dim); font-size: 13px; }
   /* A video note (round video message). */
   video.media-video.video-note { width: min(240px, 60vw); height: min(240px, 60vw); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #000; }
   .who-note .who-q { flex-basis: 100%; font-weight: 600; }
@@ -5441,6 +5451,10 @@
 </style>
 </head>
 <body>
+<noscript><div style="max-width:640px;margin:40px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;border:1px solid #ccc;border-radius:12px">
+<p><strong>This viewer needs JavaScript to read a chat.</strong> Your chat is safe either way: a WhatsApp export is a plain text file you can open in any text editor, and an archive copy made here contains chat.html, which needs no script.</p>
+<p><strong>这个查看器需要 JavaScript 才能读取聊天。</strong>无论如何你的聊天都是安全的：WhatsApp 导出的是纯文本文件，任何文本编辑器都能打开；在这里生成的存档副本里有 chat.html，不需要任何脚本。</p>
+</div></noscript>
 <!-- Icon set (Phase 5): our own line icons, one style — 24-unit grid,
      1.8 stroke, round ends — drawn for this viewer. Used as
      <svg class="ic"><use href="#i-name"/></svg> (icon() in the script). -->
@@ -5479,6 +5493,7 @@
       <button class="refresh-item phone-only" id="date-jump-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><span data-i18n="menu.jumpDate">Jump to a date…</span></button>
       <button class="refresh-item" id="contact-info-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contact"/></svg><span data-i18n="menu.contactInfo">Contact or group info</span></button>
       <button class="refresh-item" id="export-pdf-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.menu">Save chat as PDF…</span></button>
+      <button class="refresh-item" id="archive-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-keepsake"/></svg><span data-i18n="archive.menu">Save an archive copy…</span></button>
       <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
       <div class="refresh-sep" role="separator"></div>
       <button class="refresh-item" id="soft-refresh-btn"
@@ -5842,6 +5857,18 @@
   </div>
 </div>
 <div id="chat-print-view" class="chat-print-view" aria-hidden="true"></div>
+<!-- Archive copy (31-archive.js): plain files that need nothing from this viewer. -->
+<div class="modal-backdrop" id="archive-modal" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+  <div class="corr-inner">
+    <h2 class="corr-title" id="archive-title" data-i18n="archive.title">Save an archive copy</h2>
+    <p class="corr-intro" data-i18n="archive.intro">One .zip you can keep for decades: the export exactly as WhatsApp wrote it, the chat as a page that needs no script, the chat as plain text, your bookmarks and notes, and a README that explains it all. Nothing in it needs this viewer.</p>
+    <label class="corr-row" id="archive-media-row"><input type="checkbox" id="archive-media" checked /> <span id="archive-media-label">Include photos, videos and files</span></label>
+    <div class="pm-actions">
+      <button type="button" class="pm-btn" id="archive-cancel" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="pm-btn primary" id="archive-go"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span id="archive-go-label" data-i18n="archive.save">Save archive copy</span></button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 
@@ -6530,6 +6557,22 @@ const STRINGS = {
     'menu.contactInfo': 'Contact or group info',
     'menu.jumpDate': 'Jump to a date…',
     'side.label': 'This chat',
+    'archive.menu': 'Save an archive copy…',
+    'parse.notChat': 'This doesn\'t look like a WhatsApp chat',
+    'parse.notChatBody': '“{file}” has no lines like WhatsApp\'s “date, time - name: message”. To read a chat, export it from WhatsApp first:',
+    'parse.details': 'Details, for checking the file',
+    'load.noChatOne': 'There is no WhatsApp chat in the file you dropped. An export is a .zip — or a folder — with the chat\'s .txt file inside.',
+    'msg.readMore': 'Read more',
+    'archive.title': 'Save an archive copy',
+    'archive.intro': 'One .zip you can keep for decades: the export exactly as WhatsApp wrote it, the chat as a page that needs no script, the chat as plain text, your bookmarks and notes, and a README that explains it all. Nothing in it needs this viewer.',
+    'archive.withMedia': 'Include the {n} photos, videos and files (about {mb} MB)',
+    'archive.save': 'Save archive copy',
+    'archive.packing': 'Packing… {pct}%',
+    'archive.done': 'Archive copy saved. Keep it somewhere safe: it holds a private conversation.',
+    'archive.fileWord': 'archive',
+    'archive.htmlSub': '{n} messages · archive copy made on {date} · this page needs no script',
+    'archive.noteLabel': 'Note',
+    'archive.noBookmarks': 'No bookmarks.',
     'side.thisChat': 'This chat',
     'side.months': 'Month by month',
     'side.media': 'Media',
@@ -6877,14 +6920,14 @@ const STRINGS = {
     'parse.indexing': 'Building search index…',
     'parse.error': 'Parsed 0 messages from {file}',
     'parse.tryAgain': 'Try again',
-    'parse.diagRead': 'The file was read ({n} characters) but no lines matched the WhatsApp date/sender pattern. Below are the first 20 lines as actually read. <strong>Copy a few of these lines and share them</strong> — the parser can be adjusted to match your phone\u2019s format precisely.',
+    'parse.diagRead': 'The file was read ({n} characters), but none of its lines looks like WhatsApp\'s “date, time - name: message”. If it is a WhatsApp export, here are its first 20 lines as read, to compare with the file. Nothing here is sent anywhere.',
     'parse.fileEmpty': '(file is empty)',
     'parse.emptyFile': '“{file}” is empty — there is nothing in it to show. Was the export finished? Try exporting the chat again in WhatsApp (Chat → More → Export chat).',
     'parse.diagReasons': 'Common reasons this happens:',
     'parse.diagReasonList': '<li>The date uses a separator other than <code>/</code> (e.g. <code>-</code>, <code>.</code> or ISO format)</li><li>Locale-specific timestamp order, or AM/PM in another language</li><li>The file is a different file (a privacy notice, etc.) — check the file name above</li>',
     'load.indexing': 'Looking through your files…',
     'load.reading': 'Reading {name}…',
-    'load.noChat': 'No chat .txt file found among {n} items. Drop the WhatsApp export (.zip) or the folder that contains the chat .txt.',
+    'load.noChat': 'There is no WhatsApp chat in what you dropped ({n} files). An export is a .zip — or a folder — with the chat\'s .txt file inside.',
     'load.failed': 'Could not open this export: {msg}',
     'zip.notZip': 'This file is not a ZIP archive (or it is damaged). Drop the original WhatsApp export .zip, or unzip it and drop the folder.',
     'zip.corrupt': 'This ZIP is damaged — part of it could not be read. Try exporting the chat from WhatsApp again, or unzip it and drop the folder.',
@@ -7292,6 +7335,22 @@ const STRINGS = {
     'menu.contactInfo': '联系人或群组信息',
     'menu.jumpDate': '跳转到日期…',
     'side.label': '这个聊天',
+    'archive.menu': '保存存档副本…',
+    'parse.notChat': '这看起来不是 WhatsApp 聊天记录',
+    'parse.notChatBody': '“{file}”里没有 WhatsApp 那样以日期和时间开头、接着是名字和内容的行。要阅读聊天，请先从 WhatsApp 导出：',
+    'parse.details': '细节（用来核对文件）',
+    'load.noChatOne': '拖入的文件里没有 WhatsApp 聊天。导出的聊天是一个 .zip（或一个文件夹），里面有聊天的 .txt 文件。',
+    'msg.readMore': '阅读更多',
+    'archive.title': '保存存档副本',
+    'archive.intro': '一个可以保存几十年的 .zip：WhatsApp 导出的原样文件、不需要任何脚本的网页版聊天、纯文本版聊天、你的书签和备注，以及一份说明一切的 README。里面没有任何东西需要这个查看器才能打开。',
+    'archive.withMedia': '包括 {n} 个照片、视频和文件（约 {mb} MB）',
+    'archive.save': '保存存档副本',
+    'archive.packing': '正在打包…{pct}%',
+    'archive.done': '存档副本已保存。请放在安全的地方——里面是私人的对话。',
+    'archive.fileWord': '存档',
+    'archive.htmlSub': '{n} 条消息 · 存档副本生成于 {date} · 这个网页不需要任何脚本',
+    'archive.noteLabel': '备注',
+    'archive.noBookmarks': '没有书签。',
     'side.thisChat': '这个聊天',
     'side.months': '按月浏览',
     'side.media': '媒体',
@@ -7639,14 +7698,14 @@ const STRINGS = {
     'parse.indexing': '正在建立搜索索引…',
     'parse.error': '未能从 {file} 解析出任何消息',
     'parse.tryAgain': '重试',
-    'parse.diagRead': '文件已读取（{n} 个字符），但没有任何一行符合 WhatsApp 的日期/发送者格式。下面是实际读到的前 20 行。<strong>复制其中几行发给维护者</strong>，即可让解析器精确适配你手机的格式。',
+    'parse.diagRead': '文件已读取（{n} 个字符），但没有一行像 WhatsApp 那样以日期和时间开头、接着是名字和内容。如果它确实是 WhatsApp 导出的文件，下面是读到的前 20 行，可以和文件对照。这里的任何内容都不会发送到任何地方。',
     'parse.fileEmpty': '（文件为空）',
     'parse.emptyFile': '“{file}”是空的——里面没有可以显示的内容。导出是否已完成？请在 WhatsApp 里重新导出聊天（聊天 → 更多 → 导出聊天）。',
     'parse.diagReasons': '常见原因：',
     'parse.diagReasonList': '<li>日期分隔符不是 <code>/</code>（例如 <code>-</code>、<code>.</code> 或 ISO 格式）</li><li>时间戳顺序因地区而异，或上午/下午使用了其他语言</li><li>这其实是另一个文件（例如隐私说明）— 请核对上方的文件名</li>',
     'load.indexing': '正在查看你的文件…',
     'load.reading': '正在读取 {name}…',
-    'load.noChat': '在 {n} 个项目中没有找到聊天 .txt 文件。请拖入 WhatsApp 导出的 .zip，或包含聊天 .txt 的文件夹。',
+    'load.noChat': '拖入的 {n} 个文件里没有 WhatsApp 聊天。导出的聊天是一个 .zip（或一个文件夹），里面有聊天的 .txt 文件。',
     'load.failed': '无法打开这个导出文件：{msg}',
     'zip.notZip': '这不是 ZIP 压缩包（或文件已损坏）。请拖入 WhatsApp 原始导出的 .zip，或先解压再拖入文件夹。',
     'zip.corrupt': '这个 ZIP 已损坏，有一部分无法读取。请在 WhatsApp 中重新导出聊天，或先解压再拖入文件夹。',
@@ -9518,6 +9577,7 @@ const OVERLAY_PRIORITY = [
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
   ['#pdf-modal',      () => closeChatPdfModal()],
+  ['#archive-modal',  () => closeArchiveModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
   ['#lightbox',       () => closeLightbox()],
@@ -14131,7 +14191,7 @@ function resetState() {
   // Correction UI belongs to the chat that is being closed.
   for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
+  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -14346,7 +14406,7 @@ async function openExportNodes(nodes) {
     return;
   }
   if (!sources.length) {
-    showError(t('load.noChat', { n: nodes.length.toLocaleString() }));
+    showError(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
     return;
   }
   chatSources.list = sources;
@@ -14884,8 +14944,14 @@ function showError(msg) {
   mainStage.innerHTML = `
     <div id="loading">
       <div class="load-error" role="alert">${escapeHtml(msg)}</div>
+      ${howToExportHtml()}
       <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
     </div>`;
+}
+/* The three steps to get a chat out of WhatsApp, wherever a wrong file was
+   dropped (2026-11-24: first-time readers got only "no chat .txt found"). */
+function howToExportHtml() {
+  return `<div class="landing-how err-how"><h3>${escapeHtml(t('library.howTitle'))}</h3><ol><li>${escapeHtml(t('library.how1'))}</li><li>${t('library.how2')}</li><li>${escapeHtml(t('library.how3'))}</li></ol></div>`;
 }
 
 /* ---------- Parsing ---------- */
@@ -17088,7 +17154,7 @@ async function addExportToCurrent(files) {
   // chat as it is, with a notice.
   try { found = await discoverChatSources(nodes); }
   catch (e) { showCorrToast(zipErrorMessage(e)); return; }
-  if (!found.length) { showCorrToast(t('load.noChat', { n: nodes.length.toLocaleString() })); return; }
+  if (!found.length) { showCorrToast(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() })); return; }
   const srcs = currentSources().concat(found);
   chatSources.list = Array.from(new Set(chatSources.list.concat(found)));
   markLoadStart();
@@ -17610,16 +17676,23 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
 
     // Theme colours (the fixed dark-theme greys were unreadable on light
     // themes), and a way to try another file.
+    // Plain words first, with the way to export a chat; the technical details
+    // folded away (2026-11-24: a first-time reader who dropped a shopping
+    // list got a hex dump and "send these lines to the maintainer").
     mainStage.innerHTML = `
       <div class="parse-diag">
-        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.error', { file: filename }))}</h2>
-        <p style="margin-bottom:18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
+        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.notChat'))}</h2>
+        <p style="margin-bottom:6px">${escapeHtml(t('parse.notChatBody', { file: filename }))}</p>
+        ${howToExportHtml()}
+        <button class="opt-btn ghost" onclick="location.reload()" style="margin:14px 0 18px">${escapeHtml(t('parse.tryAgain'))}</button>
+        <details class="pd-details"><summary>${escapeHtml(t('parse.details'))}</summary>
+        <p style="margin:10px 0 18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
         <div class="pd-box" style="font-size:12.5px">${lineDisplay || `<em>${escapeHtml(t('parse.fileEmpty'))}</em>`}</div>
         <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">${escapeHtml(t('parse.firstBytes'))}</h3>
         <pre class="pd-box" style="font-size:11.5px;overflow:auto">${hex.trim()}</pre>
         <p style="margin-top:18px;font-size:13px">${escapeHtml(t('parse.diagReasons'))}</p>
         <ul style="padding-left:22px;margin-top:6px;font-size:13px">${t('parse.diagReasonList')}</ul>
-        <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
+        </details>
       </div>`;
     return;
   }
@@ -19370,6 +19443,7 @@ async function navigateTo(idx, opts = {}) {
       const textEl = el.querySelector('.msg-text');
       const persist = !!(opts.query || opts.persistHighlight);
       if (opts.query && textEl) {
+        unfoldMessage(textEl);                 // a hit may be in the folded part of a long message
         applyInlineHighlight(textEl, state.messages[targetIdx].text || '', opts.query);
         state._inlineHighlightedIdx = targetIdx;
       }
@@ -20395,6 +20469,15 @@ function buildMessageEl(msg, idx) {
     renderRichText(textDiv, text);
     if (msg.isSystem && _NOTICE_SVG[msg.kind]) { const ni = _el('span', 'notice-icon'); ni.appendChild(iconEl(_NOTICE_SVG[msg.kind])); textDiv.prepend(ni); }
     bubble.appendChild(textDiv);
+    // A very long message folds after ~18 lines with "Read more", as in
+    // WhatsApp (2026-11-24: one message filled several screens).
+    if (!msg.isSystem && (text.length > 1500 || text.split('\n', 32).length > 30)) {
+      textDiv.classList.add('is-long');
+      const more = _el('button', 'read-more', t('msg.readMore'));
+      more.type = 'button';
+      more.addEventListener('click', e => { e.stopPropagation(); unfoldMessage(textDiv); });
+      bubble.appendChild(more);
+    }
   }
 
   // Time + (optional) edited label
@@ -20437,6 +20520,16 @@ function buildMessageEl(msg, idx) {
   return row;
 }
 
+
+/* "Read more": the whole message. The reader asked for it, so the text grows
+   downward from where they are reading; row positions are measured again. */
+function unfoldMessage(textDiv) {
+  if (!textDiv || !textDiv.classList.contains('is-long')) return;
+  textDiv.classList.remove('is-long');
+  const more = textDiv.parentNode && textDiv.parentNode.querySelector(':scope > .read-more');
+  if (more) more.remove();
+  if (typeof refreshMessageTopCache === 'function') refreshMessageTopCache();
+}
 /* ============================================================
    KIND COMPONENTS — how each message kind looks (EDGE_CASES.md §1)
    buildKindContent(msg) returns the element that replaces the usual
@@ -23795,6 +23888,220 @@ function sideSyncMonth(date) {
   if (el) { el.classList.add('on'); if (el.scrollIntoView && $('chat-side').scrollHeight > $('chat-side').clientHeight) el.scrollIntoView({ block: 'nearest' }); }
   _sideMonthOn = k;
 }
+/* ============================================================
+   ARCHIVE COPY — for the long term (2026-11-24)
+
+   Lai: "whatever exists in 10, 20 or 30 years, there must be a way to open
+   this." No program lasts that long for certain; plain files do. One .zip
+   that needs nothing from this viewer to be read:
+     chat/          the export exactly as WhatsApp wrote it (text byte for
+                    byte, every photo / video / file it holds) — any text
+                    editor reads it, and this viewer reopens the folder
+     chat.html      the conversation as a page with NO script: any browser,
+                    with JavaScript off, even a text-only one
+     chat.txt       the conversation as plain text, with the reader's names
+                    and corrections
+     notes/         bookmarks and notes as text; everything saved for this
+                    chat as JSON (the backup format, docs/FORMAT.md)
+     README.txt     what each file is, in plain English and Chinese
+   Written with the built-in STORE zip writer (13): nothing compressed,
+   nothing fetched. O(N) over the messages + the size of the media.
+   ============================================================ */
+let _archiveBusy = false;
+
+function _archiveMedia() {
+  const seen = new Map();
+  for (const m of state.messages) {
+    if (m.attachment && !m.hiddenCopy && hasMedia(m.attachment) && !seen.has(m.attachment.toLowerCase())) seen.set(m.attachment.toLowerCase(), m.attachment);
+  }
+  return [...seen.values()];
+}
+function _archiveSize(names) {
+  let bytes = 0;
+  for (const n of names) { const v = state.fileMap.get(n.toLowerCase()); bytes += v ? (v.size || v.usize || 0) : 0; }
+  return bytes;
+}
+const _archiveEsc = s => String(s).replace(/[⁦-⁩]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function _archiveDay(m) {
+  const p = dateParts(m.date);
+  return p ? `${p[0]}-${String(p[1] + 1).padStart(2, '0')}-${String(p[2]).padStart(2, '0')}` : (m.date || '');
+}
+function _archiveWho(m) { return m.sender ? (getResolvedDisplayName(m.sender) || m.sender) : ''; }
+
+/* The conversation as plain text: "2025-01-05 09:00  Ana: text". */
+function _archiveText() {
+  const out = [];
+  for (const m of state.messages) {
+    if (m._isReactionRecord || m.hiddenCopy) continue;
+    const when = `${_archiveDay(m)} ${m.time || ''}`.trim();
+    const body = (m.text || '').replace(/[⁦-⁩]/g, '');
+    const att = m.attachment ? `[${displayFileName(m.attachment)}]` : '';
+    if (m.isSystem) out.push(`${when}  — ${body || kindPreview(m) || ''}`);
+    else out.push(`${when}  ${_archiveWho(m)}: ${[att, body].filter(Boolean).join(' ')}`);
+  }
+  return out.join('\n') + '\n';
+}
+
+/* The conversation as a page with no script, in parts (a Blob from strings). */
+function _archiveHtml(title, mediaIn) {
+  const parts = [];
+  const me = state.myName;
+  parts.push(`<!doctype html>\n<html lang="${CURRENT_LANG === 'zh' ? 'zh-CN' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${_archiveEsc(title)}</title><style>
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:#efeae2;color:#111b21}
+main{max-width:860px;margin:0 auto;padding:16px}h1{font-size:20px;margin:8px 0 2px}.sub{color:#667781;font-size:13px;margin-bottom:16px}
+.d{text-align:center;margin:14px 0 8px}.d span{background:#fff;border-radius:8px;padding:3px 10px;font-size:12.5px;color:#54656f}
+.m{display:flex;margin:3px 0}.me{justify-content:flex-end}.sys{justify-content:center}
+.b{max-width:75%;background:#fff;border-radius:9px;padding:6px 9px 4px;box-shadow:0 1px .5px rgba(0,0,0,.13);white-space:pre-wrap;overflow-wrap:anywhere}
+.me .b{background:#d9fdd3}.sys .b{background:#fff5c4;font-size:13px;color:#54656f;text-align:center}
+.n{font-size:12.5px;font-weight:600;color:#1f7a5c}.tm{font-size:11px;color:#667781;text-align:right}
+.b img,.b video{max-width:100%;border-radius:6px;display:block}.b audio{max-width:100%}
+@media (prefers-color-scheme:dark){body{background:#0b141a;color:#e9edef}.b{background:#202c33}.me .b{background:#005c4b}.sys .b{background:#1f2c33;color:#8696a0}.d span{background:#182229;color:#8696a0}.n{color:#53bdeb}.tm,.sub{color:#8696a0}}
+</style></head><body><main>\n<h1>${_archiveEsc(title)}</h1>\n<div class="sub">${_archiveEsc(t('archive.htmlSub', { n: state.messages.length.toLocaleString(), date: new Date().toLocaleDateString() }))}</div>\n`);
+  let day = null;
+  for (const m of state.messages) {
+    if (m._isReactionRecord || m.hiddenCopy) continue;
+    const d = _archiveDay(m);
+    if (d !== day) { day = d; parts.push(`<div class="d"><span>${_archiveEsc(formatDate(m.date) || d)}</span></div>\n`); }
+    const side = m.isSystem ? 'sys' : (m.sender === me ? 'me' : 'them');
+    let inner = '';
+    if (!m.isSystem && side === 'them' && state.senders.length >= 3) inner += `<div class="n">${_archiveEsc(_archiveWho(m))}</div>`;
+    if (m.attachment) {
+      const f = m.attachment, href = 'chat/' + encodeURI(f).replace(/#/g, '%23');
+      if (!mediaIn.has(f.toLowerCase())) inner += `<div>[${_archiveEsc(displayFileName(f))}]</div>`;
+      else if (isImageExt(f)) inner += `<img src="${escapeHtml(href)}" alt="${_archiveEsc(displayFileName(f))}" loading="lazy">`;
+      else if (isVideoExt(f)) inner += `<video src="${escapeHtml(href)}" controls preload="none"></video>`;
+      else if (isAudioExt(f)) inner += `<audio src="${escapeHtml(href)}" controls preload="none"></audio>`;
+      else inner += `<a href="${escapeHtml(href)}">${_archiveEsc(displayFileName(f))}</a>`;
+    }
+    const text = m.isDeleted ? positionPreview(m) : (m.text || (m.isSystem ? kindPreview(m) || '' : ''));   // deleted: worded as in the chat
+    if (text) inner += `<div>${_archiveEsc(text)}</div>`;
+    if (!m.isSystem && m.time) inner += `<div class="tm">${_archiveEsc(m.time)}</div>`;
+    parts.push(`<div class="m ${side}"><div class="b">${inner}</div></div>\n`);
+  }
+  parts.push('</main></body></html>\n');
+  return new Blob(parts, { type: 'text/html' });
+}
+
+function _archiveBookmarks() {
+  const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const out = [];
+  for (const k of Object.keys(bm).map(Number).filter(Number.isFinite).sort((a, b) => a - b)) {
+    const m = state.messages[k], b = bm[k];
+    if (!m) continue;
+    out.push(`${_archiveDay(m)} ${m.time || ''}  ${_archiveWho(m)}: ${(m.text || (m.attachment ? '[' + displayFileName(m.attachment) + ']' : '')).replace(/[⁦-⁩]/g, '')}`);
+    if (b && b.note) out.push(`    ${t('archive.noteLabel')}: ${b.note}`);
+  }
+  return out.length ? out.join('\n') + '\n' : t('archive.noBookmarks') + '\n';
+}
+
+function _archiveReadme(title, withMedia) {
+  return `${title}
+${'='.repeat(Math.min(60, title.length + 4))}
+
+EN — An archive copy of a WhatsApp chat, made by WhatsApp Viewer-Zzz on
+this device on ${new Date().toISOString().slice(0, 10)}. Nothing in it needs that viewer.
+
+  chat/          The export exactly as WhatsApp wrote it: the chat text
+                 file (UTF-8 plain text, one message per line, "date, time
+                 - name: text")${withMedia ? ' and every photo, video and file it held' : ' (photos and videos left out)'}.
+                 Any text editor opens it; WhatsApp Viewer-Zzz reopens the folder.
+  chat.html      The conversation as a web page with no script. Open it in
+                 any browser, even with JavaScript turned off.
+  chat.txt       The conversation as plain text, with the names and
+                 corrections you made.
+  notes/bookmarks.txt   Your bookmarks and notes.
+  notes/my-data.json    Everything saved for this chat (names, photos you
+                 chose, bookmarks, corrections, keepsake), as JSON.
+
+Keep this .zip somewhere safe; it holds a private conversation.
+
+中文 — 这是一个 WhatsApp 聊天的存档副本，由 WhatsApp Viewer-Zzz 于
+${new Date().toISOString().slice(0, 10)} 在这台设备上生成。里面的任何文件都不需要那个查看器就能打开。
+
+  chat/          WhatsApp 导出的原样文件：聊天文本（UTF-8 纯文本，每行一条消息，
+                 "日期, 时间 - 名字: 内容"）${withMedia ? '，以及其中所有照片、视频和文件' : '（未包含照片和视频）'}。
+                 任何文本编辑器都能打开；WhatsApp Viewer-Zzz 可以重新打开这个文件夹。
+  chat.html      不含任何脚本的网页版聊天。任何浏览器都能打开，关掉 JavaScript 也可以。
+  chat.txt       纯文本版聊天，带着你设置的名字和更正。
+  notes/bookmarks.txt   你的书签和备注。
+  notes/my-data.json    这个聊天保存的全部内容（名字、你选的头像、书签、更正、纪念册），JSON 格式。
+
+请把这个 .zip 放在安全的地方——里面是私人的对话。
+`;
+}
+
+function openArchiveModal() {
+  if (!state.messages.length) return;
+  closeHeaderMenu(false);
+  const media = _archiveMedia();
+  const mb = (_archiveSize(media) / 1048576).toFixed(1);
+  $('archive-media-label').textContent = t('archive.withMedia', { n: media.length.toLocaleString(), mb });
+  $('archive-media').checked = true;
+  $('archive-media-row').hidden = media.length === 0;
+  $('archive-go-label').textContent = t('archive.save');
+  $('archive-modal').classList.add('open');
+  trapFocus($('archive-modal'));
+}
+function closeArchiveModal() {
+  const modal = $('archive-modal');
+  if (!modal.classList.contains('open')) return;
+  releaseFocusFrom(modal);
+  modal.classList.remove('open');
+}
+
+async function saveArchiveCopy() {
+  if (_archiveBusy || !state.messages.length) return;
+  _archiveBusy = true;
+  const gen = state.loadGen, label = $('archive-go-label');
+  try {
+    const title = _pdfChatTitle();
+    const withMedia = $('archive-media').checked;
+    const files = [];
+    const srcs = currentSources();
+    for (let i = 0; i < srcs.length; i++) {
+      const s = srcs[i];
+      const raw = s.text instanceof Blob ? s.text : await zipEntryBlob(s.text);
+      files.push({ name: (srcs.length > 1 ? `chat/export-${i + 1}/` : 'chat/') + (s.textName || '_chat.txt'), blob: raw });
+    }
+    const mediaIn = new Set();
+    if (withMedia) {
+      const names = _archiveMedia();
+      for (let i = 0; i < names.length; i++) {
+        if (state.loadGen !== gen) return;
+        const blob = await getMediaBlob(names[i]);
+        if (blob) { files.push({ name: 'chat/' + names[i], blob }); mediaIn.add(names[i].toLowerCase()); }
+        if (i % 25 === 0) label.textContent = t('archive.packing', { pct: Math.round(i / Math.max(1, names.length) * 80) });
+      }
+    }
+    files.push({ name: 'chat.html', blob: _archiveHtml(title, mediaIn) });
+    files.push({ name: 'chat.txt', blob: new Blob(['﻿' + _archiveText()], { type: 'text/plain' }) });
+    files.push({ name: 'notes/bookmarks.txt', blob: new Blob(['﻿' + _archiveBookmarks()], { type: 'text/plain' }) });
+    const rec = (await dbGet(state.chatId)) || state.chatMeta || {};
+    files.push({ name: 'notes/my-data.json', blob: new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' }) });
+    files.push({ name: 'README.txt', blob: new Blob(['﻿' + _archiveReadme(title, withMedia)], { type: 'text/plain' }) });
+    label.textContent = t('archive.packing', { pct: 90 });
+    const zip = await buildStoreZip(files);
+    if (state.loadGen !== gen) return;
+    const url = URL.createObjectURL(zip);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(title || 'chat').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'chat'} - ${t('archive.fileWord')} ${new Date().toISOString().slice(0, 10)}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    closeArchiveModal();
+    showCorrToast(t('archive.done'));
+  } catch (e) {
+    showCorrToast(t('alert.exportFailed', { msg: e && e.message ? e.message : String(e) }));
+  } finally {
+    _archiveBusy = false;
+    label.textContent = t('archive.save');
+  }
+}
+
+$('archive-item').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openArchiveModal(); });
+$('archive-cancel').addEventListener('click', closeArchiveModal);
+$('archive-go').addEventListener('click', saveArchiveCopy);
+$('archive-modal').addEventListener('click', e => { if (e.target === $('archive-modal')) closeArchiveModal(); });
 </script>
 </body>
 </html>
