@@ -35,6 +35,10 @@
     font-size: 14px;
     flex-shrink: 0;
   }
+  /* Sliders start on one line and selects share one width, whatever the
+     label's length (2026-11-24: three sliders started at three places). */
+  .setting-row > label:first-child { flex-basis: 9.5em; }
+  .setting-row > select { width: 11em; }
   .setting-row input[type="range"] {
     flex: 1;
     accent-color: var(--accent);
@@ -133,11 +137,13 @@
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid var(--border);
+    margin-bottom: 16px;      /* the upload tile never touches the button under it (was 0 px) */
   }
+  .pm-bg-info { text-wrap: pretty; }
   .pm-bg-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     margin-top: 8px;
   }
   .pm-bg-thumb {
@@ -409,7 +415,7 @@
   .mem-wrap { flex: 1; display: flex; min-height: 0; }
   .mem-wrap > .ov-body { min-width: 0; }
   .mem-nav { width: 196px; flex-shrink: 0; padding: 14px 10px; border-right: 1px solid var(--border); overflow-y: auto; background: var(--panel); }
-  .mem-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; margin-bottom: 2px; border: 0; border-radius: 8px;
+  .mem-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; margin-bottom: 4px; border: 0; border-radius: 8px;
     background: none; color: var(--text-dim); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
   .mem-nav-btn:hover { background: var(--panel-2); color: var(--text); }
   .mem-nav-btn[aria-current="page"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font-weight: 600; }

@@ -220,6 +220,7 @@ function renderParticipantsList(senders, query) {
     nameInput.className = 'pp-name-input';
     nameInput.value = getPendingDisplayName(sender) || '';
     nameInput.placeholder = sender;
+    nameInput.title = getPendingDisplayName(sender) || sender;   // the whole name, when it ends in "…"
     nameInput.addEventListener('input', () => {
       _pendingParticipantEdits[sender] = _pendingParticipantEdits[sender] || {};
       _pendingParticipantEdits[sender].name = nameInput.value;
@@ -337,7 +338,7 @@ function handleAvatarUpload(file, targetEl, name) {
    so each can be taken away again: "Remove photo" goes back to the letter
    (or the group icon) when Save is pressed. The export is never touched. */
 function paintProfileAvatar(el, name, photo) {
-  const cp = `<div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
+  const cp = `<div class="pm-avatar-overlay">${icon('camera')}<span>${escapeHtml(t('profile.changePhoto'))}</span></div>`;
   el.innerHTML = photo ? `<img src="${safeImageSrc(photo)}" alt="">${cp}`
     : `<span id="${el.id}-letter">${escapeHtml(initialOf(getResolvedDisplayName(name)))}</span>${cp}`;
   el.dataset.pending = photo || '';
