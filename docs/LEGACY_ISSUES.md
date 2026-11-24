@@ -896,6 +896,35 @@ Checked and fine: combining from Contact info, Memories never pops up, zero
 requests, no errors. Not verifiable here: real iPhone / Safari (item 12, Back
 swipe), the native date picker's language.
 
+## L-61 Every device, precise layout, WhatsApp's own features, 30-year files — **DONE 2026-11-24**
+
+Lai: look after users on every device; make it open in 30 years; research
+WhatsApp's new features; precise spacing ("icons must not overlap"); the
+empty sides on a computer; "@someone is a function". Measured first, each
+fix reproduced in a suite before it was made:
+- **Contact / Group info: Save could not be reached** on most screens (the
+  dialog was taller than the screen and did not scroll) — now it fits, Save
+  stays in view. `test:spacing` P1 (six sizes).
+- **Overlaps / touching** (measured to the pixel): "Change photo" drawn over
+  an avatar's letter, the background tile touching the button under it
+  (0 px), misaligned sliders / selects, 2 px between phone header buttons.
+  `test:spacing` audits every screen on a computer and a phone (no overlap,
+  nothing closer than 4 px).
+- **WhatsApp fidelity:** @mentions (iPhone isolates, Android digits, plain
+  names), 2024 formatting (`code`, bullet / numbered lists, quotes), "~ Name",
+  usernames, round video notes. `test:fidelity`. Unverified wordings listed
+  in EDGE_CASES §4.2b — need Lai's real lines.
+- **Layout:** full-width wallpaper with the reader's column; a sidebar on
+  wide screens (month by month); a two-column start page; short screens
+  compact; "Which one are you?" five + Others. `test:spacing` P7–P11.
+- **The long term:** an archive copy (export byte for byte + media, a
+  script-free chat.html, plain text, notes, README) and docs/FORMAT.md.
+  `test:archive` (read back by Python).
+- Wrong files in plain words with the export steps; long messages fold with
+  "Read more". `test:walk` W11, `test:fidelity` F7.
+- **Parser 26 % faster** (300k: 1,937 → 1,431 ms, identical output);
+  a Web Worker parser deferred (DECISIONS 2026-11-24).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

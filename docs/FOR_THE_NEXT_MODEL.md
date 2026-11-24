@@ -69,9 +69,11 @@ Each row: what it is, why it was chosen, what proves a replacement is better.
 
 ## 4. Where it is weak (honest list, updated 2026-10-15)
 
-- **Everything runs on the main thread.** Parsing 500k lines takes ~13 s and
-  a correction re-renders for ~1 s at that size. A Web Worker parser and an
-  incremental correction pass are the obvious next steps.
+- **Everything runs on the main thread.** Parsing 300k messages takes ~1.4 s
+  (2026-11-24, after a profiled 26 % speed-up; it yields to the UI with a
+  progress bar) and a correction re-renders for ~1 s at 500k. A Web Worker
+  parser and an incremental correction pass are the next steps
+  (DECISIONS 2026-11-24 says why the Worker waited).
 - **Stored data may be evicted by the browser.** Since 2026-10-15 the app asks
   for persistent storage (`navigator.storage.persist()`, on the first save),
   but the browser decides; Safari may still evict after weeks unused.
