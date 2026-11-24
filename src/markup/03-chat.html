@@ -4,6 +4,9 @@
   <span class="ps-msg" id="ps-msg"></span>
 </div>
 
+<!-- Wide screens: this chat at a glance, month by month, other chats (30-chat-side.js). -->
+<aside id="chat-side" data-i18n-aria="side.label" aria-label="This chat" hidden></aside>
+
 <main id="main-content">
   <!-- Search results side panel. Slides in from the left when search has
        1+ matches. Lazy-renders rows on scroll, can be sorted, and shows
@@ -97,6 +100,14 @@
       <input type="search" id="lib-search" class="lib-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" style="display:none" />
       <div id="recent-chats">
         <!-- Cards inserted via JS. Empty state shown when none. -->
+      </div>
+      <div class="landing-how">
+        <h3 data-i18n="library.howTitle">How to get a chat out of WhatsApp</h3>
+        <ol>
+          <li data-i18n="library.how1">Open the chat and tap its name at the top.</li>
+          <li data-i18n-html="library.how2">Choose <strong>Export chat</strong> → <strong>Include media</strong>.</li>
+          <li data-i18n="library.how3">Save the .zip on this device and drop it here, or choose it above.</li>
+        </ol>
       </div>
     </div>
   </div>

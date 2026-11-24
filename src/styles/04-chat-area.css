@@ -32,7 +32,10 @@
        stable and throws scrollTop to a bogus value — the chat appears to
        "collapse" with nothing visible. Disabling it lets us own scrollTop. */
     overflow-anchor: none;
-    padding: 14px clamp(12px, 4vw, 40px);
+    /* The wallpaper fills the whole width; the messages keep to the reader's
+       column (Settings → chat column width), centred by the padding
+       (2026-11-24: a 980 px "strip" with empty sides on a computer). */
+    padding: 14px max(clamp(12px, 4vw, 40px), calc((100% - var(--chat-max-width, 980px)) / 2));
     display: flex;
     flex-direction: column;
     gap: 1px;
@@ -41,13 +44,7 @@
     background-image:
       radial-gradient(circle at 12% 18%, rgba(255,255,255,0.018) 0, transparent 36%),
       radial-gradient(circle at 84% 70%, rgba(0,168,132,0.025) 0, transparent 38%);
-    /* Cap the column width so on wide displays the chat doesn't sprawl
-       across the screen with empty space in the middle. Adjustable via
-       the "Chat width" slider in Settings. */
-    max-width: var(--chat-max-width, 980px);
     width: 100%;
-    margin-left: auto;
-    margin-right: auto;
   }
 
   /* Density variants — set CSS vars that the message-row and bubble

@@ -19,6 +19,17 @@
          one width
      P5  a long participant name ends in "…" and keeps the whole name as
          its title
+     P7  a computer: the wallpaper fills the chat's width; the messages keep
+         to the reader's column (it was a 980 px strip with empty sides)
+     P8  a wide screen (≥ 1200 px) has the chat sidebar: the numbers, Media /
+         Memories / Bookmarks, month by month (a tap goes there; the month
+         being read is marked), other chats; a narrower one has none
+     P9  the start page on a computer: the two cards side by side, tops
+         aligned, the old stray 1 px line gone, the export steps shown
+     P10 a short screen (200 % zoom, 640×360): the chrome takes at most 45 %
+         of the height; every ⚙ item can be reached
+     P11 "Which one are you?" in a 15-person group: five people and
+         "Others (10)…", which shows everyone
      P6  zero network requests, no page errors
 
    Usage: node tests/e2e/spacing.mjs     (exit 1 on any failure)
@@ -132,6 +143,7 @@ const SCREENS = [
   ['Memories', ONE, () => openAnalytics('today'), '#analytics'],
   ['My corrections', ONE, () => openCorrModal(), '#corr-modal'],
   ['Save as PDF', ONE, () => openChatPdfModal(), '#pdf-modal'],
+  ['sidebar', ONE, null, '#chat-side'],
 ];
 for (const [w, h, tag] of [[1440, 900, 'computer'], [390, 844, 'phone']]) {
   const { ctx, page } = await openPage({ width: w, height: h }, w < 600);
@@ -139,6 +151,7 @@ for (const [w, h, tag] of [[1440, 900, 'computer'], [390, 844, 'phone']]) {
   for (const [name, dir, open, sel] of SCREENS) {
     if (dir && loaded !== dir) { if (loaded) await page.goto(pathToFileURL(VIEWER).href); await load(page, dir); loaded = dir; }
     if (open) { await page.evaluate(open); await settle(page, 700); }
+    if (!(await page.evaluate(sel => { const e = document.querySelector(sel); return !!e && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none'); }, sel))) continue;
     const found = await page.evaluate(`(${AUDIT.toString()})(document.querySelector(${JSON.stringify(sel)}))`);
     check(`P2 ${tag} · ${name}: nothing overlaps or touches`, found.length === 0, found.slice(0, 4).join(' | '));
     if (open) {
@@ -176,6 +189,60 @@ console.log('\nP3–P5  avatars, Settings, long names');
   await page.waitForSelector('#profile-modal.open .pp-name-input');
   const p5 = await page.evaluate(() => { const i = [...document.querySelectorAll('.pp-name-input')].find(x => /Montgomery/.test(x.title)); return i && { ellipsis: getComputedStyle(i).textOverflow, cut: i.scrollWidth > i.clientWidth, title: i.title }; });
   check('P5 a long name ends in "…" and keeps the whole name as its title', !!p5 && p5.ellipsis === 'ellipsis' && p5.cut && /Montgomery-Smith/.test(p5.title), JSON.stringify(p5));
+  await ctx.close();
+}
+
+// ---------- P7–P11 ----------
+console.log('\nP7–P11  the layout on computers, wide and short screens');
+{
+  const { ctx, page } = await openPage({ width: 1920, height: 1080 }, false);
+  await page.waitForSelector('#landing');
+  const p9 = await page.evaluate(() => {
+    const up = $('drop-zone').getBoundingClientRect(), lib = document.querySelector('#landing > .landing-library').getBoundingClientRect();
+    return { side: lib.left > up.right, tops: Math.abs(up.top - lib.top), bottoms: Math.abs(up.bottom - lib.bottom), line: getComputedStyle(document.querySelector('.landing-upload')).borderRightWidth, how: document.querySelectorAll('.landing-how li').length };
+  });
+  check('P9 the start page: two cards side by side, tops and bottoms aligned, no stray line, the export steps', p9.side && p9.tops <= 2 && p9.bottoms <= 2 && p9.line === '0px' && p9.how === 3, JSON.stringify(p9));
+  await load(page, ONE);
+  const p7 = await page.evaluate(() => {
+    const ca = $('chat-area').getBoundingClientRect(), side = $('chat-side').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('#chat-area .msg-row .bubble')].map(b => b.getBoundingClientRect());
+    const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chat-max-width')) || 980;
+    return { paneW: Math.round(ca.width), expect: innerWidth - Math.round(side.width), left: Math.round(Math.min(...rows.map(r => r.left)) - ca.left), right: Math.round(ca.right - Math.max(...rows.map(r => r.right))), span: Math.round(Math.max(...rows.map(r => r.right)) - Math.min(...rows.map(r => r.left))), col };
+  });
+  check('P7 the wallpaper fills the chat\'s width; the messages keep to the column, centred', Math.abs(p7.paneW - p7.expect) <= 2 && p7.span <= p7.col && Math.abs(p7.left - p7.right) <= 80, JSON.stringify(p7));
+  const p8 = await page.evaluate(async () => {
+    const side = $('chat-side');
+    const shown = !side.hidden && getComputedStyle(side).display !== 'none';
+    const months = side.querySelectorAll('.side-month');
+    const stats = [...side.querySelectorAll('.side-stat b')].map(b => b.textContent);
+    const target = months[months.length - 1];
+    target.click();
+    await new Promise(r => setTimeout(r, 900));
+    return { shown, months: months.length, stats, on: side.querySelector('.side-month.on') && side.querySelector('.side-month.on').dataset.month, marked: side.querySelectorAll('.side-month.on').length, want: target.dataset.month, acts: side.querySelectorAll('.side-act').length, actLines: Math.max(...[...side.querySelectorAll('.side-act span')].map(s => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight || 16)))) };
+  });
+  check('P8 a wide screen has the sidebar: numbers, three ways in, month by month; a tap goes to the month and marks it', p8.shown && p8.months >= 6 && p8.stats.length === 3 && p8.acts === 3 && p8.on === p8.want && p8.marked === 1, JSON.stringify(p8));
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await settle(page, 200);
+  check('P8 a narrower screen has no sidebar', await page.evaluate(() => getComputedStyle($('chat-side')).display === 'none'));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await openPage({ width: 640, height: 360 }, false);
+  await load(page, ONE);
+  const p10 = await page.evaluate(() => ({ chrome: Math.round($('position-strip').getBoundingClientRect().bottom), h: innerHeight }));
+  await page.click('#refresh-menu-btn');
+  const reach = await page.evaluate(() => { const d = $('refresh-dropdown'); const items = [...d.querySelectorAll('.refresh-item')].filter(i => getComputedStyle(i).display !== 'none'); const last = items[items.length - 1]; last.scrollIntoView({ block: 'nearest' }); const r = last.getBoundingClientRect(); return { n: items.length, lastIn: r.bottom <= innerHeight && r.top >= 0 }; });
+  check('P10 a short screen: the chrome takes ≤ 45 % of the height, every ⚙ item reachable', p10.chrome <= p10.h * 0.45 && reach.lastIn, JSON.stringify({ ...p10, ...reach }));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await openPage({ width: 1366, height: 768 }, false);
+  await page.setInputFiles('#in-folder', path.resolve(GRP));
+  await waitForChat(page);
+  const a = await page.evaluate(() => ({ chips: document.querySelectorAll('#who-note .who-btn').length, more: !!document.querySelector('#who-note .who-more'), h: Math.round($('who-note').getBoundingClientRect().height) }));
+  await page.click('#who-note .who-more');
+  const b = await page.evaluate(() => document.querySelectorAll('#who-note .who-btn').length);
+  check('P11 "Which one are you?": five people and "Others…", which shows all fifteen; low on the screen', a.chips === 5 && a.more && b === 15 && a.h <= 140, JSON.stringify({ ...a, all: b }));
   await ctx.close();
 }
 

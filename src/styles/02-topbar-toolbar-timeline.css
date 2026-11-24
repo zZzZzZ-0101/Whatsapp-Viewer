@@ -7,6 +7,7 @@
     border-radius: 12px; box-shadow: 0 10px 32px rgba(0,0,0,0.15);
     padding: 6px; display: none; flex-direction: column; gap: 2px;
     z-index: var(--z-popout); min-width: 180px;
+    max-height: calc(100vh - 72px); overflow-y: auto;     /* every item reachable on a short screen */
   }
   .refresh-dropdown.open { display: flex; }
   #topbar .icon-btn, #topbar .refresh-menu-wrapper { flex-shrink: 0; }
@@ -23,16 +24,27 @@
   .refresh-item.proxy-item { display: none; }
   body.chat-open .refresh-item.proxy-item:not([hidden]) { display: flex; }
   .refresh-sep { height: 1px; margin: 4px 10px; background: var(--border); }
-  @media (max-width: 600px) {
+  /* A short screen (200 % zoom, a phone on its side) gets the phone's
+     compact chrome too (2026-11-24: at 640×360 it took half the screen). */
+  @media (max-width: 600px), (max-height: 500px) {
     body #topbar { padding: 8px 4px 8px 10px; gap: 6px; }   /* (body: outranks the #topbar rules below) */
     body #contact-info { margin-left: 8px; }
     body #topbar .icon-btn { width: 40px; height: 40px; }
     #stats-bar { display: none !important; }
+    body.chat-open .refresh-item.phone-only { display: flex; }
+  }
+  @media (max-width: 600px) {
     #timeline-bar { flex-wrap: wrap; row-gap: 0; padding: 4px 14px 6px; }
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }
     #timeline-bar .tl-date.tl-end { margin-left: auto; }
-    body.chat-open .refresh-item.phone-only { display: flex; }
+  }
+  /* Short but wide: one slim row each — the timeline keeps its dates beside it. */
+  @media (max-height: 500px) and (min-width: 601px) {
+    body #topbar { padding-top: 4px; padding-bottom: 4px; min-height: 48px; }
+    body #toolbar { padding-top: 4px; padding-bottom: 4px; }
+    body #timeline-bar { padding-top: 2px; padding-bottom: 2px; }
+    body #position-strip { padding-top: 4px; padding-bottom: 4px; }
   }
   .refresh-item.phone-only { display: none; }
   .refresh-item {
@@ -257,7 +269,7 @@
   }
   /* "Jump to date" lives in the ⚙ menu on a phone: its own row took ~45 px
      of the chat (2026-11-23 walk-through). It shows while being used. */
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (max-height: 500px) {
     .tb-date { display: none; }
     body.date-jump-open .tb-date { display: flex; }
   }

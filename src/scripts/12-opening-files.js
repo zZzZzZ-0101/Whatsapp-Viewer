@@ -131,6 +131,7 @@ function resetState() {
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
   $('contact-info').tabIndex = -1;
+  if ($('chat-side')) { $('chat-side').hidden = true; $('chat-side').replaceChildren(); }
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
