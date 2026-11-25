@@ -961,6 +961,14 @@ render window claimed its whole range before the rows were built (one frame
 with up to 561 rows "inside" and no element — personas U5 failed on CI).
 The window now grows with the rows. `test:scrub` checks the invariant at
 every frame of the first draw (failed before: 1 frame, 561; now 0).
+**And by test:glitch (caused by step 1):** with the pickers moved out of
+the start page they stayed in the page, and the folder picker kept holding
+the thousands of files it was given; Chromium then handled the timeline's
+mouse moves up to ~240 ms late (G1: thumb 5.8 % behind the pointer). Found by
+bisecting (old 47/47 → step-1 markup alone failed → a variant that only
+cleared the picker passed). Each picker now lets go of its files once read
+(and the same export can be chosen again). Also: a file's size is read once
+per chat for the preview cache (`_pvSize`: 2 s of a 20 s drag). 47/47.
 
 ## Retracted — do not redo without new evidence
 

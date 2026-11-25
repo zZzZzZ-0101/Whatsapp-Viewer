@@ -42,9 +42,21 @@ function _pvOpen() {
   });
   return _pvDb;
 }
+/* A file's size, once per chat: File.size of a file picked from a folder
+   can ask the file system each time (2 s of a 20 s timeline drag at 123k,
+   profiled 2026-11-25), and every photo's key needs it. O(1) after the first. */
+const _pvSizes = new Map();
+let _pvSizesGen = -1;
 function _pvSize(name) {
-  const v = state.fileMap.get(name.toLowerCase());
-  return !v ? -1 : v instanceof Blob ? v.size : (v.usize || 0);
+  if (_pvSizesGen !== state.loadGen) { _pvSizes.clear(); _pvSizesGen = state.loadGen; }
+  const n = name.toLowerCase();
+  let s = _pvSizes.get(n);
+  if (s === undefined) {
+    const v = state.fileMap.get(n);
+    s = !v ? -1 : v instanceof Blob ? v.size : (v.usize || 0);
+    _pvSizes.set(n, s);
+  }
+  return s;
 }
 function _pvKey(name) { return `${state.chatId}\u0001${name.toLowerCase()}\u0001${_pvSize(name)}`; }
 function _pvReset() {

@@ -27,15 +27,25 @@ const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.
   zip.classList.remove('ghost');
   zip.parentNode.insertBefore(zip, folder);
 })();
+/* Each picker lets go of what it was given once it is read (the files are
+   in our own list by then). Since the pickers stay in the page (option E
+   step 1), a folder picker kept holding thousands of files the whole time
+   a chat was open, and Chromium then handled the timeline's mouse moves up
+   to ~240 ms late (test:glitch G1, 2026-11-25). It also lets the same
+   export be chosen again. */
 $('in-folder').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
   if (state.messages.length) resetState();
-  handleFileList(Array.from(e.target.files));
+  handleFileList(files);
 });
 
 /* ZIP picker */
 $('btn-zip').addEventListener('click', () => $('in-zip').click());
 $('in-zip').addEventListener('change', e => {
   const files = Array.from(e.target.files || []);
+  e.target.value = '';
   if (!files.length) return;
   if (state.messages.length) resetState();
   openExportNodes(files.map(f => ({ path: f.name, ref: f })));
