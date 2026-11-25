@@ -1,7 +1,13 @@
 # Publishes the installable offline app (the same whatsapp_viewer.html, plus
 # a manifest, a service worker that caches only the app shell, and icons) to
-# GitHub Pages on every push to main. One-time setup by the repo owner:
-# Settings → Pages → Build and deployment → Source: GitHub Actions.
+# GitHub Pages on every push to main — only once the owner has turned it on:
+#   1. Settings → Pages → Build and deployment → Source: GitHub Actions
+#      (a private repository needs a paid GitHub plan for Pages; the site
+#      itself is public — it holds only the app, never anyone's chats);
+#   2. Settings → Secrets and variables → Actions → Variables:
+#      DEPLOY_PAGES = true.
+# Until then the job is skipped (grey), not failed: with Pages off every run
+# stopped at "Get Pages site failed … Not Found" (runs 1–6, 2026-10-14 → 11-25).
 name: app
 on:
   push:
@@ -16,6 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    if: vars.DEPLOY_PAGES == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
