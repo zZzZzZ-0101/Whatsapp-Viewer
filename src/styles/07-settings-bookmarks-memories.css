@@ -463,7 +463,9 @@
   .an-card > .mem-x { position: absolute; top: 8px; right: 8px; }
   .mem-link { border: 0; background: none; color: var(--accent-ink, var(--accent-2)); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: none; }
   .mem-link:hover { text-decoration: underline; }
-  .mem-link.mem-ai { margin-left: 16px; }
+  /* Side by side when they fit, one under the other when not — never
+     touching (CI's fonts wrapped them with 0 px between, 2026-11-25). */
+  .mem-acts { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 6px; }
   .mem-month-lens { font-size: 11.5px; color: var(--text-faint); margin: 6px 0 -2px; }
   .mem-pin { opacity: 0.55; }
   .mem-pin.on { opacity: 1; color: var(--accent-ink, var(--accent)); }

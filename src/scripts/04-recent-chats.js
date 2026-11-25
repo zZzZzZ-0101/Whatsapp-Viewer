@@ -45,6 +45,7 @@ function renderChatList(container, searchInput, all, kept, pane) {
   }) : all;
 
   container.innerHTML = '';
+  container.removeAttribute('role');                 // a list only when it holds chats (an empty note is not an item)
   const box = pane && searchInput ? searchInput.parentNode : searchInput;     // the pane's box has its icon around it
   if (all.length === 0) {
     container.innerHTML = `<div class="rc-empty">${t(pane ? 'list.empty' : 'library.emptyDetail')}</div>`;
@@ -58,6 +59,7 @@ function renderChatList(container, searchInput, all, kept, pane) {
     return;
   }
 
+  container.setAttribute('role', 'list');
   for (const meta of filtered) {
     container.appendChild(buildRecentChatCard(meta, kept.has(meta.chatId)));
   }

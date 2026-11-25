@@ -19,15 +19,15 @@
          one width
      P5  a long participant name ends in "…" and keeps the whole name as
          its title
-     P7  a computer: the wallpaper fills the chat's width; the messages keep
-         to the reader's column (it was a 980 px strip with empty sides)
-     P8  a wide screen (≥ 1200 px) has the chat sidebar: the numbers, Media /
-         Memories / Bookmarks, month by month (a tap goes there; the month
-         being read is marked), other chats; a narrower one has none
-     P9  the start page on a computer: the two cards side by side, tops
-         aligned, the old stray 1 px line gone, the export steps shown
-     P10 a short screen (200 % zoom, 640×360): the chrome takes at most 45 %
-         of the height; every ⚙ item can be reached
+     P7  a computer: the wallpaper fills the chat's width beside the chat
+         list; the messages keep to the reader's column
+     P8  a wide screen (≥ 1000 px, option E step 1): one header with search
+         inside, the list beside it marks the open chat, the timeline at the
+         bottom; a narrower one has no side list but a ‹ back to it
+     P9  the start page on a computer: the list on the left, one card in the
+         middle of the rest, the export steps shown
+     P10 a short screen (200 % zoom, 640×360): the header and the timeline
+         take at most 45 % of the height; every ⚙ item can be reached
      P11 "Which one are you?" in a 15-person group: five people and
          "Others (10)…", which shows everyone
      P6  zero network requests, no page errors
@@ -143,7 +143,8 @@ const SCREENS = [
   ['Memories', ONE, () => openAnalytics('today'), '#analytics'],
   ['My corrections', ONE, () => openCorrModal(), '#corr-modal'],
   ['Save as PDF', ONE, () => openChatPdfModal(), '#pdf-modal'],
-  ['sidebar', ONE, null, '#chat-side'],
+  ['chat list', ONE, null, '#chat-list-pane'],
+  ['timeline', ONE, null, '#timeline-bar'],
 ];
 for (const [w, h, tag] of [[1440, 900, 'computer'], [390, 844, 'phone']]) {
   const { ctx, page } = await openPage({ width: w, height: h }, w < 600);
