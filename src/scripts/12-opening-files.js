@@ -17,15 +17,35 @@ document.addEventListener('drop', async e => {
 
 /* Folder picker */
 $('btn-folder').addEventListener('click', () => $('in-folder').click());
+/* iPhone / iPad: Safari cannot pick a folder, so the start page leads with
+   "Pick ZIP" there (2026-11-23 walk-through). An iPad says "Mac": touch tells. */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+(function zipFirstOnIOS() {
+  if (!IS_IOS) return;
+  const folder = $('btn-folder'), zip = $('btn-zip');
+  folder.classList.add('ghost');
+  zip.classList.remove('ghost');
+  zip.parentNode.insertBefore(zip, folder);
+})();
+/* Each picker lets go of what it was given once it is read (the files are
+   in our own list by then). Since the pickers stay in the page (option E
+   step 1), a folder picker kept holding thousands of files the whole time
+   a chat was open, and Chromium then handled the timeline's mouse moves up
+   to ~240 ms late (test:glitch G1, 2026-11-25). It also lets the same
+   export be chosen again. */
 $('in-folder').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
   if (state.messages.length) resetState();
-  handleFileList(Array.from(e.target.files));
+  handleFileList(files);
 });
 
 /* ZIP picker */
 $('btn-zip').addEventListener('click', () => $('in-zip').click());
 $('in-zip').addEventListener('change', e => {
   const files = Array.from(e.target.files || []);
+  e.target.value = '';
   if (!files.length) return;
   if (state.messages.length) resetState();
   openExportNodes(files.map(f => ({ path: f.name, ref: f })));
@@ -61,8 +81,9 @@ function resetState() {
   state.corrTouched = [];
   state.combineReport = null;
   // Correction UI belongs to the chat that is being closed.
+  for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusTrap(); } }
+  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
   state.matches = [];
@@ -73,6 +94,7 @@ function resetState() {
   state.renderEndIdx = 0;
   state._inlineHighlightedIdx = null;
   state.chatId = null;
+  state.chatLinkedFrom = null;
   state.chatMeta = null;
   // Names/avatars are memoised per sender name; a different chat (or the
   // same one after a backup import) must not see the previous chat's.
@@ -118,6 +140,7 @@ function resetState() {
   $('swap-btn').style.display = 'none';
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
+  $('contact-info').tabIndex = -1;
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
@@ -156,7 +179,7 @@ function resetState() {
   if ($('gallery').classList.contains('open')) $('gallery').classList.remove('open');
   if ($('bookmarks').classList.contains('open')) $('bookmarks').classList.remove('open');
   if ($('analytics').classList.contains('open')) $('analytics').classList.remove('open');
-  releaseFocusTrap();
+  releaseAllFocusTraps();
 }
 
 /* ---------- Opening exports: drops, pickers, zips, several chats ----------
@@ -212,10 +235,11 @@ async function handleFileList(files) {
    When this same file is served as the offline app (GitHub Pages, https),
    it links its manifest and registers the service worker that caches the
    app shell. Opened as a local file (file://), none of this runs — the page
-   asks for nothing. Files reach the app three ways, all on the device:
-   the pickers / drag-and-drop as always; Android "Share → Viewer-Zzz"
-   (the service worker keeps the shared .zip in a local cache, the page
-   opens it and deletes it); and desktop "Open with" (launchQueue). */
+   asks for nothing. Files reach the app two ways, both on the device: the
+   pickers / drag-and-drop as always, and desktop "Open with" (launchQueue,
+   the manifest's file_handlers). There is no "Share → app" on purpose
+   (removed 2026-10-14, L-39): Android delivers a share as an upload to the
+   app's address, which would reach the web server if the worker were gone. */
 (function installedApp() {
   if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
   const link = document.createElement('link');
@@ -273,7 +297,7 @@ async function openExportNodes(nodes) {
     return;
   }
   if (!sources.length) {
-    showError(t('load.noChat', { n: nodes.length.toLocaleString() }));
+    showError(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
     return;
   }
   chatSources.list = sources;
@@ -460,7 +484,7 @@ function openChatChooser() {
 function closeChatChooser() {
   const el = $('chat-chooser');
   if (!el.classList.contains('open')) return;
-  releaseFocusTrap();
+  releaseFocusFrom(el);
   el.classList.remove('open');
 }
 $('cc-close').addEventListener('click', closeChatChooser);

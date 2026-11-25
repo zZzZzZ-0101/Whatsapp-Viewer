@@ -51,6 +51,7 @@ const _avatarCache = new Map();
 function invalidateNameAvatarCache() {
   _nameCache.clear();
   _avatarCache.clear();
+  if (typeof _mentionIdx !== 'undefined') _mentionIdx = null;   // mentions show the reader's names (24)
 }
 
 function getResolvedDisplayName(senderName) {

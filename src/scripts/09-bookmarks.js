@@ -27,6 +27,7 @@ async function toggleBookmark(msgIdx) {
   if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
   if (!state.chatMeta.bookmarks) state.chatMeta.bookmarks = {};
   const wasSet = !!state.chatMeta.bookmarks[msgIdx];
+  const was = state.chatMeta.bookmarks[msgIdx];
   if (wasSet) {
     delete state.chatMeta.bookmarks[msgIdx];
   } else {
@@ -37,6 +38,25 @@ async function toggleBookmark(msgIdx) {
   // Update the rendered row class
   const el = state.messageEls[msgIdx];
   if (el) el.classList.toggle('bookmarked', !wasSet);
+  // Un-starring a bookmark that has a note: the note can be put back.
+  if (wasSet && was && was.note) _offerBookmarkUndo(msgIdx, was);
+}
+
+/* A removed bookmark — and its note, the most precious thing here — can be
+   put back from the quiet notice, as every correction can (2026-11-23
+   walk-through: × deleted it at once, note and all). Only in the chat that
+   was open. */
+function _offerBookmarkUndo(idx, record) {
+  const gen = state.loadGen;
+  showCorrToast(t(record && record.note ? 'bookmarks.removedNote' : 'bookmarks.removed'), async () => {
+    if (state.loadGen !== gen || !state.chatMeta) return;
+    if (!state.chatMeta.bookmarks) state.chatMeta.bookmarks = {};
+    state.chatMeta.bookmarks[idx] = record;
+    await dbPut(state.chatMeta);
+    const row = state.messageEls[idx];
+    if (row) row.classList.add('bookmarked');
+    if ($('bookmarks').classList.contains('open')) openBookmarks();
+  });
 }
 
 /* Extract the attachment filename from a bookmark, supporting both new
@@ -178,11 +198,13 @@ function openBookmarks() {
     removeBtn.textContent = '×';
     removeBtn.addEventListener('click', async e => {
       e.stopPropagation();
+      const was = state.chatMeta.bookmarks[idx];
       delete state.chatMeta.bookmarks[idx];
       await dbPut(state.chatMeta);
       const el = state.messageEls[idx];
       if (el) el.classList.remove('bookmarked');
       openBookmarks();
+      _offerBookmarkUndo(idx, was);
     });
 
     card.appendChild(side);
@@ -209,6 +231,7 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
   contentEl.querySelectorAll('.bm-note, .bm-note-editor').forEach(n => n.remove());
   const wrap = document.createElement('div');
   wrap.className = 'bm-note-editor';
+  wrap.dataset.ownEsc = '';        // Esc cancels the note, not the panel (06, Esc dispatcher)
   const input = document.createElement('input');
   input.type = 'text';
   input.placeholder = t('bookmarks.notePh');
@@ -236,7 +259,7 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
   cancelBtn.addEventListener('click', e => { e.stopPropagation(); openBookmarks(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') save();
-    else if (e.key === 'Escape') openBookmarks();
+    else if (e.key === 'Escape') { e.stopPropagation(); openBookmarks(); }
   });
 }
 

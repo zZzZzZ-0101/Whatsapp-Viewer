@@ -309,7 +309,9 @@ console.log('\nA11 WhatsApp formatting');
       ['*bold _and italic_*', '<strong>bold <em>and italic</em></strong>'],
       ['snake_case_name stays', 'snake_case_name stays'],
       ['2*3*4 = 24', '2*3*4 = 24'],
-      ['* not bold *', '* not bold *'],
+      // "* " at the start of a line is WhatsApp's bullet list (2024): not bold,
+      // a list item (2026-11-24; test:fidelity F2 has the rest).
+      ['* not bold *', '<ul class="wa-list"><li>not bold *</li></ul>'],
       ['a lone * star', 'a lone * star'],
       ['https://ex.com/a_b_c *x*', '<a href="https://ex.com/a_b_c" target="_blank" rel="noopener noreferrer">https://ex.com/a_b_c</a> <strong>x</strong>'],
       ['<b>not html</b> *ok*', '&lt;b&gt;not html&lt;/b&gt; <strong>ok</strong>'],

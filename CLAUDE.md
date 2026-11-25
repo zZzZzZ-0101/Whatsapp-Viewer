@@ -174,6 +174,20 @@ npm run test:cache   # cached previews: second visit unpacks nothing for grids, 
 npm run test:audit   # the 2026-10-17 outside audit: album "where am I", bookmark
                      #   video/import/other chat, replies after a correction,
                      #   Tab in panels, no alert(), 2-character CJK search  (~2 min)
+npm run test:newer   # a newer export of the same chat: asked, "Use it" brings back names,
+                     #   bookmarks, corrections; different chat / undo; groups; old records (~1 min)
+npm run test:features # what no suite ran before (2026-11-23 coverage): bookmark notes, contact
+                     #   photo, chat background, gallery keys, Save file, folder drops… (~1 min)
+npm run test:walk    # what five imagined readers ran into (2026-11-23): phone Back, phone search,
+                     #   bookmark undo, device dark mode, header name as a button… (~1 min)
+npm run test:spacing # precise layout: nothing overlaps or touches (< 4 px) on any screen, computer
+                     #   and phone; Save reachable in Contact / Group info at six sizes (~3 min)
+npm run test:fidelity # reads as WhatsApp shows it: formatting incl. lists / quotes / `code`,
+                     #   @mentions (iPhone isolates, numbers, ~ names), round video notes (~1 min)
+npm run test:archive # the archive copy: the export byte for byte + media, chat.html with no
+                     #   script, plain text, notes, README — read back by Python (~1 min)
+npm run test:library # option E step 1: the chat list beside the chat; a kept chat's text opens
+                     #   with one click (no file chooser), ✕ forgets it, combined chats, phone ‹/Back (~2 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

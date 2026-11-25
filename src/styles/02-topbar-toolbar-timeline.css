@@ -7,6 +7,7 @@
     border-radius: 12px; box-shadow: 0 10px 32px rgba(0,0,0,0.15);
     padding: 6px; display: none; flex-direction: column; gap: 2px;
     z-index: var(--z-popout); min-width: 180px;
+    max-height: calc(100vh - 72px); overflow-y: auto;     /* every item reachable on a short screen */
   }
   .refresh-dropdown.open { display: flex; }
   #topbar .icon-btn, #topbar .refresh-menu-wrapper { flex-shrink: 0; }
@@ -23,16 +24,29 @@
   .refresh-item.proxy-item { display: none; }
   body.chat-open .refresh-item.proxy-item:not([hidden]) { display: flex; }
   .refresh-sep { height: 1px; margin: 4px 10px; background: var(--border); }
-  @media (max-width: 600px) {
-    body #topbar { padding: 8px 4px 8px 10px; gap: 2px; }   /* (body: outranks the #topbar rules below) */
+  /* A short screen (200 % zoom, a phone on its side) gets the phone's
+     compact chrome too (2026-11-24: at 640×360 it took half the screen). */
+  @media (max-width: 600px), (max-height: 500px) {
+    body #topbar { padding: 8px 4px 8px 10px; gap: 6px; }   /* (body: outranks the #topbar rules below) */
     body #contact-info { margin-left: 8px; }
     body #topbar .icon-btn { width: 40px; height: 40px; }
     #stats-bar { display: none !important; }
+    body.chat-open .refresh-item.phone-only { display: flex; }
+  }
+  @media (max-width: 600px) {
     #timeline-bar { flex-wrap: wrap; row-gap: 0; padding: 4px 14px 6px; }
     #timeline-bar .tl-wrap { order: -1; flex: 1 1 100%; height: 26px; }
     #timeline-bar .tl-date { min-width: 0; }
     #timeline-bar .tl-date.tl-end { margin-left: auto; }
   }
+  /* Short but wide: one slim row each — the timeline keeps its dates beside it. */
+  @media (max-height: 500px) and (min-width: 601px) {
+    body #topbar { padding-top: 4px; padding-bottom: 4px; min-height: 48px; }
+    body #toolbar { padding-top: 4px; padding-bottom: 4px; }
+    body #timeline-bar { padding-top: 2px; padding-bottom: 2px; }
+    body #position-strip { padding-top: 4px; padding-bottom: 4px; }
+  }
+  .refresh-item.phone-only { display: none; }
   .refresh-item {
     background: transparent; border: none; padding: 10px 14px;
     text-align: left; font-size: 13.5px; color: var(--text);
@@ -67,6 +81,8 @@
   }
 
   #contact-info { flex: 1; min-width: 0; }
+  body.chat-open #contact-info { cursor: pointer; border-radius: 8px; }
+  #contact-info:focus-visible { outline: 2px solid var(--hero-text); outline-offset: 3px; }
   #contact-name {
     font-size: 16px;
     font-weight: 500;
@@ -186,17 +202,21 @@
     flex: 1 1 280px;
     min-width: 200px;
     display: flex;
-    gap: 6px;
     align-items: center;
-    background: var(--panel-2);
-    border: 1px solid transparent;
-    border-radius: 12px;
-    padding: 2px 4px 2px 12px;
+    /* One rounded field: icon, text, then ↑ ↓. Text sits 40 px in from
+       the left edge (14 px + 18 px icon + 8 px). */
+    background: var(--card-bg, var(--bg-2));
+    border: 1px solid var(--card-border, var(--border));
+    border-radius: 999px;
+    padding: 2px 6px 2px 14px;
+    gap: 8px;
     height: 38px;
+    cursor: text;
     box-sizing: border-box;
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
   }
   .tb-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 191, 165, 0.12); }
+  .tb-search-ic { width: 18px; height: 18px; color: var(--text-dim); flex: none; pointer-events: none; }
 
   #search-input {
     flex: 1;
@@ -250,6 +270,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  /* "Jump to date" lives in the ⚙ menu on a phone: its own row took ~45 px
+     of the chat (2026-11-23 walk-through). It shows while being used. */
+  @media (max-width: 600px), (max-height: 500px) {
+    .tb-date { display: none; }
+    body.date-jump-open .tb-date { display: flex; }
   }
   .tb-date label {
     font-size: 12px;

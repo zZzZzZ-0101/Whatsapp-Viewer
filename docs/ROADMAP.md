@@ -355,8 +355,9 @@ wait for approval.
 ## 阶段 6 · 表情与文字
 
 **目标**：再也不出现方框（□ / 带叉的方框）；表情可以在设置里换风格；文字和表情都经过"刁钻"测试。
-你的决定：**离线风格包**——每种风格是一个单独的文件，下载一次、拖进来，之后永远离线可用；主文件保持小。
-可以合法内置的免费风格：Google Noto（OFL）、Twitter Twemoji（CC-BY 4.0）、Microsoft Fluent（MIT）、OpenMoji（CC-BY-SA）。
+你的决定（2026-10-17，改过一次）：**Google Noto 彩色表情直接内置**在文件里（Chrome / Edge / Firefox 显示 Noto，
+Safari / iPhone 仍显示苹果自己的表情）；其他免费风格（Twemoji、OpenMoji、Fluent）只在使用手册里给链接。
+最早的想法是"离线风格包"（每种风格一个单独文件），看过四种风格对比后改成了内置 Noto——见 DECISIONS 2026-10-17。
 苹果、三星、WhatsApp 自己的表情是专有的，不能打包。
 
 提示词：
@@ -372,8 +373,10 @@ Read CLAUDE.md, docs/LEGACY_ISSUES.md (L-23) and tests/e2e/characters.mjs first.
 2. ~~Emoji style packs~~ — DONE differently (2026-10-17, Lai): Google's Noto Color
    Emoji is built into the file for Chrome / Edge / Firefox (Safari keeps Apple's);
    other free styles are only links in the manual. See DECISIONS 2026-10-17.
-3. Missing-glyph fallback for rare CJK characters (optional CJK pack) and a visible
-   hint when the system font has no glyph, instead of a silent box.
+3. ~~Missing-glyph fallback for rare CJK characters (optional CJK pack) and a visible
+   hint when the system font has no glyph, instead of a silent box.~~ — DONE
+   2026-11-25 (L-62): a chip with the character's code; no font pack (size) —
+   see DECISIONS 2026-11-25.
 Plan first and wait for approval.
 ```
 
@@ -400,6 +403,15 @@ Read CLAUDE.md, docs/MARKET.md and docs/HANDOVER.md first.
 4. Finalise docs/ARCHITECTURE.md for the code as it now is, and /handover.
 Plan first and wait for approval.
 ```
+
+状态（2026-11-25）：
+- 第 1 步：已经由现有功能做到了——媒体被省略时的一次性说明（`mediaNote.cap` / `.none`）、
+  “查看器自己推断了什么”（L-57）、最近聊天列表、通话卡片。
+- 第 2 步：做完，见 docs/MARKET.md “Where we are behind”。
+- 第 3 步：版本号改为 2.0.0（信息窗口和 package.json），发布说明在 docs/RELEASE_NOTES.md（中英文）。
+  打 tag `v2.0.0` 和建 GitHub Release，要等 PR 合并进 main 之后再做（tag 必须打在 main 上）。
+  另起名字：只有要上架应用商店时才需要，现在不用。
+- 第 4 步：ARCHITECTURE 已更新；交接日志见 docs/HANDOVER.md 2026-11-25。
 
 做完这个阶段 → **总审查**（不需要再找任何人）：新开一个 session，模式选 Plan，粘贴：
 

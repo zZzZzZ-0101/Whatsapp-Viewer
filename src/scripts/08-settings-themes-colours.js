@@ -176,6 +176,7 @@ const DEFAULT_SETTINGS = {
   density: 'normal',
   fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
   theme: 'light',           // surfaces: bright | light | clean | dark
+  themePicked: false,       // false: the theme follows the device's light / dark setting (2026-11-23)
   skin: 'panda',            // decoration: none | panda | pig
   accent: 'bamboo',         // colour (ACCENT_PALETTES) — light + panda + bamboo = 竹林, Lai's default since Phase 5
   doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
@@ -185,6 +186,7 @@ const DEFAULT_SETTINGS = {
   globalBg: null,
   lightboxLocate: false,
   storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
+  keepChatText: true,       // the list opens a chat with one click: its text kept on this device (32; Lai, 2026-11-25)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -257,6 +259,14 @@ function sanitizeSettings(raw, report) {
   num('chatWidth', 600, 1600);
   oneOf('density', ['compact', 'normal', 'spacious']);
   oneOf('theme', THEME_KEYS);
+  // A theme other than the default was chosen by the reader in an older
+  // version (there was no device-following then): it stays theirs.
+  if (typeof raw.themePicked === 'boolean') out.themePicked = raw.themePicked;
+  else if (raw.themePicked !== undefined) bad();
+  else out.themePicked = out.theme !== DEFAULT_SETTINGS.theme;
+  // Following the device only ever gives the default or Dark: any other
+  // stored theme was the reader's choice.
+  if (!out.themePicked && out.theme !== DEFAULT_SETTINGS.theme && out.theme !== 'dark') out.themePicked = true;
   oneOf('skin', SKIN_KEYS);
   oneOf('doodleDensity', Object.keys(DOODLE_DENSITY));
   oneOf('doodleLine', Object.keys(DOODLE_LINE));
@@ -265,7 +275,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -321,6 +331,11 @@ function sanitizeChatMeta(raw, report) {
       if (k.note !== undefined) out.keepsake.note = k.note;
     } else { delete out.keepsake; bad(); }
   }
+  // Same chat, another export (L-26): this export's sample of message
+  // fingerprints, the chat it uses, and the chats it is not.
+  if (out.sample !== undefined && !(Array.isArray(out.sample) && out.sample.length <= 64 && out.sample.every(v => typeof v === 'string' && /^[0-9a-z]{1,12}$/.test(v)))) { delete out.sample; bad(); }
+  if (out.linkedTo !== undefined && !(typeof out.linkedTo === 'string' && out.linkedTo && out.linkedTo.length <= 4000 && out.linkedTo !== out.chatId)) { delete out.linkedTo; bad(); }
+  if (out.notSameAs !== undefined && !(Array.isArray(out.notSameAs) && out.notSameAs.length <= 50 && out.notSameAs.every(v => typeof v === 'string' && v.length <= 4000))) { delete out.notSameAs; bad(); }
   return out;
 }
 
@@ -537,7 +552,21 @@ function applyChatBackground() {
 }
 
 let settings = loadSettings();
+/* Until the reader picks a theme, the viewer follows the device: a phone in
+   dark mode opens it dark (2026-11-23 walk-through: a reader at night got a
+   bright screen), and it changes with the device. A picked theme stays. */
+const _darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function deviceTheme(s) {
+  return !s.themePicked && _darkScheme ? (_darkScheme.matches ? 'dark' : DEFAULT_SETTINGS.theme) : s.theme;
+}
+settings.theme = deviceTheme(settings);
 applySettings(settings);
+if (_darkScheme && _darkScheme.addEventListener) _darkScheme.addEventListener('change', () => {
+  if (settings.themePicked) return;
+  settings.theme = deviceTheme(settings);
+  applySettings(settings);
+  if ($('settings-modal').classList.contains('open')) syncAppearanceUI();
+});
 
 /* Activity logs were removed at Lai's request (L-10, Phase 1): a comfort
    tool should not keep a record of which chat someone opened and for how
@@ -549,6 +578,7 @@ try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* stora
 function openSettings() {
   syncSettingsUI();
   refreshPreviewLine();
+  refreshKeptLine();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -571,12 +601,13 @@ function syncSettingsUI() {
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
   $('set-story-changes').checked = settings.storyChanges !== false;
+  $('set-keep-text').checked = settings.keepChatText !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
 }
 function closeSettings() {
-  releaseFocusTrap();
+  releaseFocusFrom($('settings-modal'));
   $('settings-modal').classList.remove('open');
 }
 
@@ -625,7 +656,13 @@ for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-l
 /* Theme · Skin · Accent: three grids, one choice each; a click changes only
    its own setting. The skin tiles show the mascot in the current theme and
    accent; the pattern controls appear only with a skin. */
+/* Says, under Theme, that it follows the device until one is picked. */
+function syncThemeHint() {
+  const h = $('theme-follow-hint');
+  if (h) h.hidden = !!settings.themePicked;
+}
 function syncAppearanceUI() {
+  syncThemeHint();
   for (const [grid, key] of [['wp-grid', 'theme'], ['skin-grid', 'skin'], ['accent-grid', 'accent']]) {
     $(grid).querySelectorAll('.theme-tile').forEach(t => {
       t.classList.toggle('active', t.dataset[key] === settings[key]);
@@ -643,7 +680,11 @@ function syncAppearanceUI() {
 for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid', 'skin', SKIN_KEYS], ['accent-grid', 'accent', ACCENT_KEYS]]) {
   $(grid).addEventListener('click', e => {
     const tile = e.target.closest('.theme-tile');
-    if (!tile || !valid.includes(tile.dataset[key]) || settings[key] === tile.dataset[key]) return;
+    if (!tile || !valid.includes(tile.dataset[key])) return;
+    // Tapping a theme — even the one showing — makes it the reader's own:
+    // from then on it no longer follows the device.
+    if (key === 'theme' && !settings.themePicked) { settings.themePicked = true; saveSettings(settings); syncThemeHint(); }
+    if (settings[key] === tile.dataset[key]) return;
     settings[key] = tile.dataset[key];
     applySettings(settings);
     saveSettings(settings);
@@ -758,6 +799,14 @@ if ($('set-language')) {
    When unchecked we also close the panel immediately so the change is
    visible. When checked back on, the next keystroke (or the current
    query, if any) re-opens it via doSearch. */
+/* Keep chat text on this device (32). Off: new chats are not kept; what is
+   kept stays until its chat is removed from the list. */
+$('set-keep-text').addEventListener('change', e => {
+  settings.keepChatText = e.target.checked;
+  saveSettings(settings);
+  if (e.target.checked) keepOpenChatText();
+  refreshKeptLine();
+});
 $('set-story-changes').addEventListener('change', e => {
   settings.storyChanges = e.target.checked;
   saveSettings(settings);

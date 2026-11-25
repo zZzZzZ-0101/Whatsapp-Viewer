@@ -36,6 +36,12 @@ function wireChatChromeOnce() {
     // 1-on-1: instant swap
     switchActiveUser(state.theirName);
   };
+  // Contact / group info, also from the ⚙ menu (2026-11-23 walk-through).
+  $('contact-info-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    closeHeaderMenu();
+    openProfileModal();
+  });
   // The ⓘ "How this viewer works" panel, reachable with a chat open (L-43).
   $('about-item').addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
@@ -92,6 +98,11 @@ function wireChatChromeOnce() {
 function wireToolbar() {
   // ---- Search (find-style with prev/next) ----
   let searchTimer = null;
+  // The rounded field around the box: a press on its padding or the icon
+  // types into the box (the buttons inside keep their own clicks).
+  document.querySelector('#toolbar .tb-search').addEventListener('mousedown', e => {
+    if (e.target === e.currentTarget) { e.preventDefault(); $('search-input').focus(); }
+  });
   $('search-input').addEventListener('input', function() {
     clearTimeout(searchTimer);
     const v = this.value.trim();
@@ -182,6 +193,13 @@ function wireToolbar() {
     if (!Number.isFinite(matchIdx)) return;
     // Find this matchIdx's position in state.matches so prev/next stay aligned.
     const pos = state.matches.indexOf(matchIdx);
+    // A phone: the results cover the chat — get out of the way, and leave a
+    // way back to them (2026-11-23 walk-through).
+    if (window.matchMedia('(max-width: 600px)').matches) {
+      _spReturnTo = matchIdx;
+      closeSearchPanel();
+      showChatBackPill('search');
+    }
     if (pos >= 0) goToMatch(pos);
     else goToMessageByIdx(matchIdx); // fallback for bundle ghosts etc.
   });
@@ -189,7 +207,17 @@ function wireToolbar() {
   // ---- Date picker ---- (range: setDatePickerBounds, per chat)
   $('date-picker').addEventListener('change', e => {
     if (!e.target.value) return;
+    document.body.classList.remove('date-jump-open');   // a phone: put the box away again
     jumpToISODate(e.target.value);
+  });
+  // A phone: ⚙ → "Jump to a date…" shows the date box and opens its picker.
+  $('date-jump-item').addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    closeHeaderMenu();
+    document.body.classList.add('date-jump-open');
+    const dp = $('date-picker');
+    dp.focus();
+    try { if (dp.showPicker) dp.showPicker(); } catch (_) { /* no picker API: the focused box is there to tap */ }
   });
 
   // ---- Timeline slider ----
@@ -585,5 +613,6 @@ function applyInlineHighlight(textEl, text, query) {
     last = end;
   }
   if (last < text.length) textEl.appendChild(document.createTextNode(text.slice(last)));
+  markMissingGlyphs(textEl);
 }
 

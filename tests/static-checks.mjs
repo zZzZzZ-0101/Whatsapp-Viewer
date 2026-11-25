@@ -86,6 +86,15 @@ if (dict) {
   if (onlyEn.length) warnings.push(`EN-only keys (${onlyEn.length}): ${onlyEn.join(', ')}`);
   if (onlyZh.length) warnings.push(`ZH-only keys (${onlyZh.length}): ${onlyZh.join(', ')}`);
   info.i18n.used = used.size;
+  // Chinese text uses Chinese punctuation (2026-11-23 walk-through: 57 strings
+  // had "设置(字体、壁纸)", "导出失败:{msg}"…). Tags, {placeholders} and
+  // <code> are ignored; digits keep their commas.
+  const CJK = '[\\u4e00-\\u9fff]';
+  const halfWidth = new RegExp(`${CJK}[,:;?!(]|[,;?!)]${CJK}|${CJK}</(?:strong|b|em)>[,:;?!]`);
+  for (const [k, v] of Object.entries(dict.zh || {})) {
+    const text = String(v).replace(/<code>[\s\S]*?<\/code>|\{[a-zA-Z0-9_]+\}/g, ' ');
+    if (halfWidth.test(text)) errors.push(`ZH punctuation: use full-width (，：；？！（）) next to Chinese in ${k}`);
+  }
 }
 // Hard-coded user-facing literals (L-09: a failure since Phase 1)
 const literals = [];

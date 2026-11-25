@@ -36,7 +36,9 @@
     background: var(--card-bg-2);
     border-bottom-color: var(--card-border);
   }
-  #toolbar input,
+  /* Not the search box: it is drawn by .tb-search as one rounded field
+     (this rule used to paint a square white box inside it, text at 0 px). */
+  #toolbar input:not(#search-input),
   #toolbar select {
     background: var(--card-bg);
     color: var(--card-text);
@@ -62,24 +64,20 @@
      all use the hero gradient like the top bar. */
   .ov-header,
   .gal-header,
-  .sp-header,
-  .pm-header {
+  .sp-header {
     background: var(--hero-bg);
     color: var(--hero-text);
     border-bottom-color: var(--card-border);
   }
   .ov-header .ov-title,
   .gal-header .gal-title,
-  .sp-header .sp-title,
-  .pm-header .pm-title { color: var(--hero-text); }
+  .sp-header .sp-title { color: var(--hero-text); }
   .ov-header .icon-btn,
   .gal-header .icon-btn,
-  .sp-header .icon-btn,
-  .pm-header .icon-btn { color: var(--hero-text-dim); }
+  .sp-header .icon-btn { color: var(--hero-text-dim); }
   .ov-header .icon-btn:hover,
   .gal-header .icon-btn:hover,
-  .sp-header .icon-btn:hover,
-  .pm-header .icon-btn:hover {
+  .sp-header .icon-btn:hover {
     background: var(--hero-info-bg);
     color: var(--hero-text);
   }
@@ -142,3 +140,93 @@
     100% { opacity: 1; transform: translateY(0) scale(1); }
   }
 
+
+  /* ---------- Option E step 1 (Lai, 2026-11-25): WhatsApp's structure ----------
+     One header for the conversation (search inside it), the timeline at the
+     bottom where WhatsApp has its typing box (a viewer never types), "where
+     am I" floating over the chat's top edge. On a wide screen the chat list
+     sits on the left with a rail of app-wide buttons, on the start page too. */
+  #chat-list-pane { display: none; }
+  #back-to-list { display: none; }
+  #main-content { order: 1; }
+  #timeline-bar { order: 2; border-bottom: 0; border-top: 1px solid var(--border); }
+  /* Search: part of the header row. */
+  #topbar #toolbar { background: transparent; border: 0; padding: 0; flex: 0 1 380px; min-width: 180px;
+    flex-wrap: nowrap; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: auto; }
+  #topbar #toolbar .tb-search { flex: 1 1 auto; min-width: 0; }
+  /* The date box sits at the end of the timeline; its label is for screen readers. */
+  #timeline-bar .tb-date { flex: none; }
+  #timeline-bar .tb-date label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* "Where am I": a floating pill, same place always (it replaced a floating
+     badge once because a fixed place reads better — the place stays fixed). */
+  #main-content > #position-strip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    max-width: min(760px, calc(100% - 96px)); width: max-content; border: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    border-radius: 999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); padding: 6px 16px; min-height: 0; }
+  #main-content > #position-strip .ps-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  body.search-open #main-content > #position-strip { left: auto; right: 18px; transform: none; max-width: min(520px, calc(100% - 420px)); }
+  body.chat-open #chat-area { padding-top: 58px; }      /* the first message clears the pill */
+  /* A note at the top of the chat (media left out, opened from the kept
+     text, another export) sits under the pill; the chat then needs no gap. */
+  body.chat-open #main-stage > .media-note:first-of-type { margin-top: 56px; }
+  body.chat-open #main-stage:has(> .media-note) #chat-area { padding-top: 14px; }
+
+  @media (max-width: 999px) {
+    body.chat-open #back-to-list { display: flex; margin-left: -6px; }
+    /* The start page with chats on it leads with the list, as WhatsApp
+       does; opening a new export comes after it. */
+    body.has-chats #landing > #brand-hero { display: none; }
+    body.has-chats #landing > .landing-library { order: -1; }
+    body.has-chats #landing > .landing-upload { margin-top: 12px !important; }
+  }
+  @media (max-width: 700px) {
+    /* Phones: the search wraps under the name, inside the same header. */
+    body.chat-open #topbar { flex-wrap: wrap; row-gap: 8px; }
+    #topbar #toolbar { order: 10; flex: 1 1 100%; min-width: 0; }
+    #main-content > #position-strip { max-width: calc(100% - 28px); top: 8px; padding: 5px 12px; }
+    body.chat-open #chat-area { padding-top: 52px; }
+  }
+
+  @media (min-width: 1000px) {
+    body { --pane-w: 380px; --rail-w: 64px; padding-left: var(--pane-w); }
+    #chat-list-pane { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: var(--pane-w);
+      z-index: var(--z-chat-panel); background: var(--bg-2); border-right: 1px solid var(--border); color: var(--text); }
+    #stats-bar { display: none !important; }            /* the numbers are in Contact info and Memories */
+    #landing > .landing-library { display: none !important; }   /* the list is in the pane */
+  }
+  @media (min-width: 1000px) and (max-width: 1199px) { body { --pane-w: 344px; } }
+  .cl-rail { width: var(--rail-w, 64px); flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 0 16px; background: var(--panel-2); border-right: 1px solid var(--border-2); }
+  .rail-gap { flex: 1; }
+  .rail-btn { width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--text-dim);
+    display: grid; place-items: center; cursor: pointer; transition: background-color .15s, color .15s; }
+  .rail-btn svg.ic { width: 22px; height: 22px; }
+  .rail-btn:hover { background: var(--panel); color: var(--text); }
+  .rail-btn.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink, var(--accent-2)); }
+  .rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cl-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .cl-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 10px; }
+  .cl-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .cl-search-wrap { margin: 0 14px 10px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    border-radius: 999px; background: var(--panel-2); color: var(--text-dim); border: 1px solid transparent; }
+  .cl-search-wrap:focus-within { border-color: var(--accent); }
+  .cl-search-wrap svg.ic { width: 18px; height: 18px; }
+  .cl-search { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+  .cl-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 16px; }
+  /* A chat in the list: one row, as in WhatsApp. */
+  .cl-list .rc-card { display: flex; align-items: center; gap: 12px; padding: 10px 10px; margin: 0 0 2px; border-radius: 10px;
+    background: transparent; border: 0; box-shadow: none; cursor: pointer; position: relative; }
+  .cl-list .rc-card:hover { background: var(--panel-2); transform: none; }
+  .cl-list .rc-card.open { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .cl-list .rc-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cl-list .rc-avatar { width: 48px; height: 48px; flex: none; }
+  .cl-list .rc-info { flex: 1; min-width: 0; }
+  .cl-list .rc-name { font-size: 15.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-list .rc-meta { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .cl-list .rc-pin, .cl-list .rc-remove { opacity: 0; }
+  .cl-list .rc-card:hover .rc-pin, .cl-list .rc-card:hover .rc-remove, .cl-list .rc-card.pinned .rc-pin,
+  .cl-list .rc-card:focus-within .rc-pin, .cl-list .rc-card:focus-within .rc-remove { opacity: 1; }
+  .cl-list .rc-empty { padding: 18px 12px; color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
+
+  /* "Which one are you?": one line of short chips (2026-11-24). */
+  body .who-note .who-btn { flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 12px; }
+  body .who-note .who-sub { font-size: 11.5px; }

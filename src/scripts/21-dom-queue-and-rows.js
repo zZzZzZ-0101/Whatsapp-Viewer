@@ -311,6 +311,7 @@ async function navigateTo(idx, opts = {}) {
       const textEl = el.querySelector('.msg-text');
       const persist = !!(opts.query || opts.persistHighlight);
       if (opts.query && textEl) {
+        unfoldMessage(textEl);                 // a hit may be in the folded part of a long message
         applyInlineHighlight(textEl, state.messages[targetIdx].text || '', opts.query);
         state._inlineHighlightedIdx = targetIdx;
       }
@@ -448,7 +449,10 @@ async function renderAllMessages() {
   // hidden ghost without its bubble).
   state.renderStartIdx = Math.max(0, state.messages.length - INITIAL_RENDER);
   state.renderStartIdx = getDisplayableIdx(state.renderStartIdx);
-  state.renderEndIdx   = state.messages.length;
+  // The window grows with the rows (renderForward): it used to claim the
+  // whole range first, and a frame in between showed up to 561 rows "in the
+  // window" without an element (CI, personas U5, 2026-11-25).
+  state.renderEndIdx   = state.renderStartIdx;
   await renderForward(state.renderStartIdx, state.messages.length);
 
   // IntersectionObserver to lazy-mount media in rendered area
@@ -571,6 +575,7 @@ async function renderForward(start, end) {
       el.dataset.msgIdx = i;
       state.messageEls[i] = el;
     }
+    if (state.renderEndIdx < i + 1) state.renderEndIdx = i + 1;    // render-window invariant at every yield
     if (state.highlightedMsgs.has(i)) el.classList.add('has-match');
     frag.appendChild(el);
     pending++;
@@ -1239,7 +1244,12 @@ function buildMessageEl(msg, idx) {
   if (!msg.isSystem && !isMe && state.senders.length >= 3 && isFirstOfRun) {
     const sn = document.createElement('div');
     sn.className = 'sender-name';
-    sn.textContent = getResolvedDisplayName(msg.sender) || msg.sender || '';
+    const shownName = getResolvedDisplayName(msg.sender) || msg.sender || '';
+    // "~ Name": someone not in the exporter's contacts — WhatsApp greys the ~.
+    const tilde = /^~[\s\u202f]*/.exec(shownName);
+    if (tilde) { sn.appendChild(_el('span', 'name-tilde', '~ ')); sn.appendChild(document.createTextNode(shownName.slice(tilde[0].length))); }
+    else sn.textContent = shownName;
+    markMissingGlyphs(sn);
     bubble.appendChild(sn);
   }
 
@@ -1332,6 +1342,15 @@ function buildMessageEl(msg, idx) {
     renderRichText(textDiv, text);
     if (msg.isSystem && _NOTICE_SVG[msg.kind]) { const ni = _el('span', 'notice-icon'); ni.appendChild(iconEl(_NOTICE_SVG[msg.kind])); textDiv.prepend(ni); }
     bubble.appendChild(textDiv);
+    // A very long message folds after ~18 lines with "Read more", as in
+    // WhatsApp (2026-11-24: one message filled several screens).
+    if (!msg.isSystem && (text.length > 1500 || text.split('\n', 32).length > 30)) {
+      textDiv.classList.add('is-long');
+      const more = _el('button', 'read-more', t('msg.readMore'));
+      more.type = 'button';
+      more.addEventListener('click', e => { e.stopPropagation(); unfoldMessage(textDiv); });
+      bubble.appendChild(more);
+    }
   }
 
   // Time + (optional) edited label
@@ -1374,3 +1393,13 @@ function buildMessageEl(msg, idx) {
   return row;
 }
 
+
+/* "Read more": the whole message. The reader asked for it, so the text grows
+   downward from where they are reading; row positions are measured again. */
+function unfoldMessage(textDiv) {
+  if (!textDiv || !textDiv.classList.contains('is-long')) return;
+  textDiv.classList.remove('is-long');
+  const more = textDiv.parentNode && textDiv.parentNode.querySelector(':scope > .read-more');
+  if (more) more.remove();
+  if (typeof refreshMessageTopCache === 'function') refreshMessageTopCache();
+}

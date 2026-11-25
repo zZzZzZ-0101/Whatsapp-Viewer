@@ -1,7 +1,7 @@
 # Market — what exists, and the bar this project must clear
 
-Researched 2026-10-10. Re-run the `whatsapp-format-watch` skill yearly; tools
-appear and die quickly in this space.
+Researched 2026-10-10; checked again 2026-11-25 (Phase 7 step 2). Re-run the
+`whatsapp-format-watch` skill yearly; tools appear and die quickly in this space.
 
 ## Who else does this
 
@@ -11,6 +11,8 @@ appear and die quickly in this space.
 | [SelvaUx/WhatsApp-Chat-Viewer](https://github.com/SelvaUx/WhatsApp-Chat-Viewer) | static web page | export | 100 % frontend, native-like UI | small feature set |
 | [abishekvenkat/whatsapp-export-reader](https://github.com/abishekvenkat/whatsapp-export-reader) | static web page | export | local reading | minimal |
 | [KnugiHK/WhatsApp-Chat-Exporter](https://github.com/KnugiHK/Whatsapp-Chat-Exporter) | Python CLI | **decrypted backups** (Android crypt12/14/15, iOS backups) + exports | recovers chats the export can't (full history, calls DB on iOS); HTML/JSON output; business support | command line, not a viewer; different job — **complementary, link to it** |
+| [mtln/chat-export](https://github.com/mtln/chat-export) (new in this table, 2026-11) | Python CLI + unsigned Windows / Mac installers, MIT | export .zip | one self-contained HTML (`--embed-media`), date-range filter, choose who is "me", RTL tested, offline | a converter, not a viewer: reactions, replies, group details stated as not rendered; search is the browser's find; no scale claim |
+| WA Chat Export Viewer, ChatViewer (App Store, 2025–26) | iPad / iPhone apps | export | on-device storage (store text) | Apple only; not read in detail (the App Store could not be reached from the research session) |
 | Chat Explorer | native app, paid | export .zip | polished, private, timelines, insights | Apple only ([comparison](https://chatexplorer.app/guides/whatsapp-export-tools-comparison/)) |
 | ChatXport, Decipher Chat | apps, paid | exports / backups | PDF reports, printing | viewing is secondary |
 | iMazing, Backuptrans | desktop suites, paid | device backups | transfer + backup management | heavy, paid, desktop only |
@@ -42,6 +44,20 @@ a recorded benchmark — not by claim.
 8. **Longevity:** this repo can be reopened in 2–3 years by a new model from
    `CLAUDE.md` + `docs/` alone, and the format-watch routine keeps the parser
    current with WhatsApp's changes.
+
+## Where we are behind (2026-11-25) — and what to do
+
+| Capability | Who has it | Recommendation |
+|---|---|---|
+| Voice messages turned into text (Whisper, locally via WebGPU) | whats-reader | **Not now.** The model is 40–150 MB: it cannot live inside the one file, and downloading it breaks the offline rule. Revisit only as an optional, separately saved file the reader adds by hand (like a backup), never fetched |
+| Interface in 10 languages | whats-reader | **Keep EN + ZH** (the parser already reads exports in 104 languages). Adding a language means every one of the 778 strings plus both manuals — do it when a real reader asks, starting with the language they ask for |
+| Installable desktop app with auto-update | whats-reader (Electron) | **No.** Auto-update is a network call. Our installable phone/desktop app (`app/`) and the plain file already cover "open without a browser tab" |
+| A date-range filter for what is printed / saved | chat-export | Partly there: Save as PDF works in parts, and the archive copy keeps everything. A "from … to …" choice in Save as PDF is small and fits the bar — a candidate for the next round |
+
+Everywhere else the bar below holds, each line backed by a suite (see README
+"Tests"). Re-checked 2026-11-25: no competitor states a scale beyond 10k
+messages; none proves "no network" in its tests; none reads both a newer and
+an older export of one chat as one.
 
 ## Useful technical references
 

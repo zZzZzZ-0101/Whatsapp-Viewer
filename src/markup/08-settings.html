@@ -14,7 +14,7 @@
       <input type="range" id="set-bubble-width" min="45" max="90" step="5" />
       <span class="setting-value" id="set-bubble-width-val"></span>
     </div>
-    <div class="setting-row">
+    <div class="setting-row" id="set-chat-width-row">
       <label for="set-chat-width" data-i18n="settings.chatWidth">Chat column width</label>
       <input type="range" id="set-chat-width" min="600" max="1600" step="20" />
       <span class="setting-value" id="set-chat-width-val"></span>
@@ -45,6 +45,7 @@
     <!-- Appearance = three separate choices: Theme (surfaces) · Skin (decoration) · Accent (colour) -->
     <h3 data-i18n="settings.wallpaper">Theme</h3>
     <p class="setting-hint" data-i18n="settings.themeHint">The surfaces: light or dark, and how the header and panels look.</p>
+    <p class="setting-hint" id="theme-follow-hint" data-i18n="settings.themeFollows">Following this device's light or dark setting until you pick one.</p>
     <div class="wp-grid" id="wp-grid">
       <div class="theme-tile theme-bright-tile" data-theme="bright" style="background:linear-gradient(180deg,#25D366 50%,#F2EFE5 50%)"><span class="theme-tile-label" data-i18n="theme.bright">Bright</span></div>
       <div class="theme-tile theme-light-tile" data-theme="light" style="background:#efeae2"><span class="theme-tile-label" data-i18n="theme.light">Light</span></div>
@@ -130,6 +131,11 @@
     <div class="data-hint" data-i18n="settings.dataHint">
       Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
     </div>
+    <div class="setting-row">
+      <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
+      <input type="checkbox" id="set-keep-text" />
+    </div>
+    <div class="data-hint" id="kept-line" aria-live="polite"></div>
     <div class="data-hint" id="preview-line" aria-live="polite"></div>
     <div class="data-row">
       <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>

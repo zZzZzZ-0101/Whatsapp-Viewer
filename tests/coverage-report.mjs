@@ -12,7 +12,8 @@
    (remove it after checking it is not reachable from the UI). It is a
    to-do list for a person, not something to delete automatically.
 
-   Usage: npm run coverage            (≈ 15 min; all suites)
+   Usage: npm run coverage            (≈ 45 min; every suite but the
+                                       slow real-mouse / stress / bench ones)
           node tests/coverage-report.mjs --report-only   (merge existing runs)
    ============================================================ */
 import fs from 'node:fs';
@@ -20,7 +21,11 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const DIR = 'tests/out/coverage';
-const SUITES = ['smoke', 'zip', 'parser', 'characters', 'corrections', 'combine', 'scrubber', 'corpus'];
+// Every browser suite except test:glitch, test:stress and bench (slow, and
+// they only repeat what scrubber and scroll-steady already run).
+const SUITES = ['smoke', 'zip', 'parser', 'characters', 'corrections', 'combine', 'scrubber', 'corpus',
+  'memories', 'media-once', 'app', 'phone', 'a11y', 'scroll-steady', 'copies', 'torture', 'personas',
+  'appearance', 'truth', 'ai-copy', 'story', 'cache', 'audit', 'emoji', 'newer', 'features', 'walkthrough', 'spacing', 'fidelity', 'archive'];
 
 if (!process.argv.includes('--report-only')) {
   fs.rmSync(DIR, { recursive: true, force: true });

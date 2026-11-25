@@ -220,6 +220,7 @@ function renderParticipantsList(senders, query) {
     nameInput.className = 'pp-name-input';
     nameInput.value = getPendingDisplayName(sender) || '';
     nameInput.placeholder = sender;
+    nameInput.title = getPendingDisplayName(sender) || sender;   // the whole name, when it ends in "…"
     nameInput.addEventListener('input', () => {
       _pendingParticipantEdits[sender] = _pendingParticipantEdits[sender] || {};
       _pendingParticipantEdits[sender].name = nameInput.value;
@@ -293,7 +294,7 @@ function renderParticipantsList(senders, query) {
 }
 
 function closeProfileModal() {
-  releaseFocusTrap();
+  releaseFocusFrom($('profile-modal'));
   $('profile-modal').classList.remove('open');
 }
 
@@ -337,7 +338,7 @@ function handleAvatarUpload(file, targetEl, name) {
    so each can be taken away again: "Remove photo" goes back to the letter
    (or the group icon) when Save is pressed. The export is never touched. */
 function paintProfileAvatar(el, name, photo) {
-  const cp = `<div class="pm-avatar-overlay">${escapeHtml(t('profile.changePhoto'))}</div>`;
+  const cp = `<div class="pm-avatar-overlay">${icon('camera')}<span>${escapeHtml(t('profile.changePhoto'))}</span></div>`;
   el.innerHTML = photo ? `<img src="${safeImageSrc(photo)}" alt="">${cp}`
     : `<span id="${el.id}-letter">${escapeHtml(initialOf(getResolvedDisplayName(name)))}</span>${cp}`;
   el.dataset.pending = photo || '';
@@ -583,9 +584,16 @@ $('pm-gallery-btn').addEventListener('click', () => {
   openGallery();
 });
 
-// Header avatar / name click → open profile
+// Header avatar / name click → open profile. The name block is a real
+// button while a chat is open (Tab, Enter / Space — 2026-11-23 walk-through:
+// keyboard and screen-reader users could never reach Contact info).
 $('avatar').addEventListener('click', openProfileModal);
-$('contact-name').addEventListener('click', openProfileModal);
+$('contact-info').addEventListener('click', openProfileModal);
+$('contact-info').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  openProfileModal();
+});
 $('gallery-btn') && $('gallery-btn').addEventListener('click', () => openGallery());
 
 // "How does this work?" info modal — opened from the hero info button

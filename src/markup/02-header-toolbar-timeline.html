@@ -1,9 +1,28 @@
 <header id="topbar">
+  <!-- Phones and narrow windows: back to the chat list, as in WhatsApp. -->
+  <button class="icon-btn" id="back-to-list" type="button" data-i18n-title="list.back" title="Chats"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
   <div id="avatar">?</div>
-  <div id="contact-info">
+  <div id="contact-info" role="button" tabindex="-1">
     <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
     <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
     <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
+  </div>
+  <!-- Search sits in the chat's own header (option E step 1, 2026-11-25:
+       four bands on top became one). On a phone it wraps under the name. -->
+  <div id="toolbar" style="display:none">
+    <div class="tb-search">
+      <svg class="ic tb-search-ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+      <input id="search-input" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search messages..." autocomplete="off" />
+      <button class="nav-btn" id="search-prev" data-i18n-title="btn.prevMatch" title="Previous match (Shift+Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button>
+      <button class="nav-btn" id="search-next" data-i18n-title="btn.nextMatch" title="Next match (Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
+      <span id="search-count"></span>
+      <!-- Toggle for the side panel. Hidden until a chat is loaded.
+           Stays visible whenever the toolbar is, so the user can reopen the
+           panel even after manually closing it. -->
+      <button class="nav-btn" id="search-panel-toggle" data-i18n-title="search.panelToggle" title="Show search results panel" aria-label="Show search panel" style="margin-left:2px; display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+      <!-- Autocomplete chips appear here while typing (anchored to the search bar). -->
+      <div id="sp-suggestions" class="sp-suggestions"></div>
+    </div>
   </div>
   <div id="stats-bar" style="display:none">
     <div class="stat"><div class="stat-num" id="s-msgs">0</div><div class="stat-label" data-i18n="stat.messages">Messages</div></div>
@@ -28,7 +47,10 @@
       <button class="refresh-item proxy-item" data-proxy="settings-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="more.settings">Settings</span></button>
       <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
       <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
+      <button class="refresh-item phone-only" id="date-jump-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><span data-i18n="menu.jumpDate">Jump to a date…</span></button>
+      <button class="refresh-item" id="contact-info-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contact"/></svg><span data-i18n="menu.contactInfo">Contact or group info</span></button>
       <button class="refresh-item" id="export-pdf-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.menu">Save chat as PDF…</span></button>
+      <button class="refresh-item" id="archive-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-keepsake"/></svg><span data-i18n="archive.menu">Save an archive copy…</span></button>
       <button class="refresh-item" id="about-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="info.title">How this viewer works</span></button>
       <div class="refresh-sep" role="separator"></div>
       <button class="refresh-item" id="soft-refresh-btn"
@@ -39,26 +61,6 @@
   </div>
 </header>
 
-<div id="toolbar" style="display:none">
-  <div class="tb-search">
-    <input id="search-input" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search messages..." autocomplete="off" />
-    <button class="nav-btn" id="search-prev" data-i18n-title="btn.prevMatch" title="Previous match (Shift+Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button>
-    <button class="nav-btn" id="search-next" data-i18n-title="btn.nextMatch" title="Next match (Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
-    <span id="search-count"></span>
-    <!-- Toggle for the side panel. Hidden until a chat is loaded.
-         Stays visible whenever the toolbar is, so the user can reopen the
-         panel even after manually closing it. -->
-    <button class="nav-btn" id="search-panel-toggle" data-i18n-title="search.panelToggle" title="Show search results panel" aria-label="Show search panel" style="margin-left:2px; display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
-    <!-- Autocomplete chips appear here while typing (anchored to the search bar). -->
-    <div id="sp-suggestions" class="sp-suggestions"></div>
-  </div>
-  <div class="tb-divider"></div>
-  <div class="tb-date">
-    <label for="date-picker" data-i18n="search.jumpToDate">Jump to date:</label>
-    <input id="date-picker" type="date" lang="en-GB" />
-  </div>
-</div>
-
 <div id="timeline-bar" style="display:none">
   <span class="tl-date tl-start" id="tl-start">—</span>
   <div class="tl-wrap">
@@ -66,5 +68,10 @@
     <div class="tl-tooltip" id="tl-tooltip"></div>
   </div>
   <span class="tl-date tl-end" id="tl-end">—</span>
+  <!-- Jump to a date: with the timeline, at the bottom (option E step 1). -->
+  <div class="tb-date">
+    <label for="date-picker" data-i18n="search.jumpToDate">Jump to date:</label>
+    <input id="date-picker" type="date" lang="en-GB" />
+  </div>
 </div>
 

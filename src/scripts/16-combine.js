@@ -337,7 +337,7 @@ async function addExportToCurrent(files) {
   // chat as it is, with a notice.
   try { found = await discoverChatSources(nodes); }
   catch (e) { showCorrToast(zipErrorMessage(e)); return; }
-  if (!found.length) { showCorrToast(t('load.noChat', { n: nodes.length.toLocaleString() })); return; }
+  if (!found.length) { showCorrToast(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() })); return; }
   const srcs = currentSources().concat(found);
   chatSources.list = Array.from(new Set(chatSources.list.concat(found)));
   markLoadStart();

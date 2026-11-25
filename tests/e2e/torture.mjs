@@ -27,6 +27,9 @@
      K8  a backup with torture text in bookmarks and notes comes back
          exactly
      K9  zero network requests, no page errors
+     K10 a character no font on this device can draw (rare CJK) is shown as
+         a small chip with its code, not a silent box; the text is unchanged;
+         a tap explains it (ROADMAP Phase 6 step 3)
 
    Usage: node tests/e2e/torture.mjs     (exit 1 on any failure)
    ============================================================ */
@@ -131,6 +134,38 @@ await settle(page, 500);
   });
   const diff = shown.filter(([, t, m]) => t !== m);
   check('K2 the chat shows each text exactly as written', shown.length > 0 && diff.length === 0, `${shown.length} bubbles; ` + diff.slice(0, 3).map(([i, t, m]) => `#${i} ${JSON.stringify(t).slice(0, 50)} ≠ ${JSON.stringify(m).slice(0, 50)}`).join(' | '));
+}
+
+/* ---------------------------------------------------------------- K10 */
+console.log('\nK10  characters this device has no font for (Phase 6 step 3)');
+{
+  const body = '稀有汉字 ' + CJK.join('') + ' 吉田さん';
+  const r = await page.evaluate(async ({ body, cjk }) => {
+    // A real bubble: the rare-character message near the top of the chat.
+    const i = state.messages.findIndex(m => m.text === body);
+    await navigateTo(i);
+    await new Promise(res => setTimeout(res, 300));
+    const row = state.chatArea.querySelector(`.msg-row[data-msg-idx="${i}"] .msg-text`);
+    const chips = row ? [...row.querySelectorAll('.glyph-missing')] : [];
+    const want = cjk.filter(c => glyphMissing(String.fromCodePoint(c.codePointAt(0))));
+    const got = chips.map(c => c.querySelector('.gm-ch').textContent);
+    // A code no font has, always: the device draws a box, so it is marked.
+    const probe = document.createElement('div'); probe.className = 'msg-text'; document.body.appendChild(probe);
+    renderRichText(probe, 'abc \u{3FFFD} 中文 🐷 مرحبا 𝐁𝐨𝐥𝐝 *bold* @x');
+    const pChips = [...probe.querySelectorAll('.glyph-missing')].map(c => c.dataset.cp);
+    const pText = probe.textContent;
+    probe.remove();
+    // Tap a chip: the quiet notice names the code.
+    let note = '';
+    if (chips[0]) { chips[0].click(); await new Promise(res => setTimeout(res, 100)); note = document.getElementById('corr-toast').classList.contains('open') ? document.getElementById('corr-toast').textContent : ''; }
+    const w = chips[0] ? chips[0].getBoundingClientRect() : { width: 0, height: 0 };
+    return { box: !!(typeof _glyphProbe !== 'undefined' && _glyphProbe && _glyphProbe.box), want, got, text: row && row.textContent, pChips, pText, note, code: chips[0] && chips[0].dataset.cp, title: chips[0] && chips[0].title, w: Math.round(w.width), h: Math.round(w.height) };
+  }, { body, cjk: CJK });
+  check('K10 this Chromium draws one box for every missing character (the probe works here)', r.box, JSON.stringify(r.box));
+  check('K10 a code no font has is shown as its code; common Han, emoji, Arabic, math letters, formatting untouched', JSON.stringify(r.pChips) === '["U+3FFFD"]' && r.pText === 'abc \u{3FFFD} 中文 🐷 مرحبا 𝐁𝐨𝐥𝐝 bold @x', `${JSON.stringify(r.pChips)} ${JSON.stringify(r.pText)}`);
+  check('K10 in the bubble, exactly the rare characters this device cannot draw are marked (variation selectors kept with them)', JSON.stringify(r.got.map(s => String.fromCodePoint(s.codePointAt(0)))) === JSON.stringify(r.want.map(s => String.fromCodePoint(s.codePointAt(0)))) && r.got.every((s, k) => CJK.includes(s)), `want ${r.want.length} ${r.want.join('')} · got ${r.got.length} ${r.got.join('')}`);
+  check('K10 the text is unchanged (copying keeps every character); the chip is small and says what it is', r.text === body && (r.want.length === 0 || (r.w > 10 && r.w < 80 && r.h < 30 && /^U\+[0-9A-F]{4,6}$/.test(r.code) && r.title.includes(r.code))), JSON.stringify({ text: r.text === body, w: r.w, h: r.h, code: r.code }));
+  check('K10 tapping a marked character explains it in a quiet notice', r.want.length === 0 || r.note.includes(r.code), r.note.slice(0, 120));
 }
 
 /* ---------------------------------------------------------------- K3 */

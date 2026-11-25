@@ -784,7 +784,7 @@ function openCorrSheet(idx) {
   $('corr-sheet').classList.add('open');
   trapFocus($('corr-sheet'));
 }
-function closeCorrSheet() { releaseFocusTrap(); $('corr-sheet').classList.remove('open'); _sheetIdx = -1; }
+function closeCorrSheet() { releaseFocusFrom($('corr-sheet')); $('corr-sheet').classList.remove('open'); _sheetIdx = -1; }
 
 function saveCorrSheet() {
   const idx = _sheetIdx;
@@ -854,7 +854,7 @@ function openCorrModal() {
   $('corr-modal').classList.add('open');
   trapFocus($('corr-modal'));
 }
-function closeCorrModal() { releaseFocusTrap(); $('corr-modal').classList.remove('open'); }
+function closeCorrModal() { releaseFocusFrom($('corr-modal')); $('corr-modal').classList.remove('open'); }
 /* What the viewer worked out by itself while reading the export (Lai,
    2026-10-15: "make every operation transparent and readable"): each
    decision it made without asking, with how many lines it touched and where
@@ -901,6 +901,8 @@ function _corrReadSection() {
       openCorrSheet(first);
     });
   }
+  // Another export of this chat, linked by the reader (L-26).
+  if (state.chatLinkedFrom) line(t('link.readLine', { name: _savedChatName(state.chatMeta || {}) }), t('link.unlink'), () => { closeCorrModal(); unlinkEarlierChat(); });
   line(state.trigramIndex ? t('corr.readIndex', { n: state.messages.length.toLocaleString() }) : t('corr.readIndexBuilding'));
   return sec;
 }

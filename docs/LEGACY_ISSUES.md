@@ -122,6 +122,9 @@ activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
 15 `transition: all`, 41 `backdrop-filter` declarations (stacked blurred bars),
 `refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
 Flagged June 2, never done.
+**2026-11-23 scan:** `transition: all` is down to **0** (`npm run check` counts
+them as `transition:all`); the 41 `backdrop-filter`s and the `offsetTop`
+re-reads remain. No measured slowdown has been reported; leave it until one is.
 
 ## L-09 Strings that bypass i18n — **FIXED 2026-10-11**
 
@@ -280,12 +283,24 @@ newer export of the same chat has more or fewer lines before the bookmarked
 one. Corrections use fingerprints for exactly this reason; bookmarks could be
 re-keyed the same way (with a one-time migration).
 
-## L-26 A chat's saved data is found by participants + first date — **OPEN (later)**
+## L-26 A chat's saved data is found by participants + first date — **FIXED 2026-11-23 (asks; the reader links)**
 
 `computeChatId(senders, firstDate)`: a newer export whose first line differs
 (older messages trimmed, someone joined) does not find its names, photos,
 bookmarks or corrections. A fallback match on fingerprints of the overlapping
 messages would fix it. Pre-existing; affects every per-chat setting.
+
+**Fix (2026-11-23, Lai: "go with your recommendation" — ask, combined chats
+left out):** every single-export save keeps `sample` (64 message
+fingerprints spread through it). Opening an export that is not linked looks
+for a saved chat whose sample (or, for records from before, whose bookmark
+and correction fingerprints) is ≥ 3 and ≥ ¼ in this export, with something the
+reader saved, and asks (`#link-note`). "Use it" sets `linkedTo` on this
+export's own record (a pointer — nothing deleted), carries bookmarks made
+meanwhile, reopens; loading follows the link (`followChatLink`); Recent
+chats hides pointer records; "Not the same chat" in My corrections undoes it;
+"It's a different chat" → `notSameAs`. O(N + Σ sample) once per open.
+**Evidence:** `test:newer` N1–N10 (fails on the build before the fix).
 
 ## L-27 Android attachments with spaces or brackets in the name were text — **FIXED 2026-10-11**
 
@@ -829,6 +844,131 @@ chose built in for Chrome/Edge/Firefox. Noto Color Emoji COLRv1 embedded
 1.1 → 3.6 MB; Safari keeps Apple's. Links to Twemoji / OpenMoji / Fluent in
 the manuals. Evidence: `test:emoji` 11/11 (ZWJ, skin tone, flag; text
 untouched; loaded only when an emoji is on screen). Not verified on Safari.
+
+## L-59 The 2026-11-23 scan: Tab after a dialog, untested features, Esc in a note — **FIXED 2026-11-23**
+
+A whole-repository scan (Lai: "scan the entire repository and refine it one
+by one"). Code, docs and tests checked against each other:
+- **Tab escaped a panel after a dialog closed over it** (Bookmarks, Memories):
+  the viewer held one focus trap at a time. Now a stack (06-focus-and-keys).
+  **Evidence:** `test:audit` A6b (failed 2/3 before).
+- **The coverage report missed everything a suite did before a reload** (14
+  suites reload) and every page a suite opened itself: it listed Save as PDF
+  as never run. Saved before every reload/close, on every page; all suites.
+  Real coverage: 93.9 % of named functions (was shown as 87.4 %).
+- **17 features no test had run** (bookmark notes, contact photo, chat
+  background, putting a person back, gallery keys, Save file, Search for a
+  word, Collections → hidden copies, folder drops, …) → `test:features`.
+  It found one bug: **Esc while editing a bookmark's note closed the whole
+  Bookmarks panel** (the central Esc dispatcher ran first); the note was
+  safe but vanished from view. Inline editors now mark `data-own-esc`.
+  **Evidence:** `test:features` F1.
+- Stale descriptions fixed: "Share → app" (removed 2026-10-14) in a code
+  comment and ARCHITECTURE; ARCHITECTURE, README, ROADMAP Phase 6, L-08,
+  the manuals' limits table. 96 lines of CSS for screens that no longer exist.
+- Left as they are (error paths hard to trigger, helpers only reached through
+  the paths above): the remaining ~27 functions in `npm run coverage`.
+
+## L-60 Five imagined readers used the site: 12 findings — **FIXED 2026-11-23**
+
+Lai: "play a few people with real personalities, use the site, see what is
+missing and what the UI could do better". Five walk-throughs in real Chromium
+with synthetic chats and real-shaped photos: a widow of 63 on a phone in
+Chinese; an impatient engineer on the keyboard with a 120k-message group; a
+daughter making her mother a book (dark theme, PDF); a son combining his and
+his late father's exports on a tablet; a teenager at night on a dark phone.
+Each finding was reproduced in `test:walk` (W1–W9) before it was fixed:
+1. **Back left the site** (phones): the chat was lost. Back now closes the top
+   layer; with only the chat open the first Back warns, a second leaves.
+2. **Search on a phone** squeezed the chat to 110 px; results now cover the
+   screen, a tap shows the message, "Back to results".
+3. **× on a bookmark deleted it and its note at once** — now Undo.
+4. **The device's dark mode was ignored** — followed until a theme is picked.
+5. **The chat's name in the header was unreachable by keyboard** — a button now;
+   ⚙ → Contact or group info.
+6. **"The whole chat" PDF saved only the first 2,000** — now in parts.
+7. The info text pointed at a ⇄ button that had moved into ⚙.
+8. The "where am I" strip showed file names ("📎 00000002-AUDIO-…").
+9. Phone chrome took 275 of 844 px — "Jump to a date…" moved into ⚙ (227 px).
+10. 57 Chinese strings had half-width punctuation (now a static check).
+11. "Chat column width" on a phone; 12. iPhone led with "Choose folder".
+Checked and fine: combining from Contact info, Memories never pops up, zero
+requests, no errors. Not verifiable here: real iPhone / Safari (item 12, Back
+swipe), the native date picker's language.
+
+## L-61 Every device, precise layout, WhatsApp's own features, 30-year files — **DONE 2026-11-24**
+
+Lai: look after users on every device; make it open in 30 years; research
+WhatsApp's new features; precise spacing ("icons must not overlap"); the
+empty sides on a computer; "@someone is a function". Measured first, each
+fix reproduced in a suite before it was made:
+- **Contact / Group info: Save could not be reached** on most screens (the
+  dialog was taller than the screen and did not scroll) — now it fits, Save
+  stays in view. `test:spacing` P1 (six sizes).
+- **Overlaps / touching** (measured to the pixel): "Change photo" drawn over
+  an avatar's letter, the background tile touching the button under it
+  (0 px), misaligned sliders / selects, 2 px between phone header buttons.
+  `test:spacing` audits every screen on a computer and a phone (no overlap,
+  nothing closer than 4 px).
+- **WhatsApp fidelity:** @mentions (iPhone isolates, Android digits, plain
+  names), 2024 formatting (`code`, bullet / numbered lists, quotes), "~ Name",
+  usernames, round video notes. `test:fidelity`. Unverified wordings listed
+  in EDGE_CASES §4.2b — need Lai's real lines.
+- **Layout:** full-width wallpaper with the reader's column; a sidebar on
+  wide screens (month by month); a two-column start page; short screens
+  compact; "Which one are you?" five + Others. `test:spacing` P7–P11.
+- **The long term:** an archive copy (export byte for byte + media, a
+  script-free chat.html, plain text, notes, README) and docs/FORMAT.md.
+  `test:archive` (read back by Python).
+- Wrong files in plain words with the export steps; long messages fold with
+  "Read more". `test:walk` W11, `test:fidelity` F7.
+- **Parser 26 % faster** (300k: 1,937 → 1,431 ms, identical output);
+  a Web Worker parser deferred (DECISIONS 2026-11-24).
+
+## L-62 Rare characters drawn as a silent box — **FIXED 2026-11-25**
+
+ROADMAP Phase 6 step 3 (L-23's "boxes caused by missing fonts"). A rare
+Chinese character (CJK Extension A–I) or another uncommon letter that no font
+on the device has was drawn as an empty box, which reads as a broken message.
+Measured here: of the 12 Extension B–I test characters, 9 have no font in this
+Chromium. **Fix:** after a message's text (and a group sender's name) is drawn,
+such a character becomes a small dashed chip with its code (`U+20BB7`); the
+character stays in the text (copy keeps it); a tap explains it (EN + ZH).
+"No font" = draws exactly the device's .notdef box, measured once per font on
+a canvas (`glyphMissing`, cached per character); where the browser's own box
+already shows something telling (Firefox hex boxes, Apple's Last Resort),
+nothing is marked. No CJK font pack: see DECISIONS 2026-11-25.
+**Evidence:** `test:torture` K10 (5 checks).
+
+## L-63 "Not small changes — redo the whole UI": option E, step 1 — **DONE 2026-11-25**
+
+Lai rejected the 2026-11-24 layout ("you only filled the empty space with the
+wallpaper") and asked for several bold proposals; five were drawn (A WhatsApp
+on a computer, B memory book, C one window four pages, D immersive, E = A + B
++ D) and Lai chose **E**, in three steps, and to **keep chat text on the
+device**. Step 1, measured at 1440×900: chrome above the chat 190 px → 61 px
+(one header); the timeline at the bottom; "where am I" floats. The chat list
+with a rail on the left (≥ 1000 px, start page too); a phone's start page
+leads with the list; ‹ and Back go back to it. A kept chat opens from the
+list with no file chooser (32-saved-texts.js). **Found on the way:** the two
+file pickers lived inside the start page, which is replaced when a chat
+opens — nothing could ask for an export once a chat was open from the list;
+moved out. **Evidence:** `test:library` (16 checks, new), `test:spacing`
+P7–P10 rewritten for the new layout, `test:walk` W1 (Back to the list).
+Next: step 2 (time river + "this day"), step 3 (immersive + ⌘K).
+**Also found by CI (pre-existing):** while a chat was first drawn, the
+render window claimed its whole range before the rows were built (one frame
+with up to 561 rows "inside" and no element — personas U5 failed on CI).
+The window now grows with the rows. `test:scrub` checks the invariant at
+every frame of the first draw (failed before: 1 frame, 561; now 0).
+**And by test:glitch (caused by step 1):** with the pickers moved out of
+the start page they stayed in the page, and the folder picker kept holding
+the thousands of files it was given; Chromium then handled the timeline's
+mouse moves up to ~240 ms late (G1: thumb 5.8 % behind the pointer). Found by
+bisecting (old 47/47 → step-1 markup alone failed → a variant that only
+cleared the picker passed). Each picker now lets go of its files once read
+(and the same export can be chosen again). Also: a file's size is read once
+per chat for the preview cache (`_pvSize`: 2 s of a 20 s drag). 47/47.
 
 ## Retracted — do not redo without new evidence
 

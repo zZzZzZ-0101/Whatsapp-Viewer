@@ -17,15 +17,25 @@ function showWhoNote() {
   note.id = 'who-note';
   note.setAttribute('role', 'group');
   note.appendChild(_corrEl('span', 'who-q', t('who.question')));
-  const people = state.senders.slice().sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0)).slice(0, 12);
+  // The five who said most, then "Others…" for everyone (2026-11-24: twelve
+  // took 280 px of a laptop's screen, and the quietest could not be picked).
+  const all = state.senders.slice().sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+  const people = showWhoNote.all ? all : all.slice(0, 5);
   for (const p of people) {
     const b = _corrEl('button', 'pm-btn who-btn');
     b.type = 'button';
     b.dataset.who = p;
     b.appendChild(_corrEl('span', 'who-name', getResolvedDisplayName(p) || p));
-    b.appendChild(_corrEl('span', 'who-sub', t('who.sub', { n: (counts.get(p) || 0).toLocaleString(), date: formatDate(first.get(p)) })));
+    b.appendChild(_corrEl('span', 'who-sub', t('who.subShort', { n: (counts.get(p) || 0).toLocaleString() })));
+    b.title = t('who.sub', { n: (counts.get(p) || 0).toLocaleString(), date: formatDate(first.get(p)) });
     b.addEventListener('click', () => setWhoAmI(p));
     note.appendChild(b);
+  }
+  if (people.length < all.length) {
+    const more = _corrEl('button', 'pm-btn who-more', t('who.others', { n: (all.length - people.length).toLocaleString() }));
+    more.type = 'button';
+    more.addEventListener('click', () => { showWhoNote.all = true; showWhoNote(); showWhoNote.all = false; });
+    note.appendChild(more);
   }
   const none = _corrEl('button', 'pm-btn who-none', t('who.none'));
   none.type = 'button';

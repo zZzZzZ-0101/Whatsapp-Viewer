@@ -40,6 +40,7 @@ const state = {
   _inlineHighlightedIdx: null,
   // Profile & persistence
   chatId: null,          // deterministic id for this chat (senders + first date)
+  chatLinkedFrom: null,  // this export's own id when it uses another export's saved data (L-26)
   chatMeta: null,        // persisted meta: { displayNames, avatars, myName, ... }
   // Image bundling: 3+ consecutive image-only messages from same sender on same date
   bundles: [],           // [{firstIdx, lastIdx, count}]

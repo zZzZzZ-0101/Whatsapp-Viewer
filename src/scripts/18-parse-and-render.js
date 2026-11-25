@@ -22,10 +22,12 @@ async function parseChatText(text) {
   let mediaCount = 0;
   let current = null;
 
-  // Process lines in chunks so the UI thread can repaint the progress bar
-  // between batches. CHUNK_LINES is sized to keep total yield overhead under
-  // ~250ms even on 300k-line chats (~30 yields × ~8ms task-scheduling cost).
-  const CHUNK_LINES = 10000;
+  // Yield to the UI so the progress bar repaints — by time, not by a line
+  // count: every ~200 ms of work (2026-11-24: a yield every 10,000 lines cost
+  // ~4 ms of browser timer clamping each, 131 ms idle of 2.6 s at 300k).
+  // The clock is read every 2,000 lines: O(1).
+  const YIELD_MS = 200;
+  let lastYield = performance.now();
   for (let li = 0; li < totalLines; li++) {
     const raw = lines[li];
     const line = cleanLine(raw).trim();
@@ -99,10 +101,11 @@ async function parseChatText(text) {
         }
       }
     }
-    // Yield + repaint every CHUNK_LINES lines so the user sees real progress.
-    if (li > 0 && li % CHUNK_LINES === 0) {
+    // Yield + repaint about every YIELD_MS so the reader sees real progress.
+    if (li > 0 && li % 2000 === 0 && performance.now() - lastYield > YIELD_MS) {
       showLoadingProgress(t('parse.parsing'), li, totalLines);
       await new Promise(r => setTimeout(r, 0));
+      lastYield = performance.now();
     }
   }
   if (current) messages.push(current);
@@ -445,16 +448,23 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
 
     // Theme colours (the fixed dark-theme greys were unreadable on light
     // themes), and a way to try another file.
+    // Plain words first, with the way to export a chat; the technical details
+    // folded away (2026-11-24: a first-time reader who dropped a shopping
+    // list got a hex dump and "send these lines to the maintainer").
     mainStage.innerHTML = `
       <div class="parse-diag">
-        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.error', { file: filename }))}</h2>
-        <p style="margin-bottom:18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
+        <h2 class="load-error" role="alert" style="font-weight:600;margin-bottom:8px">${escapeHtml(t('parse.notChat'))}</h2>
+        <p style="margin-bottom:6px">${escapeHtml(t('parse.notChatBody', { file: filename }))}</p>
+        ${howToExportHtml()}
+        <button class="opt-btn ghost" onclick="location.reload()" style="margin:14px 0 18px">${escapeHtml(t('parse.tryAgain'))}</button>
+        <details class="pd-details"><summary>${escapeHtml(t('parse.details'))}</summary>
+        <p style="margin:10px 0 18px">${t('parse.diagRead', { n: text.length.toLocaleString() })}</p>
         <div class="pd-box" style="font-size:12.5px">${lineDisplay || `<em>${escapeHtml(t('parse.fileEmpty'))}</em>`}</div>
         <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">${escapeHtml(t('parse.firstBytes'))}</h3>
         <pre class="pd-box" style="font-size:11.5px;overflow:auto">${hex.trim()}</pre>
         <p style="margin-top:18px;font-size:13px">${escapeHtml(t('parse.diagReasons'))}</p>
         <ul style="padding-left:22px;margin-top:6px;font-size:13px">${t('parse.diagReasonList')}</ul>
-        <button class="opt-btn ghost" onclick="location.reload()" style="margin-top:14px">${escapeHtml(t('parse.tryAgain'))}</button>
+        </details>
       </div>`;
     return;
   }
@@ -462,8 +472,13 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
 
   // Compute chat ID and load any saved metadata (display name, avatars, "me" choice).
   state.chatId = opts.chatId || computeChatId(state.senders, state.messages[0] && state.messages[0].date || '');
+  // Another export of the same chat the reader linked (L-26, 29): its saved
+  // data lives under the chat it was linked to.
+  const linked = await followChatLink(state.chatId, await dbGet(state.chatId));
+  state.chatLinkedFrom = linked.from;
+  if (linked.from) state.chatId = linked.rec.chatId;
   // Re-checked on every load: older versions stored imports unvalidated (L-11).
-  state.chatMeta = sanitizeChatMeta(await dbGet(state.chatId));
+  state.chatMeta = sanitizeChatMeta(linked.rec);
   // Always re-read: a chat with no saved bookmarks must not inherit the
   // bookmarks the previous chat kept aside (audit BUG-04).
   if (state.chatMeta && state.chatMeta.bookmarks) state.chatMeta.bookmarks = bookmarksFromStore(state.chatMeta.bookmarks);
@@ -510,6 +525,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   $('swap-btn').style.display = 'flex';
   $('refresh-menu-wrapper').style.display = 'inline-block';
   document.body.classList.add('chat-open');
+  $('contact-info').tabIndex = 0;          // the chat's name opens Contact info (keyboard too)
   $('gallery-btn').style.display = 'flex';
   $('switch-chat-btn').style.display = chatSources.list.length > 1 ? 'flex' : 'none';
   $('analytics-btn').style.display = 'flex';
@@ -550,6 +566,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     metaToSave.messageCount = state.messages.length;
     metaToSave.firstDate = state.messages[0] && state.messages[0].date;
     metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
+    metaToSave.sample = chatSample();      // how another export of this chat finds it (L-26)
   }
   metaToSave.lastOpenedAt = Date.now();
   metaToSave.hiddenFromRecents = false;
@@ -564,6 +581,11 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
+  keepOpenChatText();                        // the list opens it with one click next time (32)
+  showKeptTextNote();
+  markOpenChatInList();                      // the list beside the chat shows which one is open (04)
+  // Is this another export of a chat opened before? Asked, never assumed (L-26).
+  if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
   else setTimeout(scanPhotoCopiesOnce, 1500);

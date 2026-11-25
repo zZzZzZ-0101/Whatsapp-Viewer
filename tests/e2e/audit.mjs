@@ -188,6 +188,52 @@ const back = await page.evaluate(async () => {
 });
 check('A6 Esc closes Bookmarks and gives focus back to the button that opened it', !back.open && back.focus === 'bookmarks-btn', JSON.stringify(back));
 
+/* A6b (2026-11-23 scan): a dialog opened and closed on top of a panel gives
+   the panel its keyboard boundary back. Before, the viewer held one trap at
+   a time: after the ⓘ box closed over Bookmarks, 24 of 30 Tabs went to the
+   toolbar behind it. Strict here: focus on <body> (out of the page) counts
+   as escaped too. */
+async function tabStrict(sel) {
+  const escaped = [];
+  for (let k = 0; k < 30; k++) {
+    await page.keyboard.press('Tab');
+    const out = await page.evaluate(s => { const a = document.activeElement; return a && document.querySelector(s).contains(a) ? null : (a ? a.id || a.className || a.tagName : 'none'); }, sel);
+    if (out) escaped.push(out);
+  }
+  return escaped;
+}
+const stacked = {};
+await page.evaluate(async i => { await toggleBookmark(i); }, reply);
+for (const [name, open, close, sel] of [
+  ['Bookmarks', () => openBookmarks(), () => closeBookmarks(), '#bookmarks'],
+  ['Memories', () => openAnalytics(), () => closeAnalytics(), '#analytics'],
+]) {
+  await page.evaluate(open);
+  await page.waitForSelector(sel + '.open', { timeout: 10000 });
+  await settle(page, 500);
+  await page.evaluate(() => openInfoModal());
+  await settle(page, 300);
+  const inInfo = await tabStrict('#info-modal');
+  await page.evaluate(() => closeInfoModal());
+  await settle(page, 300);
+  const focusBack = await page.evaluate(s => document.querySelector(s).contains(document.activeElement), sel);
+  stacked[name] = { inInfo: inInfo.length, focusBack, escaped: await tabStrict(sel) };
+  await page.evaluate(close);
+  await settle(page, 300);
+}
+check('A6b a dialog over Bookmarks keeps Tab inside it, and closing it gives Bookmarks its boundary back', stacked.Bookmarks.inInfo === 0 && stacked.Bookmarks.focusBack && stacked.Bookmarks.escaped.length === 0, JSON.stringify(stacked.Bookmarks).slice(0, 200));
+check('A6b the same over Memories', stacked.Memories.inInfo === 0 && stacked.Memories.focusBack && stacked.Memories.escaped.length === 0, JSON.stringify(stacked.Memories).slice(0, 200));
+const reset = await page.evaluate(async () => {
+  openBookmarks(); await new Promise(r => setTimeout(r, 200));
+  openInfoModal(); await new Promise(r => setTimeout(r, 200));
+  closeInfoModal(); closeBookmarks(); await new Promise(r => setTimeout(r, 200));
+  closeBookmarks(); closeInfoModal();          // closing twice must not take anyone else's boundary
+  return { open: !!document.querySelector('#bookmarks.open, #info-modal.open') };
+});
+const free = await tabStrict('body');
+check('A6b with everything closed, Tab moves through the page again (no boundary left behind)', !reset.open && free.length === 0 && await page.evaluate(() => document.activeElement !== document.body), JSON.stringify(reset));
+await page.evaluate(async i => { await toggleBookmark(i); }, reply);
+
 // ---------- A7 · UI-05 ----------
 console.log('\nA7  no blocking alert() boxes');
 await page.evaluate(async () => { for (const k of Object.keys(state.chatMeta.bookmarks || {})) await toggleBookmark(+k); openBookmarks(); });

@@ -851,8 +851,8 @@ function memPageToday() {
       h += `<div class="mem-otd-when"><b>${_ME(t(e.ago === 1 ? 'mem.otd.yearAgo' : 'mem.otd.yearsAgo', { n: e.ago }))}</b> · ${_ME(memDayLabel(e.day, true))} · ${_ME(memNMsgs(e.n))}</div>`;
       if (e.offset) h += `<div class="mem-hint">${_ME(t(e.offset > 0 ? 'mem.otd.later' : 'mem.otd.earlier', { n: Math.abs(e.offset) }))}</div>`;
       h += '<div class="mem-bubbles">' + items.map(i => memBubble(i)).join('') + '</div>';
-      h += `<button type="button" class="mem-link" data-mem-day="${e.day}">${_ME(t('mem.openDay'))} →</button>` +
-        `<button type="button" class="mem-link mem-ai" data-mem-ai-day="${e.day}">${_ME(t('ai.fromDay'))}</button></div>`;
+      h += `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${e.day}">${_ME(t('mem.openDay'))} →</button>` +
+        `<button type="button" class="mem-link mem-ai" data-mem-ai-day="${e.day}">${_ME(t('ai.fromDay'))}</button></div></div>`;
     }
     h += '</div>';
   }

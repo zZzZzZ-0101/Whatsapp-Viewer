@@ -81,6 +81,15 @@ messages, first and last date, when you last opened it). Settings (theme,
 text size…) are kept too. None of it leaves the device unless you export a
 backup yourself (see §16).
 
+**The chat's text, so the list opens it.** So that a chat in the list opens
+with one click, the viewer keeps the chat's text — the export's `.txt` file,
+exactly as it is, **never its photos, videos or files** — in a separate place
+on this device. It is **never in a backup** and never sent anywhere. Removing
+the chat from the list (✕) removes its text too; what you saved (names,
+bookmarks, notes) stays. Settings → Your data shows how many chats are kept
+and has **Keep chat text on this device** (on by default; turned off, new
+chats are not kept and the list asks for their export again).
+
 **Small photo previews, for speed.** When you look through photos (the
 gallery, Collections, albums), the viewer keeps a small preview of each one
 (at most 320 px wide, a few KB to a few tens of KB), each photo's size, and
@@ -165,6 +174,12 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 
 ### The first page
 
+- On a computer (1000 px wide and more) it looks like WhatsApp on a computer:
+  the **list of your chats** on the left with a narrow rail of buttons
+  (**Chats**, **＋ open an export**, **ⓘ**, **⚙**), and in the middle one
+  card to open a chat, with the three steps to export one from WhatsApp.
+  The list stays there while you read, so another chat is one click away.
+- On a phone it starts with your chats, then the card to open a new one.
 - **Drop** the `.zip` or the export folder anywhere on the page, or use
   **Choose folder** / **Pick ZIP**. You can pick several ZIPs at once.
 - **ⓘ** (top right) opens "How this viewer works", a short version of this
@@ -173,18 +188,49 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 - While it opens you see the mascot and a progress pill (looking through
   files, reading, building the search index…).
 
-### Recent chats
+### The chat list
 
-The right-hand column lists every chat you have opened in this browser, with
-its photo, name, number of messages, bookmarks and when you last opened it.
+The list shows every chat you have opened in this browser, with its photo,
+name, number of messages, bookmarks and when you last opened it. The chat
+that is open is marked.
 
-- **Click a card** to open that chat again. Because the chat itself is never
-  stored, you are asked to pick its files again; your names, bookmarks and
-  corrections come back by themselves.
+- **Click a chat** to open it. Its text is kept on this device (§2), so it
+  opens at once, without picking any file. Its photos and videos are not
+  kept: a note under the header says so, with **Choose the export** — pick
+  the same `.zip` or folder and they are back, with everything you saved.
+  A chat whose text is not kept (kept before this version, or with **Keep
+  chat text** turned off) says "choose its export to open" and asks for it.
 - **Pin** keeps a chat at the top.
-- **✕** removes the card from this list. Nothing is deleted: open the chat
-  again and the card comes back with everything you added.
+- **✕** removes the chat from the list, and the text kept for it. What you
+  added (names, bookmarks, notes, corrections) is not deleted: open the chat
+  from its export again and it all comes back.
 - With three or more chats, a filter box finds a chat by name.
+
+**A newer export of the same chat.** A later export of a chat often starts
+later than the one you opened before (WhatsApp leaves out the oldest
+messages; someone joined or left the group), so the viewer cannot tell by
+itself that it is the same chat. When it finds messages that are in both —
+the same date, time, sender and words — it asks, under the chat:
+
+> This looks like the same chat as one you opened before — *name*, opened
+> *when*. Saved there: *14 bookmarks, 3 corrections, names and photos*.
+> Use it here?
+
+- **Use it**: the chat opens again with everything you saved there — names,
+  photos, bookmarks and notes (each on its own message), corrections, the
+  Keepsake. Bookmarks you made in the newer export before answering come
+  along. Both exports then share one card in Recent chats and one set of
+  saved things; opening the older export still works, and a bookmark on a
+  message it doesn't have is kept, not lost.
+- **It's a different chat**: nothing changes, and you are not asked about that
+  chat again.
+- **Not now**: you are asked again the next time.
+- Changed your mind? **My corrections → What the viewer worked out by itself**
+  shows "This export uses what was saved for *name*" with **Not the same
+  chat**, which undoes it. Nothing is deleted either way.
+
+It only asks when the earlier chat has something you saved. Two exports
+combined into one timeline (§14) are not offered.
 
 ### A drop with more than one chat
 
@@ -206,12 +252,21 @@ shows on the left). Your answer is remembered. You can change it any time with
 ### The header
 
 - **Photo and name** — click either to open Contact info / Group info (§11).
+  With the keyboard: Tab to the name and press Enter. ⚙ → **Contact or group
+  info** opens it too.
 - Under the name: number of messages, days and media files; in a group, the
   members.
+- **Search** is in the same header, between the name and the buttons (on a
+  phone, under the name). Everything about searching is in §7.
+- On a wide screen the chat list stays on the left (see "The chat list").
+  The wallpaper fills the rest; messages keep to the column width set in
+  Settings. A message longer than ~18 lines folds with **Read more**.
+- On a phone or a narrow window, **‹** at the left of the header goes back to
+  the chat list, and so does the phone's Back.
 - Buttons — four, kept simple: **Gallery**, **Memories** (heart),
   **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
   reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
-  you dropped several chats), **Save chat as PDF…** (§9), **How this viewer
+  you dropped several chats), **Contact or group info**, **Save chat as PDF…** (§9), **How this viewer
   works**, then **Refresh chat
   view** (rebuilds the visible part if something ever looks stuck) and **Load
   a different chat** (reloads the page). Esc or a click outside closes it.
@@ -220,13 +275,16 @@ shows on the left). Your answer is remembered. You can change it any time with
 ### Moving around
 
 - **Scroll** as in WhatsApp. The chat opens at the newest messages.
-- **The timeline** (the slider under the toolbar) runs from the first to the
-  last day. Drag it and the chat follows; a label shows the date and time. It
-  also works with the arrow keys.
-- Under it, a strip shows the date and the first visible message.
-- **Jump to date** opens the nearest day that has messages. (The empty date
+- **The timeline** (the slider at the bottom, where WhatsApp has its typing
+  box) runs from the first to the last day. Drag it and the chat follows; a
+  label shows the date and time. It also works with the arrow keys.
+- At the top of the chat, a small floating strip shows the date and the first
+  visible message — always in the same place.
+- **Jump to date** (the date box at the right end of the timeline) opens the
+  nearest day that has messages. (The empty date
   box, e.g. "dd/mm/yyyy", is drawn by your browser in your computer's
-  language; the viewer cannot change it.)
+  language; the viewer cannot change it.) On a phone it is in the ⚙ menu —
+  **Jump to a date…** — so the chat keeps more of the screen.
 - **↓** (bottom right) takes you back to the newest message.
 - After jumping in from Memories, a **Back to Memories** pill takes you back
   to the same place in Memories.
@@ -236,8 +294,23 @@ shows on the left). Your answer is remembered. You can change it any time with
 - **Your messages** on the right, everyone else's on the left. In groups each
   person has their own colour and their name on the first bubble of a run.
 - **Formatting** as in WhatsApp: `*bold*`, `_italic_`, `~strikethrough~`,
-  ```` ```monospace``` ````. Links are clickable and open in your browser.
+  ```` ```monospace``` ```` and `` `inline code` ``; lines that start with
+  `* ` or `- ` are a bulleted list, `1. ` a numbered list, `> ` a quote.
+  Links are clickable and open in your browser.
+- **@mentions** are shown as in WhatsApp — in colour, with the name you gave
+  the person — and a tap opens that person. Someone not in the exporter's
+  contacts appears as **~ Name** (the ~ greyed); a WhatsApp username
+  (`@name`) and a phone number work too.
+- **Video notes** (WhatsApp's round video messages) are shown round.
 - **Short emoji-only messages** (1–3 emoji) are shown large.
+- **A character this device has no font for** — usually a rare Chinese
+  character such as 𠮷 — is shown as a small dashed box with its code
+  (`U+20BB7`) instead of an empty square. Nothing is lost: the character is
+  still in the message, and copying the message keeps it. Tap it for a
+  short explanation; a device with a fuller font (for rare Chinese
+  characters, e.g. one with Noto Sans CJK or BabelStone Han installed) shows
+  the character itself. (In Firefox and Safari the browser's own box
+  already shows the code, so the viewer leaves it as it is.)
 - **Edited** and **deleted** messages are marked as WhatsApp marks them.
 - **Replies** show the quoted message above; click it to go to the original
   (when it can be found nearby).
@@ -288,6 +361,9 @@ with a line of context. Sort by oldest, newest, longest or shortest; filter by
 sender or by type (text, photos, videos, audio, links). Click a result to go
 there. Drag the panel's edge to make it wider; double-click the edge to reset.
 To close the panel, clear the search.
+
+On a phone the results cover the chat. Tapping one closes them and shows the
+message; **← Back to results** brings the same list back.
 
 ### Other ways to find
 
@@ -366,7 +442,9 @@ move between tiles; Enter opens.
 
 **★** in the header lists this chat's bookmarks. Sort by when you bookmarked
 or by chat date. Each shows the sender, date, text or photo, and your note.
-Click to go to the message; **×** removes the bookmark.
+Click to go to the message; **×** removes the bookmark. Changed your mind?
+**Undo** in the notice that appears puts it back with its note. Un-starring a
+bookmark that has a note offers Undo too.
 
 **Notes:** click **＋ add a note** (or an existing note), write, and press
 Enter or **Save** (Esc cancels).
@@ -400,8 +478,10 @@ pages.
 
 - **Download PDF** makes the file on this device. Its pages are pictures, so
   every script and emoji shows as on screen, but the words cannot be selected
-  or searched. At most 2,000 messages at a time — choose days to save
-  another part.
+  or searched. More than 2,000 messages are saved in parts of 2,000: the
+  dialog says "Part 1 of 3", **Next part ›** / **‹ Previous part** move
+  between them, each file is named by its part, and after a download the
+  dialog stays open on the next part.
 - **Print…** opens the print dialog: choose **Save as PDF** there for a PDF
   whose words you can select and search.
 
@@ -586,7 +666,8 @@ one open.
 
 ⚙ → **Settings** (before a chat is open, the ⚙ button itself). Every change applies at once.
 
-**Appearance:** message text size, bubble width, chat column width, density
+**Appearance:** message text size, bubble width, chat column width (not on a
+phone, where the chat is the screen's width), density
 (compact / normal / spacious), font (System or Serif — both use fonts already
 on your device), and **language** (English / 中文).
 
@@ -602,6 +683,8 @@ them: [Twemoji](https://github.com/jdecked/twemoji),
 **Theme · Skin · Accent** — three separate choices:
 
 - **Theme** — the surfaces: **Bright**, **Light**, **Clean** or **Dark**.
+  Until you pick one, the viewer follows your device: dark when the device is
+  in dark mode, and it changes with it. Once you tap a theme it stays yours.
 - **Skin** — the decoration: **None**, **Panda** or **Pig** (a pattern behind
   the chat and the mascot). The skin never changes colours. With a skin, the
   **Pattern** row sets its density, line weight and strength.
@@ -625,6 +708,24 @@ day** (on by default; see §10).
 **Your data:** **Export backup** and **Import backup** (§16).
 
 ## 16. Your data
+
+### An archive copy — for the long term
+
+⚙ → **Save an archive copy…** saves one `.zip` you can keep for decades.
+Nothing in it needs this viewer:
+
+- `chat/` — the export exactly as WhatsApp wrote it (and, unless you untick
+  it, every photo, video and file it holds). Any text editor opens it; this
+  viewer reopens the folder.
+- `chat.html` — the conversation as a page with no script: any browser,
+  even with JavaScript off.
+- `chat.txt` — the conversation as plain text, with your names and
+  corrections.
+- `notes/` — your bookmarks and notes as text, and everything saved for the
+  chat as JSON.
+- `README.txt` — what each file is, in English and Chinese.
+
+The formats are described in `docs/FORMAT.md`.
 
 ### Where it lives
 
@@ -658,7 +759,8 @@ the message you were reading.
 
 You can remove anything you added, one at a time: a bookmark (×), a note, a
 photo you set (**Remove photo**), a chat background (**Remove**), the global
-wallpaper, any correction (**Undo**), a card in Recent chats (✕ hides it). To
+wallpaper, any correction (**Undo**), a chat in the list (✕ hides it and
+removes the text kept for it). To
 erase everything, clear this site's data in your browser's settings — do that
 only with a backup.
 
@@ -666,7 +768,14 @@ only with a backup.
 
 The same file works on a phone, with the same header: Gallery, Memories,
 Bookmarks and **⚙**. Long-press a message for its menu. The
-header buttons are at least 40 px to tap.
+header buttons are at least 40 px to tap. On an iPhone or iPad the start page
+leads with **Pick ZIP**: Safari cannot pick a folder.
+
+**The Back button** (Android's key, the iPhone's swipe) closes what is on
+top — a photo, a panel, a dialog, the search results — one at a time, like
+Esc. With only the chat open, the first Back keeps the chat and tells you
+that a second one leaves the viewer (the chat would then have to be opened
+again).
 
 When the viewer is served from a web address (https), it can be **installed**
 ("Add to Home screen"). The installed app keeps only itself for offline use —
@@ -685,6 +794,8 @@ animation.
 | Enter / Shift+Enter | search box | Next / previous match |
 | Esc | search box | Clear the search |
 | Esc | anywhere | Close the topmost panel (menu, photo, Settings, Memories…) |
+| Back (browser / phone) | anywhere | The same as Esc; with only the chat open, a second Back leaves |
+| Tab, then Enter | the header | Open Contact or group info from the chat's name |
 | B | the chat | Bookmark the message in the middle of the screen |
 | Enter / Esc | a bookmark note | Save / cancel |
 | ← / → | photo viewer | Previous / next picture |
@@ -695,9 +806,11 @@ animation.
 
 ## 19. When something goes wrong
 
-- **"No chat .txt file found"** — you dropped something without the chat
-  text. Drop the export `.zip` itself, or the folder that contains the
-  `.txt`.
+- **"There is no WhatsApp chat in what you dropped"** / **"This doesn't look
+  like a WhatsApp chat"** — you dropped something without the chat text (a
+  photo, a PDF, another .txt). The page shows the three steps to export a
+  chat; the details of what was read are folded under **Details**. Drop the
+  export `.zip` itself, or the folder that contains the chat `.txt`.
 - **"This file is not a ZIP archive"**, **"This ZIP is damaged"** — the file
   was cut short or is not an export. Export or copy it again.
 - **"This ZIP uses encryption or a compression method the viewer cannot
@@ -735,6 +848,9 @@ animation.
 | Chat background, wallpaper | up to 8 MB, stored at most 1600 px |
 | Display name | up to 200 characters |
 | Keepsake title / dedication | 120 / 1,000 characters |
+| Save chat as PDF | 2,000 messages per file; a longer chat is saved in parts |
+| Copy for AI | at most 2,000 messages or 200,000 characters at a time |
+| The viewer file itself | about 3.6 MB, of which 2.5 MB is the built-in emoji font |
 | Replies and reactions | matched up to 80 messages back |
 | Hidden periods | up to 200 |
 | Rows on screen at once | at most a few thousand (so the browser's Ctrl+F is redirected) |

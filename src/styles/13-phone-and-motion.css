@@ -90,7 +90,7 @@
   }
   
   /* 4. Active tap states for better tactile feedback */
-  .pm-btn:active, .album-tile:active, .ag-tile:active, .gal-item:active, .theme-tile:active {
+  .pm-btn:active, .album-tile:active, .gal-item:active, .theme-tile:active {
     transform: scale(0.95) !important;
     transition: transform 0.05s !important;
   }

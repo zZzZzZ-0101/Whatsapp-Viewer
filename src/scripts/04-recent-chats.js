@@ -2,12 +2,19 @@
    RECENT CHATS PANEL (landing page)
    ============================================================ */
 
+/* The list is drawn in two places: the start page (#recent-chats, narrow
+   screens) and the pane beside the chat on wide screens (#cl-list, option E
+   step 1). Each has its own filter box. O(chats). */
 async function refreshRecentChats() {
-  const container = $('recent-chats');
-  const searchInput = $('lib-search');
+  const all = await dbGetAll();
+  const kept = await keptChatIds();
+  document.body.classList.toggle('has-chats', all.some(m => !m.hiddenFromRecents && !m.linkedTo));
+  renderChatList($('recent-chats'), $('lib-search'), all.slice(), kept);
+  renderChatList($('cl-list'), $('cl-search'), all.slice(), kept, true);
+}
+function renderChatList(container, searchInput, all, kept, pane) {
   if (!container) return;
-  let all = await dbGetAll();
-  all = all.filter(m => !m.hiddenFromRecents);
+  all = all.filter(m => !m.hiddenFromRecents && !m.linkedTo);   // a linked export shows as the chat it uses (L-26)
   // Sort: pinned first (by lastOpenedAt desc), then unpinned (by lastOpenedAt desc)
   all.sort((a, b) => {
     if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
@@ -38,24 +45,36 @@ async function refreshRecentChats() {
   }) : all;
 
   container.innerHTML = '';
+  container.removeAttribute('role');                 // a list only when it holds chats (an empty note is not an item)
+  const box = pane && searchInput ? searchInput.parentNode : searchInput;     // the pane's box has its icon around it
   if (all.length === 0) {
-    container.innerHTML = `<div class="rc-empty">${t('library.emptyDetail')}</div>`;
-    if (searchInput) searchInput.style.display = 'none';
+    container.innerHTML = `<div class="rc-empty">${t(pane ? 'list.empty' : 'library.emptyDetail')}</div>`;
+    if (box) box.style.display = 'none';
     return;
   }
-  if (searchInput) searchInput.style.display = all.length >= 3 ? '' : 'none';
+  if (box) box.style.display = all.length >= 3 ? '' : 'none';
 
   if (filtered.length === 0) {
     container.innerHTML = `<div class="rc-empty">${escapeHtml(t('library.noMatch', { q: query }))}</div>`;
     return;
   }
 
+  container.setAttribute('role', 'list');
   for (const meta of filtered) {
-    container.appendChild(buildRecentChatCard(meta));
+    container.appendChild(buildRecentChatCard(meta, kept.has(meta.chatId)));
+  }
+  markOpenChatInList();
+}
+/* The open chat is marked in the list. O(chats). */
+function markOpenChatInList() {
+  for (const c of document.querySelectorAll('.rc-card')) {
+    const on = !!state.chatId && c.dataset.chatId === state.chatId && state.messages.length > 0;
+    c.classList.toggle('open', on);
+    if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
   }
 }
 
-function buildRecentChatCard(meta) {
+function buildRecentChatCard(meta, kept) {
   const senders = meta.senders || [];
   // Group chats: 3+ unique senders. Show group name + group photo or the default icon.
   const isGroup = senders.length >= 3;
@@ -114,6 +133,7 @@ function buildRecentChatCard(meta) {
   if (meta.messageCount) parts.push(t('library.msgCount', { n: meta.messageCount.toLocaleString() }));
   if (bookmarkCount) parts.push(`★ ${bookmarkCount}`);
   if (meta.lastOpenedAt) parts.push(t('library.openedAgo', { ago: timeAgo(meta.lastOpenedAt) }));
+  if (kept === false) parts.push(t('list.needsFile'));      // not kept on this device: its export is chosen again
   metaEl.textContent = parts.join(' · ') || t('library.savedChat');
   info.appendChild(metaEl);
 
@@ -141,6 +161,7 @@ function buildRecentChatCard(meta) {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
     await dbUpdate(meta.chatId, r => { r.hiddenFromRecents = true; });
+    await forgetChatText(meta.chatId);       // the viewer's copy of its text goes too (32); names and bookmarks stay
     refreshRecentChats();
   });
 
@@ -149,9 +170,15 @@ function buildRecentChatCard(meta) {
   card.appendChild(pinBtn);
   card.appendChild(rmBtn);
 
-  card.addEventListener('click', () => {
-    // Open folder picker so user can re-drop the files; metadata applies automatically by chatId.
-    $('in-folder').click();
+  card.tabIndex = 0;
+  card.setAttribute('role', 'listitem');
+  card.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); card.click(); } });
+  card.addEventListener('click', async () => {
+    if (state.chatId === meta.chatId && state.messages.length) return;     // already open
+    // Kept on this device (32): opens at once. Otherwise the reader chooses
+    // the export again; what they saved applies by chat id.
+    if (await openKeptChat(meta.chatId)) return;
+    (IS_IOS ? $('in-zip') : $('in-folder')).click();
   });
 
   return card;
@@ -179,8 +206,18 @@ refreshRecentChats();
 
 // Library search box: filter cards as you type
 let _libSearchTimer = null;
-$('lib-search') && $('lib-search').addEventListener('input', () => {
-  clearTimeout(_libSearchTimer);
-  _libSearchTimer = setTimeout(() => refreshRecentChats(), 80);
-});
+for (const id of ['lib-search', 'cl-search']) {
+  $(id) && $(id).addEventListener('input', () => {
+    clearTimeout(_libSearchTimer);
+    _libSearchTimer = setTimeout(() => refreshRecentChats(), 80);
+  });
+}
+/* The rail (wide screens): chats, open an export, how it works, settings. */
+$('rail-chats').addEventListener('click', () => { const s = $('cl-search'); if (s && s.parentNode.style.display !== 'none') s.focus(); else { const c = document.querySelector('#cl-list .rc-card'); if (c) c.focus(); } });
+$('rail-open').addEventListener('click', () => (IS_IOS ? $('in-zip') : $('in-folder')).click());
+$('rail-info').addEventListener('click', () => openInfoModal());
+$('rail-settings').addEventListener('click', () => openSettings());
+/* Narrow screens: back to the chat list, as WhatsApp does (the same as
+   "Load a different chat"; a kept chat opens again with one tap). */
+$('back-to-list').addEventListener('click', () => location.reload());
 

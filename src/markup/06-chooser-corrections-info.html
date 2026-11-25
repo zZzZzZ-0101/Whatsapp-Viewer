@@ -60,6 +60,10 @@
       <div id="pdf-preview" class="pdf-preview-box" role="region" aria-labelledby="pdf-preview-label" tabindex="0"></div>
     </div>
     <div class="corr-hint" id="pdf-summary" aria-live="polite"></div>
+    <div class="corr-row pdf-parts" id="pdf-parts" hidden>
+      <button type="button" class="pm-btn" id="pdf-part-prev" data-i18n="pdf.partPrev">‹ Previous part</button>
+      <button type="button" class="pm-btn" id="pdf-part-next" data-i18n="pdf.partNext">Next part ›</button>
+    </div>
     <div class="pm-actions">
       <button type="button" class="pm-btn" id="pdf-cancel" data-i18n="btn.cancel">Cancel</button>
       <button type="button" class="pm-btn" id="pdf-print-btn" data-i18n-title="pdf.printTitle" title="Opens the print dialog: choose “Save as PDF” there for a PDF whose words you can select and search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.print">Print…</span></button>
@@ -68,6 +72,18 @@
   </div>
 </div>
 <div id="chat-print-view" class="chat-print-view" aria-hidden="true"></div>
+<!-- Archive copy (31-archive.js): plain files that need nothing from this viewer. -->
+<div class="modal-backdrop" id="archive-modal" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+  <div class="corr-inner">
+    <h2 class="corr-title" id="archive-title" data-i18n="archive.title">Save an archive copy</h2>
+    <p class="corr-intro" data-i18n="archive.intro">One .zip you can keep for decades: the export exactly as WhatsApp wrote it, the chat as a page that needs no script, the chat as plain text, your bookmarks and notes, and a README that explains it all. Nothing in it needs this viewer.</p>
+    <label class="corr-row" id="archive-media-row"><input type="checkbox" id="archive-media" checked /> <span id="archive-media-label">Include photos, videos and files</span></label>
+    <div class="pm-actions">
+      <button type="button" class="pm-btn" id="archive-cancel" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="pm-btn primary" id="archive-go"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span id="archive-go-label" data-i18n="archive.save">Save archive copy</span></button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="corr-modal" role="dialog" aria-modal="true" data-i18n-aria="corr.modalTitle" aria-label="My corrections"><div class="corr-inner" id="corr-modal-inner"></div></div>
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 
@@ -99,7 +115,7 @@
     <p data-i18n-html="info.memories">The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
 
     <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
-    <p data-i18n-html="info.recent">Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.</p>
+    <p data-i18n-html="info.recent">Every chat you open appears in the <strong>chat list</strong> — on the left on a computer, first on the start page on a phone. Its text is kept on this device, so one click opens it again (never its photos, never in a backup). Hover a chat to <strong>pin</strong> it or <strong>remove</strong> it (✕ also removes the kept text).</p>
 
     <h3 data-i18n="info.section.backup">Your data, your machine</h3>
     <p data-i18n-html="info.backup">Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.</p>
@@ -114,6 +130,7 @@
     <p data-i18n-html="info.manual">Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).</p>
 
     <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
+    <p class="info-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
 
     <div class="pm-actions" style="margin-top:18px">
       <button class="pm-btn primary" id="info-close" data-i18n="btn.done">Done</button>

@@ -114,7 +114,7 @@ async function mountMedia(wrap) {
     wrap.innerHTML = '';
     const m = document.createElement('div');
     m.className = 'media-missing';
-    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : t('media.notFound')}`));
+    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : currentSources().some(s => s.stored) ? t('media.notKept') : t('media.notFound')}`));
     wrap.appendChild(m);
     return;
   }
@@ -142,7 +142,8 @@ async function mountMedia(wrap) {
     el.controls = true;
     el.preload = 'metadata';
     el.src = url;
-    el.className = 'media-video';
+    // A video note (WhatsApp's round video message) is named …PTV…: drawn round.
+    el.className = /(^|[-_ ])PTV([-_ .]|$)/i.test(displayFileName(filename)) ? 'media-video video-note' : 'media-video';
     // Its height is known only once the metadata has arrived.
     await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
     _rememberShapeSeen(filename, el.videoWidth, el.videoHeight);

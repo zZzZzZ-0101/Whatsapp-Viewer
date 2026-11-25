@@ -310,9 +310,11 @@ function getSuggestions(prefix, limit = 6) {
 
 const SP_PAGE = 30;   // result rows added per lazy-load step
 
+let _spReturnTo = -1;      // the result a phone reader tapped (its card is shown again on return)
 function openSearchPanel() {
   const panel = $('search-panel');
   if (!panel) return;
+  if (_backPillContext === 'search') hideChatBackPill();
   panel.dataset.open = 'true';
   document.body.classList.add('search-open');
   state.searchPanelOpen = true;
