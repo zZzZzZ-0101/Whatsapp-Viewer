@@ -24,7 +24,7 @@ nothing leaves the device.
   of an empty box.
 
 **Large chats**
-- 123,000 messages open in about 1.6 s and use about 46 MB of memory.
+- 123,000 messages open in about 1.7 s and use about 48 MB of memory.
 - 500,000 messages stay smooth.
 - The timeline follows the mouse, and the chat never jumps under the reader.
 
@@ -95,7 +95,7 @@ nothing leaves the device.
 - 设备上没有字体能显示的字，会显示它的编码，而不是一个空方框。
 
 **大聊天**
-- 12.3 万条消息约 1.6 秒打开，内存约 46 MB。
+- 12.3 万条消息约 1.7 秒打开，内存约 48 MB。
 - 50 万条消息也能流畅浏览。
 - 时间轴跟手，阅读时内容不会突然跳动。
 

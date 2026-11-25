@@ -86,7 +86,7 @@ that works offline.
 |---|---|
 | **Private, provably** | Zero network requests while it runs — no fonts, no CDN, no analytics, no "quick ping". Every automated test records the network and fails if anything tries to leave. Your export is never changed. |
 | **Your chats, kept** | The list opens a chat with one click: its text (never its photos) stays in your browser on this device. ✕ forgets it. Nothing is ever uploaded. |
-| **Big chats** | 123,000 messages open in about 1.5 seconds; 500,000 still scroll smoothly. Only what's on screen is drawn. |
+| **Big chats** | 123,000 messages open in under two seconds; 500,000 still scroll smoothly. Only what's on screen is drawn. |
 | **Search** | Across years, in any language (Chinese and Japanese included), with a results panel you can sort and filter. |
 | **Bookmarks** | Star a message, add a note, find it later — in the list, in the time river, in This day. |
 | **Fix what it guessed** | Long-press (or right-click) anything the viewer got wrong — the sender, a call that was really a message, two names for one person, an album — and correct it. Every correction is a note on top of the export, and every one can be undone. |
