@@ -2,7 +2,7 @@
   <!-- Phones and narrow windows: back to the chat list, as in WhatsApp. -->
   <button class="icon-btn" id="back-to-list" type="button" data-i18n-title="list.back" title="Chats"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
   <div id="avatar">?</div>
-  <div id="contact-info" role="button" tabindex="-1">
+  <div id="contact-info" role="button" tabindex="-1" aria-controls="day-panel" aria-expanded="false">
     <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
     <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
     <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
@@ -48,6 +48,8 @@
       <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
       <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
       <button class="refresh-item phone-only" id="date-jump-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><span data-i18n="menu.jumpDate">Jump to a date…</span></button>
+      <button class="refresh-item" id="cmdk-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="menu.cmdk">Search or jump… (⌘K)</span></button>
+      <button class="refresh-item" id="immersive-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-expand"/></svg><span data-i18n="menu.immersive">Immersive reading (F)</span></button>
       <button class="refresh-item" id="contact-info-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contact"/></svg><span data-i18n="menu.contactInfo">Contact or group info</span></button>
       <button class="refresh-item" id="export-pdf-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.menu">Save chat as PDF…</span></button>
       <button class="refresh-item" id="archive-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-keepsake"/></svg><span data-i18n="archive.menu">Save an archive copy…</span></button>
@@ -64,6 +66,8 @@
 <div id="timeline-bar" style="display:none">
   <span class="tl-date tl-start" id="tl-start">—</span>
   <div class="tl-wrap">
+    <!-- The time river (option E step 2): a bar per month, ★ per bookmark (33). -->
+    <div id="tl-river" class="tl-river" data-i18n-aria="river.label" aria-label="Months of this chat"></div>
     <input type="range" id="tl-slider" min="0" max="10000" value="10000" step="1" data-i18n-aria="aria.timeline" aria-label="Scrub through chat timeline" />
     <div class="tl-tooltip" id="tl-tooltip"></div>
   </div>

@@ -45,9 +45,9 @@ something that looks and feels like WhatsApp — bubbles, photos in place,
 voice messages you can play, replies, reactions, calls — on a computer or a
 phone.
 
-It is made for people who have lost access to their chat history (a lost or
-broken phone, a lost backup, a person who is gone) and want to read it again,
-calmly, without anything leaving their device.
+It is for anyone who wants to read a chat again outside the app — on a big
+screen, searchable, with their own bookmarks and notes — without anything
+leaving their device.
 
 It is one HTML file. There is nothing to install and no account.
 
@@ -251,9 +251,15 @@ shows on the left). Your answer is remembered. You can change it any time with
 
 ### The header
 
-- **Photo and name** — click either to open Contact info / Group info (§11).
-  With the keyboard: Tab to the name and press Enter. ⚙ → **Contact or group
-  info** opens it too.
+- **Photo and name** — click either to open **This day**: a panel about the
+  day you are reading — how much was said, its photos (tap one to open it),
+  the same day in earlier years (tap one to go there), your bookmarks of that
+  day with their notes, and under them this chat's numbers and **Contact
+  info…** / **Group info…** (§11). It follows you as you read. On a computer
+  it sits beside the chat (on a very wide screen it opens by itself, and
+  remembers if you close it); on a phone it covers the screen and Back closes
+  it. With the keyboard: Tab to the name and press Enter. ⚙ → **Contact or
+  group info** opens the dialog directly.
 - Under the name: number of messages, days and media files; in a group, the
   members.
 - **Search** is in the same header, between the name and the buttons (on a
@@ -278,6 +284,19 @@ shows on the left). Your answer is remembered. You can change it any time with
 - **The timeline** (the slider at the bottom, where WhatsApp has its typing
   box) runs from the first to the last day. Drag it and the chat follows; a
   label shows the date and time. It also works with the arrow keys.
+- **The time river** above the slider: one bar per month, taller when more was
+  said, the month you are reading in colour, a thin line where a year begins
+  and a **★** for every bookmark. Hover a bar for the month and its numbers;
+  click a bar to open that month, or a ★ to open that message.
+- **Ctrl+K** (⌘K on a Mac, or ⚙ → **Search or jump…**) opens one box for
+  everything: type a date (`2024-09-27`, `2024年9月`, or `27/9/2024` in the
+  chat's own day/month order) to go there, a word to search the chat, a chat's
+  name to open it, or what you want — "photos", "settings", "PDF". ↑ ↓ to
+  choose, Enter to go, Esc to close.
+- **Immersive reading** — press **F** (or ⚙ → **Immersive reading**): the list,
+  the header, the timeline and This day step aside, and only the chat stays,
+  with its name in a small chip and a dock at the bottom (search or jump,
+  photos, Memories, bookmarks, ✕). **F** or **Esc** brings everything back.
 - At the top of the chat, a small floating strip shows the date and the first
   visible message — always in the same place.
 - **Jump to date** (the date box at the right end of the timeline) opens the
@@ -794,8 +813,11 @@ animation.
 | Enter / Shift+Enter | search box | Next / previous match |
 | Esc | search box | Clear the search |
 | Esc | anywhere | Close the topmost panel (menu, photo, Settings, Memories…) |
-| Back (browser / phone) | anywhere | The same as Esc; with only the chat open, a second Back leaves |
-| Tab, then Enter | the header | Open Contact or group info from the chat's name |
+| Back (browser / phone) | anywhere | The same as Esc; with only the chat open: on a phone back to the chat list, on a computer a second Back leaves |
+| Ctrl+K / ⌘K | anywhere | Search or jump: a date, a word, a chat, a command |
+| F | the chat | Immersive reading on / off |
+| Esc | immersive reading | Back to the full view (after closing anything open) |
+| Tab, then Enter | the header | Open This day from the chat's name |
 | B | the chat | Bookmark the message in the middle of the screen |
 | Enter / Esc | a bookmark note | Save / cancel |
 | ← / → | photo viewer | Previous / next picture |

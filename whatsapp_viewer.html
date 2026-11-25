@@ -1609,6 +1609,11 @@
   #topbar #toolbar { background: transparent; border: 0; padding: 0; flex: 0 1 380px; min-width: 180px;
     flex-wrap: nowrap; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: auto; }
   #topbar #toolbar .tb-search { flex: 1 1 auto; min-width: 0; }
+  /* The name keeps at least ~8 characters; the search box gives way first. */
+  body.chat-open #contact-info { flex: 1 1 140px; min-width: 120px; }
+  /* A phone: the name takes what is left (a 140 px basis wrapped ⚙ onto a
+     second line at 390 px, and its menus opened at the left edge). */
+  @media (max-width: 700px) { body.chat-open #contact-info { min-width: 0; flex: 1 1 0; } }
   /* The date box sits at the end of the timeline; its label is for screen readers. */
   #timeline-bar .tb-date { flex: none; }
   #timeline-bar .tb-date label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1681,6 +1686,112 @@
   .cl-list .rc-card:hover .rc-pin, .cl-list .rc-card:hover .rc-remove, .cl-list .rc-card.pinned .rc-pin,
   .cl-list .rc-card:focus-within .rc-pin, .cl-list .rc-card:focus-within .rc-remove { opacity: 1; }
   .cl-list .rc-empty { padding: 18px 12px; color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
+
+  /* ---------- Option E step 2: the time river (33-river-day.js) ----------
+     Rows inside the slider's box: ★ and year labels (12 px), the month bars
+     (22 px), the slider itself (16 px). The bars sit inside the thumb's
+     travel (7 px in on each side) so a bar is where the thumb goes. */
+  #timeline-bar .tl-wrap { height: 50px; align-items: flex-end; }
+  #timeline-bar #tl-slider { position: relative; z-index: 1; }
+  .tl-river { position: absolute; left: 7px; right: 7px; top: 0; bottom: 16px; }
+  .tl-bar { position: absolute; bottom: 0; top: 12px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; }
+  .tl-bar::before { content: ""; position: absolute; left: 0; right: 1px; bottom: 0; height: calc(var(--h, .1) * 100%);
+    border-radius: 2px 2px 0 0; background: var(--accent); opacity: .3; transition: opacity .15s; }
+  .tl-bar:hover::before { opacity: .55; }
+  .tl-bar.on::before { opacity: 1; }
+  .tl-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
+  .tl-years { position: absolute; inset: 0; pointer-events: none; }
+  .tl-year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); padding-left: 3px;
+    font-size: 10px; line-height: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 12px; pointer-events: none; }
+  .tl-mark { position: absolute; top: -1px; transform: translateX(-50%); pointer-events: auto; padding: 0 2px; margin: 0; border: 0;
+    background: transparent; color: #d79a00; font-size: 11px; line-height: 12px; cursor: pointer; }
+  .tl-mark:hover, .tl-mark:focus-visible { transform: translateX(-50%) scale(1.3); outline: none; }
+  @media (max-width: 600px) {
+    #timeline-bar .tl-wrap { height: 42px; }
+    .tl-bar { top: 10px; }
+    .tl-marks { height: 10px; }
+  }
+
+  /* ---------- Option E step 2: This day ----------
+     Beside the chat (right) on a wide screen; over it on a narrow one. */
+  .day-panel { display: none; }
+  .day-panel.open { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0;
+    width: var(--day-w, 340px); z-index: var(--z-chat-panel); background: var(--bg-2); color: var(--text);
+    border-left: 1px solid var(--border); }
+  @media (min-width: 1000px) { body.day-open { --day-w: 340px; padding-right: var(--day-w); } }
+  @media (max-width: 999px) { .day-panel.open { width: auto; left: 0; border-left: 0; z-index: var(--z-modal, 200); } }
+  .day-bar { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--border); flex: none; }
+  .day-title { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+  .day-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px 28px; display: flex; flex-direction: column; gap: 18px; }
+  .day-date { font-size: 21px; font-weight: 700; line-height: 1.25; }
+  .day-sub { margin-top: 4px; font-size: 13px; color: var(--text-dim); }
+  .day-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .day-photo { aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--panel-2); cursor: zoom-in; }
+  .day-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .day-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .day-sec { display: flex; flex-direction: column; gap: 8px; }
+  .day-h { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+  .day-card { display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .day-card:hover { background: var(--panel-2); }
+  .day-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .day-card-when { font-size: 12px; color: var(--text-dim); }
+  .day-card-text { overflow-wrap: anywhere; }
+  .day-card-note { font-size: 12.5px; color: var(--text-dim); font-style: italic; overflow-wrap: anywhere; }
+  .day-card-go { font-size: 12.5px; font-weight: 600; color: var(--accent-ink, var(--accent-2)); }
+  .day-hint { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
+  .day-stats { font-size: 13px; color: var(--text-dim); }
+  .day-info-btn { align-self: flex-start; }
+  body.chat-open #contact-info[aria-expanded="true"] #contact-name { color: var(--accent-ink, var(--hero-text)); }
+
+  /* ---------- Option E step 3: immersive reading and ⌘K (34) ---------- */
+  body.immersive #chat-list-pane, body.immersive #topbar, body.immersive #timeline-bar,
+  body.immersive .day-panel { display: none !important; }
+  body.immersive { padding-left: 0 !important; padding-right: 0 !important; }
+  /* The column ends above the dock, so the last message and any note at the
+     bottom of the chat (photos twice, which one are you) stay clear of it. */
+  body.immersive #main-content { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .imm-chip { position: fixed; z-index: var(--z-chat-panel); top: max(12px, env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
+    display: flex; align-items: center; gap: 9px; max-width: min(46vw, 320px); padding: 5px 14px 5px 5px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .imm-chip[hidden] { display: none; }
+  .imm-avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    color: #fff; font-size: 13px; font-weight: 600; background-size: cover; }
+  .imm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .imm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  body.immersive #main-content > #position-strip { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); transform: none; max-width: min(520px, calc(100% - 46vw - 48px)); }
+  .imm-dock { position: fixed; z-index: var(--z-chat-panel); left: 50%; transform: translateX(-50%);
+    bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: calc(100vw - 24px); }
+  .imm-dock[hidden] { display: none; }
+  .imm-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 0;
+    background: var(--panel-2); color: var(--text-dim); font: inherit; font-size: 14px; cursor: pointer; min-width: 0; white-space: nowrap; }
+  .imm-search span { overflow: hidden; text-overflow: ellipsis; }
+  .imm-search kbd, .cmdk-in kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 4px; color: var(--text-dim); background: var(--bg-2); }
+  .imm-btn { width: 40px; height: 40px; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--text-dim);
+    display: grid; place-items: center; cursor: pointer; }
+  .imm-btn:hover, .imm-search:hover { color: var(--text); background: var(--panel-2); }
+  .imm-chip:focus-visible, .imm-btn:focus-visible, .imm-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 600px) { .imm-search kbd { display: none; } .imm-search { padding: 0 12px; } }
+
+  .cmdk { position: fixed; inset: 0; z-index: var(--z-modal-elev, 115); display: none; justify-content: center; align-items: flex-start;
+    padding: max(10vh, 24px) 16px 16px; background: rgba(17, 27, 33, 0.38); }
+  .cmdk.open { display: flex; }
+  .cmdk-box { width: min(640px, 100%); max-height: min(70vh, 560px); display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 16px; background: var(--bg-2); color: var(--text); border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }
+  .cmdk-in { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+  .cmdk-in input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; }
+  .cmdk-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; min-height: 0; }
+  .cmdk-opt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 14.5px; }
+  .cmdk-opt svg.ic { color: var(--text-dim); }
+  .cmdk-opt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .cmdk-opt.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .cmdk-none { padding: 14px 12px; color: var(--text-dim); font-size: 14px; }
+  .cmdk-foot { padding: 9px 18px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 12px; }
 
   /* "Which one are you?": one line of short chips (2026-11-24). */
   body .who-note .who-btn { flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 12px; }
@@ -5527,13 +5638,13 @@
 <!-- Icon set (Phase 5): our own line icons, one style — 24-unit grid,
      1.8 stroke, round ends — drawn for this viewer. Used as
      <svg class="ic"><use href="#i-name"/></svg> (icon() in the script). -->
-<svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d='M12 5v14M5 12h14'/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d='M12 5.5h.01M12 12h.01M12 18.5h.01' stroke-width='3.2'/></symbol></svg>
+<svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d='M12 5v14M5 12h14'/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d='M12 5.5h.01M12 12h.01M12 18.5h.01' stroke-width='3.2'/></symbol></svg>
 
 <header id="topbar">
   <!-- Phones and narrow windows: back to the chat list, as in WhatsApp. -->
   <button class="icon-btn" id="back-to-list" type="button" data-i18n-title="list.back" title="Chats"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
   <div id="avatar">?</div>
-  <div id="contact-info" role="button" tabindex="-1">
+  <div id="contact-info" role="button" tabindex="-1" aria-controls="day-panel" aria-expanded="false">
     <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
     <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
     <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
@@ -5579,6 +5690,8 @@
       <button class="refresh-item proxy-item" data-proxy="swap-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg><span data-i18n="more.swap">Which side is me</span></button>
       <button class="refresh-item proxy-item" data-proxy="switch-chat-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg><span data-i18n="more.switchChat">Switch chat</span></button>
       <button class="refresh-item phone-only" id="date-jump-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><span data-i18n="menu.jumpDate">Jump to a date…</span></button>
+      <button class="refresh-item" id="cmdk-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="menu.cmdk">Search or jump… (⌘K)</span></button>
+      <button class="refresh-item" id="immersive-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-expand"/></svg><span data-i18n="menu.immersive">Immersive reading (F)</span></button>
       <button class="refresh-item" id="contact-info-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contact"/></svg><span data-i18n="menu.contactInfo">Contact or group info</span></button>
       <button class="refresh-item" id="export-pdf-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span data-i18n="pdf.menu">Save chat as PDF…</span></button>
       <button class="refresh-item" id="archive-item"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-keepsake"/></svg><span data-i18n="archive.menu">Save an archive copy…</span></button>
@@ -5595,6 +5708,8 @@
 <div id="timeline-bar" style="display:none">
   <span class="tl-date tl-start" id="tl-start">—</span>
   <div class="tl-wrap">
+    <!-- The time river (option E step 2): a bar per month, ★ per bookmark (33). -->
+    <div id="tl-river" class="tl-river" data-i18n-aria="river.label" aria-label="Months of this chat"></div>
     <input type="range" id="tl-slider" min="0" max="10000" value="10000" step="1" data-i18n-aria="aria.timeline" aria-label="Scrub through chat timeline" />
     <div class="tl-tooltip" id="tl-tooltip"></div>
   </div>
@@ -5632,6 +5747,16 @@
      opens, and the list, the rail's + and "Choose the export" still need them. -->
 <input type="file" id="in-folder" webkitdirectory directory multiple hidden />
 <input type="file" id="in-zip" accept=".zip" multiple hidden />
+
+<!-- This day (option E step 2, 33-river-day.js): beside the chat on a wide
+     screen, over it on a phone. The chat's name opens it. -->
+<aside id="day-panel" class="day-panel" data-i18n-aria="day.title" aria-label="This day" hidden>
+  <div class="day-bar">
+    <button class="icon-btn day-back" id="day-close" type="button" data-i18n-title="btn.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <span class="day-title" data-i18n="day.title">This day</span>
+  </div>
+  <div id="day-body" class="day-body" aria-live="polite"></div>
+</aside>
 
 <main id="main-content">
   <!-- "You are here": date + the top message, floating over the chat's top
@@ -5744,6 +5869,29 @@
   </div>
   </div><!-- /#main-stage -->
 </main>
+
+<!-- Immersive reading (34): the chat's name and a dock; everything else away. -->
+<button id="imm-chip" class="imm-chip" type="button" data-i18n-title="imm.exit" title="Back to the full view (F)" hidden><span id="imm-avatar" class="imm-avatar" aria-hidden="true"></span><span id="imm-name" class="imm-name"></span></button>
+<nav id="imm-dock" class="imm-dock" data-i18n-aria="imm.dock" aria-label="Reading tools" hidden>
+  <button type="button" id="imm-cmdk" class="imm-search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="imm.cmdk">Search or jump…</span><kbd>⌘K</kbd></button>
+  <button type="button" id="imm-gallery" class="imm-btn" data-i18n-title="btn.gallery" title="Open media gallery"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-gallery"/></svg></button>
+  <button type="button" id="imm-memories" class="imm-btn" data-i18n-title="btn.analytics" title="Memories"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-memories"/></svg></button>
+  <button type="button" id="imm-bookmarks" class="imm-btn" data-i18n-title="btn.bookmarks" title="Bookmarked messages"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></button>
+  <button type="button" id="imm-exit" class="imm-btn" data-i18n-title="imm.exit" title="Back to the full view (F)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+</nav>
+
+<!-- ⌘K: one box for dates, words, chats and everything else (34). -->
+<div id="cmdk" class="cmdk" role="dialog" aria-modal="true" data-i18n-aria="cmdk.label" aria-label="Search or jump">
+  <div class="cmdk-box">
+    <div class="cmdk-in">
+      <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+      <input id="cmdk-input" type="text" role="combobox" aria-controls="cmdk-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" data-i18n-placeholder="cmdk.placeholder" placeholder="A date, a word, a chat, or what you want…" />
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="cmdk-list" class="cmdk-list" role="listbox" data-i18n-aria="cmdk.label" aria-label="Search or jump"></ul>
+    <div class="cmdk-foot" data-i18n="cmdk.foot">↑ ↓ to choose · Enter to go · try "2024-09-27", "photos" or a name</div>
+  </div>
+</div>
 
 <button id="jump-btn" data-i18n-title="btn.jumpBottom" title="Jump to bottom"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
 
@@ -6539,7 +6687,7 @@ const STRINGS = {
     'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.section.keys': 'Keyboard shortcuts',
-    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> (or the phone\'s Back) closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button.',
+    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> (or the phone\'s Back) closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button. <strong><code>Ctrl/Cmd+K</code></strong> — one box to jump to a date, search, open another chat or anything else. <strong><code>F</code></strong> — immersive reading: only the chat stays (F or <strong><code>Esc</code></strong> brings everything back). The chat\'s name opens <strong>This day</strong>; the bars in the timeline are the months — click one to go there.',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': 'Version 2.0.0 · November 2026',
     'userSwitcher.title': 'View chat as…',
@@ -7038,6 +7186,55 @@ const STRINGS = {
     'media.notFound': '(not found in the dropped files)',
     'media.notKept': '(photos and videos are not kept on this device)',
     'list.title': 'Chats',
+    'river.label': 'Months of this chat — open a month',
+    'imm.enter': 'Immersive reading (F)',
+    'imm.exit': 'Back to the full view (F)',
+    'imm.dock': 'Reading tools',
+    'imm.cmdk': 'Search or jump…',
+    'menu.immersive': 'Immersive reading (F)',
+    'menu.cmdk': 'Search or jump… (Ctrl/⌘K)',
+    'cmdk.label': 'Search or jump',
+    'cmdk.placeholder': 'A date, a word, a chat, or what you want…',
+    'cmdk.foot': '↑ ↓ to choose · Enter to go · try "2024-09-27", "photos" or a name',
+    'cmdk.jumpTo': 'Go to {date}',
+    'cmdk.chat': 'Open chat: {name}',
+    'cmdk.searchFor': 'Search this chat for "{q}"',
+    'cmdk.none': 'Nothing matches. Try a date like 2024-09-27, or a word.',
+    'cmd.newest': 'Go to the newest message',
+    'cmd.oldest': 'Go to the first message',
+    'cmd.day': 'This day',
+    'cmd.otd': 'Memories: on this day',
+    'cmd.memories': 'Memories',
+    'cmd.gallery': 'Photos, videos and files',
+    'cmd.bookmarks': 'Bookmarks',
+    'cmd.immersive': 'Immersive reading',
+    'cmd.contact': 'Contact or group info',
+    'cmd.corrections': 'My corrections',
+    'cmd.pdf': 'Save chat as PDF…',
+    'cmd.archive': 'Save an archive copy…',
+    'cmd.open': 'Open another chat export…',
+    'cmd.settings': 'Settings',
+    'cmd.info': 'How this viewer works',
+    'river.month': '{month} · {n} messages',
+    'river.monthPhotos': '{month} · {n} messages · {p} photos',
+    'river.bookmark': '★ {date} — {what}',
+    'day.title': 'This day',
+    'day.photo1': '1 photo',
+    'day.photos': '{n} photos',
+    'day.call1': '1 call',
+    'day.calls': '{n} calls',
+    'day.openPhoto': 'Open this photo',
+    'day.photosNotHere': 'Its photos are not on this device — choose the export to see them.',
+    'day.otd': 'On this day, earlier',
+    'day.goThere': 'Go to that day →',
+    'day.bookmarks': 'Bookmarked that day',
+    'day.quiet': 'A quiet day: no photos, no bookmarks, nothing on this date in earlier years.',
+    'day.contactInfo': 'This chat',
+    'day.groupInfo': 'This group',
+    'day.days': '{n} days',
+    'day.media': '{n} photos, videos and files',
+    'day.openContact': 'Contact info…',
+    'day.openGroup': 'Group info…',
     'list.label': 'Chats',
     'list.rail': 'Viewer',
     'list.open': 'Open a chat export',
@@ -7325,7 +7522,7 @@ const STRINGS = {
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>：字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置（名字、照片、书签）只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.section.keys': '键盘快捷键',
-    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong>（或手机的返回键）关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。',
+    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong>（或手机的返回键）关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。<strong><code>Ctrl/Cmd+K</code></strong>——一个框就能跳到某一天、搜索、打开另一个聊天或做别的事。<strong><code>F</code></strong>——沉浸阅读：只留下聊天（再按 F 或 <strong><code>Esc</code></strong> 恢复）。点聊天的名字打开<strong>这一天</strong>；时间轴里的竖条是每个月，点一下就跳过去。',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': '版本 2.0.0 · 2026 年 11 月',
     'userSwitcher.title': '以谁的视角查看…',
@@ -7824,6 +8021,55 @@ const STRINGS = {
     'media.notFound': '（拖入的文件中没有找到）',
     'media.notKept': '（照片和视频没有保存在这台设备上）',
     'list.title': '聊天',
+    'river.label': '这个聊天的每个月——点一个月就打开它',
+    'imm.enter': '沉浸阅读（F）',
+    'imm.exit': '回到完整视图（F）',
+    'imm.dock': '阅读工具',
+    'imm.cmdk': '搜索或跳转…',
+    'menu.immersive': '沉浸阅读（F）',
+    'menu.cmdk': '搜索或跳转…（Ctrl/⌘K）',
+    'cmdk.label': '搜索或跳转',
+    'cmdk.placeholder': '日期、词语、聊天名，或者你想做的事…',
+    'cmdk.foot': '↑ ↓ 选择 · Enter 前往 · 试试“2024-09-27”“照片”或一个名字',
+    'cmdk.jumpTo': '跳到 {date}',
+    'cmdk.chat': '打开聊天：{name}',
+    'cmdk.searchFor': '在这个聊天里搜索“{q}”',
+    'cmdk.none': '没有匹配的内容。试试 2024-09-27 这样的日期，或者一个词。',
+    'cmd.newest': '跳到最新的消息',
+    'cmd.oldest': '跳到第一条消息',
+    'cmd.day': '这一天',
+    'cmd.otd': '回忆：那年今天',
+    'cmd.memories': '回忆',
+    'cmd.gallery': '照片、视频和文件',
+    'cmd.bookmarks': '书签',
+    'cmd.immersive': '沉浸阅读',
+    'cmd.contact': '联系人或群组信息',
+    'cmd.corrections': '我的更正',
+    'cmd.pdf': '保存聊天为 PDF…',
+    'cmd.archive': '保存存档副本…',
+    'cmd.open': '打开另一个聊天导出…',
+    'cmd.settings': '设置',
+    'cmd.info': '这个查看器怎么用？',
+    'river.month': '{month} · {n} 条消息',
+    'river.monthPhotos': '{month} · {n} 条消息 · {p} 张照片',
+    'river.bookmark': '★ {date}——{what}',
+    'day.title': '这一天',
+    'day.photo1': '1 张照片',
+    'day.photos': '{n} 张照片',
+    'day.call1': '1 通电话',
+    'day.calls': '{n} 通电话',
+    'day.openPhoto': '打开这张照片',
+    'day.photosNotHere': '这一天的照片不在这台设备上——选择导出文件就能看到。',
+    'day.otd': '那年今天',
+    'day.goThere': '跳到那一天 →',
+    'day.bookmarks': '这一天的书签',
+    'day.quiet': '安静的一天：没有照片，没有书签，往年的今天也没有聊天。',
+    'day.contactInfo': '这个聊天',
+    'day.groupInfo': '这个群组',
+    'day.days': '{n} 天',
+    'day.media': '{n} 个照片、视频和文件',
+    'day.openContact': '联系人信息…',
+    'day.openGroup': '群组信息…',
     'list.label': '聊天',
     'list.rail': '查看器',
     'list.open': '打开一个聊天导出',
@@ -8124,6 +8370,7 @@ function askToKeepStorage() {
 }
 async function dbPut(meta) {
   askToKeepStorage();
+  if (meta && meta === state.chatMeta && typeof riverBookmarksChanged === 'function') riverBookmarksChanged();   // ★ in the river (33)
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
@@ -8772,6 +9019,15 @@ function markOpenChatInList() {
     c.classList.toggle('open', on);
     if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
   }
+}
+
+/* The name a saved chat is shown by (the list, the ⌘K box). */
+function recentChatName(meta) {
+  const senders = meta.senders || [];
+  if (senders.length >= 3) return meta.groupName || t('group.defaultName');
+  const myName = meta.myName || senders[senders.length - 1] || '';
+  const contactSender = senders.find(s => s !== myName) || senders[0] || 'Chat';
+  return (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
 }
 
 function buildRecentChatCard(meta, kept) {
@@ -9510,12 +9766,16 @@ $('pm-gallery-btn').addEventListener('click', () => {
 // Header avatar / name click → open profile. The name block is a real
 // button while a chat is open (Tab, Enter / Space — 2026-11-23 walk-through:
 // keyboard and screen-reader users could never reach Contact info).
-$('avatar').addEventListener('click', openProfileModal);
-$('contact-info').addEventListener('click', openProfileModal);
+// Option E step 2: the name opens "This day" (the day being read, and this
+// chat's numbers and Contact info under it); ⚙ → Contact info opens the
+// dialog directly. Before a chat is open the name does nothing.
+const _nameClick = () => { if (state.messages.length) toggleDayPanel(); };
+$('avatar').addEventListener('click', _nameClick);
+$('contact-info').addEventListener('click', _nameClick);
 $('contact-info').addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
-  openProfileModal();
+  _nameClick();
 });
 $('gallery-btn') && $('gallery-btn').addEventListener('click', () => openGallery());
 
@@ -9727,6 +9987,7 @@ document.addEventListener('keydown', e => {
    even if classList already lacks 'open' is a no-op). */
 const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
+  ['#cmdk',           () => closeCmdk()],
   ['#refresh-dropdown', () => closeHeaderMenu(true)],
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
@@ -9740,6 +10001,7 @@ const OVERLAY_PRIORITY = [
   ['#settings-modal', () => closeSettings()],
   ['#chat-chooser',   () => { if (state.messages.length) closeChatChooser(); }],
   ['#profile-modal',  () => closeProfileModal()],
+  ['#day-panel',      () => closeDayPanel()],
   ['#info-modal',     () => closeInfoModal()],
   ['#bundle-gallery', () => closeBundleGallery()],
   ['#analytics',      () => closeAnalytics()],
@@ -10275,8 +10537,21 @@ async function goToMessageByIdx(idx) {
    forward from a binary-searched lower bound until we find one whose
    bottom edge is past scrollTop. */
 const dividerCache = { list: null, dirty: true };
-const messageTopCache = { list: null, dirty: true };
+const messageTopCache = { list: null, dirty: true, sh: -1, w: -1 };
 function invalidateDividerCache() { dividerCache.dirty = true; messageTopCache.dirty = true; }
+/* The offsets go stale without any row being added or removed: a photo
+   decodes and grows, the emoji font arrives, a long message unfolds, the
+   chat gets narrower (This day, immersive, a window resize) and text
+   rewraps. Each of those changes the content's height or the chat's width,
+   so the caches remember both and are refilled when either differs —
+   2026-11-25: after a jump next to an album, "where am I", the timeline
+   thumb and This day read a row 338 messages away. O(1) per check (the
+   layout is already up to date on these paths). */
+function checkPositionCaches() {
+  const ca = state.chatArea;
+  if (!ca) return;
+  if (ca.scrollHeight !== messageTopCache.sh || ca.clientWidth !== messageTopCache.w) invalidateDividerCache();
+}
 function refreshDividerCache() {
   const chatArea = state.chatArea;
   if (!chatArea) { dividerCache.list = []; dividerCache.dirty = false; return; }
@@ -10305,6 +10580,8 @@ function refreshMessageTopCache() {
   }
   messageTopCache.list = list;
   messageTopCache.dirty = false;
+  messageTopCache.sh = chatArea.scrollHeight;
+  messageTopCache.w = chatArea.clientWidth;
 }
 
 /* One line for a message in the "where am I" strip. Media are named as
@@ -10334,6 +10611,7 @@ function positionPreview(m) {
 function updateScrollDateIndicator() {
   const chatArea = state.chatArea;
   if (!chatArea) return;
+  checkPositionCaches();
   if (dividerCache.dirty || !dividerCache.list) refreshDividerCache();
   if (messageTopCache.dirty || !messageTopCache.list) refreshMessageTopCache();
   const divList = dividerCache.list;
@@ -10387,7 +10665,9 @@ function updateScrollDateIndicator() {
       msgEl.innerHTML = '<span class="ps-msg-empty">—</span>';
     }
   }
-  // Keep the legacy floating badge hidden (we have the permanent strip now).
+  // The time river and This day follow the reader (33).
+  if (topMsgIdx >= 0) riverFollow(topMsgIdx);
+  dayFollow();
 }
 
 /* Show the position strip when a chat is loaded; hide on reset. */
@@ -10781,7 +11061,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -14425,12 +14705,16 @@ function resetState() {
   $('timeline-bar').style.display = 'none';
   $('stats-bar').style.display = 'none';
   setPositionStripVisible(false);
+  closeDayPanel(true);
+  if ($('tl-river')) $('tl-river').replaceChildren();
   $('swap-btn').style.display = 'none';
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
   $('contact-info').tabIndex = -1;
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
+  if (typeof setImmersive === 'function') setImmersive(false);
+  if (typeof closeCmdk === 'function') closeCmdk();
   $('switch-chat-btn').style.display = 'none';
   $('biz-badge').style.display = 'none';
   $('analytics-btn').style.display = 'none';
@@ -18007,6 +18291,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   keepOpenChatText();                        // the list opens it with one click next time (32)
   showKeptTextNote();
   markOpenChatInList();                      // the list beside the chat shows which one is open (04)
+  dayAfterOpen();                            // This day (33)
   // Is this another export of a chat opened before? Asked, never assumed (L-26).
   if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.
@@ -18062,6 +18347,7 @@ async function buildIndices(opts = {}) {
   }
   // Timeline scrubber model — strictly-increasing per-message timestamps.
   buildScrubModel();
+  scheduleRiver();                 // the month bars behind it, when idle (33)
 }
 
 /* ---------- Search index: trigrams in compressed-sparse-row form ----------
@@ -19490,6 +19776,7 @@ function scrubIdxForTime(targetMs) {
 function getTopVisibleMsgIdx() {
   const chatArea = state.chatArea;
   if (!chatArea) return -1;
+  checkPositionCaches();
   if (messageTopCache.dirty || !messageTopCache.list) refreshMessageTopCache();
   const list = messageTopCache.list;
   if (!list || !list.length) return -1;
@@ -19763,6 +20050,7 @@ function shownNeighbour(idx, dir) {
   while (j >= 0 && j < state.messages.length && state.messages[j].hiddenCopy) j += dir;
   return j;
 }
+let _chatWidthObserver = null;
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -19778,6 +20066,24 @@ async function renderAllMessages() {
   mainStage.innerHTML = '';
   mainStage.appendChild(chatArea);
   state.chatArea = chatArea;
+  // The chat got wider or narrower (This day, immersive, the window): no
+  // scroll event follows, so "where am I", the thumb and This day are
+  // brought up to date here (checkPositionCaches refills the offsets).
+  if (_chatWidthObserver) _chatWidthObserver.disconnect();
+  if (window.ResizeObserver) {
+    let lastW = -1;
+    _chatWidthObserver = new ResizeObserver(entries => {
+      const w = Math.round(entries[0].contentRect.width);
+      if (w === lastW) return;
+      lastW = w;
+      requestAnimationFrame(() => {
+        if (state.chatArea !== chatArea) return;
+        updateScrollDateIndicator();
+        if (!_scrubbingActive && !domOpInflight) syncTimelineSliderToScroll();
+      });
+    });
+    _chatWidthObserver.observe(chatArea);
+  }
 
   // Initial range: the LAST INITIAL_RENDER messages (most recent).
   // Snap to bundle start so we never begin mid-album (which would leave a
@@ -24427,6 +24733,518 @@ async function refreshKeptLine() {
     ? t('kept.lineOff', { n: s.chats.toLocaleString() })
     : (s.chats ? t('kept.line', { n: s.chats.toLocaleString(), mb: (s.bytes / 1048576).toFixed(1) }) : t('kept.none'));
 }
+/* ============================================================
+   OPTION E STEP 2 (Lai, 2026-11-25): the time river and "This day".
+
+   THE TIME RIVER — behind the timeline slider at the bottom: one bar per
+   month, as tall as what was said that month (square root, so one very busy
+   month does not flatten every other), the month being read in the accent
+   colour, a ★ wherever a bookmark is. A bar is a button that opens its
+   month; a ★ opens its message. Every position comes from the slider's own
+   time space (state.scrub), so a bar sits exactly where the thumb goes for
+   that month and the thumb and the river never disagree.
+   Cost: built once per chat when idle — memModel() (already O(n), cached
+   per data generation) + O(M) bars; following the reader is O(log M) per
+   scroll frame (binary search on the months' first messages); bookmarks
+   O(B) when they change.
+
+   THIS DAY — the chat's name opens a panel about the day being read: what
+   was said, its photos, the same day in earlier years, the bookmarks of
+   that day, and under them this chat's numbers and Contact info. Beside the
+   chat on a wide screen, over it on a phone. It follows the reading: rebuilt
+   only when the top message's day changes (O(that day + years)).
+   ============================================================ */
+let _river = null;     // { first: Int32Array (message index per bar), bars: [], cur, gen }
+function _riverPct(idx) {
+  const s = state.scrub;
+  return s && s.span ? (s.times[idx] - s.tMin) / s.span : 0;
+}
+function scheduleRiver() {
+  const gen = state.loadGen;
+  const run = () => { if (gen === state.loadGen) buildRiver(); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 300);
+}
+function buildRiver() {
+  const host = $('tl-river');
+  if (!host) return;
+  host.replaceChildren();
+  _river = null;
+  if (!state.messages.length || !state.scrub || !state.scrub.span) return;
+  const model = memModel();
+  if (!model.D || !model.months.length) return;
+  const months = model.months, M = months.length;
+  const [y0, m0] = _memYMD(model.d0);
+  const firstOf = new Int32Array(M).fill(-1);
+  for (let k = 0; k < model.D; k++) {
+    if (model.first[k] < 0) continue;
+    const [y, mo] = _memYMD(model.d0 + k);
+    const mk = (y - y0) * 12 + (mo - m0);
+    if (mk >= 0 && mk < M && firstOf[mk] < 0) firstOf[mk] = model.first[k];
+  }
+  let max = 1;
+  for (const mo of months) if (mo.said > max) max = mo.said;
+  const used = [];
+  for (let k = 0; k < M; k++) if (firstOf[k] >= 0) used.push(k);
+  const frag = document.createDocumentFragment();
+  const first = new Int32Array(used.length);
+  const bars = [], years = [];
+  let lastYear = null;
+  used.forEach((k, j) => {
+    const mo = months[k];
+    const a = _riverPct(firstOf[k]);
+    const b = j + 1 < used.length ? _riverPct(firstOf[used[j + 1]]) : 1;
+    const bar = document.createElement('button');
+    bar.type = 'button';
+    bar.className = 'tl-bar';
+    bar.style.left = (a * 100).toFixed(3) + '%';
+    bar.style.width = (Math.max(0.0005, b - a) * 100).toFixed(3) + '%';
+    const h = mo.said ? Math.max(0.14, Math.sqrt(mo.said / max)) : 0.06;
+    bar.style.setProperty('--h', h.toFixed(3));
+    const label = memMonthLabel(mo.y, mo.mo, true);
+    bar.title = t(mo.photos ? 'river.monthPhotos' : 'river.month', { month: label, n: mo.said.toLocaleString(), p: mo.photos.toLocaleString() });
+    bar.setAttribute('aria-label', bar.title);
+    bar.dataset.idx = firstOf[k];
+    if (mo.y !== lastYear) { years.push({ y: mo.y, pct: a }); lastYear = mo.y; }
+    first[j] = firstOf[k];
+    bars.push(bar);
+    frag.appendChild(bar);
+  });
+  const yearRow = document.createElement('div');
+  yearRow.className = 'tl-years';
+  yearRow.setAttribute('aria-hidden', 'true');
+  const marks = document.createElement('div');
+  marks.className = 'tl-marks';
+  frag.append(yearRow, marks);
+  host.appendChild(frag);
+  _river = { first, bars, years, yearRow, cur: -1, gen: state.loadGen, marks };
+  riverMarks();
+  layoutRiverYears();
+  const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
+  riverFollow(top >= 0 ? top : state.messages.length - 1);
+}
+/* A line and a label where each year starts, where there is room
+   (≥ 44 px apart; the first year is the start date beside the river). O(years). */
+function layoutRiverYears() {
+  if (!_river) return;
+  const w = $('tl-river').getBoundingClientRect().width;
+  const frag = document.createDocumentFragment();
+  let lastX = -Infinity;
+  _river.years.forEach((yr, j) => {
+    const x = yr.pct * w;
+    if (j === 0 || x - lastX < 44) return;
+    lastX = x;
+    const s = document.createElement('span');
+    s.className = 'tl-year';
+    s.style.left = (yr.pct * 100).toFixed(3) + '%';
+    s.textContent = yr.y;
+    frag.appendChild(s);
+  });
+  _river.yearRow.replaceChildren(frag);
+}
+/* The month being read. O(log M). */
+function riverFollow(idx) {
+  if (!_river || idx < 0 || _river.gen !== state.loadGen) return;
+  const f = _river.first;
+  let lo = 0, hi = f.length - 1, at = 0;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (f[mid] <= idx) { at = mid; lo = mid + 1; } else hi = mid - 1; }
+  if (at === _river.cur) return;
+  if (_river.cur >= 0 && _river.bars[_river.cur]) { _river.bars[_river.cur].classList.remove('on'); _river.bars[_river.cur].removeAttribute('aria-current'); }
+  _river.cur = at;
+  _river.bars[at].classList.add('on');
+  _river.bars[at].setAttribute('aria-current', 'date');
+}
+/* ★ for every bookmark. O(B). */
+function riverMarks() {
+  if (!_river || !_river.marks) return;
+  const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const frag = document.createDocumentFragment();
+  for (const k of Object.keys(bm)) {
+    const i = +k;
+    if (!(i >= 0 && i < state.messages.length)) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tl-mark';
+    b.style.left = (_riverPct(i) * 100).toFixed(3) + '%';
+    b.dataset.idx = i;
+    const m = state.messages[i];
+    const what = truncateText(String(bm[k].note || bm[k].preview || positionPreview(m) || ''), 60);
+    b.title = t('river.bookmark', { date: formatDate(m.date), what });
+    b.setAttribute('aria-label', b.title);
+    b.textContent = '★';
+    frag.appendChild(b);
+  }
+  _river.marks.replaceChildren(frag);
+}
+$('tl-river').addEventListener('click', e => {
+  const el = e.target.closest('.tl-bar, .tl-mark');
+  if (!el || !state.messages.length) return;
+  const i = +el.dataset.idx;
+  if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
+});
+if (window.ResizeObserver) new ResizeObserver(() => layoutRiverYears()).observe($('tl-river'));
+/* Bookmarks change in several places; all of them save the chat's record —
+   one cheap re-draw of the ★ after any save (dbPut calls this). */
+let _riverMarkTimer = 0;
+function riverBookmarksChanged() {
+  clearTimeout(_riverMarkTimer);
+  _riverMarkTimer = setTimeout(() => { riverMarks(); if (_day.open) dayRender(true); }, 60);
+}
+
+/* ---------------- This day ---------------- */
+const _day = { open: false, dayNo: null, gen: -1, timer: 0 };
+function _dayWide() { return innerWidth >= 1000; }
+function openDayPanel() {
+  if (!state.messages.length) return;
+  const p = $('day-panel');
+  _day.open = true;
+  p.hidden = false;
+  p.classList.add('open');
+  document.body.classList.add('day-open');
+  $('contact-info').setAttribute('aria-expanded', 'true');
+  if (_dayWide() && settings.dayPanel !== true) { settings.dayPanel = true; saveSettings(settings); }
+  dayRender(true);
+  if (!_dayWide()) trapFocus(p);
+}
+function closeDayPanel(keepChoice) {
+  const p = $('day-panel');
+  if (!p.classList.contains('open')) return;
+  if (!keepChoice && _dayWide() && settings.dayPanel !== false) { settings.dayPanel = false; saveSettings(settings); }
+  _day.open = false;
+  p.classList.remove('open');
+  p.hidden = true;
+  document.body.classList.remove('day-open');
+  $('contact-info').setAttribute('aria-expanded', 'false');
+  releaseFocusFrom(p);
+}
+function toggleDayPanel() { if (_day.open) closeDayPanel(); else openDayPanel(); }
+/* The reader moved: the panel follows the day (debounced; only a new day
+   rebuilds it). */
+function dayFollow() {
+  if (!_day.open) return;
+  clearTimeout(_day.timer);
+  _day.timer = setTimeout(() => dayRender(false), 160);
+}
+/* The message being read: the first row below the floating "where am I"
+   pill (it covers the top ~56 px of the chat), so a jump to a day shows
+   that day — not the end of the day before, peeking under the pill.
+   O(log W) over the rendered window. */
+function dayReadingIdx() {
+  const ca = state.chatArea;
+  if (!ca) return -1;
+  checkPositionCaches();
+  if (messageTopCache.dirty || !messageTopCache.list) refreshMessageTopCache();
+  const list = messageTopCache.list;
+  if (!list || !list.length) return -1;
+  const y = ca.scrollTop + 56;
+  let lo = 0, hi = list.length - 1, at = list.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].top + list[mid].height > y) { at = mid; hi = mid - 1; } else lo = mid + 1; }
+  return list[at] ? list[at].idx : -1;
+}
+function _dayNowNo(model) {
+  const top = dayReadingIdx();
+  const i = top >= 0 ? top : state.messages.length - 1;
+  let d = model.msgDay[i];
+  for (let j = i; d === -2147483648 && j < state.messages.length; j++) d = model.msgDay[j];
+  return d;
+}
+function dayRender(force) {
+  if (!_day.open || !state.messages.length) return;
+  const model = memModel();
+  const body = $('day-body');
+  if (!model.D) { body.replaceChildren(); return; }
+  const day = _dayNowNo(model);
+  if (!force && day === _day.dayNo && _day.gen === state.loadGen) return;
+  _day.dayNo = day; _day.gen = state.loadGen;
+  const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const frag = document.createDocumentFragment();
+  const k = day - model.d0;
+  // What happened that day: O(that day).
+  let said = 0, photos = [], calls = 0, firstIdx = -1;
+  if (k >= 0 && k < model.D && model.first[k] >= 0) {
+    firstIdx = model.first[k];
+    for (let i = firstIdx; i < state.messages.length && model.msgDay[i] === day; i++) {
+      const m = state.messages[i];
+      if (m.kind === 'call') calls++;
+      if (_memSaid(m)) said++;
+      if (m.attachment && !m.hiddenCopy && isImageExt(m.attachment) && !/STICKER/i.test(m.attachment)) photos.push(m.attachment);
+    }
+  }
+  const head = E('div', 'day-head');
+  head.appendChild(E('div', 'day-date', memDayLabel(day, true)));
+  const parts = [memNMsgs(said)];
+  if (photos.length) parts.push(t(photos.length === 1 ? 'day.photo1' : 'day.photos', { n: photos.length.toLocaleString() }));
+  if (calls) parts.push(t(calls === 1 ? 'day.call1' : 'day.calls', { n: calls.toLocaleString() }));
+  head.appendChild(E('div', 'day-sub', parts.join(' · ')));
+  frag.appendChild(head);
+  // Its photos (first six; a tap opens the photo).
+  if (photos.length) {
+    const grid = E('div', 'day-photos');
+    const shown = photos.filter(f => hasMedia(f)).slice(0, 6);
+    for (const f of shown) {
+      const b = E('button', 'day-photo');
+      b.type = 'button';
+      b.title = displayFileName(f);
+      b.setAttribute('aria-label', t('day.openPhoto'));
+      const img = document.createElement('img');
+      img.alt = '';
+      img.decoding = 'async';
+      b.appendChild(img);
+      getPreviewUrl(f).then(u => { if (u) img.src = u; }).catch(() => {});
+      b.addEventListener('click', () => openLightboxFor(f));
+      grid.appendChild(b);
+    }
+    if (shown.length) frag.appendChild(grid);
+    else frag.appendChild(E('div', 'day-hint', t('day.photosNotHere')));
+  }
+  // The same day in earlier years.
+  const [y, mo, d] = _memYMD(day);
+  const earlier = memOnThisDay(model, new Date(y, mo, d));
+  const sec = (title) => { const s = E('section', 'day-sec'); s.appendChild(E('h3', 'day-h', title)); frag.appendChild(s); return s; };
+  if (earlier.length) {
+    const s = sec(t('day.otd'));
+    for (const e of earlier.slice(0, 4)) {
+      const card = E('button', 'day-card');
+      card.type = 'button';
+      card.appendChild(E('span', 'day-card-when', `${t(e.ago === 1 ? 'mem.otd.yearAgo' : 'mem.otd.yearsAgo', { n: e.ago })} · ${memDayLabel(e.day, false)} · ${memNMsgs(e.n)}`));
+      const items = memDayItems(model, e.day, 1);
+      if (items.length) {
+        const m = state.messages[items[0]];
+        card.appendChild(E('span', 'day-card-text', truncateText(positionPreview(m) || '', 120)));
+      }
+      card.appendChild(E('span', 'day-card-go', t('day.goThere')));
+      const to = model.first[e.day - model.d0];
+      card.addEventListener('click', () => { if (to >= 0) navigateTo(to, { block: 'start', flashMs: 700 }); });
+      s.appendChild(card);
+    }
+  }
+  // The bookmarks of that day.
+  const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const mine = Object.keys(bm).map(Number).filter(i => i >= 0 && i < state.messages.length && model.msgDay[i] === day).sort((a, b) => a - b);
+  if (mine.length) {
+    const s = sec(t('day.bookmarks'));
+    for (const i of mine) {
+      const card = E('button', 'day-card day-bm');
+      card.type = 'button';
+      card.appendChild(E('span', 'day-card-text', '★ ' + truncateText(positionPreview(state.messages[i]) || '', 120)));
+      if (bm[i].note) card.appendChild(E('span', 'day-card-note', truncateText(bm[i].note, 200)));
+      card.addEventListener('click', () => navigateTo(i, { flashMs: 700 }));
+      s.appendChild(card);
+    }
+  }
+  if (!earlier.length && !mine.length && !photos.length) frag.appendChild(E('div', 'day-hint', t('day.quiet')));
+  // This chat: its numbers and Contact / Group info.
+  const s = sec(t(isGroupChat() ? 'day.groupInfo' : 'day.contactInfo'));
+  const days = new Set(); for (let j = 0; j < model.D; j++) if (model.said[j]) days.add(j);
+  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), t('day.days', { n: days.size.toLocaleString() }), t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
+  const info = E('button', 'pm-btn day-info-btn', t(isGroupChat() ? 'day.openGroup' : 'day.openContact'));
+  info.type = 'button';
+  info.addEventListener('click', () => openProfileModal());
+  s.appendChild(info);
+  body.replaceChildren(frag);
+}
+$('day-close').addEventListener('click', () => closeDayPanel());
+/* A new chat: the panel starts again from it (open on a wide screen if the
+   reader left it open). Called after renderParsedChat. */
+function dayAfterOpen() {
+  _day.dayNo = null;
+  if (_day.open) dayRender(true);
+  else if (innerWidth >= 1500 && settings.dayPanel !== false) openDayPanel();
+}
+/* ============================================================
+   OPTION E STEP 3 (Lai, 2026-11-25): immersive reading and the ⌘K box.
+
+   IMMERSIVE — F (or ⚙ → Immersive reading, or ⌘K) puts away
+   everything that is not the chat: the list, the header, the timeline, This
+   day. What stays: the "where am I" pill, the chat's name in a small chip,
+   and a floating dock at the bottom (search or jump, photos, Memories,
+   bookmarks, back). F or Esc brings everything back. Nothing is rebuilt —
+   it is one class on <body>, so the chat does not move under the reader.
+
+   ⌘K (Ctrl+K) — one box for everything: type a date ("2024-09-27",
+   "2024年9月", "27/9/2024" in this chat's own day/month order), a word to
+   search for, a chat's name, or what you want ("photos", "设置"). ↑ ↓ to
+   choose, Enter to go, Esc to close. Building the list is O(commands +
+   chats) per keystroke; the date is parsed by a few regular expressions and
+   found by the existing binary search (jumpToISODate).
+   ============================================================ */
+function isImmersive() { return document.body.classList.contains('immersive'); }
+let _immDay = false;      // This day was open before: it comes back with the rest
+function setImmersive(on) {
+  if (on && !state.messages.length) return;
+  if (!!on === isImmersive()) return;
+  if (on) { _immDay = _day.open; if (_day.open) closeDayPanel(true); }
+  document.body.classList.toggle('immersive', !!on);
+  if (!on && _immDay) { _immDay = false; openDayPanel(); }
+  $('imm-chip').hidden = !on;
+  $('imm-dock').hidden = !on;
+  if (on) {
+    $('imm-name').textContent = $('contact-name').textContent;
+    const av = $('imm-avatar');
+    av.replaceChildren();
+    const src = $('avatar');
+    const cs = getComputedStyle(src);
+    av.style.background = cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor;
+    av.style.color = cs.color;              // the header's letter colour (white on a dark avatar, the accent on a light one)
+    const img = src.querySelector('img');
+    if (img) { const c = img.cloneNode(); c.alt = ''; av.appendChild(c); } else av.textContent = src.textContent;
+  }
+}
+function toggleImmersive() { setImmersive(!isImmersive()); }
+$('imm-exit').addEventListener('click', () => setImmersive(false));
+$('imm-chip').addEventListener('click', () => setImmersive(false));
+$('imm-cmdk').addEventListener('click', () => openCmdk());
+$('imm-gallery').addEventListener('click', () => openGallery());
+$('imm-memories').addEventListener('click', () => openAnalytics());
+$('imm-bookmarks').addEventListener('click', () => openBookmarks());
+$('immersive-item').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeHeaderMenu(); toggleImmersive(); });
+$('cmdk-item').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeHeaderMenu(); openCmdk(); });
+
+const _typing = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+document.addEventListener('keydown', e => {
+  // ⌘K / Ctrl+K: the box, from anywhere (also while typing).
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+    e.preventDefault();
+    if ($('cmdk').classList.contains('open')) closeCmdk(); else openCmdk();
+    return;
+  }
+  // Esc with nothing open over the chat: back from immersive (also when the
+  // focus was left in a box — but not the search box, where Esc clears it).
+  // An open layer takes Esc first: the overlay dispatcher stops this listener.
+  if (e.key === 'Escape' && isImmersive() && _openLayerCount() === 0 && e.target.id !== 'search-input'
+      && !(e.target.closest && e.target.closest('[data-own-esc]'))) { setImmersive(false); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey || _typing(e.target)) return;
+  // F: immersive, when nothing else is open over the chat.
+  if ((e.key === 'f' || e.key === 'F') && state.messages.length && _openLayerCount() - (_day.open ? 1 : 0) === 0) {
+    e.preventDefault();
+    toggleImmersive();
+    return;
+  }
+});
+
+/* ---------------- ⌘K ---------------- */
+const _cmdk = { items: [], sel: 0, chats: [] };
+const CMDK_COMMANDS = [
+  { id: 'newest', key: 'cmd.newest', icon: 'down', chat: true, run: () => navigateTo(state.messages.length - 1) },
+  { id: 'oldest', key: 'cmd.oldest', icon: 'up', chat: true, run: () => navigateTo(0, { block: 'start' }) },
+  { id: 'day', key: 'cmd.day', icon: 'calendar', chat: true, run: () => { setImmersive(false); openDayPanel(); } },
+  { id: 'otd', key: 'cmd.otd', icon: 'memories', chat: true, run: () => openAnalytics('today') },
+  { id: 'memories', key: 'cmd.memories', icon: 'memories', chat: true, run: () => openAnalytics() },
+  { id: 'gallery', key: 'cmd.gallery', icon: 'gallery', chat: true, run: () => openGallery() },
+  { id: 'bookmarks', key: 'cmd.bookmarks', icon: 'star', chat: true, run: () => openBookmarks() },
+  { id: 'immersive', key: 'cmd.immersive', icon: 'expand', chat: true, run: () => toggleImmersive() },
+  { id: 'contact', key: 'cmd.contact', icon: 'contact', chat: true, run: () => openProfileModal() },
+  { id: 'corrections', key: 'cmd.corrections', icon: 'edit', chat: true, run: () => openCorrModal() },
+  { id: 'pdf', key: 'cmd.pdf', icon: 'print', chat: true, run: () => openChatPdfModal() },
+  { id: 'archive', key: 'cmd.archive', icon: 'keepsake', chat: true, run: () => openArchiveModal() },
+  { id: 'open', key: 'cmd.open', icon: 'plus', chat: false, run: () => (IS_IOS ? $('in-zip') : $('in-folder')).click() },
+  { id: 'settings', key: 'cmd.settings', icon: 'settings', chat: false, run: () => openSettings() },
+  { id: 'info', key: 'cmd.info', icon: 'info', chat: false, run: () => openInfoModal() },
+];
+/* A typed date → YYYY-MM-DD, or null. "2024-09-27", "2024/9/27", "2024.9",
+   "2024年9月27日", "2024年9月", "2024", and "27/9/2024" or "9/27/2024" in
+   this chat's own day/month order. */
+function cmdkDate(q) {
+  const s = q.trim();
+  let y, m = 1, d = 1, x;
+  if ((x = /^(\d{4})\s*(?:[-/.年]\s*(\d{1,2})\s*(?:[-/.月]\s*(\d{1,2})\s*日?|月)?)?$/.exec(s))) { y = +x[1]; if (x[2]) m = +x[2]; if (x[3]) d = +x[3]; }
+  else if ((x = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s))) {
+    y = +x[3];
+    if (state.dateFieldOrder === 'mdy') { m = +x[1]; d = +x[2]; } else { d = +x[1]; m = +x[2]; }
+  } else return null;
+  if (!(y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function _cmdkBuild(q) {
+  const out = [];
+  const chat = state.messages.length > 0;
+  const ql = q.trim().toLowerCase();
+  if (chat && ql) {
+    const iso = cmdkDate(q);
+    if (iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const label = new Intl.DateTimeFormat(CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(y, m - 1, d));
+      out.push({ icon: 'calendar', label: t('cmdk.jumpTo', { date: label }), run: () => jumpToISODate(iso) });
+    }
+  }
+  for (const c of CMDK_COMMANDS) {
+    if (c.chat && !chat) continue;
+    const label = t(c.key);
+    if (ql && !label.toLowerCase().includes(ql) && !c.id.includes(ql)) continue;
+    out.push({ icon: c.icon, label, run: c.run });
+  }
+  for (const meta of _cmdk.chats) {
+    const name = recentChatName(meta);
+    if (ql && !name.toLowerCase().includes(ql)) continue;
+    if (meta.chatId === state.chatId && chat) continue;
+    out.push({ icon: 'chats', label: t('cmdk.chat', { name }), run: async () => { if (!(await openKeptChat(meta.chatId))) (IS_IOS ? $('in-zip') : $('in-folder')).click(); } });
+    if (!ql && out.length > 12) break;
+  }
+  if (chat && ql.length >= 1) out.push({ icon: 'search', label: t('cmdk.searchFor', { q: truncateText(q.trim(), 40) }), run: () => { $('search-input').value = q.trim(); doSearch(q.trim()); } });
+  return out;
+}
+function _cmdkRender() {
+  const list = $('cmdk-list');
+  _cmdk.items = _cmdkBuild($('cmdk-input').value);
+  if (_cmdk.sel >= _cmdk.items.length) _cmdk.sel = 0;
+  const frag = document.createDocumentFragment();
+  _cmdk.items.forEach((it, i) => {
+    const li = document.createElement('li');
+    li.id = 'cmdk-opt-' + i;
+    li.className = 'cmdk-opt' + (i === _cmdk.sel ? ' on' : '');
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', i === _cmdk.sel ? 'true' : 'false');
+    li.appendChild(iconEl(it.icon));
+    const sp = document.createElement('span');
+    sp.textContent = it.label;
+    li.appendChild(sp);
+    li.addEventListener('mousemove', () => { if (_cmdk.sel !== i) { _cmdk.sel = i; _cmdkMark(); } });
+    li.addEventListener('click', () => _cmdkRun(i));
+    frag.appendChild(li);
+  });
+  if (!_cmdk.items.length) { const li = document.createElement('li'); li.className = 'cmdk-none'; li.textContent = t('cmdk.none'); frag.appendChild(li); }
+  list.replaceChildren(frag);
+  _cmdkMark();
+}
+function _cmdkMark() {
+  const opts = $('cmdk-list').querySelectorAll('.cmdk-opt');
+  opts.forEach((o, i) => { o.classList.toggle('on', i === _cmdk.sel); o.setAttribute('aria-selected', i === _cmdk.sel ? 'true' : 'false'); });
+  const on = opts[_cmdk.sel];
+  if (on) { $('cmdk-input').setAttribute('aria-activedescendant', on.id); on.scrollIntoView({ block: 'nearest' }); }
+  else $('cmdk-input').removeAttribute('aria-activedescendant');
+}
+function _cmdkRun(i) {
+  const it = _cmdk.items[i];
+  if (!it) return;
+  closeCmdk();
+  try { const r = it.run(); if (r && r.catch) r.catch(e => console.error(e)); } catch (e) { console.error(e); }
+}
+async function openCmdk(prefill) {
+  const box = $('cmdk');
+  if (box.classList.contains('open')) return;
+  closeHeaderMenu();
+  _cmdk.sel = 0;
+  $('cmdk-input').value = prefill || '';
+  box.classList.add('open');
+  trapFocus(box);
+  $('cmdk-input').focus();
+  _cmdkRender();
+  try { _cmdk.chats = (await dbGetAll()).filter(m => !m.hiddenFromRecents && !m.linkedTo).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0)); } catch (_) { _cmdk.chats = []; }
+  if (box.classList.contains('open')) _cmdkRender();
+}
+function closeCmdk() {
+  const box = $('cmdk');
+  if (!box.classList.contains('open')) return;
+  box.classList.remove('open');
+  releaseFocusFrom(box);
+}
+$('cmdk-input').addEventListener('input', () => { _cmdk.sel = 0; _cmdkRender(); });
+$('cmdk-input').addEventListener('keydown', e => {
+  const n = _cmdk.items.length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { _cmdk.sel = (_cmdk.sel + 1) % n; _cmdkMark(); } }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { _cmdk.sel = (_cmdk.sel - 1 + n) % n; _cmdkMark(); } }
+  else if (e.key === 'Enter') { e.preventDefault(); _cmdkRun(_cmdk.sel); }
+});
+$('cmdk').addEventListener('click', e => { if (e.target === $('cmdk')) closeCmdk(); });
 </script>
 </body>
 </html>

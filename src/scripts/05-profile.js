@@ -587,12 +587,16 @@ $('pm-gallery-btn').addEventListener('click', () => {
 // Header avatar / name click → open profile. The name block is a real
 // button while a chat is open (Tab, Enter / Space — 2026-11-23 walk-through:
 // keyboard and screen-reader users could never reach Contact info).
-$('avatar').addEventListener('click', openProfileModal);
-$('contact-info').addEventListener('click', openProfileModal);
+// Option E step 2: the name opens "This day" (the day being read, and this
+// chat's numbers and Contact info under it); ⚙ → Contact info opens the
+// dialog directly. Before a chat is open the name does nothing.
+const _nameClick = () => { if (state.messages.length) toggleDayPanel(); };
+$('avatar').addEventListener('click', _nameClick);
+$('contact-info').addEventListener('click', _nameClick);
 $('contact-info').addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
-  openProfileModal();
+  _nameClick();
 });
 $('gallery-btn') && $('gallery-btn').addEventListener('click', () => openGallery());
 

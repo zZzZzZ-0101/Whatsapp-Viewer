@@ -116,7 +116,8 @@ const AUDIT = root => {
   const shown = e => { for (let a = e; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; } return true; };
   const label = e => (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : (e.tagName === 'svg' ? '<svg>' : '')) + (e.textContent ? ' "' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16) + '"' : '');
   const pieces = [...root.querySelectorAll('button, input, select, textarea, img, svg.ic, .pp-cam, [class*="thumb"], [class*="avatar"], h1, h2, h3, h4, label, a[href]')]
-    .filter(e => shown(e)).map(e => ({ e, r: seen(e) })).filter(x => x.r);
+    // The time river's bars and ★ are a bar chart: they sit side by side on purpose (option E step 2).
+    .filter(e => shown(e) && !(e.closest && e.closest('#tl-river'))).map(e => ({ e, r: seen(e) })).filter(x => x.r);
   const layer = e => { for (let a = e; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'sticky' || p === 'fixed') return a; } return null; };
   const solid = e => /^(BUTTON|INPUT|SELECT|TEXTAREA|A|IMG)$/.test(e.tagName) || e.matches('svg.ic, [class*="thumb"], [class*="avatar"]');
   for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) {
@@ -208,11 +209,12 @@ console.log('\nP7–P11  the layout on computers, wide and short screens (option
   await load(page, ONE);
   const p7 = await page.evaluate(() => {
     const ca = $('chat-area').getBoundingClientRect(), pane = $('chat-list-pane').getBoundingClientRect();
+    const day = $('day-panel').classList.contains('open') ? $('day-panel').getBoundingClientRect().width : 0;   // This day opens by itself at ≥ 1500 px
     const rows = [...document.querySelectorAll('#chat-area .msg-row .bubble')].map(b => b.getBoundingClientRect());
     const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chat-max-width')) || 980;
-    return { paneW: Math.round(ca.width), expect: innerWidth - Math.round(pane.width), left: Math.round(Math.min(...rows.map(r => r.left)) - ca.left), right: Math.round(ca.right - Math.max(...rows.map(r => r.right))), span: Math.round(Math.max(...rows.map(r => r.right)) - Math.min(...rows.map(r => r.left))), col };
+    return { paneW: Math.round(ca.width), expect: innerWidth - Math.round(pane.width) - Math.round(day), left: Math.round(Math.min(...rows.map(r => r.left)) - ca.left), right: Math.round(ca.right - Math.max(...rows.map(r => r.right))), span: Math.round(Math.max(...rows.map(r => r.right)) - Math.min(...rows.map(r => r.left))), col };
   });
-  check('P7 the wallpaper fills the chat\'s width beside the list; the messages keep to the column, centred', Math.abs(p7.paneW - p7.expect) <= 2 && p7.span <= p7.col && Math.abs(p7.left - p7.right) <= 80, JSON.stringify(p7));
+  check('P7 the wallpaper fills the chat\'s width between the list and This day; the messages keep to the column, centred', Math.abs(p7.paneW - p7.expect) <= 2 && p7.span <= p7.col && Math.abs(p7.left - p7.right) <= 80, JSON.stringify(p7));
   const p8 = await page.evaluate(() => {
     const top = $('topbar').getBoundingClientRect(), main = $('main-content').getBoundingClientRect(), tl = $('timeline-bar').getBoundingClientRect();
     return { open: !!document.querySelector('#cl-list .rc-card.open'), bandsAbove: Math.round(main.top - top.bottom), headerH: Math.round(top.height), timelineBottom: Math.round(innerHeight - tl.bottom), searchInHeader: $('topbar').contains($('search-input')) };

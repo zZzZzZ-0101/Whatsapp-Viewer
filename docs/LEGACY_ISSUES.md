@@ -202,7 +202,7 @@ loads. **Evidence:** smoke R-L11 "imported name shown … not a stale cached nam
 Lai: "opening a group chat … is messy and right now the UI is extremely bad and
 confusing." Not in the roadmap before; added to Phase 5 (item 6; the roadmap was renumbered on 2026-10-11). Review of
 six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
-`docs/design/group-chat-review/`. Waiting for Lai's approval of a plan.
+`docs/design/group-chat-review/` (screenshots of the old interface, removed 2026-11-25; in git history). Waiting for Lai's approval of a plan.
 
 ## L-18 Hygiene noticed in Phase 1 — **FIXED 2026-10-11**
 
@@ -969,6 +969,29 @@ bisecting (old 47/47 → step-1 markup alone failed → a variant that only
 cleared the picker passed). Each picker now lets go of its files once read
 (and the same export can be chosen again). Also: a file's size is read once
 per chat for the preview cache (`_pvSize`: 2 s of a 20 s drag). 47/47.
+
+## L-64 Option E steps 2–3: the time river, This day, immersive, ⌘K — **DONE 2026-11-25**
+
+Lai: "finish the whole phase". **Step 2:** month bars behind the timeline
+(height = how much was said, ★ per bookmark, a click opens the month or the
+message); the chat's name opens **This day** (that day's photos, the same day
+in earlier years, its bookmarks with notes, the chat's numbers, Contact info),
+beside the chat on a computer, over it on a phone. **Step 3:** F = immersive
+reading (only the chat, a name chip, a dock); Ctrl/⌘K = one box for dates,
+words, chats and commands. **Found on the way (fixed, each with a test):**
+- the "where am I" pill, the timeline thumb and This day read **stale row
+  offsets** after a photo grew (or the width changed): one row 338 messages
+  away (pre-existing for photos and window resizes; made common by This day).
+  The caches now refill when the content height or the chat's width changes.
+  `test:river` R4 (failed before: read #312 for #210; now exact);
+- the 140 px name basis wrapped ⚙ onto a second line on phones (the "which
+  side is me" popover then opened off screen) — `test:phone` H3 one line;
+- in immersive mode the bottom notes (photos twice, which one are you)
+  covered the dock — the column now ends above it;
+- a ⤢ header button broke the four-button header rule — removed (F, ⚙, ⌘K).
+**Evidence:** `test:river` 26 checks (new); `test:walk` W5, `test:truth` T10,
+`test:spacing` P7 / P2 updated. README rewritten (screenshots of the new UI from
+made-up chats, `npm run screenshots`); old review screenshots removed.
 
 ## Retracted — do not redo without new evidence
 

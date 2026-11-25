@@ -137,6 +137,7 @@ function askToKeepStorage() {
 }
 async function dbPut(meta) {
   askToKeepStorage();
+  if (meta && meta === state.chatMeta && typeof riverBookmarksChanged === 'function') riverBookmarksChanged();   // ★ in the river (33)
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();

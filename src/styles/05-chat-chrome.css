@@ -154,6 +154,11 @@
   #topbar #toolbar { background: transparent; border: 0; padding: 0; flex: 0 1 380px; min-width: 180px;
     flex-wrap: nowrap; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: auto; }
   #topbar #toolbar .tb-search { flex: 1 1 auto; min-width: 0; }
+  /* The name keeps at least ~8 characters; the search box gives way first. */
+  body.chat-open #contact-info { flex: 1 1 140px; min-width: 120px; }
+  /* A phone: the name takes what is left (a 140 px basis wrapped ⚙ onto a
+     second line at 390 px, and its menus opened at the left edge). */
+  @media (max-width: 700px) { body.chat-open #contact-info { min-width: 0; flex: 1 1 0; } }
   /* The date box sits at the end of the timeline; its label is for screen readers. */
   #timeline-bar .tb-date { flex: none; }
   #timeline-bar .tb-date label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -226,6 +231,112 @@
   .cl-list .rc-card:hover .rc-pin, .cl-list .rc-card:hover .rc-remove, .cl-list .rc-card.pinned .rc-pin,
   .cl-list .rc-card:focus-within .rc-pin, .cl-list .rc-card:focus-within .rc-remove { opacity: 1; }
   .cl-list .rc-empty { padding: 18px 12px; color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
+
+  /* ---------- Option E step 2: the time river (33-river-day.js) ----------
+     Rows inside the slider's box: ★ and year labels (12 px), the month bars
+     (22 px), the slider itself (16 px). The bars sit inside the thumb's
+     travel (7 px in on each side) so a bar is where the thumb goes. */
+  #timeline-bar .tl-wrap { height: 50px; align-items: flex-end; }
+  #timeline-bar #tl-slider { position: relative; z-index: 1; }
+  .tl-river { position: absolute; left: 7px; right: 7px; top: 0; bottom: 16px; }
+  .tl-bar { position: absolute; bottom: 0; top: 12px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; }
+  .tl-bar::before { content: ""; position: absolute; left: 0; right: 1px; bottom: 0; height: calc(var(--h, .1) * 100%);
+    border-radius: 2px 2px 0 0; background: var(--accent); opacity: .3; transition: opacity .15s; }
+  .tl-bar:hover::before { opacity: .55; }
+  .tl-bar.on::before { opacity: 1; }
+  .tl-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
+  .tl-years { position: absolute; inset: 0; pointer-events: none; }
+  .tl-year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); padding-left: 3px;
+    font-size: 10px; line-height: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 12px; pointer-events: none; }
+  .tl-mark { position: absolute; top: -1px; transform: translateX(-50%); pointer-events: auto; padding: 0 2px; margin: 0; border: 0;
+    background: transparent; color: #d79a00; font-size: 11px; line-height: 12px; cursor: pointer; }
+  .tl-mark:hover, .tl-mark:focus-visible { transform: translateX(-50%) scale(1.3); outline: none; }
+  @media (max-width: 600px) {
+    #timeline-bar .tl-wrap { height: 42px; }
+    .tl-bar { top: 10px; }
+    .tl-marks { height: 10px; }
+  }
+
+  /* ---------- Option E step 2: This day ----------
+     Beside the chat (right) on a wide screen; over it on a narrow one. */
+  .day-panel { display: none; }
+  .day-panel.open { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0;
+    width: var(--day-w, 340px); z-index: var(--z-chat-panel); background: var(--bg-2); color: var(--text);
+    border-left: 1px solid var(--border); }
+  @media (min-width: 1000px) { body.day-open { --day-w: 340px; padding-right: var(--day-w); } }
+  @media (max-width: 999px) { .day-panel.open { width: auto; left: 0; border-left: 0; z-index: var(--z-modal, 200); } }
+  .day-bar { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--border); flex: none; }
+  .day-title { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+  .day-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px 28px; display: flex; flex-direction: column; gap: 18px; }
+  .day-date { font-size: 21px; font-weight: 700; line-height: 1.25; }
+  .day-sub { margin-top: 4px; font-size: 13px; color: var(--text-dim); }
+  .day-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .day-photo { aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--panel-2); cursor: zoom-in; }
+  .day-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .day-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .day-sec { display: flex; flex-direction: column; gap: 8px; }
+  .day-h { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+  .day-card { display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .day-card:hover { background: var(--panel-2); }
+  .day-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .day-card-when { font-size: 12px; color: var(--text-dim); }
+  .day-card-text { overflow-wrap: anywhere; }
+  .day-card-note { font-size: 12.5px; color: var(--text-dim); font-style: italic; overflow-wrap: anywhere; }
+  .day-card-go { font-size: 12.5px; font-weight: 600; color: var(--accent-ink, var(--accent-2)); }
+  .day-hint { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
+  .day-stats { font-size: 13px; color: var(--text-dim); }
+  .day-info-btn { align-self: flex-start; }
+  body.chat-open #contact-info[aria-expanded="true"] #contact-name { color: var(--accent-ink, var(--hero-text)); }
+
+  /* ---------- Option E step 3: immersive reading and ⌘K (34) ---------- */
+  body.immersive #chat-list-pane, body.immersive #topbar, body.immersive #timeline-bar,
+  body.immersive .day-panel { display: none !important; }
+  body.immersive { padding-left: 0 !important; padding-right: 0 !important; }
+  /* The column ends above the dock, so the last message and any note at the
+     bottom of the chat (photos twice, which one are you) stay clear of it. */
+  body.immersive #main-content { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .imm-chip { position: fixed; z-index: var(--z-chat-panel); top: max(12px, env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
+    display: flex; align-items: center; gap: 9px; max-width: min(46vw, 320px); padding: 5px 14px 5px 5px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .imm-chip[hidden] { display: none; }
+  .imm-avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    color: #fff; font-size: 13px; font-weight: 600; background-size: cover; }
+  .imm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .imm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  body.immersive #main-content > #position-strip { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); transform: none; max-width: min(520px, calc(100% - 46vw - 48px)); }
+  .imm-dock { position: fixed; z-index: var(--z-chat-panel); left: 50%; transform: translateX(-50%);
+    bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: calc(100vw - 24px); }
+  .imm-dock[hidden] { display: none; }
+  .imm-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 0;
+    background: var(--panel-2); color: var(--text-dim); font: inherit; font-size: 14px; cursor: pointer; min-width: 0; white-space: nowrap; }
+  .imm-search span { overflow: hidden; text-overflow: ellipsis; }
+  .imm-search kbd, .cmdk-in kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 4px; color: var(--text-dim); background: var(--bg-2); }
+  .imm-btn { width: 40px; height: 40px; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--text-dim);
+    display: grid; place-items: center; cursor: pointer; }
+  .imm-btn:hover, .imm-search:hover { color: var(--text); background: var(--panel-2); }
+  .imm-chip:focus-visible, .imm-btn:focus-visible, .imm-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 600px) { .imm-search kbd { display: none; } .imm-search { padding: 0 12px; } }
+
+  .cmdk { position: fixed; inset: 0; z-index: var(--z-modal-elev, 115); display: none; justify-content: center; align-items: flex-start;
+    padding: max(10vh, 24px) 16px 16px; background: rgba(17, 27, 33, 0.38); }
+  .cmdk.open { display: flex; }
+  .cmdk-box { width: min(640px, 100%); max-height: min(70vh, 560px); display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 16px; background: var(--bg-2); color: var(--text); border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }
+  .cmdk-in { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+  .cmdk-in input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; }
+  .cmdk-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; min-height: 0; }
+  .cmdk-opt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 14.5px; }
+  .cmdk-opt svg.ic { color: var(--text-dim); }
+  .cmdk-opt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .cmdk-opt.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .cmdk-none { padding: 14px 12px; color: var(--text-dim); font-size: 14px; }
+  .cmdk-foot { padding: 9px 18px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 12px; }
 
   /* "Which one are you?": one line of short chips (2026-11-24). */
   body .who-note .who-btn { flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 12px; }

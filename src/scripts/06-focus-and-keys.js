@@ -203,6 +203,7 @@ document.addEventListener('keydown', e => {
    even if classList already lacks 'open' is a no-op). */
 const OVERLAY_PRIORITY = [
   // Topmost first. The first entry whose element has `.open` wins.
+  ['#cmdk',           () => closeCmdk()],
   ['#refresh-dropdown', () => closeHeaderMenu(true)],
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
@@ -216,6 +217,7 @@ const OVERLAY_PRIORITY = [
   ['#settings-modal', () => closeSettings()],
   ['#chat-chooser',   () => { if (state.messages.length) closeChatChooser(); }],
   ['#profile-modal',  () => closeProfileModal()],
+  ['#day-panel',      () => closeDayPanel()],
   ['#info-modal',     () => closeInfoModal()],
   ['#bundle-gallery', () => closeBundleGallery()],
   ['#analytics',      () => closeAnalytics()],

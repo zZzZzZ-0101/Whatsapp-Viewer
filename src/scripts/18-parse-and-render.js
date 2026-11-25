@@ -584,6 +584,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   keepOpenChatText();                        // the list opens it with one click next time (32)
   showKeptTextNote();
   markOpenChatInList();                      // the list beside the chat shows which one is open (04)
+  dayAfterOpen();                            // This day (33)
   // Is this another export of a chat opened before? Asked, never assumed (L-26).
   if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.

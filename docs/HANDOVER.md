@@ -862,7 +862,7 @@ the new one in ~5.9 s. Compare runs from the same environment only.
 - L-02, L-13 and the corpus strings are still waiting as before.
 
 **Group chats (L-17) — review, nothing changed yet.** Screenshots (synthetic
-5-person group) in `docs/design/group-chat-review/`. What makes it confusing:
+5-person group) in `docs/design/group-chat-review/` (screenshots of the old interface, removed 2026-11-25; in git history). What makes it confusing:
 1. "Me" is guessed silently (Mei Ling here); nobody is asked "which one is you?".
 2. One person, several colours: Mei Ling is green in the chat but orange in the
    lists; Alex Tan and Mei Ling share orange; Priya's lime name is hard to read

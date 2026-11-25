@@ -74,6 +74,15 @@ function markOpenChatInList() {
   }
 }
 
+/* The name a saved chat is shown by (the list, the ⌘K box). */
+function recentChatName(meta) {
+  const senders = meta.senders || [];
+  if (senders.length >= 3) return meta.groupName || t('group.defaultName');
+  const myName = meta.myName || senders[senders.length - 1] || '';
+  const contactSender = senders.find(s => s !== myName) || senders[0] || 'Chat';
+  return (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
+}
+
 function buildRecentChatCard(meta, kept) {
   const senders = meta.senders || [];
   // Group chats: 3+ unique senders. Show group name + group photo or the default icon.

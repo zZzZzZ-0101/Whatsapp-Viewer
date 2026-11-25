@@ -155,6 +155,7 @@ function scrubIdxForTime(targetMs) {
 function getTopVisibleMsgIdx() {
   const chatArea = state.chatArea;
   if (!chatArea) return -1;
+  checkPositionCaches();
   if (messageTopCache.dirty || !messageTopCache.list) refreshMessageTopCache();
   const list = messageTopCache.list;
   if (!list || !list.length) return -1;
@@ -428,6 +429,7 @@ function shownNeighbour(idx, dir) {
   while (j >= 0 && j < state.messages.length && state.messages[j].hiddenCopy) j += dir;
   return j;
 }
+let _chatWidthObserver = null;
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -443,6 +445,24 @@ async function renderAllMessages() {
   mainStage.innerHTML = '';
   mainStage.appendChild(chatArea);
   state.chatArea = chatArea;
+  // The chat got wider or narrower (This day, immersive, the window): no
+  // scroll event follows, so "where am I", the thumb and This day are
+  // brought up to date here (checkPositionCaches refills the offsets).
+  if (_chatWidthObserver) _chatWidthObserver.disconnect();
+  if (window.ResizeObserver) {
+    let lastW = -1;
+    _chatWidthObserver = new ResizeObserver(entries => {
+      const w = Math.round(entries[0].contentRect.width);
+      if (w === lastW) return;
+      lastW = w;
+      requestAnimationFrame(() => {
+        if (state.chatArea !== chatArea) return;
+        updateScrollDateIndicator();
+        if (!_scrubbingActive && !domOpInflight) syncTimelineSliderToScroll();
+      });
+    });
+    _chatWidthObserver.observe(chatArea);
+  }
 
   // Initial range: the LAST INITIAL_RENDER messages (most recent).
   // Snap to bundle start so we never begin mid-album (which would leave a
