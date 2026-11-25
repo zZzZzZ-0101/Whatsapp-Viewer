@@ -509,7 +509,7 @@ $('pm-save').addEventListener('click', async () => {
   }
 
   state.chatMeta.lastOpenedAt = Date.now();
-  state.chatMeta.messageCount = state.messages.length;
+  state.chatMeta.messageCount = state.saidCount;
   state.chatMeta.senders = state.senders;
   await dbPut(state.chatMeta);
 

@@ -131,12 +131,13 @@ const goTo = (page, text) => page.evaluate(async t => { const i = state.messages
 }
 // Phone: the list first, then the chat.
 {
+  // The chat first, while its photos are still in the page (after a reload
+  // only its kept text is there), then the list a reload opens on.
   const { browser, page } = await setup({ width: 390, height: 844 });
-  await page.reload(); await page.waitForSelector('#recent-chats .rc-card'); await settle(page, 600);
-  await shoot(page, 'phone-list.png');
-  await page.click('#recent-chats .rc-card'); await waitForChat(page); await settle(page, 600);
   await goTo(page, 'Made it to the coast'); await settle(page, 900);
   await shoot(page, 'phone-chat.png');
+  await page.reload(); await page.waitForSelector('#recent-chats .rc-card'); await settle(page, 600);
+  await shoot(page, 'phone-list.png');
   await browser.close();
 }
 console.log('screenshots →', OUT, fs.readdirSync(OUT).join(', '));

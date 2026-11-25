@@ -288,7 +288,9 @@
   .day-hint { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
   .day-stats { font-size: 13px; color: var(--text-dim); }
   .day-info-btn { align-self: flex-start; }
-  body.chat-open #contact-info[aria-expanded="true"] #contact-name { color: var(--accent-ink, var(--hero-text)); }
+  /* Open: underlined in the header's own text colour (the accent ink is for
+     light surfaces and vanished on the green bar). */
+  body.chat-open #contact-info[aria-expanded="true"] #contact-name { text-decoration: underline 2px; text-underline-offset: 4px; }
 
   /* ---------- Option E step 3: immersive reading and ⌘K (34) ---------- */
   body.immersive #chat-list-pane, body.immersive #topbar, body.immersive #timeline-bar,

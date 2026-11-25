@@ -1743,7 +1743,9 @@
   .day-hint { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
   .day-stats { font-size: 13px; color: var(--text-dim); }
   .day-info-btn { align-self: flex-start; }
-  body.chat-open #contact-info[aria-expanded="true"] #contact-name { color: var(--accent-ink, var(--hero-text)); }
+  /* Open: underlined in the header's own text colour (the accent ink is for
+     light surfaces and vanished on the green bar). */
+  body.chat-open #contact-info[aria-expanded="true"] #contact-name { text-decoration: underline 2px; text-underline-offset: 4px; }
 
   /* ---------- Option E step 3: immersive reading and ⌘K (34) ---------- */
   body.immersive #chat-list-pane, body.immersive #topbar, body.immersive #timeline-bar,
@@ -8379,8 +8381,19 @@ async function dbPut(meta) {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
+    if (meta && meta === state.chatMeta) _listAfterSave();
     return true;
   } catch (e) { console.warn('dbPut failed', e); return false; }
+}
+
+/* The chat list draws names, counts and ★ from the stored record, so a save of
+   the open chat (who you are, a rename, a bookmark) redraws it once the saves
+   settle — it kept the old name until a reload (test:library L11).
+   O(chats) per burst of saves. */
+let _listSaveTimer = 0;
+function _listAfterSave() {
+  clearTimeout(_listSaveTimer);
+  _listSaveTimer = setTimeout(() => { if (typeof refreshRecentChats === 'function') refreshRecentChats(); }, 250);
 }
 
 /* Change one stored record in ONE transaction. A separate dbGet + dbPut can
@@ -9688,7 +9701,7 @@ $('pm-save').addEventListener('click', async () => {
   }
 
   state.chatMeta.lastOpenedAt = Date.now();
-  state.chatMeta.messageCount = state.messages.length;
+  state.chatMeta.messageCount = state.saidCount;
   state.chatMeta.senders = state.senders;
   await dbPut(state.chatMeta);
 
@@ -18270,7 +18283,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   if (!opts.combined) metaToSave.senders = state.senders;
   metaToSave.myName = state.myName;
   if (!opts.combined) {      // a combined chat must not rewrite its earliest export's own summary
-    metaToSave.messageCount = state.messages.length;
+    metaToSave.messageCount = state.saidCount;   // what people said, as the header counts it
     metaToSave.firstDate = state.messages[0] && state.messages[0].date;
     metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
     metaToSave.sample = chatSample();      // how another export of this chat finds it (L-26)

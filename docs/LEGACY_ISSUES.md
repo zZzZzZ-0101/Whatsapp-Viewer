@@ -988,8 +988,17 @@ words, chats and commands. **Found on the way (fixed, each with a test):**
   side is me" popover then opened off screen) — `test:phone` H3 one line;
 - in immersive mode the bottom notes (photos twice, which one are you)
   covered the dock — the column now ends above it;
-- a ⤢ header button broke the four-button header rule — removed (F, ⚙, ⌘K).
-**Evidence:** `test:river` 26 checks (new); `test:walk` W5, `test:truth` T10,
+- a ⤢ header button broke the four-button header rule — removed (F, ⚙, ⌘K);
+- with This day open the chat's name took the accent ink (made for light
+  surfaces): dark green on the green header, contrast 1.0 — now underlined in
+  the header's own colour. `test:river` D1 contrast ≥ 4.5 in all four themes;
+- the chat list kept the name it drew when the chat opened: after "Which one
+  are you?" (or a rename) the row named the reader, not the other person,
+  until a reload (pre-existing since step 1). A save of the open chat now
+  redraws the list. `test:library` L11;
+- the list counted every line ("360 messages"), the header what people said
+  ("357"): the list now counts as the header does. `test:library` L11.
+**Evidence:** `test:river` 27 checks (new); `test:walk` W5, `test:truth` T10,
 `test:spacing` P7 / P2 updated. README rewritten (screenshots of the new UI from
 made-up chats, `npm run screenshots`); old review screenshots removed.
 

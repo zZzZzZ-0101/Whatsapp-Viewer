@@ -18,13 +18,15 @@
          floating over the chat
      L9  a phone: the start page leads with the list; ‹ and Back return to it
      L10 zero network requests, no page errors
+     L11 the list follows what you change: "Which one are you?" and a rename
+         rename its row; it counts messages as the header does
 
    Usage: node tests/e2e/library.mjs     (exit 1 on any failure)
    ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { chromium, VIEWER, openViewer, loadZip, waitForChat, settle, makeChecker } from './harness.mjs';
+import { chromium, VIEWER, openViewer, loadZip, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
 import { pathToFileURL } from 'node:url';
 import { zipDir } from '../zip-writer.mjs';
 
@@ -145,6 +147,29 @@ await page.click('#refresh-menu-btn'); await page.click('#reset-btn');
 await page.waitForSelector('#landing'); await settle(page, 400);
 const l8b = await page.evaluate(() => ({ pane: getComputedStyle($('chat-list-pane')).display, rows: document.querySelectorAll('#cl-list .rc-card').length, lib: getComputedStyle(document.querySelector('#landing > .landing-library')).display, how: document.querySelectorAll('#drop-zone .landing-how li').length }));
 check('L8 the start page keeps the list on the left and shows one card with the export steps', l8b.pane === 'flex' && l8b.rows >= 2 && l8b.lib === 'none' && l8b.how === 3, JSON.stringify(l8b));
+
+// ---------- L11 ----------
+// 2026-11-25 (README screenshots): the list kept the name it drew when the
+// chat opened — answering "Which one are you?" or renaming someone left the
+// row showing the other person until a reload.
+console.log('\nL11  the list follows what you change');
+{
+  const t2 = n => n + ' message';
+  const L = ['[3/1/2025, 08:59:00] Pat Lee: ‎Missed voice call', '[3/1/2025, 09:00:00] Pat Lee: morning', '[3/1/2025, 09:01:00] Sam Wu: hi Pat', '[3/1/2025, 09:02:00] Pat Lee: tea?', '[3/1/2025, 09:03:00] Sam Wu: yes please'];
+  await dropFiles(page, [{ name: '_chat.txt', data: Buffer.from(L.join('\n') + '\n') }]);
+  await opened(); await settle(page, 500);
+  const rowName = () => page.evaluate(() => { const c = document.querySelector(`#cl-list .rc-card[data-chat-id="${state.chatId}"] .rc-name`); return c && c.textContent; });
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.who-note .who-btn')].find(x => x.textContent.includes('Pat Lee')); if (b) b.click(); });
+  await page.waitForFunction(() => $('contact-name').textContent.includes('Sam Wu'), null, { timeout: 5000 }).catch(() => {});
+  await settle(page, 700);
+  const a = { header: await page.evaluate(() => $('contact-name').textContent), row: await rowName() };
+  await page.evaluate(async () => { state.chatMeta.displayNames = { ...(state.chatMeta.displayNames || {}), 'Sam Wu': 'Sammy' }; await dbPut(state.chatMeta); });
+  await settle(page, 700);
+  const b = await rowName();
+  check('L11 the list row names the other person after "Which one are you?", and after a rename', a.header.includes('Sam Wu') && a.row === 'Sam Wu' && b === 'Sammy', JSON.stringify({ a, b }));
+  const cnt = await page.evaluate(() => ({ row: document.querySelector(`#cl-list .rc-card[data-chat-id="${state.chatId}"] .rc-meta`).textContent, header: $('contact-sub').textContent, said: state.saidCount, all: state.messages.length }));
+  check('L11 the row counts messages as the header does (what people said, not notices)', cnt.said < cnt.all && cnt.row.startsWith(t2(cnt.said)) && cnt.header.startsWith(t2(cnt.said)), JSON.stringify(cnt));
+}
 
 // ---------- L9 ----------
 console.log('\nL9  a phone');

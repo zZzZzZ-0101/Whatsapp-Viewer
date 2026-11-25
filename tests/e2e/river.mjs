@@ -8,7 +8,8 @@
          on a bar opens that month
      R3  a ★ per bookmark, where the thumb goes for it; a click opens it
      D1  the chat's name opens This day beside the chat (wide screen): the
-         day being read, what was said that day; Esc closes it
+         day being read, what was said that day; the name stays readable on
+         the header meanwhile (contrast ≥ 4.5, every theme); Esc closes it
      D2  it follows the reading to another day
      D3  "On this day, earlier": the same entries Memories finds, each one
          opens its day; the day's bookmarks with their notes
@@ -120,6 +121,23 @@ const d1 = await page.evaluate(() => {
   return { open: p.classList.contains('open'), side: Math.round(innerWidth - r.right) === 0 && r.width >= 300 && r.width < innerWidth / 2, pad: getComputedStyle(document.body).paddingRight, date: $('day-body').querySelector('.day-date').textContent, want: memDayLabel(day, true), sub: $('day-body').querySelector('.day-sub').textContent, said: memNMsgs(said), expanded: $('contact-info').getAttribute('aria-expanded') };
 });
 check('D1 the name opens This day beside the chat: the day being read and what was said that day', d1.open && d1.side && d1.pad !== '0px' && d1.date === d1.want && d1.sub.startsWith(d1.said) && d1.expanded === 'true', JSON.stringify(d1));
+// The name stays readable on the header while This day is open, in every theme
+// (2026-11-25: it took the accent ink, dark green on the dark green bar).
+const d1c = await page.evaluate(async () => {
+  const rgb = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const bgOf = el => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (rgb(c).length === 3 && !/, 0\)$/.test(c) && c !== 'transparent') return rgb(c); } return [255, 255, 255]; };
+  const was = settings.theme, out = {};
+  for (const th of ['bright', 'light', 'clean', 'dark']) {
+    settings.theme = th; applySettings(settings); await new Promise(r => setTimeout(r, 450));   // past the colour transition
+    const n = $('contact-name');
+    out[th] = Math.round(ratio(rgb(getComputedStyle(n).color), bgOf(n)) * 10) / 10;
+  }
+  settings.theme = was; applySettings(settings);
+  return out;
+});
+check('D1 the name stays readable on the header while This day is open (contrast ≥ 4.5, every theme)', Object.values(d1c).every(v => v >= 4.5), JSON.stringify(d1c));
 const d2 = await page.evaluate(async () => {
   const before = $('day-body').querySelector('.day-date').textContent;
   await navigateTo(Math.floor(state.messages.length * 0.5), { block: 'start' });

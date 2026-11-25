@@ -563,7 +563,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   if (!opts.combined) metaToSave.senders = state.senders;
   metaToSave.myName = state.myName;
   if (!opts.combined) {      // a combined chat must not rewrite its earliest export's own summary
-    metaToSave.messageCount = state.messages.length;
+    metaToSave.messageCount = state.saidCount;   // what people said, as the header counts it
     metaToSave.firstDate = state.messages[0] && state.messages[0].date;
     metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
     metaToSave.sample = chatSample();      // how another export of this chat finds it (L-26)
