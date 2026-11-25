@@ -105,6 +105,13 @@
   .msg-text .wa-quote { margin: 3px 0; padding: 1px 0 1px 10px; border-left: 3px solid color-mix(in srgb, currentColor 35%, transparent);
     color: color-mix(in srgb, currentColor 78%, transparent); white-space: pre-wrap; }
   /* @mentions: a link to the person, in the accent ink (readable on every theme). */
+  /* A character no font on this device can draw (Phase 6 step 3): its code in
+     a dashed chip instead of a silent box; the character stays (invisible) for copy. */
+  .glyph-missing { position: relative; display: inline-block; margin: 0 1px; padding: 0 4px; border: 1px dashed var(--text-dim);
+    border-radius: 4px; color: var(--text-dim); font-size: 0.68em; line-height: 1.45; vertical-align: 0.12em; cursor: help;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+  .glyph-missing::before { content: attr(data-cp); }
+  .glyph-missing > .gm-ch { position: absolute; inset: 0; overflow: hidden; opacity: 0; font-size: 1px; }
   .wa-mention { all: unset; color: var(--accent-ink, var(--accent)); font-weight: 600; cursor: pointer; border-radius: 3px; }
   .wa-mention:hover { text-decoration: underline; }
   .wa-mention:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

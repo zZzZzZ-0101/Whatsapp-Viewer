@@ -280,6 +280,14 @@ shows on the left). Your answer is remembered. You can change it any time with
   (`@name`) and a phone number work too.
 - **Video notes** (WhatsApp's round video messages) are shown round.
 - **Short emoji-only messages** (1–3 emoji) are shown large.
+- **A character this device has no font for** — usually a rare Chinese
+  character such as 𠮷 — is shown as a small dashed box with its code
+  (`U+20BB7`) instead of an empty square. Nothing is lost: the character is
+  still in the message, and copying the message keeps it. Tap it for a
+  short explanation; a device with a fuller font (for rare Chinese
+  characters, e.g. one with Noto Sans CJK or BabelStone Han installed) shows
+  the character itself. (In Firefox and Safari the browser's own box
+  already shows the code, so the viewer leaves it as it is.)
 - **Edited** and **deleted** messages are marked as WhatsApp marks them.
 - **Replies** show the quoted message above; click it to go to the original
   (when it can be found nearby).

@@ -305,7 +305,7 @@ const _WA_BLOCK_LINE = /^(?:([*-]) (?=\S)|(\d{1,3})\. (?=\S)|> ?)/;
 function renderRichText(el, text) {
   el.textContent = '';
   if (!text) return;
-  if (!/(^|\n)(?:[*-] \S|\d{1,3}\. \S|>)/.test(text)) { _renderInline(el, text); return; }
+  if (!/(^|\n)(?:[*-] \S|\d{1,3}\. \S|>)/.test(text)) { _renderInline(el, text); markMissingGlyphs(el); return; }
   const lines = text.split('\n');
   let i = 0, para = [];
   const flush = () => {
@@ -336,7 +336,100 @@ function renderRichText(el, text) {
     el.appendChild(box);
   }
   flush();
+  markMissingGlyphs(el);
 }
+
+/* ---- Characters this device has no font for (ROADMAP Phase 6 step 3) ----
+   A rare Chinese character (CJK Extension A–I) or another uncommon letter
+   can be in the chat while no font on this device can draw it: the browser
+   then shows an empty box, which reads as if the message were broken. Such
+   a character is drawn instead as a small dashed chip with its code
+   ("U+2A6D6"); the character itself stays in the text, so copying the
+   message keeps it, and a tap says what happened.
+
+   How "no font" is known: the device's box (.notdef) is drawn once on a
+   canvas for two codes no font has (U+2FFFD, U+3FFFD). If both draw the
+   same pixels, every missing character looks like that; a character that
+   draws exactly those pixels at the same width has no font. If the two
+   differ (Firefox's hex boxes, Apple's Last Resort), the device already
+   shows something telling, and nothing is marked.
+   Cost: one regex test per message (O(length)); each distinct character is
+   drawn once per font (Map cache), ≈ 0.1 ms. Emoji are left alone — the
+   built-in Noto draws them (Safari: Apple's). */
+const _GLYPH_CAND_RE = /[\u2E80-\u2FDF\u31C0-\u31EF\u3400-\u4DBF\u{10000}-\u{DFFFF}][\uFE00-\uFE0F\u{E0100}-\u{E01EF}]?/gu;
+const _GLYPH_SKIP_RE = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/u;
+const _glyphCache = new Map();
+let _glyphProbe = null;
+function _glyphSig(ch) {
+  const x = _glyphProbe.ctx;
+  x.clearRect(0, 0, 48, 48);
+  x.fillText(ch, 4, 4);
+  const d = x.getImageData(0, 0, 48, 48).data;
+  let h = 0, n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; h = (Math.imul(h, 31) + i * d[i]) | 0; }
+  return Math.round(x.measureText(ch).width * 8) + ':' + n + ':' + h;
+}
+function _glyphFont() { return (document.body && getComputedStyle(document.body).fontFamily) || 'sans-serif'; }
+function glyphMissing(ch, font = _glyphFont()) {
+  if (!_glyphProbe || _glyphProbe.font !== font) {
+    let ctx = null;
+    try { ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); } catch (_) { /* no canvas */ }
+    _glyphProbe = { font, ctx, box: null };
+    _glyphCache.clear();
+    if (ctx) {
+      ctx.canvas.width = ctx.canvas.height = 48;
+      ctx.font = '32px ' + font; ctx.textBaseline = 'top'; ctx.fillStyle = '#000';
+      const a = _glyphSig('\u{2FFFD}'), b = _glyphSig('\u{3FFFD}');
+      _glyphProbe.box = a === b ? a : null;              // null: boxes differ, they already say something
+    }
+  }
+  if (!_glyphProbe.box) return false;
+  let r = _glyphCache.get(ch);
+  if (r === undefined) { r = _glyphSig(ch) === _glyphProbe.box; _glyphCache.set(ch, r); }
+  return r;
+}
+function markMissingGlyphs(el) {
+  if (!el || !_GLYPH_CAND_RE.test(el.textContent)) { _GLYPH_CAND_RE.lastIndex = 0; return 0; }
+  _GLYPH_CAND_RE.lastIndex = 0;
+  const font = _glyphFont();                         // once per message, not per character
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+  let marked = 0;
+  for (const node of nodes) {
+    const text = node.nodeValue;
+    let last = 0, frag = null, m;
+    _GLYPH_CAND_RE.lastIndex = 0;
+    while ((m = _GLYPH_CAND_RE.exec(text))) {
+      const base = String.fromCodePoint(m[0].codePointAt(0));
+      if (_GLYPH_SKIP_RE.test(base) || !glyphMissing(base, font)) continue;
+      frag = frag || document.createDocumentFragment();
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const code = 'U+' + base.codePointAt(0).toString(16).toUpperCase();
+      const chip = document.createElement('span');
+      chip.className = 'glyph-missing';
+      chip.dataset.cp = code;
+      chip.title = t('glyph.missingTitle', { code });
+      const inner = document.createElement('span');
+      inner.className = 'gm-ch';
+      inner.textContent = m[0];
+      chip.appendChild(inner);
+      frag.appendChild(chip);
+      last = m.index + m[0].length;
+      marked++;
+    }
+    if (!frag) continue;
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.replaceWith(frag);
+  }
+  return marked;
+}
+document.addEventListener('click', e => {
+  const chip = e.target.closest && e.target.closest('.glyph-missing');
+  if (!chip) return;
+  if (window.getSelection && String(window.getSelection()).length) return;   // selecting text, not asking
+  showCorrToast(t('glyph.missingNote', { code: chip.dataset.cp }));
+});
 
 /* formatDate is called once per rendered message (and per date divider).
    A 100k-message chat with ~365 unique dates would otherwise re-parse the

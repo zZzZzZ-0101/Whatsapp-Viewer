@@ -608,5 +608,6 @@ function applyInlineHighlight(textEl, text, query) {
     last = end;
   }
   if (last < text.length) textEl.appendChild(document.createTextNode(text.slice(last)));
+  markMissingGlyphs(textEl);
 }
 

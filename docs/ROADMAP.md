@@ -373,8 +373,10 @@ Read CLAUDE.md, docs/LEGACY_ISSUES.md (L-23) and tests/e2e/characters.mjs first.
 2. ~~Emoji style packs~~ — DONE differently (2026-10-17, Lai): Google's Noto Color
    Emoji is built into the file for Chrome / Edge / Firefox (Safari keeps Apple's);
    other free styles are only links in the manual. See DECISIONS 2026-10-17.
-3. Missing-glyph fallback for rare CJK characters (optional CJK pack) and a visible
-   hint when the system font has no glyph, instead of a silent box.
+3. ~~Missing-glyph fallback for rare CJK characters (optional CJK pack) and a visible
+   hint when the system font has no glyph, instead of a silent box.~~ — DONE
+   2026-11-25 (L-62): a chip with the character's code; no font pack (size) —
+   see DECISIONS 2026-11-25.
 Plan first and wait for approval.
 ```
 
@@ -401,6 +403,15 @@ Read CLAUDE.md, docs/MARKET.md and docs/HANDOVER.md first.
 4. Finalise docs/ARCHITECTURE.md for the code as it now is, and /handover.
 Plan first and wait for approval.
 ```
+
+状态（2026-11-25）：
+- 第 1 步：已经由现有功能做到了——媒体被省略时的一次性说明（`mediaNote.cap` / `.none`）、
+  “查看器自己推断了什么”（L-57）、最近聊天列表、通话卡片。
+- 第 2 步：做完，见 docs/MARKET.md “Where we are behind”。
+- 第 3 步：版本号改为 2.0.0（信息窗口和 package.json），发布说明在 docs/RELEASE_NOTES.md（中英文）。
+  打 tag `v2.0.0` 和建 GitHub Release，要等 PR 合并进 main 之后再做（tag 必须打在 main 上）。
+  另起名字：只有要上架应用商店时才需要，现在不用。
+- 第 4 步：ARCHITECTURE 已更新；交接日志见 docs/HANDOVER.md 2026-11-25。
 
 做完这个阶段 → **总审查**（不需要再找任何人）：新开一个 session，模式选 Plan，粘贴：
 

@@ -1245,6 +1245,7 @@ function buildMessageEl(msg, idx) {
     const tilde = /^~[\s\u202f]*/.exec(shownName);
     if (tilde) { sn.appendChild(_el('span', 'name-tilde', '~ ')); sn.appendChild(document.createTextNode(shownName.slice(tilde[0].length))); }
     else sn.textContent = shownName;
+    markMissingGlyphs(sn);
     bubble.appendChild(sn);
   }
 

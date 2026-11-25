@@ -925,6 +925,21 @@ fix reproduced in a suite before it was made:
 - **Parser 26 % faster** (300k: 1,937 → 1,431 ms, identical output);
   a Web Worker parser deferred (DECISIONS 2026-11-24).
 
+## L-62 Rare characters drawn as a silent box — **FIXED 2026-11-25**
+
+ROADMAP Phase 6 step 3 (L-23's "boxes caused by missing fonts"). A rare
+Chinese character (CJK Extension A–I) or another uncommon letter that no font
+on the device has was drawn as an empty box, which reads as a broken message.
+Measured here: of the 12 Extension B–I test characters, 9 have no font in this
+Chromium. **Fix:** after a message's text (and a group sender's name) is drawn,
+such a character becomes a small dashed chip with its code (`U+20BB7`); the
+character stays in the text (copy keeps it); a tap explains it (EN + ZH).
+"No font" = draws exactly the device's .notdef box, measured once per font on
+a canvas (`glyphMissing`, cached per character); where the browser's own box
+already shows something telling (Firefox hex boxes, Apple's Last Resort),
+nothing is marked. No CJK font pack: see DECISIONS 2026-11-25.
+**Evidence:** `test:torture` K10 (5 checks).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
