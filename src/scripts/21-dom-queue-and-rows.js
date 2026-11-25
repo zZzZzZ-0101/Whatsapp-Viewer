@@ -449,7 +449,10 @@ async function renderAllMessages() {
   // hidden ghost without its bubble).
   state.renderStartIdx = Math.max(0, state.messages.length - INITIAL_RENDER);
   state.renderStartIdx = getDisplayableIdx(state.renderStartIdx);
-  state.renderEndIdx   = state.messages.length;
+  // The window grows with the rows (renderForward): it used to claim the
+  // whole range first, and a frame in between showed up to 561 rows "in the
+  // window" without an element (CI, personas U5, 2026-11-25).
+  state.renderEndIdx   = state.renderStartIdx;
   await renderForward(state.renderStartIdx, state.messages.length);
 
   // IntersectionObserver to lazy-mount media in rendered area
@@ -572,6 +575,7 @@ async function renderForward(start, end) {
       el.dataset.msgIdx = i;
       state.messageEls[i] = el;
     }
+    if (state.renderEndIdx < i + 1) state.renderEndIdx = i + 1;    // render-window invariant at every yield
     if (state.highlightedMsgs.has(i)) el.classList.add('has-match');
     frag.appendChild(el);
     pending++;

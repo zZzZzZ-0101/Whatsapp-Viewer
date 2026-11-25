@@ -20,7 +20,8 @@
      S7  200 seeded random operations (drags, jumps, searches, date picks,
          scrolls, soft refresh), the invariant checked after every one
 
-   L-03 render-window invariant, asserted after EVERY step:
+   L-03 render-window invariant, asserted after EVERY step — and at every
+   frame while the chat is first drawn (2026-11-25):
      state.messageEls[i] non-null ⟺ renderStartIdx <= i < renderEndIdx,
      every row inside the window connected, and rows in memory bounded.
 
@@ -43,6 +44,26 @@ if (!fs.existsSync(dir + '/_chat.txt')) {
 
 const { results, check } = makeChecker();
 const { browser, page, errors } = await openViewer();
+// While the chat is first drawn (rows are built over several frames), the
+// invariant must hold at EVERY frame: the window used to claim its whole
+// range first (561 rows "inside" without an element; CI, 2026-11-25).
+await page.evaluate(() => {
+  window.__inv = { frames: 0, bad: 0, worst: 0 };
+  const tick = () => {
+    if (state.chatArea && state.messages.length) {
+      let miss = 0, out = 0;
+      for (let i = 0; i < Math.max(state.messageEls.length, state.renderEndIdx); i++) {
+        const inside = i >= state.renderStartIdx && i < state.renderEndIdx;
+        if (inside && !state.messageEls[i]) miss++;
+        if (!inside && state.messageEls[i]) out++;
+      }
+      window.__inv.frames++;
+      if (miss || out) { window.__inv.bad++; window.__inv.worst = Math.max(window.__inv.worst, miss + out); }
+    }
+    if (window.__inv.frames < 90) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
 const loadMs = await loadFixture(page, dir);
 console.log(`loaded ${dir} in ${loadMs} ms`);
 const ROW_CAP = 5500;   // TRIM_THRESHOLD: the most rows the window may ever hold
@@ -55,6 +76,9 @@ const invDetail = w => `window=[${w.start},${w.end}) refOutside=${w.refOutside} 
 {
   const w = await windowState(page);
   check('L-03 invariant right after load (no prebuilt rows)', invariantOk(w), invDetail(w));
+  await page.waitForFunction(() => window.__inv.frames >= 30, null, { timeout: 30000 }).catch(() => {});
+  const inv = await page.evaluate(() => window.__inv);
+  check('L-03 invariant at every frame while the chat is first drawn', inv.frames >= 30 && inv.bad === 0, JSON.stringify(inv));
 }
 
 async function assertHealthy(label, { expectEnd = false, expectStart = false } = {}) {

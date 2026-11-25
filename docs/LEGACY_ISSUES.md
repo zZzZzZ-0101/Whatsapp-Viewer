@@ -956,6 +956,11 @@ opens — nothing could ask for an export once a chat was open from the list;
 moved out. **Evidence:** `test:library` (16 checks, new), `test:spacing`
 P7–P10 rewritten for the new layout, `test:walk` W1 (Back to the list).
 Next: step 2 (time river + "this day"), step 3 (immersive + ⌘K).
+**Also found by CI (pre-existing):** while a chat was first drawn, the
+render window claimed its whole range before the rows were built (one frame
+with up to 561 rows "inside" and no element — personas U5 failed on CI).
+The window now grows with the rows. `test:scrub` checks the invariant at
+every frame of the first draw (failed before: 1 frame, 561; now 0).
 
 ## Retracted — do not redo without new evidence
 
