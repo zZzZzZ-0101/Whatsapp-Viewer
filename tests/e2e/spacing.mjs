@@ -246,6 +246,27 @@ console.log('\nP7–P11  the layout on computers, wide and short screens');
   await ctx.close();
 }
 
+// ---------- P12 ----------
+console.log('\nP12  the search box (Lai, 2026-11-25: text too close to the edge, corners too sharp)');
+for (const [vp, phone] of [[{ width: 1440, height: 900 }, false], [{ width: 390, height: 844 }, true]]) {
+  const { ctx, page } = await openPage(vp, phone);
+  await load(page, ONE);
+  const r = await page.evaluate(() => {
+    const out = [];
+    for (const theme of ['light', 'bright', 'clean', 'dark']) {
+      settings.theme = theme; applySettings(settings);
+      const box = document.querySelector('#toolbar .tb-search'), inp = $('search-input');
+      const b = box.getBoundingClientRect(), i = inp.getBoundingClientRect(), cs = getComputedStyle(inp);
+      const bg = cs.backgroundColor, clear = bg === 'transparent' || /rgba\(\d+, \d+, \d+, 0\)/.test(bg);
+      out.push({ theme, textGap: Math.round(i.left + parseFloat(cs.paddingLeft) - b.left), radius: parseFloat(getComputedStyle(box).borderTopLeftRadius), half: b.height / 2, clear, icon: !!box.querySelector('.tb-search-ic') });
+    }
+    return out;
+  });
+  const bad = r.filter(x => x.textGap < 28 || x.radius < x.half || !x.clear || !x.icon);
+  check(`P12 ${phone ? 'phone' : 'computer'}: one rounded field in every theme, the text ≥ 28 px from its edge, no square box inside`, bad.length === 0, JSON.stringify(bad.length ? bad : r[0]));
+  await ctx.close();
+}
+
 // ---------- P6 ----------
 console.log('\nP6  privacy and errors');
 check('P6 zero network requests', net.length === 0, net.slice(0, 3).join(', '));

@@ -98,6 +98,11 @@ function wireChatChromeOnce() {
 function wireToolbar() {
   // ---- Search (find-style with prev/next) ----
   let searchTimer = null;
+  // The rounded field around the box: a press on its padding or the icon
+  // types into the box (the buttons inside keep their own clicks).
+  document.querySelector('#toolbar .tb-search').addEventListener('mousedown', e => {
+    if (e.target === e.currentTarget) { e.preventDefault(); $('search-input').focus(); }
+  });
   $('search-input').addEventListener('input', function() {
     clearTimeout(searchTimer);
     const v = this.value.trim();

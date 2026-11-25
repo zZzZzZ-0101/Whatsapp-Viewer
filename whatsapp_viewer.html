@@ -696,17 +696,21 @@
     flex: 1 1 280px;
     min-width: 200px;
     display: flex;
-    gap: 6px;
     align-items: center;
-    background: var(--panel-2);
-    border: 1px solid transparent;
-    border-radius: 12px;
-    padding: 2px 4px 2px 12px;
+    /* One rounded field: icon, text, then ↑ ↓. Text sits 40 px in from
+       the left edge (14 px + 18 px icon + 8 px). */
+    background: var(--card-bg, var(--bg-2));
+    border: 1px solid var(--card-border, var(--border));
+    border-radius: 999px;
+    padding: 2px 6px 2px 14px;
+    gap: 8px;
     height: 38px;
+    cursor: text;
     box-sizing: border-box;
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
   }
   .tb-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 191, 165, 0.12); }
+  .tb-search-ic { width: 18px; height: 18px; color: var(--text-dim); flex: none; pointer-events: none; }
 
   #search-input {
     flex: 1;
@@ -1487,7 +1491,9 @@
     background: var(--card-bg-2);
     border-bottom-color: var(--card-border);
   }
-  #toolbar input,
+  /* Not the search box: it is drawn by .tb-search as one rounded field
+     (this rule used to paint a square white box inside it, text at 0 px). */
+  #toolbar input:not(#search-input),
   #toolbar select {
     background: var(--card-bg);
     color: var(--card-text);
@@ -5514,6 +5520,7 @@
 
 <div id="toolbar" style="display:none">
   <div class="tb-search">
+    <svg class="ic tb-search-ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
     <input id="search-input" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search messages..." autocomplete="off" />
     <button class="nav-btn" id="search-prev" data-i18n-title="btn.prevMatch" title="Previous match (Shift+Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button>
     <button class="nav-btn" id="search-next" data-i18n-title="btn.nextMatch" title="Next match (Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
@@ -18649,6 +18656,11 @@ function wireChatChromeOnce() {
 function wireToolbar() {
   // ---- Search (find-style with prev/next) ----
   let searchTimer = null;
+  // The rounded field around the box: a press on its padding or the icon
+  // types into the box (the buttons inside keep their own clicks).
+  document.querySelector('#toolbar .tb-search').addEventListener('mousedown', e => {
+    if (e.target === e.currentTarget) { e.preventDefault(); $('search-input').focus(); }
+  });
   $('search-input').addEventListener('input', function() {
     clearTimeout(searchTimer);
     const v = this.value.trim();

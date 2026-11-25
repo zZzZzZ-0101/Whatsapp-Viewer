@@ -36,7 +36,9 @@
     background: var(--card-bg-2);
     border-bottom-color: var(--card-border);
   }
-  #toolbar input,
+  /* Not the search box: it is drawn by .tb-search as one rounded field
+     (this rule used to paint a square white box inside it, text at 0 px). */
+  #toolbar input:not(#search-input),
   #toolbar select {
     background: var(--card-bg);
     color: var(--card-text);
