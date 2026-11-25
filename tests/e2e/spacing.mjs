@@ -152,6 +152,8 @@ for (const [w, h, tag] of [[1440, 900, 'computer'], [390, 844, 'phone']]) {
   for (const [name, dir, open, sel] of SCREENS) {
     if (dir && loaded !== dir) { if (loaded) await page.goto(pathToFileURL(VIEWER).href); await load(page, dir); loaded = dir; }
     if (open) { await page.evaluate(open); await settle(page, 700); }
+    // A pointer resting on a tile (as on CI) must not bring it closer to its neighbours.
+    if (name === 'Gallery' && w >= 600) { const t = await page.$('#gallery .gal-item'); if (t) { await t.hover(); await settle(page, 300); } }
     if (!(await page.evaluate(sel => { const e = document.querySelector(sel); return !!e && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none'); }, sel))) continue;
     const found = await page.evaluate(`(${AUDIT.toString()})(document.querySelector(${JSON.stringify(sel)}))`);
     check(`P2 ${tag} · ${name}: nothing overlaps or touches`, found.length === 0, found.slice(0, 4).join(' | '));
