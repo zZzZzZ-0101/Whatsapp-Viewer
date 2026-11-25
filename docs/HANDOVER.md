@@ -6,6 +6,131 @@ years from now with a different model.
 
 ---
 
+## 2026-11-25 · Option E step 1 (WhatsApp's structure, chat text kept), rare characters, v2.0.0 prepared — PR #7
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. It continues
+after PR #6 was merged. All work from 2026-11-23 to 11-25 is in
+[PR #7](https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/7). Lai said: "decide yourself, do
+everything as you recommend, don't ask me". Lai's real export was used only on Lai's side; nothing
+from it is in the repo.
+
+**Done and pushed:**
+- **L-59 · repository scan.**
+  - Focus is a stack of traps: a dialog over a panel gives Tab back to the panel.
+  - The coverage report covers every suite and keeps the numbers across reloads.
+  - Esc in a bookmark note closes only the note.
+  - `test:features` runs what no suite ran before.
+- **L-26 · another export of the same chat** (`29-earlier-export.js`, `test:newer`).
+  - The viewer finds what was saved for the chat by a sample of message fingerprints: at least 3,
+    and at least ¼ of the sample, must match.
+  - It asks first. "Use it" links the two records (`linkedTo`); "Not the same chat" is remembered
+    (`notSameAs`).
+- **L-60 · five imagined readers walked the site** (`test:walk`).
+  - Phone Back closes the top layer: history is push-only and reuses spare steps; a second Back on
+    an empty chat leaves (DECISIONS 2026-11-23).
+  - Phone search covers the screen; removing a bookmark can be undone; the theme follows the device
+    until one is picked.
+  - The header name is a real button; Contact info and Jump to a date are in the ⚙ menu.
+  - PDFs of more than 2,000 messages are saved in parts; the "where am I" strip names media as
+    WhatsApp does.
+  - Chinese text uses full-width punctuation, enforced by a static check.
+- **L-61 · every device and the long term.**
+  - Contact / Group info always fits on screen, with Save in view.
+  - `test:spacing` checks every screen on computer and phone: no overlap, no gap under 4 px.
+  - Full-width wallpaper; a sidebar at ≥ 1200 px (`30-chat-side.js`); a two-column start page;
+    short screens kept compact.
+  - WhatsApp fidelity (`test:fidelity`): @mentions (iPhone isolates, Android digits, plain names),
+    `code`, lists, quotes, "~ Name", round video notes, Read more.
+  - Archive copy (`31-archive.js`, `test:archive`, read back by Python), `docs/FORMAT.md`, and a
+    `<noscript>` notice.
+  - Wrong files are explained in plain words.
+  - Parser 26 % faster: 300k messages in 1,937 → 1,431 ms, identical output. A Web Worker parser was
+    deferred (DECISIONS 2026-11-24).
+- **L-62 · ROADMAP Phase 6 step 3.**
+  - A character no font on the device can draw is shown as a dashed chip with its code (`U+20BB7`),
+    not a silent box.
+  - The character stays in the text, so copying keeps it; a tap explains it.
+  - Detection draws it on a canvas and compares with the device's .notdef box, once per character.
+  - No CJK font pack: 20–60 MB (DECISIONS 2026-11-25).
+  - Test: `test:torture` K10.
+- **ROADMAP Phase 7.**
+  - Step 1 was already met by existing features.
+  - Step 2: MARKET.md re-checked, with a new "where we are behind" table and a recommendation for
+    each gap.
+  - Step 3: version 2.0.0 (info modal, package.json) and `docs/RELEASE_NOTES.md` (EN + ZH).
+- **Search box** (Lai: "text too close to the edge, corners too sharp"). A `#toolbar input` rule
+  painted a square white box with 0 px padding inside the rounded field. Now it is one round field
+  with an icon, and the text sits 43 px in. Covered by `test:spacing` P12.
+- **L-63 · the UI redesign** (Lai: "not small changes — redo the whole UI").
+  - Five proposals were drawn as an Artifact page: A WhatsApp on a computer, B memory book, C one
+    window four pages, D immersive, E = A + B + D. Lai chose **E**, in three steps, and to **keep chat
+    text on the device**.
+  - **Step 1 (done):**
+    - One header with search inside; the chrome went from about 190 px to 61 px.
+    - The timeline is at the bottom, with the date box; "where am I" is a floating pill.
+    - At ≥ 1000 px, a rail and the chat list sit on the left, on the start page too.
+    - On a phone, the start page leads with the list, and ‹ and Back return to it.
+    - The chat's text is kept in its own database (`32-saved-texts.js`), so the list opens a chat
+      with one click. ✕ forgets it, Settings can switch it off, and it is never in a backup.
+    - The 2026-11-24 sidebar is retired.
+    - Tests: new `test:library` (16); `test:spacing` P7–P10 rewritten; `test:walk` W1 checks Back to
+      the list.
+  - **Found on the way:**
+    - The file pickers lived inside the start page, so nothing could ask for an export once a chat
+      was open. Moved out.
+    - Kept in the page, the folder picker held thousands of files, and Chromium handled the
+      timeline's mouse moves about 240 ms late (`test:glitch` G1). Found by bisecting; each picker
+      now lets go of its files.
+    - Pre-existing, found by CI: the render window claimed its whole range before the rows were
+      built during the first draw (561 rows). Fixed; `test:scrub` now checks every frame.
+    - `_pvSize` read `File.size` on every call (2 s of a 20 s drag). It is now cached per chat.
+    - CI fonts: gallery tiles 3 px apart (a sticky :hover on touch) and two Memories links touching.
+    - a11y: an empty `#cl-list` had role=list.
+- **CI:** `ubuntu-latest` became 26.04, where Playwright 1.56.1 cannot install Chromium. The runner
+  is pinned to `ubuntu-24.04`; upgrade both together.
+
+**Measured (local Chromium, this VM):**
+- Full gate on the 2026-11-24 build, all green:
+  - check · lint
+  - smoke 43 · zip 57 · parser 35 · chars 7 · corrections 49 · combine 44 · memories 60 · media 21
+  - app 11 · phone 34 · a11y 3 · props 9 · scrub 41 · glitch 47 · steady 5+5 · copies 17
+  - torture 13 · personas 13 · appearance 21 · truth 23 · ai 15 · story 15 · cache 11 · audit 28
+  - emoji 11 · newer 23 · features 22 · walk 34 · spacing 33 · fidelity 38 · archive 9 · corpus 102
+- After step 1 and its fixes, every suite was green again:
+  - check · lint
+  - smoke 43 · zip 57 · parser 35 · chars 7 · corrections 49 · combine 44 · memories 60 · media 21
+  - app 11 · phone 34 · a11y 3 · props 9 · scrub 42 · glitch 47 · steady 5+5 · copies 17
+  - torture 18 · personas 13 · appearance 21 · truth 23 · ai 15 · story 15 · cache 11 · audit 28
+  - emoji 11 · newer 23 · features 22 · walk 35 · spacing 37 · fidelity 38 · archive 9 · library 16
+  - corpus 102
+- Bench 123k (vs 2026-11-24): load 1623 → 1457 ms, heap 45.7 MB, 800 rows, search 1.3 ms. All
+  targets met.
+
+**Not verified / open for Lai:**
+- Real iPhone / Safari: Back swipe, "Pick ZIP" first, Apple emoji instead of Noto, PDF print, and
+  whether Safari's Last Resort font keeps the glyph chip off.
+- Export wordings with no reliable sample (EDGE_CASES §4.2b): video note omitted, silenced call from
+  an unknown number, group events, permanent pins. Lai can send these lines from a real export,
+  names removed.
+- The CJK two-character index on a real Chinese chat.
+
+**Next (in order):**
+1. Lai looks at step 1 (screenshots were sent). Then **option E step 2**:
+   - the bottom timeline becomes the "time river", with months by how much was said and the ★ and
+     photo marks;
+   - "This day" opens on the right from the chat's name (photos of that day, On this day, bookmarks;
+     Contact info under it).
+   Then **step 3**: an immersive mode (F / ⤢) and a ⌘K command box. The design is in DECISIONS
+   2026-11-25 and in the proposals Artifact.
+2. CI green on PR #7, then Lai merges it.
+3. After the merge: tag `v2.0.0` on main and draft a GitHub Release with `whatsapp_viewer.html` and
+   `docs/RELEASE_NOTES.md`.
+4. The ROADMAP "final review" prompt, in a new Plan-mode session.
+5. Candidates from MARKET.md: a "from … to …" range in Save as PDF. Voice-to-text and more interface
+   languages stay out unless a reader asks; reasons in MARKET.md.
+
+---
+
 ## 2026-10-17 · Outside audit taken in, Save as PDF, "what the viewer decided", Noto emoji built in
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` (restarted from `main`
