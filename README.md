@@ -51,7 +51,8 @@ what to do when something goes wrong — is [`docs/MANUAL.md`](docs/MANUAL.md)
 
 Made for current Chrome, Edge, Safari and Firefox (the automated tests run in
 Chromium). Phones: the same file is also an installable offline app (`app/`,
-published with GitHub Pages): open it once, add it to the home screen, and it
+published with GitHub Pages once the owner turns Pages on — see the top of
+`.github/workflows/pages.yml`): open it once, add it to the home screen, and it
 works with no network from then on. Save the export to Files, then open it
 from the app. Chats are never uploaded (there is deliberately no "Share →
 app": on Android a share is delivered as an upload, see docs/DECISIONS.md).
