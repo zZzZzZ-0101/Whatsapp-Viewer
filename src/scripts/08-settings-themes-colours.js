@@ -275,7 +275,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }

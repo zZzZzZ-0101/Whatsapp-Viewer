@@ -563,7 +563,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   if (!opts.combined) metaToSave.senders = state.senders;
   metaToSave.myName = state.myName;
   if (!opts.combined) {      // a combined chat must not rewrite its earliest export's own summary
-    metaToSave.messageCount = state.messages.length;
+    metaToSave.messageCount = state.saidCount;   // what people said, as the header counts it
     metaToSave.firstDate = state.messages[0] && state.messages[0].date;
     metaToSave.lastDate = state.messages[state.messages.length - 1] && state.messages[state.messages.length - 1].date;
     metaToSave.sample = chatSample();      // how another export of this chat finds it (L-26)
@@ -584,6 +584,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   keepOpenChatText();                        // the list opens it with one click next time (32)
   showKeptTextNote();
   markOpenChatInList();                      // the list beside the chat shows which one is open (04)
+  dayAfterOpen();                            // This day (33)
   // Is this another export of a chat opened before? Asked, never assumed (L-26).
   if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.

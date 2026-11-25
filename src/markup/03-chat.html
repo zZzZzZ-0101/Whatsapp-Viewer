@@ -25,6 +25,16 @@
 <input type="file" id="in-folder" webkitdirectory directory multiple hidden />
 <input type="file" id="in-zip" accept=".zip" multiple hidden />
 
+<!-- This day (option E step 2, 33-river-day.js): beside the chat on a wide
+     screen, over it on a phone. The chat's name opens it. -->
+<aside id="day-panel" class="day-panel" data-i18n-aria="day.title" aria-label="This day" hidden>
+  <div class="day-bar">
+    <button class="icon-btn day-back" id="day-close" type="button" data-i18n-title="btn.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    <span class="day-title" data-i18n="day.title">This day</span>
+  </div>
+  <div id="day-body" class="day-body" aria-live="polite"></div>
+</aside>
+
 <main id="main-content">
   <!-- "You are here": date + the top message, floating over the chat's top
        edge (option E step 1; it was a band of its own). -->
@@ -136,6 +146,29 @@
   </div>
   </div><!-- /#main-stage -->
 </main>
+
+<!-- Immersive reading (34): the chat's name and a dock; everything else away. -->
+<button id="imm-chip" class="imm-chip" type="button" data-i18n-title="imm.exit" title="Back to the full view (F)" hidden><span id="imm-avatar" class="imm-avatar" aria-hidden="true"></span><span id="imm-name" class="imm-name"></span></button>
+<nav id="imm-dock" class="imm-dock" data-i18n-aria="imm.dock" aria-label="Reading tools" hidden>
+  <button type="button" id="imm-cmdk" class="imm-search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="imm.cmdk">Search or jump…</span><kbd>⌘K</kbd></button>
+  <button type="button" id="imm-gallery" class="imm-btn" data-i18n-title="btn.gallery" title="Open media gallery"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-gallery"/></svg></button>
+  <button type="button" id="imm-memories" class="imm-btn" data-i18n-title="btn.analytics" title="Memories"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-memories"/></svg></button>
+  <button type="button" id="imm-bookmarks" class="imm-btn" data-i18n-title="btn.bookmarks" title="Bookmarked messages"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></button>
+  <button type="button" id="imm-exit" class="imm-btn" data-i18n-title="imm.exit" title="Back to the full view (F)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+</nav>
+
+<!-- ⌘K: one box for dates, words, chats and everything else (34). -->
+<div id="cmdk" class="cmdk" role="dialog" aria-modal="true" data-i18n-aria="cmdk.label" aria-label="Search or jump">
+  <div class="cmdk-box">
+    <div class="cmdk-in">
+      <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+      <input id="cmdk-input" type="text" role="combobox" aria-controls="cmdk-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" data-i18n-placeholder="cmdk.placeholder" placeholder="A date, a word, a chat, or what you want…" />
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="cmdk-list" class="cmdk-list" role="listbox" data-i18n-aria="cmdk.label" aria-label="Search or jump"></ul>
+    <div class="cmdk-foot" data-i18n="cmdk.foot">↑ ↓ to choose · Enter to go · try "2024-09-27", "photos" or a name</div>
+  </div>
+</div>
 
 <button id="jump-btn" data-i18n-title="btn.jumpBottom" title="Jump to bottom"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
 

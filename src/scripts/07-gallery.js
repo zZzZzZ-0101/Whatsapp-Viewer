@@ -387,8 +387,21 @@ async function goToMessageByIdx(idx) {
    forward from a binary-searched lower bound until we find one whose
    bottom edge is past scrollTop. */
 const dividerCache = { list: null, dirty: true };
-const messageTopCache = { list: null, dirty: true };
+const messageTopCache = { list: null, dirty: true, sh: -1, w: -1 };
 function invalidateDividerCache() { dividerCache.dirty = true; messageTopCache.dirty = true; }
+/* The offsets go stale without any row being added or removed: a photo
+   decodes and grows, the emoji font arrives, a long message unfolds, the
+   chat gets narrower (This day, immersive, a window resize) and text
+   rewraps. Each of those changes the content's height or the chat's width,
+   so the caches remember both and are refilled when either differs —
+   2026-11-25: after a jump next to an album, "where am I", the timeline
+   thumb and This day read a row 338 messages away. O(1) per check (the
+   layout is already up to date on these paths). */
+function checkPositionCaches() {
+  const ca = state.chatArea;
+  if (!ca) return;
+  if (ca.scrollHeight !== messageTopCache.sh || ca.clientWidth !== messageTopCache.w) invalidateDividerCache();
+}
 function refreshDividerCache() {
   const chatArea = state.chatArea;
   if (!chatArea) { dividerCache.list = []; dividerCache.dirty = false; return; }
@@ -417,6 +430,8 @@ function refreshMessageTopCache() {
   }
   messageTopCache.list = list;
   messageTopCache.dirty = false;
+  messageTopCache.sh = chatArea.scrollHeight;
+  messageTopCache.w = chatArea.clientWidth;
 }
 
 /* One line for a message in the "where am I" strip. Media are named as
@@ -446,6 +461,7 @@ function positionPreview(m) {
 function updateScrollDateIndicator() {
   const chatArea = state.chatArea;
   if (!chatArea) return;
+  checkPositionCaches();
   if (dividerCache.dirty || !dividerCache.list) refreshDividerCache();
   if (messageTopCache.dirty || !messageTopCache.list) refreshMessageTopCache();
   const divList = dividerCache.list;
@@ -499,7 +515,9 @@ function updateScrollDateIndicator() {
       msgEl.innerHTML = '<span class="ps-msg-empty">—</span>';
     }
   }
-  // Keep the legacy floating badge hidden (we have the permanent strip now).
+  // The time river and This day follow the reader (33).
+  if (topMsgIdx >= 0) riverFollow(topMsgIdx);
+  dayFollow();
 }
 
 /* Show the position strip when a chat is loaded; hide on reset. */

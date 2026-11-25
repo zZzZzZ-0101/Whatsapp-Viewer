@@ -137,12 +137,16 @@ function resetState() {
   $('timeline-bar').style.display = 'none';
   $('stats-bar').style.display = 'none';
   setPositionStripVisible(false);
+  closeDayPanel(true);
+  if ($('tl-river')) $('tl-river').replaceChildren();
   $('swap-btn').style.display = 'none';
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
   $('contact-info').tabIndex = -1;
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
+  if (typeof setImmersive === 'function') setImmersive(false);
+  if (typeof closeCmdk === 'function') closeCmdk();
   $('switch-chat-btn').style.display = 'none';
   $('biz-badge').style.display = 'none';
   $('analytics-btn').style.display = 'none';

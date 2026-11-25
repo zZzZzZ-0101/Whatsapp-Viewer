@@ -137,6 +137,7 @@ function askToKeepStorage() {
 }
 async function dbPut(meta) {
   askToKeepStorage();
+  if (meta && meta === state.chatMeta && typeof riverBookmarksChanged === 'function') riverBookmarksChanged();   // ★ in the river (33)
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
@@ -145,8 +146,19 @@ async function dbPut(meta) {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
+    if (meta && meta === state.chatMeta) _listAfterSave();
     return true;
   } catch (e) { console.warn('dbPut failed', e); return false; }
+}
+
+/* The chat list draws names, counts and ★ from the stored record, so a save of
+   the open chat (who you are, a rename, a bookmark) redraws it once the saves
+   settle — it kept the old name until a reload (test:library L11).
+   O(chats) per burst of saves. */
+let _listSaveTimer = 0;
+function _listAfterSave() {
+  clearTimeout(_listSaveTimer);
+  _listSaveTimer = setTimeout(() => { if (typeof refreshRecentChats === 'function') refreshRecentChats(); }, 250);
 }
 
 /* Change one stored record in ONE transaction. A separate dbGet + dbPut can

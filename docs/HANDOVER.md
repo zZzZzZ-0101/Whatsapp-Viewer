@@ -6,6 +6,56 @@ years from now with a different model.
 
 ---
 
+## 2026-11-25 (later) · Option E complete: time river, This day, immersive, ⌘K; README rewritten
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. PR #7 (step 1) and
+PR #8 (the Pages deploy check) are merged. This work goes through a new PR. Lai said: "do step 2, finish
+the whole phase, tidy the repository, especially the front page; humorous; no 'for lost ones'".
+
+**Done:**
+- **L-64 · option E steps 2–3.**
+  - **Time river** (`33-river-day.js`): month bars behind the timeline slider, in its time space. ★ marks
+    bookmarks; a click opens the month or the message.
+  - **This day:** the chat's name opens it (a side panel ≥ 1000 px, full screen on a phone).
+  - **Immersive** (`34-immersive-cmdk.js`): F, ⚙ or ⌘K.
+  - **Ctrl/⌘K:** one box for dates, words, chats and commands.
+  - The header keeps four buttons. A ⤢ button was tried and removed (Lai's 2026-10-16 rule).
+- **Bugs found on the way, each with a test:**
+  - The position caches went stale after a photo grew or the width changed: the pill, the thumb and This
+    day read a row 338 away. They are now refilled when the content height or the chat's width changes.
+    Test: `test:river` R4.
+  - On phones, the menu button wrapped onto a second line. Test: `test:phone` H3.
+  - In immersive mode, bottom notes covered the dock.
+  - With This day open, the chat's name in the header was dark green on the green bar (contrast 1.0).
+    It is now underlined in the header's own colour. Test: `test:river` D1, ≥ 4.5 in every theme.
+  - The chat list kept the name it drew at opening: after "Which one are you?" or a rename, the row
+    named the reader until a reload (since step 1). A save of the open chat now redraws the list.
+    The row also counts what people said, as the header does (it said 360 where the header said 357).
+    Test: `test:library` L11.
+  - Both were found by looking at the new README screenshots, not by a suite.
+- **Repository:**
+  - README rewritten: a light tone, screenshots of the new UI from made-up chats (`tools/screenshots.mjs`
+    rewritten), a 中文简介, and a short developer section.
+  - The old README images and `docs/design/group-chat-review/` were removed.
+  - CLAUDE.md "What this is" and both manuals no longer position the viewer as "for lost ones" (Lai).
+- New suite: `test:river` (27 checks), in CI. Updated: walk W5, truth T10, spacing P7 / P2, phone H3, library L11.
+
+**Measured (local Chromium):** all 34 suites 850/850 checks, corpus 102/102 (strict), lint 0, static check OK. Bench 123k: load 1720 / 1697 ms, heap 47.9 MB, 800 rows (main measured alongside: 1689 / 1481 ms, 45.7 MB — the river's month model is the +2 MB; load within noise).
+
+**Not verified / open for Lai:**
+- Real iPhone / Safari: This day as a sheet, the dock with the home indicator, Ctrl+K on an iPad
+  keyboard.
+- The export wordings in EDGE_CASES §4.2b.
+- Tagging v2.0.0 and the GitHub Release, when Lai says so.
+- GitHub Pages stays off until Lai turns it on (see the top of `.github/workflows/pages.yml`).
+
+**Next:**
+1. Lai looks at the new README and the app.
+2. Tag v2.0.0 and publish the GitHub Release from `docs/RELEASE_NOTES.md` (steps 2–3 are in it).
+3. The ROADMAP final review.
+
+---
+
 ## 2026-11-25 · Option E step 1 (WhatsApp's structure, chat text kept), rare characters, v2.0.0 prepared — PR #7
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. It continues
@@ -862,7 +912,7 @@ the new one in ~5.9 s. Compare runs from the same environment only.
 - L-02, L-13 and the corpus strings are still waiting as before.
 
 **Group chats (L-17) — review, nothing changed yet.** Screenshots (synthetic
-5-person group) in `docs/design/group-chat-review/`. What makes it confusing:
+5-person group) in `docs/design/group-chat-review/` (screenshots of the old interface, removed 2026-11-25; in git history). What makes it confusing:
 1. "Me" is guessed silently (Mei Ling here); nobody is asked "which one is you?".
 2. One person, several colours: Mei Ling is green in the chat but orange in the
    lists; Alex Tan and Mei Ling share orange; Priya's lime name is hard to read

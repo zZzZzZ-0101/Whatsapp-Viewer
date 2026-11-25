@@ -64,6 +64,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
   const off = head.btns.filter(b => !b.shown || b.x < 0 || b.x + b.w > head.w + 1);
   const small = head.btns.filter(b => b.shown && (b.w < 40 || b.h < 40));
   check(`H3 ${tag} every top-bar button on screen`, off.length === 0, off.map(b => b.id).join(', '));
+  // …and on one line with the name (2026-11-25: a 140 px name basis wrapped ⚙ onto a second line).
+  const rows = new Set(head.btns.filter(b => b.shown).map(b => Math.round(b.y / 8)));
+  check(`H3 ${tag} the top-bar buttons are on one line`, rows.size === 1, JSON.stringify(head.btns.map(b => [b.id, Math.round(b.y)])));
   check(`H3 ${tag} every top-bar button ≥ 40×40`, small.length === 0, small.map(b => `${b.id} ${Math.round(b.w)}×${Math.round(b.h)}`).join(', '));
   check(`H4 ${tag} search and timeline on screen`, head.search.shown && head.slider.shown && head.slider.w > head.w * 0.5, `search ${Math.round(head.search.w)} slider ${Math.round(head.slider.w)}`);
 

@@ -222,8 +222,13 @@ for (let k = 0; k < 6 && !reached; k++) {
 }
 await page.keyboard.press('Enter');
 await page.waitForTimeout(400);
-const w5a = { reached, open: await isOpen('#profile-modal') };
-check('W5 Tab reaches the chat\'s name; Enter opens Contact info', !!reached && w5a.open, JSON.stringify(w5a));
+// Since option E step 2 the name opens This day; Contact info is its button.
+const w5d = await isOpen('#day-panel');
+await page.evaluate(() => { const b = document.querySelector('#day-body .day-info-btn'); if (b) b.click(); });
+await page.waitForTimeout(400);
+const w5a = { reached, day: w5d, open: await isOpen('#profile-modal') };
+check('W5 Tab reaches the chat\'s name; Enter opens This day, and Contact info from there', !!reached && w5a.day && w5a.open, JSON.stringify(w5a));
+await page.evaluate(() => { closeProfileModal(); closeDayPanel(true); });
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 await page.click('#refresh-menu-btn');

@@ -46,6 +46,7 @@ async function buildIndices(opts = {}) {
   }
   // Timeline scrubber model — strictly-increasing per-message timestamps.
   buildScrubModel();
+  scheduleRiver();                 // the month bars behind it, when idle (33)
 }
 
 /* ---------- Search index: trigrams in compressed-sparse-row form ----------
