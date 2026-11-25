@@ -186,6 +186,7 @@ const DEFAULT_SETTINGS = {
   globalBg: null,
   lightboxLocate: false,
   storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
+  keepChatText: true,       // the list opens a chat with one click: its text kept on this device (32; Lai, 2026-11-25)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -274,7 +275,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -577,6 +578,7 @@ try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* stora
 function openSettings() {
   syncSettingsUI();
   refreshPreviewLine();
+  refreshKeptLine();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -599,6 +601,7 @@ function syncSettingsUI() {
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
   $('set-story-changes').checked = settings.storyChanges !== false;
+  $('set-keep-text').checked = settings.keepChatText !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
@@ -796,6 +799,14 @@ if ($('set-language')) {
    When unchecked we also close the panel immediately so the change is
    visible. When checked back on, the next keystroke (or the current
    query, if any) re-opens it via doSearch. */
+/* Keep chat text on this device (32). Off: new chats are not kept; what is
+   kept stays until its chat is removed from the list. */
+$('set-keep-text').addEventListener('change', e => {
+  settings.keepChatText = e.target.checked;
+  saveSettings(settings);
+  if (e.target.checked) keepOpenChatText();
+  refreshKeptLine();
+});
 $('set-story-changes').addEventListener('change', e => {
   settings.storyChanges = e.target.checked;
   saveSettings(settings);

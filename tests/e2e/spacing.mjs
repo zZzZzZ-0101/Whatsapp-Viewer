@@ -193,43 +193,38 @@ console.log('\nP3–P5  avatars, Settings, long names');
 }
 
 // ---------- P7–P11 ----------
-console.log('\nP7–P11  the layout on computers, wide and short screens');
+console.log('\nP7–P11  the layout on computers, wide and short screens (option E step 1)');
 {
   const { ctx, page } = await openPage({ width: 1920, height: 1080 }, false);
   await page.waitForSelector('#landing');
   const p9 = await page.evaluate(() => {
-    const up = $('drop-zone').getBoundingClientRect(), lib = document.querySelector('#landing > .landing-library').getBoundingClientRect();
-    return { side: lib.left > up.right, tops: Math.abs(up.top - lib.top), bottoms: Math.abs(up.bottom - lib.bottom), line: getComputedStyle(document.querySelector('.landing-upload')).borderRightWidth, how: document.querySelectorAll('.landing-how li').length };
+    const pane = $('chat-list-pane').getBoundingClientRect(), card = $('drop-zone').getBoundingClientRect(), main = $('main-content').getBoundingClientRect();
+    return { pane: Math.round(pane.width), cardCentre: Math.round((card.left + card.right) / 2), mainCentre: Math.round((main.left + main.right) / 2), lib: getComputedStyle(document.querySelector('#landing > .landing-library')).display, how: document.querySelectorAll('#drop-zone .landing-how li').length, overlap: card.left < pane.right };
   });
-  check('P9 the start page: two cards side by side, tops and bottoms aligned, no stray line, the export steps', p9.side && p9.tops <= 2 && p9.bottoms <= 2 && p9.line === '0px' && p9.how === 3, JSON.stringify(p9));
+  check('P9 the start page: the chat list on the left, one card in the middle of the rest with the export steps', p9.pane >= 300 && Math.abs(p9.cardCentre - p9.mainCentre) <= 4 && p9.lib === 'none' && p9.how === 3 && !p9.overlap, JSON.stringify(p9));
   await load(page, ONE);
   const p7 = await page.evaluate(() => {
-    const ca = $('chat-area').getBoundingClientRect(), side = $('chat-side').getBoundingClientRect();
+    const ca = $('chat-area').getBoundingClientRect(), pane = $('chat-list-pane').getBoundingClientRect();
     const rows = [...document.querySelectorAll('#chat-area .msg-row .bubble')].map(b => b.getBoundingClientRect());
     const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chat-max-width')) || 980;
-    return { paneW: Math.round(ca.width), expect: innerWidth - Math.round(side.width), left: Math.round(Math.min(...rows.map(r => r.left)) - ca.left), right: Math.round(ca.right - Math.max(...rows.map(r => r.right))), span: Math.round(Math.max(...rows.map(r => r.right)) - Math.min(...rows.map(r => r.left))), col };
+    return { paneW: Math.round(ca.width), expect: innerWidth - Math.round(pane.width), left: Math.round(Math.min(...rows.map(r => r.left)) - ca.left), right: Math.round(ca.right - Math.max(...rows.map(r => r.right))), span: Math.round(Math.max(...rows.map(r => r.right)) - Math.min(...rows.map(r => r.left))), col };
   });
-  check('P7 the wallpaper fills the chat\'s width; the messages keep to the column, centred', Math.abs(p7.paneW - p7.expect) <= 2 && p7.span <= p7.col && Math.abs(p7.left - p7.right) <= 80, JSON.stringify(p7));
-  const p8 = await page.evaluate(async () => {
-    const side = $('chat-side');
-    const shown = !side.hidden && getComputedStyle(side).display !== 'none';
-    const months = side.querySelectorAll('.side-month');
-    const stats = [...side.querySelectorAll('.side-stat b')].map(b => b.textContent);
-    const target = months[months.length - 1];
-    target.click();
-    await new Promise(r => setTimeout(r, 900));
-    return { shown, months: months.length, stats, on: side.querySelector('.side-month.on') && side.querySelector('.side-month.on').dataset.month, marked: side.querySelectorAll('.side-month.on').length, want: target.dataset.month, acts: side.querySelectorAll('.side-act').length, actLines: Math.max(...[...side.querySelectorAll('.side-act span')].map(s => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight || 16)))) };
+  check('P7 the wallpaper fills the chat\'s width beside the list; the messages keep to the column, centred', Math.abs(p7.paneW - p7.expect) <= 2 && p7.span <= p7.col && Math.abs(p7.left - p7.right) <= 80, JSON.stringify(p7));
+  const p8 = await page.evaluate(() => {
+    const top = $('topbar').getBoundingClientRect(), main = $('main-content').getBoundingClientRect(), tl = $('timeline-bar').getBoundingClientRect();
+    return { open: !!document.querySelector('#cl-list .rc-card.open'), bandsAbove: Math.round(main.top - top.bottom), headerH: Math.round(top.height), timelineBottom: Math.round(innerHeight - tl.bottom), searchInHeader: $('topbar').contains($('search-input')) };
   });
-  check('P8 a wide screen has the sidebar: numbers, three ways in, month by month; a tap goes to the month and marks it', p8.shown && p8.months >= 6 && p8.stats.length === 3 && p8.acts === 3 && p8.on === p8.want && p8.marked === 1, JSON.stringify(p8));
-  await page.setViewportSize({ width: 1100, height: 800 });
+  check('P8 a wide screen: one header (search inside), the list beside it marks the open chat, the timeline at the bottom', p8.open && p8.bandsAbove <= 1 && p8.headerH <= 64 && p8.timelineBottom === 0 && p8.searchInHeader, JSON.stringify(p8));
+  await page.setViewportSize({ width: 900, height: 800 });
   await settle(page, 200);
-  check('P8 a narrower screen has no sidebar', await page.evaluate(() => getComputedStyle($('chat-side')).display === 'none'));
+  check('P8 a narrower screen has no side list (and a ‹ back to the list)', await page.evaluate(() => getComputedStyle($('chat-list-pane')).display === 'none' && getComputedStyle($('back-to-list')).display !== 'none'));
   await ctx.close();
 }
 {
   const { ctx, page } = await openPage({ width: 640, height: 360 }, false);
   await load(page, ONE);
-  const p10 = await page.evaluate(() => ({ chrome: Math.round($('position-strip').getBoundingClientRect().bottom), h: innerHeight }));
+  // The chrome: the header on top and the timeline at the bottom (option E step 1).
+  const p10 = await page.evaluate(() => ({ chrome: Math.round($('topbar').getBoundingClientRect().bottom + innerHeight - $('timeline-bar').getBoundingClientRect().top), h: innerHeight }));
   await page.click('#refresh-menu-btn');
   const reach = await page.evaluate(() => { const d = $('refresh-dropdown'); const items = [...d.querySelectorAll('.refresh-item')].filter(i => getComputedStyle(i).display !== 'none'); const last = items[items.length - 1]; last.scrollIntoView({ block: 'nearest' }); const r = last.getBoundingClientRect(); return { n: items.length, lastIn: r.bottom <= innerHeight && r.top >= 0 }; });
   check('P10 a short screen: the chrome takes ≤ 45 % of the height, every ⚙ item reachable', p10.chrome <= p10.h * 0.45 && reach.lastIn, JSON.stringify({ ...p10, ...reach }));

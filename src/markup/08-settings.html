@@ -131,6 +131,11 @@
     <div class="data-hint" data-i18n="settings.dataHint">
       Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
     </div>
+    <div class="setting-row">
+      <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
+      <input type="checkbox" id="set-keep-text" />
+    </div>
+    <div class="data-hint" id="kept-line" aria-live="polite"></div>
     <div class="data-hint" id="preview-line" aria-live="polite"></div>
     <div class="data-row">
       <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>

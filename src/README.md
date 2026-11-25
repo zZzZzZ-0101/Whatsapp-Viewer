@@ -48,7 +48,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/01-i18n.js` | every English and Chinese string, `t()` |
 | `scripts/02-state-storage.js` | `state`, IndexedDB, bookmarks by fingerprint, safe image URLs |
 | `scripts/03-people-avatars-groups.js` | avatars, group helpers, sender colours, "who is me" |
-| `scripts/04-recent-chats.js` | recent chats on the landing page |
+| `scripts/04-recent-chats.js` | the chat list: the pane beside the chat on wide screens and the start page's list; the rail |
 | `scripts/05-profile.js` | profile / group info modal |
 | `scripts/06-focus-and-keys.js` | focus trap, Esc, keyboard shortcuts |
 | `scripts/07-gallery.js` | media gallery |
@@ -73,6 +73,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/27-preview-cache.js` | small photo previews + sizes + copies fingerprints kept per chat (own database, never in a backup, forgotten after 30 days) |
 | `scripts/28-chat-pdf.js` | ⚙ → Save chat as PDF: canvas pages packed into a PDF on this device, or the print dialog (outside audit, taken in with changes) |
 | `scripts/29-earlier-export.js` | the same chat, another export (L-26): a sample of message fingerprints per saved chat, "Use what you saved there?", the link and its undo |
+| `scripts/32-saved-texts.js` | the chat's text kept on this device (own database, never in a backup) so the chat list opens it with one click; ✕ in the list forgets it |
 | `scripts/26-copy-for-ai.js` | Copy for AI (AI_BRIDGE Step 0): an anonymised excerpt in a preview; copies, never sends |
 
 Find a built-file line in the sources: `node tools/build.mjs --where 12345`.

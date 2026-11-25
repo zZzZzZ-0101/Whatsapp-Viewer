@@ -1,13 +1,38 @@
-<!-- Permanent "you are here" strip: date + top-visible message preview. -->
-<div id="position-strip" aria-live="polite">
-  <span class="ps-date" id="ps-date">—</span>
-  <span class="ps-msg" id="ps-msg"></span>
-</div>
+<!-- Wide screens: the chat list beside the conversation, as in WhatsApp on a
+     computer (option E step 1, 2026-11-25). A rail of app-wide buttons, then
+     every chat opened here; a kept chat opens with one click (32). On a
+     narrow screen the same list is the start page's (#recent-chats). -->
+<aside id="chat-list-pane" data-i18n-aria="list.label" aria-label="Chats">
+  <nav class="cl-rail" data-i18n-aria="list.rail" aria-label="Viewer">
+    <button class="rail-btn on" id="rail-chats" type="button" data-i18n-title="list.title" title="Chats" aria-current="page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg></button>
+    <button class="rail-btn" id="rail-open" type="button" data-i18n-title="list.open" title="Open a chat export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button>
+    <span class="rail-gap"></span>
+    <button class="rail-btn" id="rail-info" type="button" data-i18n-title="info.title" title="How this viewer works"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg></button>
+    <button class="rail-btn" id="rail-settings" type="button" data-i18n-title="btn.settings" title="Settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button>
+  </nav>
+  <div class="cl-col">
+    <div class="cl-head"><h2 class="cl-title" data-i18n="list.title">Chats</h2></div>
+    <div class="cl-search-wrap">
+      <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+      <input type="search" id="cl-search" class="cl-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" autocomplete="off" />
+    </div>
+    <div id="cl-list" class="cl-list" role="list"></div>
+  </div>
+</aside>
 
-<!-- Wide screens: this chat at a glance, month by month, other chats (30-chat-side.js). -->
-<aside id="chat-side" data-i18n-aria="side.label" aria-label="This chat" hidden></aside>
+<!-- The two pickers live outside the start page: it is replaced when a chat
+     opens, and the list, the rail's + and "Choose the export" still need them. -->
+<input type="file" id="in-folder" webkitdirectory directory multiple hidden />
+<input type="file" id="in-zip" accept=".zip" multiple hidden />
 
 <main id="main-content">
+  <!-- "You are here": date + the top message, floating over the chat's top
+       edge (option E step 1; it was a band of its own). -->
+  <div id="position-strip" aria-live="polite">
+    <span class="ps-date" id="ps-date">—</span>
+    <span class="ps-msg" id="ps-msg"></span>
+  </div>
+
   <!-- Search results side panel. Slides in from the left when search has
        1+ matches. Lazy-renders rows on scroll, can be sorted, and shows
        autocomplete suggestions for the active query. Lives OUTSIDE
@@ -83,11 +108,17 @@
           <button class="opt-btn ghost" id="btn-zip" data-i18n="drop.pickZip">Pick ZIP</button>
         </div>
 
-        <input type="file" id="in-folder" webkitdirectory directory multiple />
-        <input type="file" id="in-zip" accept=".zip" multiple />
 
         <div class="drop-formats" data-i18n-html="drop.privacy">
           Everything stays <mark class="hl-green">in your browser</mark>. <mark class="hl-yellow">Nothing is uploaded.</mark> Open source, always.
+        </div>
+        <div class="landing-how">
+          <h3 data-i18n="library.howTitle">How to get a chat out of WhatsApp</h3>
+          <ol>
+            <li data-i18n="library.how1">Open the chat and tap its name at the top.</li>
+            <li data-i18n-html="library.how2">Choose <strong>Export chat</strong> → <strong>Include media</strong>.</li>
+            <li data-i18n="library.how3">Save the .zip on this device and drop it here, or choose it above.</li>
+          </ol>
         </div>
       </div>
     </div>
@@ -100,14 +131,6 @@
       <input type="search" id="lib-search" class="lib-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" style="display:none" />
       <div id="recent-chats">
         <!-- Cards inserted via JS. Empty state shown when none. -->
-      </div>
-      <div class="landing-how">
-        <h3 data-i18n="library.howTitle">How to get a chat out of WhatsApp</h3>
-        <ol>
-          <li data-i18n="library.how1">Open the chat and tap its name at the top.</li>
-          <li data-i18n-html="library.how2">Choose <strong>Export chat</strong> → <strong>Include media</strong>.</li>
-          <li data-i18n="library.how3">Save the .zip on this device and drop it here, or choose it above.</li>
-        </ol>
       </div>
     </div>
   </div>

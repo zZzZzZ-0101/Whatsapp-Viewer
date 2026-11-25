@@ -186,6 +186,8 @@ npm run test:fidelity # reads as WhatsApp shows it: formatting incl. lists / quo
                      #   @mentions (iPhone isolates, numbers, ~ names), round video notes (~1 min)
 npm run test:archive # the archive copy: the export byte for byte + media, chat.html with no
                      #   script, plain text, notes, README — read back by Python (~1 min)
+npm run test:library # option E step 1: the chat list beside the chat; a kept chat's text opens
+                     #   with one click (no file chooser), ✕ forgets it, combined chats, phone ‹/Back (~2 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

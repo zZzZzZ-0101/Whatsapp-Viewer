@@ -1596,42 +1596,91 @@
   }
 
 
-  /* ---------- Wide screens: the chat sidebar (30-chat-side.js, 2026-11-24) ----------
-     As Messages on a Mac and WhatsApp on a computer: a column on the left
-     worth its space, the conversation filling the rest. */
-  #chat-side[hidden] { display: none; }
-  #chat-side { display: none; }
-  @media (min-width: 1200px) {
-    body.chat-open { --side-w: 300px; padding-left: var(--side-w); }
-    body.chat-open #chat-side:not([hidden]) {
-      display: flex; flex-direction: column; gap: 22px;
-      position: fixed; left: 0; top: 0; bottom: 0; width: var(--side-w); z-index: var(--z-chat-panel);
-      padding: 20px 16px 24px; overflow-y: auto; overscroll-behavior: contain;
-      background: var(--panel); border-right: 1px solid var(--border); color: var(--text);
-    }
-    body.chat-open #stats-bar { display: none !important; }      /* the numbers live in the sidebar */
+  /* ---------- Option E step 1 (Lai, 2026-11-25): WhatsApp's structure ----------
+     One header for the conversation (search inside it), the timeline at the
+     bottom where WhatsApp has its typing box (a viewer never types), "where
+     am I" floating over the chat's top edge. On a wide screen the chat list
+     sits on the left with a rail of app-wide buttons, on the start page too. */
+  #chat-list-pane { display: none; }
+  #back-to-list { display: none; }
+  #main-content { order: 1; }
+  #timeline-bar { order: 2; border-bottom: 0; border-top: 1px solid var(--border); }
+  /* Search: part of the header row. */
+  #topbar #toolbar { background: transparent; border: 0; padding: 0; flex: 0 1 380px; min-width: 180px;
+    flex-wrap: nowrap; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: auto; }
+  #topbar #toolbar .tb-search { flex: 1 1 auto; min-width: 0; }
+  /* The date box sits at the end of the timeline; its label is for screen readers. */
+  #timeline-bar .tb-date { flex: none; }
+  #timeline-bar .tb-date label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* "Where am I": a floating pill, same place always (it replaced a floating
+     badge once because a fixed place reads better — the place stays fixed). */
+  #main-content > #position-strip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    max-width: min(760px, calc(100% - 96px)); width: max-content; border: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    border-radius: 999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); padding: 6px 16px; min-height: 0; }
+  #main-content > #position-strip .ps-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  body.search-open #main-content > #position-strip { left: auto; right: 18px; transform: none; max-width: min(520px, calc(100% - 420px)); }
+  body.chat-open #chat-area { padding-top: 58px; }      /* the first message clears the pill */
+  /* A note at the top of the chat (media left out, opened from the kept
+     text, another export) sits under the pill; the chat then needs no gap. */
+  body.chat-open #main-stage > .media-note:first-of-type { margin-top: 56px; }
+  body.chat-open #main-stage:has(> .media-note) #chat-area { padding-top: 14px; }
+
+  @media (max-width: 999px) {
+    body.chat-open #back-to-list { display: flex; margin-left: -6px; }
+    /* The start page with chats on it leads with the list, as WhatsApp
+       does; opening a new export comes after it. */
+    body.has-chats #landing > #brand-hero { display: none; }
+    body.has-chats #landing > .landing-library { order: -1; }
+    body.has-chats #landing > .landing-upload { margin-top: 12px !important; }
   }
-  .side-h { margin: 0 4px 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
-  .side-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .side-stat { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
-  .side-stat b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
-  .side-stat span { display: block; color: var(--text-dim); font-size: 11.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .side-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-  .side-act { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 12px;
-    border: 1px solid var(--border-2); background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
-  .side-act:hover { background: var(--panel-2); }
-  .side-act svg.ic { width: 20px; height: 20px; }
-  .side-year { margin: 10px 8px 4px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
-  .side-month, .side-chat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; margin-bottom: 4px;
-    border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-  .side-month:hover, .side-chat:hover { background: var(--panel-2); }
-  .side-month.on { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
-  .side-month.on .side-month-n { color: var(--text); }      /* readable on every accent's tint (a11y) */
-  .side-month-name { width: 3.2em; flex: none; }
-  .side-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
-  .side-bar i { display: block; height: 100%; background: var(--accent); opacity: .6; border-radius: 3px; }
-  .side-month-n, .side-chat-n { flex: none; color: var(--text-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .side-chat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 700px) {
+    /* Phones: the search wraps under the name, inside the same header. */
+    body.chat-open #topbar { flex-wrap: wrap; row-gap: 8px; }
+    #topbar #toolbar { order: 10; flex: 1 1 100%; min-width: 0; }
+    #main-content > #position-strip { max-width: calc(100% - 28px); top: 8px; padding: 5px 12px; }
+    body.chat-open #chat-area { padding-top: 52px; }
+  }
+
+  @media (min-width: 1000px) {
+    body { --pane-w: 380px; --rail-w: 64px; padding-left: var(--pane-w); }
+    #chat-list-pane { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: var(--pane-w);
+      z-index: var(--z-chat-panel); background: var(--bg-2); border-right: 1px solid var(--border); color: var(--text); }
+    #stats-bar { display: none !important; }            /* the numbers are in Contact info and Memories */
+    #landing > .landing-library { display: none !important; }   /* the list is in the pane */
+  }
+  @media (min-width: 1000px) and (max-width: 1199px) { body { --pane-w: 344px; } }
+  .cl-rail { width: var(--rail-w, 64px); flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 0 16px; background: var(--panel-2); border-right: 1px solid var(--border-2); }
+  .rail-gap { flex: 1; }
+  .rail-btn { width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--text-dim);
+    display: grid; place-items: center; cursor: pointer; transition: background-color .15s, color .15s; }
+  .rail-btn svg.ic { width: 22px; height: 22px; }
+  .rail-btn:hover { background: var(--panel); color: var(--text); }
+  .rail-btn.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink, var(--accent-2)); }
+  .rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cl-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .cl-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 10px; }
+  .cl-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .cl-search-wrap { margin: 0 14px 10px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    border-radius: 999px; background: var(--panel-2); color: var(--text-dim); border: 1px solid transparent; }
+  .cl-search-wrap:focus-within { border-color: var(--accent); }
+  .cl-search-wrap svg.ic { width: 18px; height: 18px; }
+  .cl-search { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+  .cl-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 16px; }
+  /* A chat in the list: one row, as in WhatsApp. */
+  .cl-list .rc-card { display: flex; align-items: center; gap: 12px; padding: 10px 10px; margin: 0 0 2px; border-radius: 10px;
+    background: transparent; border: 0; box-shadow: none; cursor: pointer; position: relative; }
+  .cl-list .rc-card:hover { background: var(--panel-2); transform: none; }
+  .cl-list .rc-card.open { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .cl-list .rc-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cl-list .rc-avatar { width: 48px; height: 48px; flex: none; }
+  .cl-list .rc-info { flex: 1; min-width: 0; }
+  .cl-list .rc-name { font-size: 15.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-list .rc-meta { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .cl-list .rc-pin, .cl-list .rc-remove { opacity: 0; }
+  .cl-list .rc-card:hover .rc-pin, .cl-list .rc-card:hover .rc-remove, .cl-list .rc-card.pinned .rc-pin,
+  .cl-list .rc-card:focus-within .rc-pin, .cl-list .rc-card:focus-within .rc-remove { opacity: 1; }
+  .cl-list .rc-empty { padding: 18px 12px; color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
 
   /* "Which one are you?": one line of short chips (2026-11-24). */
   body .who-note .who-btn { flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 12px; }
@@ -4114,13 +4163,14 @@
   .landing-how h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--text); }
   .landing-how ol { margin: 0; padding-left: 1.3em; }
   .landing-how li { margin: 2px 0; }
-  @media (min-width: 1100px) {
-    #landing { display: grid !important; grid-template-columns: 1fr minmax(0, 560px) minmax(0, 480px) 1fr; column-gap: 28px; align-content: start; }
+  #drop-zone .landing-how { text-align: left; align-self: stretch; }
+  /* Wide screens (option E step 1): the chat list is in the pane on the
+     left, so the start page is one card in the middle — open a chat, and
+     how to get one out of WhatsApp. */
+  @media (min-width: 1000px) {
+    #landing { display: grid !important; grid-template-columns: 1fr minmax(0, 620px) 1fr; align-content: start; }
     #brand-hero { grid-column: 1 / -1; }
     #landing > .landing-upload { grid-column: 2; margin: -68px 0 40px !important; padding: 0 !important; width: auto !important; max-width: none !important; display: flex; flex-direction: column; }
-    #landing > .landing-upload #drop-zone { flex: 1; }
-    #landing > .landing-library { grid-column: 3; margin: -68px 0 40px !important; position: relative; z-index: 2;
-      background: var(--card-bg) !important; border: 1px solid var(--card-border); border-radius: 18px; box-shadow: var(--card-shadow); padding: 24px 26px !important; }
   }
   /* ---------- Clickable avatar in header ---------- */
   #avatar {
@@ -5475,11 +5525,30 @@
 <svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d='M12 5v14M5 12h14'/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d='M12 5.5h.01M12 12h.01M12 18.5h.01' stroke-width='3.2'/></symbol></svg>
 
 <header id="topbar">
+  <!-- Phones and narrow windows: back to the chat list, as in WhatsApp. -->
+  <button class="icon-btn" id="back-to-list" type="button" data-i18n-title="list.back" title="Chats"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
   <div id="avatar">?</div>
   <div id="contact-info" role="button" tabindex="-1">
     <div id="contact-name" data-i18n="app.title">WhatsApp Viewer-Zzz</div>
     <span id="biz-badge" class="biz-badge" style="display:none" data-i18n="header.business">Business account</span>
     <div id="contact-sub" data-i18n="app.subtitle">Load an exported chat to begin</div>
+  </div>
+  <!-- Search sits in the chat's own header (option E step 1, 2026-11-25:
+       four bands on top became one). On a phone it wraps under the name. -->
+  <div id="toolbar" style="display:none">
+    <div class="tb-search">
+      <svg class="ic tb-search-ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+      <input id="search-input" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search messages..." autocomplete="off" />
+      <button class="nav-btn" id="search-prev" data-i18n-title="btn.prevMatch" title="Previous match (Shift+Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button>
+      <button class="nav-btn" id="search-next" data-i18n-title="btn.nextMatch" title="Next match (Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
+      <span id="search-count"></span>
+      <!-- Toggle for the side panel. Hidden until a chat is loaded.
+           Stays visible whenever the toolbar is, so the user can reopen the
+           panel even after manually closing it. -->
+      <button class="nav-btn" id="search-panel-toggle" data-i18n-title="search.panelToggle" title="Show search results panel" aria-label="Show search panel" style="margin-left:2px; display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+      <!-- Autocomplete chips appear here while typing (anchored to the search bar). -->
+      <div id="sp-suggestions" class="sp-suggestions"></div>
+    </div>
   </div>
   <div id="stats-bar" style="display:none">
     <div class="stat"><div class="stat-num" id="s-msgs">0</div><div class="stat-label" data-i18n="stat.messages">Messages</div></div>
@@ -5518,27 +5587,6 @@
   </div>
 </header>
 
-<div id="toolbar" style="display:none">
-  <div class="tb-search">
-    <svg class="ic tb-search-ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
-    <input id="search-input" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search messages..." autocomplete="off" />
-    <button class="nav-btn" id="search-prev" data-i18n-title="btn.prevMatch" title="Previous match (Shift+Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button>
-    <button class="nav-btn" id="search-next" data-i18n-title="btn.nextMatch" title="Next match (Enter)" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button>
-    <span id="search-count"></span>
-    <!-- Toggle for the side panel. Hidden until a chat is loaded.
-         Stays visible whenever the toolbar is, so the user can reopen the
-         panel even after manually closing it. -->
-    <button class="nav-btn" id="search-panel-toggle" data-i18n-title="search.panelToggle" title="Show search results panel" aria-label="Show search panel" style="margin-left:2px; display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
-    <!-- Autocomplete chips appear here while typing (anchored to the search bar). -->
-    <div id="sp-suggestions" class="sp-suggestions"></div>
-  </div>
-  <div class="tb-divider"></div>
-  <div class="tb-date">
-    <label for="date-picker" data-i18n="search.jumpToDate">Jump to date:</label>
-    <input id="date-picker" type="date" lang="en-GB" />
-  </div>
-</div>
-
 <div id="timeline-bar" style="display:none">
   <span class="tl-date tl-start" id="tl-start">—</span>
   <div class="tl-wrap">
@@ -5546,18 +5594,48 @@
     <div class="tl-tooltip" id="tl-tooltip"></div>
   </div>
   <span class="tl-date tl-end" id="tl-end">—</span>
+  <!-- Jump to a date: with the timeline, at the bottom (option E step 1). -->
+  <div class="tb-date">
+    <label for="date-picker" data-i18n="search.jumpToDate">Jump to date:</label>
+    <input id="date-picker" type="date" lang="en-GB" />
+  </div>
 </div>
 
-<!-- Permanent "you are here" strip: date + top-visible message preview. -->
-<div id="position-strip" aria-live="polite">
-  <span class="ps-date" id="ps-date">—</span>
-  <span class="ps-msg" id="ps-msg"></span>
-</div>
+<!-- Wide screens: the chat list beside the conversation, as in WhatsApp on a
+     computer (option E step 1, 2026-11-25). A rail of app-wide buttons, then
+     every chat opened here; a kept chat opens with one click (32). On a
+     narrow screen the same list is the start page's (#recent-chats). -->
+<aside id="chat-list-pane" data-i18n-aria="list.label" aria-label="Chats">
+  <nav class="cl-rail" data-i18n-aria="list.rail" aria-label="Viewer">
+    <button class="rail-btn on" id="rail-chats" type="button" data-i18n-title="list.title" title="Chats" aria-current="page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chats"/></svg></button>
+    <button class="rail-btn" id="rail-open" type="button" data-i18n-title="list.open" title="Open a chat export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button>
+    <span class="rail-gap"></span>
+    <button class="rail-btn" id="rail-info" type="button" data-i18n-title="info.title" title="How this viewer works"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg></button>
+    <button class="rail-btn" id="rail-settings" type="button" data-i18n-title="btn.settings" title="Settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button>
+  </nav>
+  <div class="cl-col">
+    <div class="cl-head"><h2 class="cl-title" data-i18n="list.title">Chats</h2></div>
+    <div class="cl-search-wrap">
+      <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+      <input type="search" id="cl-search" class="cl-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" autocomplete="off" />
+    </div>
+    <div id="cl-list" class="cl-list" role="list"></div>
+  </div>
+</aside>
 
-<!-- Wide screens: this chat at a glance, month by month, other chats (30-chat-side.js). -->
-<aside id="chat-side" data-i18n-aria="side.label" aria-label="This chat" hidden></aside>
+<!-- The two pickers live outside the start page: it is replaced when a chat
+     opens, and the list, the rail's + and "Choose the export" still need them. -->
+<input type="file" id="in-folder" webkitdirectory directory multiple hidden />
+<input type="file" id="in-zip" accept=".zip" multiple hidden />
 
 <main id="main-content">
+  <!-- "You are here": date + the top message, floating over the chat's top
+       edge (option E step 1; it was a band of its own). -->
+  <div id="position-strip" aria-live="polite">
+    <span class="ps-date" id="ps-date">—</span>
+    <span class="ps-msg" id="ps-msg"></span>
+  </div>
+
   <!-- Search results side panel. Slides in from the left when search has
        1+ matches. Lazy-renders rows on scroll, can be sorted, and shows
        autocomplete suggestions for the active query. Lives OUTSIDE
@@ -5633,11 +5711,17 @@
           <button class="opt-btn ghost" id="btn-zip" data-i18n="drop.pickZip">Pick ZIP</button>
         </div>
 
-        <input type="file" id="in-folder" webkitdirectory directory multiple />
-        <input type="file" id="in-zip" accept=".zip" multiple />
 
         <div class="drop-formats" data-i18n-html="drop.privacy">
           Everything stays <mark class="hl-green">in your browser</mark>. <mark class="hl-yellow">Nothing is uploaded.</mark> Open source, always.
+        </div>
+        <div class="landing-how">
+          <h3 data-i18n="library.howTitle">How to get a chat out of WhatsApp</h3>
+          <ol>
+            <li data-i18n="library.how1">Open the chat and tap its name at the top.</li>
+            <li data-i18n-html="library.how2">Choose <strong>Export chat</strong> → <strong>Include media</strong>.</li>
+            <li data-i18n="library.how3">Save the .zip on this device and drop it here, or choose it above.</li>
+          </ol>
         </div>
       </div>
     </div>
@@ -5650,14 +5734,6 @@
       <input type="search" id="lib-search" class="lib-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" style="display:none" />
       <div id="recent-chats">
         <!-- Cards inserted via JS. Empty state shown when none. -->
-      </div>
-      <div class="landing-how">
-        <h3 data-i18n="library.howTitle">How to get a chat out of WhatsApp</h3>
-        <ol>
-          <li data-i18n="library.how1">Open the chat and tap its name at the top.</li>
-          <li data-i18n-html="library.how2">Choose <strong>Export chat</strong> → <strong>Include media</strong>.</li>
-          <li data-i18n="library.how3">Save the .zip on this device and drop it here, or choose it above.</li>
-        </ol>
       </div>
     </div>
   </div>
@@ -5915,7 +5991,7 @@
     <p data-i18n-html="info.memories">The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
 
     <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
-    <p data-i18n-html="info.recent">Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.</p>
+    <p data-i18n-html="info.recent">Every chat you open appears in the <strong>chat list</strong> — on the left on a computer, first on the start page on a phone. Its text is kept on this device, so one click opens it again (never its photos, never in a backup). Hover a chat to <strong>pin</strong> it or <strong>remove</strong> it (✕ also removes the kept text).</p>
 
     <h3 data-i18n="info.section.backup">Your data, your machine</h3>
     <p data-i18n-html="info.backup">Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.</p>
@@ -6110,6 +6186,11 @@
     <div class="data-hint" data-i18n="settings.dataHint">
       Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
     </div>
+    <div class="setting-row">
+      <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
+      <input type="checkbox" id="set-keep-text" />
+    </div>
+    <div class="data-hint" id="kept-line" aria-live="polite"></div>
     <div class="data-hint" id="preview-line" aria-live="polite"></div>
     <div class="data-row">
       <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
@@ -6447,7 +6528,7 @@ const STRINGS = {
     'info.section.memories': 'Memories',
     'info.memories': 'The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.',
     'info.section.recent': 'Recent chats & library',
-    'info.recent': 'Every chat you customise appears in the <strong>Recent chats</strong> column on this landing page. Hover a card to <strong>pin</strong> it to the top or <strong>remove</strong> it. Pinned chats survive across sessions.',
+    'info.recent': 'Every chat you open appears in the <strong>chat list</strong> — on the left on a computer, first on the start page on a phone. Its text is kept on this device, so one click opens it again (never its photos, never in a backup). Hover a chat to <strong>pin</strong> it or <strong>remove</strong> it (✕ also removes the kept text).',
     'info.section.backup': 'Your data, your machine',
     'info.backup': 'The chat files themselves (the text and the full photos) are <strong>never stored</strong> — only small previews of photos you looked through, for speed (never in a backup, forgotten after 30 days unopened). What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
     'info.section.network': 'Does it ever touch the internet?',
@@ -6573,7 +6654,6 @@ const STRINGS = {
     'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
     'menu.contactInfo': 'Contact or group info',
     'menu.jumpDate': 'Jump to a date…',
-    'side.label': 'This chat',
     'archive.menu': 'Save an archive copy…',
     'parse.notChat': 'This doesn\'t look like a WhatsApp chat',
     'parse.notChatBody': '“{file}” has no lines like WhatsApp\'s “date, time - name: message”. To read a chat, export it from WhatsApp first:',
@@ -6592,14 +6672,6 @@ const STRINGS = {
     'archive.htmlSub': '{n} messages · archive copy made on {date} · this page needs no script',
     'archive.noteLabel': 'Note',
     'archive.noBookmarks': 'No bookmarks.',
-    'side.thisChat': 'This chat',
-    'side.months': 'Month by month',
-    'side.media': 'Media',
-    'side.memories': 'Memories',
-    'side.bookmarks': 'Bookmarks',
-    'side.monthTitle': '{n} messages — open this month',
-    'side.others': 'Other chats',
-    'side.pickFiles': 'Choose the files of "{name}" — chats are never stored, only what you added to them.',
     'who.others': 'Others ({n})…',
     'who.subShort': '{n}',
     'library.howTitle': 'How to get a chat out of WhatsApp',
@@ -6959,6 +7031,20 @@ const STRINGS = {
     'chooser.close': 'Close',
     'btn.switchChat': 'Switch to another chat from this drop',
     'media.notFound': '(not found in the dropped files)',
+    'media.notKept': '(photos and videos are not kept on this device)',
+    'list.title': 'Chats',
+    'list.label': 'Chats',
+    'list.rail': 'Viewer',
+    'list.open': 'Open a chat export',
+    'list.back': 'Back to the chats',
+    'list.empty': 'Chats you open appear here. Open one with + or drop its export anywhere.',
+    'list.needsFile': 'choose its export to open',
+    'kept.note': 'Opened from the text kept on this device. Its {n} photos, videos and files are not kept here; choose the export again to see them. Everything you saved stays.',
+    'kept.pick': 'Choose the export',
+    'kept.line': 'The text of {n} chats is kept on this device ({mb} MB), so they open from the list with one click. Never their photos, never in a backup, never sent anywhere. Removing a chat from the list (✕) removes its text.',
+    'kept.lineOff': 'New chats are not kept. {n} kept earlier stay until you remove them from the list (✕).',
+    'kept.none': 'No chat text is kept yet. A chat you open is kept, so the list opens it with one click next time.',
+    'settings.keepText': 'Keep chat text on this device (open from the list)',
     'media.unreadable': '(could not be read from the ZIP)',
     'media.failed': '(failed to display)',
     'media.openDownload': 'Click to open / download',
@@ -7228,7 +7314,7 @@ const STRINGS = {
     'info.section.memories': '回忆',
     'info.memories': '<strong>回忆</strong>按钮（顶部的爱心）可以回看整个聊天：<strong>今天</strong>（往年的这一天你们说了什么、第一次、里程碑、几个随机的瞬间）、<strong>故事</strong>（按月份把聊天分成一章一章）、<strong>我们的话</strong>（属于你们的话）、<strong>每一天</strong>（每一天，以及重要的日子）、<strong>收藏</strong>（照片、语音、地点、链接）、群聊里的<strong>成员</strong>、<strong>数据</strong>，以及用你的收藏做成、可以打印或保存为 PDF 的<strong>纪念册</strong>。这里的内容不会自己弹出；<strong>✕</strong> 隐藏一条回忆（可在“我的更正”里撤销），<strong>♡</strong> 把一条留作收藏。',
     'info.section.recent': '最近聊天和资料库',
-    'info.recent': '每个自定义过的聊天都会出现在主页的<strong>最近聊天</strong>栏。鼠标悬停在卡片上可<strong>置顶</strong>或<strong>移除</strong>。置顶状态会跨会话保留。',
+    'info.recent': '打开过的每个聊天都会出现在<strong>聊天列表</strong>里——电脑上在左边，手机上在首页最前面。它的文字保存在这台设备上，所以点一下就能再次打开（照片不保存，也不进备份）。鼠标悬停在聊天上可以<strong>置顶</strong>或<strong>移除</strong>（✕ 也会删除保存的文字）。',
     'info.section.backup': '你的数据，你的电脑',
     'info.backup': '聊天文件本身（文字和完整的照片）<strong>从不保存</strong>——只保存你浏览过的照片的小预览，为了速度（从不进入备份，30 天没有打开就自动忘记）。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
     'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
@@ -7354,7 +7440,6 @@ const STRINGS = {
     'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
     'menu.contactInfo': '联系人或群组信息',
     'menu.jumpDate': '跳转到日期…',
-    'side.label': '这个聊天',
     'archive.menu': '保存存档副本…',
     'parse.notChat': '这看起来不是 WhatsApp 聊天记录',
     'parse.notChatBody': '“{file}”里没有 WhatsApp 那样以日期和时间开头、接着是名字和内容的行。要阅读聊天，请先从 WhatsApp 导出：',
@@ -7373,14 +7458,6 @@ const STRINGS = {
     'archive.htmlSub': '{n} 条消息 · 存档副本生成于 {date} · 这个网页不需要任何脚本',
     'archive.noteLabel': '备注',
     'archive.noBookmarks': '没有书签。',
-    'side.thisChat': '这个聊天',
-    'side.months': '按月浏览',
-    'side.media': '媒体',
-    'side.memories': '回忆',
-    'side.bookmarks': '书签',
-    'side.monthTitle': '{n} 条消息——打开这个月',
-    'side.others': '其他聊天',
-    'side.pickFiles': '请选择"{name}"的文件——聊天本身从不保存，只保存你添加的内容。',
     'who.others': '其他人（{n}）…',
     'who.subShort': '{n}',
     'library.howTitle': '怎样从 WhatsApp 导出聊天',
@@ -7740,6 +7817,20 @@ const STRINGS = {
     'chooser.close': '关闭',
     'btn.switchChat': '切换到这次拖入的其他聊天',
     'media.notFound': '（拖入的文件中没有找到）',
+    'media.notKept': '（照片和视频没有保存在这台设备上）',
+    'list.title': '聊天',
+    'list.label': '聊天',
+    'list.rail': '查看器',
+    'list.open': '打开一个聊天导出',
+    'list.back': '回到聊天列表',
+    'list.empty': '打开过的聊天会出现在这里。点 ＋ 打开一个，或者把导出文件拖到任何地方。',
+    'list.needsFile': '需要重新选择它的导出文件',
+    'kept.note': '这是用保存在这台设备上的文字打开的。它的 {n} 个照片、视频和文件没有保存在这里，要看的话，请再选一次这个聊天的导出文件。你保存的东西都还在。',
+    'kept.pick': '选择导出文件',
+    'kept.line': '这台设备上保存了 {n} 个聊天的文字（{mb} MB），所以在列表里点一下就能打开。照片不保存，也不进备份，任何内容都不会发出去。从列表里移除一个聊天（✕），它的文字也会一起删除。',
+    'kept.lineOff': '新打开的聊天不再保存。之前保存的 {n} 个会一直留着，直到你从列表里移除（✕）。',
+    'kept.none': '还没有保存任何聊天文字。打开过的聊天会被保存，下次在列表里点一下就能打开。',
+    'settings.keepText': '把聊天文字保存在这台设备上（从列表直接打开）',
     'media.unreadable': '（无法从 ZIP 中读取）',
     'media.failed': '（无法显示）',
     'media.openDownload': '点击打开 / 下载',
@@ -8606,11 +8697,18 @@ function getSenderCounts() {
    RECENT CHATS PANEL (landing page)
    ============================================================ */
 
+/* The list is drawn in two places: the start page (#recent-chats, narrow
+   screens) and the pane beside the chat on wide screens (#cl-list, option E
+   step 1). Each has its own filter box. O(chats). */
 async function refreshRecentChats() {
-  const container = $('recent-chats');
-  const searchInput = $('lib-search');
+  const all = await dbGetAll();
+  const kept = await keptChatIds();
+  document.body.classList.toggle('has-chats', all.some(m => !m.hiddenFromRecents && !m.linkedTo));
+  renderChatList($('recent-chats'), $('lib-search'), all.slice(), kept);
+  renderChatList($('cl-list'), $('cl-search'), all.slice(), kept, true);
+}
+function renderChatList(container, searchInput, all, kept, pane) {
   if (!container) return;
-  let all = await dbGetAll();
   all = all.filter(m => !m.hiddenFromRecents && !m.linkedTo);   // a linked export shows as the chat it uses (L-26)
   // Sort: pinned first (by lastOpenedAt desc), then unpinned (by lastOpenedAt desc)
   all.sort((a, b) => {
@@ -8642,12 +8740,13 @@ async function refreshRecentChats() {
   }) : all;
 
   container.innerHTML = '';
+  const box = pane && searchInput ? searchInput.parentNode : searchInput;     // the pane's box has its icon around it
   if (all.length === 0) {
-    container.innerHTML = `<div class="rc-empty">${t('library.emptyDetail')}</div>`;
-    if (searchInput) searchInput.style.display = 'none';
+    container.innerHTML = `<div class="rc-empty">${t(pane ? 'list.empty' : 'library.emptyDetail')}</div>`;
+    if (box) box.style.display = 'none';
     return;
   }
-  if (searchInput) searchInput.style.display = all.length >= 3 ? '' : 'none';
+  if (box) box.style.display = all.length >= 3 ? '' : 'none';
 
   if (filtered.length === 0) {
     container.innerHTML = `<div class="rc-empty">${escapeHtml(t('library.noMatch', { q: query }))}</div>`;
@@ -8655,11 +8754,20 @@ async function refreshRecentChats() {
   }
 
   for (const meta of filtered) {
-    container.appendChild(buildRecentChatCard(meta));
+    container.appendChild(buildRecentChatCard(meta, kept.has(meta.chatId)));
+  }
+  markOpenChatInList();
+}
+/* The open chat is marked in the list. O(chats). */
+function markOpenChatInList() {
+  for (const c of document.querySelectorAll('.rc-card')) {
+    const on = !!state.chatId && c.dataset.chatId === state.chatId && state.messages.length > 0;
+    c.classList.toggle('open', on);
+    if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
   }
 }
 
-function buildRecentChatCard(meta) {
+function buildRecentChatCard(meta, kept) {
   const senders = meta.senders || [];
   // Group chats: 3+ unique senders. Show group name + group photo or the default icon.
   const isGroup = senders.length >= 3;
@@ -8718,6 +8826,7 @@ function buildRecentChatCard(meta) {
   if (meta.messageCount) parts.push(t('library.msgCount', { n: meta.messageCount.toLocaleString() }));
   if (bookmarkCount) parts.push(`★ ${bookmarkCount}`);
   if (meta.lastOpenedAt) parts.push(t('library.openedAgo', { ago: timeAgo(meta.lastOpenedAt) }));
+  if (kept === false) parts.push(t('list.needsFile'));      // not kept on this device: its export is chosen again
   metaEl.textContent = parts.join(' · ') || t('library.savedChat');
   info.appendChild(metaEl);
 
@@ -8745,6 +8854,7 @@ function buildRecentChatCard(meta) {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
     await dbUpdate(meta.chatId, r => { r.hiddenFromRecents = true; });
+    await forgetChatText(meta.chatId);       // the viewer's copy of its text goes too (32); names and bookmarks stay
     refreshRecentChats();
   });
 
@@ -8753,9 +8863,15 @@ function buildRecentChatCard(meta) {
   card.appendChild(pinBtn);
   card.appendChild(rmBtn);
 
-  card.addEventListener('click', () => {
-    // Open folder picker so user can re-drop the files; metadata applies automatically by chatId.
-    $('in-folder').click();
+  card.tabIndex = 0;
+  card.setAttribute('role', 'listitem');
+  card.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); card.click(); } });
+  card.addEventListener('click', async () => {
+    if (state.chatId === meta.chatId && state.messages.length) return;     // already open
+    // Kept on this device (32): opens at once. Otherwise the reader chooses
+    // the export again; what they saved applies by chat id.
+    if (await openKeptChat(meta.chatId)) return;
+    (IS_IOS ? $('in-zip') : $('in-folder')).click();
   });
 
   return card;
@@ -8783,10 +8899,20 @@ refreshRecentChats();
 
 // Library search box: filter cards as you type
 let _libSearchTimer = null;
-$('lib-search') && $('lib-search').addEventListener('input', () => {
-  clearTimeout(_libSearchTimer);
-  _libSearchTimer = setTimeout(() => refreshRecentChats(), 80);
-});
+for (const id of ['lib-search', 'cl-search']) {
+  $(id) && $(id).addEventListener('input', () => {
+    clearTimeout(_libSearchTimer);
+    _libSearchTimer = setTimeout(() => refreshRecentChats(), 80);
+  });
+}
+/* The rail (wide screens): chats, open an export, how it works, settings. */
+$('rail-chats').addEventListener('click', () => { const s = $('cl-search'); if (s && s.parentNode.style.display !== 'none') s.focus(); else { const c = document.querySelector('#cl-list .rc-card'); if (c) c.focus(); } });
+$('rail-open').addEventListener('click', () => (IS_IOS ? $('in-zip') : $('in-folder')).click());
+$('rail-info').addEventListener('click', () => openInfoModal());
+$('rail-settings').addEventListener('click', () => openSettings());
+/* Narrow screens: back to the chat list, as WhatsApp does (the same as
+   "Load a different chat"; a kept chat opens again with one tap). */
+$('back-to-list').addEventListener('click', () => location.reload());
 
 /* ============================================================
    PROFILE MODAL — edit display name, upload avatar, open gallery
@@ -9644,8 +9770,10 @@ document.addEventListener('keydown', e => {
    went "back", and lost the conversation. Now every open layer (a photo,
    a panel, a dialog, a menu, the search results) is one step in the
    browser's history, and Back closes the top one — the same order as Esc
-   (OVERLAY_PRIORITY, then the search panel). With only the chat open, the
-   first Back keeps the chat and says that a second one leaves.
+   (OVERLAY_PRIORITY, then the search panel). With only the chat open, Back
+   goes to the chat list on a narrow screen (2026-11-25, option E); on a
+   wide one, where the list is beside it, the first Back keeps the chat and
+   says that a second one leaves.
 
    Steps are pushed, never taken back by the page itself: a layer closed
    another way (Esc, ✕) leaves its step, and the next layer to open reuses
@@ -9700,6 +9828,9 @@ window.addEventListener('popstate', e => {
     }
   }
   if (document.body.classList.contains('search-open')) { closeSearchPanel(); _histLeaveUntil = 0; _queueHistorySync(); return; }
+  // A narrow screen shows the chat instead of the list: Back goes to the
+  // list, as in WhatsApp (option E step 1; the chat is one tap away again).
+  if (document.body.classList.contains('chat-open') && innerWidth < 1000) { location.reload(); return; }
   if (document.body.classList.contains('chat-open') && Date.now() >= _histLeaveUntil) {
     _histLeaveUntil = Date.now() + 4000;
     showCorrToast(t('back.again'));
@@ -10235,7 +10366,6 @@ function updateScrollDateIndicator() {
   const dateEl = $('ps-date');
   const msgEl = $('ps-msg');
   if (dateEl) dateEl.textContent = dateText || '—';
-  if (topMsgIdx >= 0 && state.messages[topMsgIdx]) sideSyncMonth(state.messages[topMsgIdx].date);   // the wide-screen sidebar's month
   if (msgEl) {
     if (topMsgIdx >= 0 && state.messages[topMsgIdx]) {
       const m = state.messages[topMsgIdx];
@@ -10555,6 +10685,7 @@ const DEFAULT_SETTINGS = {
   globalBg: null,
   lightboxLocate: false,
   storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
+  keepChatText: true,       // the list opens a chat with one click: its text kept on this device (32; Lai, 2026-11-25)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -10643,7 +10774,7 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -10946,6 +11077,7 @@ try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* stora
 function openSettings() {
   syncSettingsUI();
   refreshPreviewLine();
+  refreshKeptLine();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -10968,6 +11100,7 @@ function syncSettingsUI() {
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
   $('set-story-changes').checked = settings.storyChanges !== false;
+  $('set-keep-text').checked = settings.keepChatText !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
   $('clear-global-wp').style.display = settings.globalBg ? 'inline-block' : 'none';
@@ -11165,6 +11298,14 @@ if ($('set-language')) {
    When unchecked we also close the panel immediately so the change is
    visible. When checked back on, the next keystroke (or the current
    query, if any) re-opens it via doSearch. */
+/* Keep chat text on this device (32). Off: new chats are not kept; what is
+   kept stays until its chat is removed from the list. */
+$('set-keep-text').addEventListener('change', e => {
+  settings.keepChatText = e.target.checked;
+  saveSettings(settings);
+  if (e.target.checked) keepOpenChatText();
+  refreshKeptLine();
+});
 $('set-story-changes').addEventListener('change', e => {
   settings.storyChanges = e.target.checked;
   saveSettings(settings);
@@ -14159,9 +14300,9 @@ document.addEventListener('drop', async e => {
 $('btn-folder').addEventListener('click', () => $('in-folder').click());
 /* iPhone / iPad: Safari cannot pick a folder, so the start page leads with
    "Pick ZIP" there (2026-11-23 walk-through). An iPad says "Mac": touch tells. */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 (function zipFirstOnIOS() {
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!ios) return;
+  if (!IS_IOS) return;
   const folder = $('btn-folder'), zip = $('btn-zip');
   folder.classList.add('ghost');
   zip.classList.remove('ghost');
@@ -14271,7 +14412,6 @@ function resetState() {
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
   $('contact-info').tabIndex = -1;
-  if ($('chat-side')) { $('chat-side').hidden = true; $('chat-side').replaceChildren(); }
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';
@@ -17847,7 +17987,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
-  renderChatSide();                          // wide screens: this chat at a glance (30)
+  keepOpenChatText();                        // the list opens it with one click next time (32)
+  showKeptTextNote();
+  markOpenChatInList();                      // the list beside the chat shows which one is open (04)
   // Is this another export of a chat opened before? Asked, never assumed (L-26).
   if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.
@@ -21056,7 +21198,7 @@ async function mountMedia(wrap) {
     wrap.innerHTML = '';
     const m = document.createElement('div');
     m.className = 'media-missing';
-    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : t('media.notFound')}`));
+    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : currentSources().some(s => s.stored) ? t('media.notKept') : t('media.notFound')}`));
     wrap.appendChild(m);
     return;
   }
@@ -23904,129 +24046,6 @@ async function unlinkEarlierChat() {
   showCorrToast(t('link.undone'));
 }
 /* ============================================================
-   CHAT SIDEBAR (wide screens, 2026-11-24)
-
-   On a computer the chat sat in a 980 px column with empty sides (Lai:
-   "how would Apple handle this?"). As in Messages on a Mac and WhatsApp
-   on a computer, a wide screen (≥ 1200 px, CSS) now has a column on the
-   left that is worth its space:
-     - this chat at a glance: messages, days, photos & files, and one tap
-       to Media, Memories, Bookmarks;
-     - the chat month by month, each month's bar its share of the busiest
-       month; a tap goes there; the month being read is marked;
-     - the other chats opened in this browser (a tap asks for their files,
-       which are never stored).
-   Built once per chat (O(N) over the messages for the month counts, a few
-   ms at 123k) and on a change of names or bookmarks; the marked month
-   follows reading in O(1) (sideSyncMonth, from the "where am I" strip).
-   ============================================================ */
-let _sideMonthEls = new Map(), _sideMonthOn = null;
-
-function _sideMonthKey(d) {
-  const p = dateParts(d);
-  return p ? `${p[0]}-${String(p[1] + 1).padStart(2, '0')}` : null;
-}
-
-async function renderChatSide() {
-  const side = $('chat-side');
-  if (!side) return;
-  if (!state.messages.length) { side.hidden = true; side.replaceChildren(); return; }
-  const gen = state.loadGen;
-  // Months: messages people said (notices and calls are not speech).
-  const months = new Map();
-  for (const m of state.messages) {
-    if (m.isSystem || isEventKind(m) || m._isReactionRecord) continue;
-    const k = _sideMonthKey(m.date);
-    if (k) months.set(k, (months.get(k) || 0) + 1);
-  }
-  const keys = [...months.keys()].sort().reverse();
-  const max = Math.max(1, ...months.values());
-  const frag = document.createDocumentFragment();
-
-  // This chat at a glance
-  const glance = _el('section', 'side-sec');
-  glance.appendChild(_el('h2', 'side-h', t('side.thisChat')));
-  const stats = _el('div', 'side-stats');
-  for (const [id, key] of [['s-msgs', 'stat.messages'], ['s-days', 'stat.days'], ['s-media', 'stat.media']]) {
-    const tile = _el('div', 'side-stat');
-    tile.appendChild(_el('b', null, ($(id) && $(id).textContent) || '0'));
-    tile.appendChild(_el('span', null, t(key)));
-    stats.appendChild(tile);
-  }
-  glance.appendChild(stats);
-  const acts = _el('div', 'side-acts');
-  for (const [ic, key, run] of [['gallery', 'side.media', () => openGallery()], ['memories', 'side.memories', () => openAnalytics()], ['star', 'side.bookmarks', () => openBookmarks()]]) {
-    const b = _el('button', 'side-act');
-    b.type = 'button';
-    b.appendChild(iconEl(ic));
-    b.appendChild(_el('span', null, t(key)));
-    b.addEventListener('click', run);
-    acts.appendChild(b);
-  }
-  glance.appendChild(acts);
-  frag.appendChild(glance);
-
-  // Month by month
-  const mon = _el('section', 'side-sec side-months');
-  mon.appendChild(_el('h2', 'side-h', t('side.months')));
-  _sideMonthEls = new Map();
-  let year = null;
-  for (const k of keys) {
-    const [y, mo] = k.split('-');
-    if (y !== year) { year = y; mon.appendChild(_el('div', 'side-year', y)); }
-    const b = _el('button', 'side-month');
-    b.type = 'button';
-    b.dataset.month = k;
-    const label = CURRENT_LANG === 'zh' ? `${+mo}月` : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1];
-    b.appendChild(_el('span', 'side-month-name', label));
-    const bar = _el('span', 'side-bar');
-    const fill = _el('i');
-    fill.style.width = Math.max(3, Math.round(months.get(k) / max * 100)) + '%';
-    bar.appendChild(fill);
-    b.appendChild(bar);
-    b.appendChild(_el('span', 'side-month-n', months.get(k).toLocaleString()));
-    b.title = t('side.monthTitle', { n: months.get(k).toLocaleString() });
-    b.addEventListener('click', () => jumpToISODate(`${k}-01`));
-    _sideMonthEls.set(k, b);
-    mon.appendChild(b);
-  }
-  frag.appendChild(mon);
-
-  // Other chats in this browser
-  let others = [];
-  try { others = (await dbGetAll()).filter(r => r && r.chatId !== state.chatId && r.chatId !== state.chatLinkedFrom && !r.linkedTo && !r.hiddenFromRecents); } catch (_) { /* no saved chats */ }
-  if (state.loadGen !== gen) return;
-  if (others.length) {
-    others.sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0));
-    const sec = _el('section', 'side-sec');
-    sec.appendChild(_el('h2', 'side-h', t('side.others')));
-    for (const r of others.slice(0, 6)) {
-      const b = _el('button', 'side-chat');
-      b.type = 'button';
-      b.appendChild(_el('span', 'side-chat-name', _savedChatName(r)));
-      if (r.messageCount) b.appendChild(_el('span', 'side-chat-n', t('library.msgCount', { n: r.messageCount.toLocaleString() })));
-      b.addEventListener('click', () => { showCorrToast(t('side.pickFiles', { name: _savedChatName(r) })); $('btn-folder').click(); });
-      sec.appendChild(b);
-    }
-    frag.appendChild(sec);
-  }
-  side.replaceChildren(frag);
-  side.hidden = false;
-  _sideMonthOn = null;
-  sideSyncMonth();
-}
-
-/* The month being read is marked (called with the "where am I" strip). O(1). */
-function sideSyncMonth(date) {
-  if (!_sideMonthEls.size) return;
-  const k = date ? _sideMonthKey(date) : _sideMonthOn;
-  if (!k || k === _sideMonthOn && date) return;
-  if (_sideMonthOn && _sideMonthEls.get(_sideMonthOn)) _sideMonthEls.get(_sideMonthOn).classList.remove('on');
-  const el = _sideMonthEls.get(k);
-  if (el) { el.classList.add('on'); if (el.scrollIntoView && $('chat-side').scrollHeight > $('chat-side').clientHeight) el.scrollIntoView({ block: 'nearest' }); }
-  _sideMonthOn = k;
-}
-/* ============================================================
    ARCHIVE COPY — for the long term (2026-11-24)
 
    Lai: "whatever exists in 10, 20 or 30 years, there must be a way to open
@@ -24240,6 +24259,141 @@ $('archive-item').addEventListener('click', e => { e.preventDefault(); e.stopPro
 $('archive-cancel').addEventListener('click', closeArchiveModal);
 $('archive-go').addEventListener('click', saveArchiveCopy);
 $('archive-modal').addEventListener('click', e => { if (e.target === $('archive-modal')) closeArchiveModal(); });
+/* ============================================================
+   CHAT TEXT KEPT ON THIS DEVICE (Lai, 2026-11-25: option E, "聊天文字留在设备上")
+
+   So that a chat in the list opens with one click, the chat's text — the
+   export's .txt, byte for byte, never its photos or videos — is kept in a
+   database of its own on this device. Like the cached previews (27) it is a
+   copy the viewer made, not the export and not what the reader saved: it is
+   never in a backup, nothing is ever sent anywhere, and a chat's copy goes
+   when the reader removes that chat from the list (✕). Settings → Your data
+   shows what is kept and can stop keeping new chats.
+
+   Record (key: the chat id the list shows — after an L-26 link, the chat it
+   was linked to, so the list always opens the newest export of that chat):
+     { chatId, parts: [{ name, blob }], bytes, savedAt }
+   One part for one export; several for a combined chat (16), reopened by
+   the same combine. Cost: one put per opened chat (the blob is stored as
+   is, no copy in JS memory); one get per open from the list.
+   ============================================================ */
+const TEXT_DB = 'wa-viewer-texts-v1';
+let _txDb = null;
+function _txOpen() {
+  if (_txDb) return _txDb;
+  _txDb = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(TEXT_DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('texts', { keyPath: 'chatId' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+  return _txDb;
+}
+function _txRun(mode, fn) {
+  return _txOpen().then(db => new Promise(resolve => {
+    if (!db) { resolve(null); return; }
+    try {
+      const tx = db.transaction('texts', mode);
+      let out = null;
+      fn(tx.objectStore('texts'), v => { out = v; });
+      tx.oncomplete = () => resolve(out);
+      tx.onerror = tx.onabort = () => resolve(null);
+    } catch (_) { resolve(null); }
+  }));
+}
+async function getChatText(chatId) {
+  if (!chatId) return null;
+  return _txRun('readonly', (st, done) => { st.get(chatId).onsuccess = e => done(e.target.result || null); });
+}
+async function forgetChatText(chatId) {
+  if (!chatId) return;
+  await _txRun('readwrite', st => st.delete(chatId));
+}
+/* All kept chat ids (for the list). O(records), keys only. */
+async function keptChatIds() {
+  const ids = await _txRun('readonly', (st, done) => { st.getAllKeys().onsuccess = e => done(e.target.result || []); });
+  return new Set(ids || []);
+}
+async function savedTextStats() {
+  const out = { chats: 0, bytes: 0 };
+  await _txRun('readonly', st => {
+    st.openCursor().onsuccess = e => {
+      const c = e.target.result;
+      if (!c) return;
+      out.chats++; out.bytes += c.value.bytes || 0;
+      c.continue();
+    };
+  });
+  return out;
+}
+
+/* The open chat's text(s), after it has been drawn. A chat opened from
+   this copy is not written again (nothing changed). */
+async function keepOpenChatText() {
+  if (settings.keepChatText === false || !state.chatId || !state.messages.length) return;
+  const srcs = currentSources();
+  if (!srcs.length || srcs.some(s => s.stored)) return;
+  const parts = [];
+  for (const s of srcs) {
+    let blob = s.text;
+    try { if (!(blob instanceof Blob)) blob = await zipEntryBlob(s.text); } catch (_) { return; }
+    parts.push({ name: s.textName || '_chat.txt', blob });
+  }
+  const rec = { chatId: state.chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
+  await _txRun('readwrite', st => st.put(rec));
+  if (state.chatLinkedFrom) forgetChatText(state.chatLinkedFrom);     // the linked export's own copy is not needed
+  refreshRecentChats();
+}
+
+/* Open a chat from the list. → true when it opened from the kept text. */
+async function openKeptChat(chatId) {
+  const rec = await getChatText(chatId);
+  if (!rec || !rec.parts || !rec.parts.length) return false;
+  markLoadStart();
+  const srcs = rec.parts.map(p => ({ text: p.blob, textName: p.name, media: new Map(), stored: true }));
+  chatSources.list = srcs.length === 1 ? srcs : [];
+  if (srcs.length === 1) await openChatSource(srcs[0]);
+  else await openCombinedSources(srcs);
+  return true;
+}
+/* Opened from the kept text: photos and videos are not on this device.
+   Said once, with the way to see them (choose the export again — it is
+   recognised as this chat, so nothing is lost). */
+function showKeptTextNote() {
+  const old = document.getElementById('kept-note');
+  if (old) old.remove();
+  if (!currentSources().some(s => s.stored) || !state.mediaCount) return;
+  const note = document.createElement('div');
+  note.id = 'kept-note';
+  note.className = 'media-note';
+  note.setAttribute('role', 'note');
+  const txt = document.createElement('span');
+  txt.textContent = t('kept.note', { n: state.mediaCount.toLocaleString() });
+  const pick = document.createElement('button');
+  pick.type = 'button';
+  pick.className = 'pm-btn primary';
+  pick.textContent = t('kept.pick');
+  pick.addEventListener('click', () => (IS_IOS ? $('in-zip') : $('in-folder')).click());
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'pm-btn';
+  ok.textContent = t('mediaNote.ok');
+  ok.addEventListener('click', () => note.remove());
+  note.append(iconEl('info'), txt, pick, ok);
+  mainStage.prepend(note);
+}
+
+async function refreshKeptLine() {
+  const el = $('kept-line');
+  if (!el) return;
+  const s = await savedTextStats();
+  el.textContent = settings.keepChatText === false
+    ? t('kept.lineOff', { n: s.chats.toLocaleString() })
+    : (s.chats ? t('kept.line', { n: s.chats.toLocaleString(), mb: (s.bytes / 1048576).toFixed(1) }) : t('kept.none'));
+}
 </script>
 </body>
 </html>

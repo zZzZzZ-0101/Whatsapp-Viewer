@@ -940,6 +940,23 @@ already shows something telling (Firefox hex boxes, Apple's Last Resort),
 nothing is marked. No CJK font pack: see DECISIONS 2026-11-25.
 **Evidence:** `test:torture` K10 (5 checks).
 
+## L-63 "Not small changes — redo the whole UI": option E, step 1 — **DONE 2026-11-25**
+
+Lai rejected the 2026-11-24 layout ("you only filled the empty space with the
+wallpaper") and asked for several bold proposals; five were drawn (A WhatsApp
+on a computer, B memory book, C one window four pages, D immersive, E = A + B
++ D) and Lai chose **E**, in three steps, and to **keep chat text on the
+device**. Step 1, measured at 1440×900: chrome above the chat 190 px → 61 px
+(one header); the timeline at the bottom; "where am I" floats. The chat list
+with a rail on the left (≥ 1000 px, start page too); a phone's start page
+leads with the list; ‹ and Back go back to it. A kept chat opens from the
+list with no file chooser (32-saved-texts.js). **Found on the way:** the two
+file pickers lived inside the start page, which is replaced when a chat
+opens — nothing could ask for an export once a chat was open from the list;
+moved out. **Evidence:** `test:library` (16 checks, new), `test:spacing`
+P7–P10 rewritten for the new layout, `test:walk` W1 (Back to the list).
+Next: step 2 (time river + "this day"), step 3 (immersive + ⌘K).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

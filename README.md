@@ -109,6 +109,7 @@ npm run test:walk     # what five imagined readers ran into: phone Back, phone s
 npm run test:spacing  # nothing overlaps or touches; every dialog's Save reachable at six screen sizes
 npm run test:fidelity # WhatsApp formatting, lists, quotes, @mentions, round video notes
 npm run test:archive  # the archive copy is readable without this viewer
+npm run test:library  # the chat list beside the chat; a kept chat opens with one click
 npm run test:stress   # 500 real drags / searches / jumps on 500k messages (~1 h)
 npm run test:corpus -- --strict   # every edge-case line renders as WhatsApp would
 npm run bench         # 123k-message benchmark → tests/bench-history.jsonl

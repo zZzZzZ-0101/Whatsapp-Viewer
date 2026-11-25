@@ -485,7 +485,6 @@ function updateScrollDateIndicator() {
   const dateEl = $('ps-date');
   const msgEl = $('ps-msg');
   if (dateEl) dateEl.textContent = dateText || '—';
-  if (topMsgIdx >= 0 && state.messages[topMsgIdx]) sideSyncMonth(state.messages[topMsgIdx].date);   // the wide-screen sidebar's month
   if (msgEl) {
     if (topMsgIdx >= 0 && state.messages[topMsgIdx]) {
       const m = state.messages[topMsgIdx];

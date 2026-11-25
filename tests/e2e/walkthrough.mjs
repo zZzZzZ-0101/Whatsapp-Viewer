@@ -9,8 +9,9 @@
      W1  the phone's Back button (Android back, iPhone swipe): closes the top
          photo / panel / dialog — one layer per press, like Esc — instead of
          leaving the site and losing the chat; Esc / ✕ leave no extra steps
-         behind; with only the chat open, the first Back asks ("press again
-         to leave") and keeps the chat, a second one leaves
+         behind; with only the chat open, Back goes to the chat list (option
+         E step 1, 2026-11-25) and one tap opens the chat again; Back on the
+         list leaves
      W2  search on a phone: the results cover the screen (the chat was
          squeezed to a 110 px strip); tapping one closes them and shows the
          message, with "Back to results"; on a computer they stay side by side
@@ -91,24 +92,32 @@ await page.evaluate(() => openSettings());
 await page.waitForSelector('#settings-modal.open');
 await page.click('#settings-close, #settings-modal [id$="-close"]').catch(() => page.evaluate(() => closeSettings()));
 await page.waitForTimeout(450);
-await back();
-const w1c = { toast: await page.evaluate(() => $('corr-toast').classList.contains('open') ? $('corr-toast').textContent : ''), ...(await here()) };
-check('W1 with only the chat open, the first Back keeps the chat and says a second one leaves', /whatsapp_viewer/.test(w1c.url) && w1c.chat > 0 && /again/i.test(w1c.toast), JSON.stringify(w1c));
+// Only the chat open (option E step 1, 2026-11-25): Back goes to the chat
+// list, as in WhatsApp — the chat is kept, one tap opens it again.
+await Promise.all([page.waitForEvent('load', { timeout: 10000 }).catch(() => null), back()]);
+await page.waitForSelector('#recent-chats .rc-card', { timeout: 15000 }).catch(() => {});
+const w1c = { list: await page.evaluate(() => document.querySelectorAll('#recent-chats .rc-card').length).catch(() => 0), open: await page.evaluate(() => document.body.classList.contains('chat-open')).catch(() => true), ...(await here()) };
+check('W1 with only the chat open, Back goes to the chat list (still in the viewer)', /whatsapp_viewer/.test(w1c.url) && !w1c.open && w1c.list > 0, JSON.stringify(w1c));
+let chooser = false;
+page.once('filechooser', () => { chooser = true; });
+await page.tap('#recent-chats .rc-card');
+await waitForChat(page); await settle(page, 500);
+check('W1 one tap on it opens the chat again, without choosing any file', !chooser && (await here()).chat > 0);
 // A search panel on a phone is a layer too.
 await page.evaluate(() => { $('search-input').value = 'the'; doSearch('the'); openSearchPanel(); });
 await page.waitForTimeout(300);
 await back();
 const w1d = { panel: await page.evaluate(() => document.body.classList.contains('search-open')), ...(await here()) };
-check('W1 Back closes the search results panel', !w1d.panel && w1d.chat > 0, JSON.stringify(w1d));
-// Two Backs in a row from the chat: the reader leaves (the first only warns —
-// the panel closed in between, so "press again" started over).
-await back();
-const w1f = await here();
+check('W1 Back closes the search results panel; the chat stays', !w1d.panel && w1d.chat > 0, JSON.stringify(w1d));
+// Back from the chat goes to the list; Back on the list leaves the viewer.
+await Promise.all([page.waitForEvent('load', { timeout: 10000 }).catch(() => null), back()]);
+await page.waitForSelector('#recent-chats .rc-card', { timeout: 15000 }).catch(() => {});
+const w1f = { open: await page.evaluate(() => document.body.classList.contains('chat-open')).catch(() => true), ...(await here()) };
 await page.evaluate(() => history.back()).catch(() => {});
 await page.waitForTimeout(900);
 const w1e = await here();
-check('W1 after a layer closed, the next Back from the chat warns again (does not leave at once)', /whatsapp_viewer/.test(w1f.url) && w1f.chat > 0, JSON.stringify(w1f));
-check('W1 a second Back right after the first leaves the viewer', !/whatsapp_viewer/.test(w1e.url), JSON.stringify(w1e));
+check('W1 after a layer closed, Back from the chat goes to the list (does not leave)', /whatsapp_viewer/.test(w1f.url) && !w1f.open, JSON.stringify(w1f));
+check('W1 Back on the list leaves the viewer', !/whatsapp_viewer/.test(w1e.url), JSON.stringify(w1e));
 
 // The page never starts a history step of its own when something closes:
 // one in flight cancelled a reload that came right after (story suite).

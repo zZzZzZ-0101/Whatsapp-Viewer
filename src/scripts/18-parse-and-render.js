@@ -581,7 +581,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   }
   state.chatMeta = metaToSave;
   await dbPut(metaToSave);
-  renderChatSide();                          // wide screens: this chat at a glance (30)
+  keepOpenChatText();                        // the list opens it with one click next time (32)
+  showKeptTextNote();
+  markOpenChatInList();                      // the list beside the chat shows which one is open (04)
   // Is this another export of a chat opened before? Asked, never assumed (L-26).
   if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
   // Photos the export contains twice: looked for once per chat, when idle.

@@ -19,9 +19,9 @@ document.addEventListener('drop', async e => {
 $('btn-folder').addEventListener('click', () => $('in-folder').click());
 /* iPhone / iPad: Safari cannot pick a folder, so the start page leads with
    "Pick ZIP" there (2026-11-23 walk-through). An iPad says "Mac": touch tells. */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 (function zipFirstOnIOS() {
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!ios) return;
+  if (!IS_IOS) return;
   const folder = $('btn-folder'), zip = $('btn-zip');
   folder.classList.add('ghost');
   zip.classList.remove('ghost');
@@ -131,7 +131,6 @@ function resetState() {
   $('refresh-menu-wrapper').style.display = 'none';
   document.body.classList.remove('chat-open');
   $('contact-info').tabIndex = -1;
-  if ($('chat-side')) { $('chat-side').hidden = true; $('chat-side').replaceChildren(); }
   if ($('refresh-dropdown')) $('refresh-dropdown').classList.remove('open');
   $('gallery-btn').style.display = 'none';
   $('switch-chat-btn').style.display = 'none';

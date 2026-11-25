@@ -114,7 +114,7 @@ async function mountMedia(wrap) {
     wrap.innerHTML = '';
     const m = document.createElement('div');
     m.className = 'media-missing';
-    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : t('media.notFound')}`));
+    m.replaceChildren(iconEl('attach'), document.createTextNode(` ${displayFileName(filename)} ${hasMedia(filename) ? t('media.unreadable') : currentSources().some(s => s.stored) ? t('media.notKept') : t('media.notFound')}`));
     wrap.appendChild(m);
     return;
   }

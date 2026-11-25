@@ -81,6 +81,15 @@ messages, first and last date, when you last opened it). Settings (theme,
 text size…) are kept too. None of it leaves the device unless you export a
 backup yourself (see §16).
 
+**The chat's text, so the list opens it.** So that a chat in the list opens
+with one click, the viewer keeps the chat's text — the export's `.txt` file,
+exactly as it is, **never its photos, videos or files** — in a separate place
+on this device. It is **never in a backup** and never sent anywhere. Removing
+the chat from the list (✕) removes its text too; what you saved (names,
+bookmarks, notes) stays. Settings → Your data shows how many chats are kept
+and has **Keep chat text on this device** (on by default; turned off, new
+chats are not kept and the list asks for their export again).
+
 **Small photo previews, for speed.** When you look through photos (the
 gallery, Collections, albums), the viewer keeps a small preview of each one
 (at most 320 px wide, a few KB to a few tens of KB), each photo's size, and
@@ -165,6 +174,12 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 
 ### The first page
 
+- On a computer (1000 px wide and more) it looks like WhatsApp on a computer:
+  the **list of your chats** on the left with a narrow rail of buttons
+  (**Chats**, **＋ open an export**, **ⓘ**, **⚙**), and in the middle one
+  card to open a chat, with the three steps to export one from WhatsApp.
+  The list stays there while you read, so another chat is one click away.
+- On a phone it starts with your chats, then the card to open a new one.
 - **Drop** the `.zip` or the export folder anywhere on the page, or use
   **Choose folder** / **Pick ZIP**. You can pick several ZIPs at once.
 - **ⓘ** (top right) opens "How this viewer works", a short version of this
@@ -173,17 +188,22 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 - While it opens you see the mascot and a progress pill (looking through
   files, reading, building the search index…).
 
-### Recent chats
+### The chat list
 
-The right-hand column lists every chat you have opened in this browser, with
-its photo, name, number of messages, bookmarks and when you last opened it.
+The list shows every chat you have opened in this browser, with its photo,
+name, number of messages, bookmarks and when you last opened it. The chat
+that is open is marked.
 
-- **Click a card** to open that chat again. Because the chat itself is never
-  stored, you are asked to pick its files again; your names, bookmarks and
-  corrections come back by themselves.
+- **Click a chat** to open it. Its text is kept on this device (§2), so it
+  opens at once, without picking any file. Its photos and videos are not
+  kept: a note under the header says so, with **Choose the export** — pick
+  the same `.zip` or folder and they are back, with everything you saved.
+  A chat whose text is not kept (kept before this version, or with **Keep
+  chat text** turned off) says "choose its export to open" and asks for it.
 - **Pin** keeps a chat at the top.
-- **✕** removes the card from this list. Nothing is deleted: open the chat
-  again and the card comes back with everything you added.
+- **✕** removes the chat from the list, and the text kept for it. What you
+  added (names, bookmarks, notes, corrections) is not deleted: open the chat
+  from its export again and it all comes back.
 - With three or more chats, a filter box finds a chat by name.
 
 **A newer export of the same chat.** A later export of a chat often starts
@@ -236,12 +256,13 @@ shows on the left). Your answer is remembered. You can change it any time with
   info** opens it too.
 - Under the name: number of messages, days and media files; in a group, the
   members.
-- On a wide screen (1200 px and more) a column on the left shows the chat at
-  a glance — messages, days, photos & files; Media, Memories, Bookmarks — the
-  chat **month by month** (tap a month to go there; the month you are reading
-  is marked) and your other chats. The wallpaper fills the width; messages
-  keep to the column width set in Settings. A message longer than ~18 lines
-  folds with **Read more**.
+- **Search** is in the same header, between the name and the buttons (on a
+  phone, under the name). Everything about searching is in §7.
+- On a wide screen the chat list stays on the left (see "The chat list").
+  The wallpaper fills the rest; messages keep to the column width set in
+  Settings. A message longer than ~18 lines folds with **Read more**.
+- On a phone or a narrow window, **‹** at the left of the header goes back to
+  the chat list, and so does the phone's Back.
 - Buttons — four, kept simple: **Gallery**, **Memories** (heart),
   **Bookmarks** (★) and **⚙**. The ⚙ menu holds everything that isn't
   reading: **Settings**, **Which side is me** (⇄), **Switch chat** (only when
@@ -254,11 +275,13 @@ shows on the left). Your answer is remembered. You can change it any time with
 ### Moving around
 
 - **Scroll** as in WhatsApp. The chat opens at the newest messages.
-- **The timeline** (the slider under the toolbar) runs from the first to the
-  last day. Drag it and the chat follows; a label shows the date and time. It
-  also works with the arrow keys.
-- Under it, a strip shows the date and the first visible message.
-- **Jump to date** opens the nearest day that has messages. (The empty date
+- **The timeline** (the slider at the bottom, where WhatsApp has its typing
+  box) runs from the first to the last day. Drag it and the chat follows; a
+  label shows the date and time. It also works with the arrow keys.
+- At the top of the chat, a small floating strip shows the date and the first
+  visible message — always in the same place.
+- **Jump to date** (the date box at the right end of the timeline) opens the
+  nearest day that has messages. (The empty date
   box, e.g. "dd/mm/yyyy", is drawn by your browser in your computer's
   language; the viewer cannot change it.) On a phone it is in the ⚙ menu —
   **Jump to a date…** — so the chat keeps more of the screen.
@@ -736,7 +759,8 @@ the message you were reading.
 
 You can remove anything you added, one at a time: a bookmark (×), a note, a
 photo you set (**Remove photo**), a chat background (**Remove**), the global
-wallpaper, any correction (**Undo**), a card in Recent chats (✕ hides it). To
+wallpaper, any correction (**Undo**), a chat in the list (✕ hides it and
+removes the text kept for it). To
 erase everything, clear this site's data in your browser's settings — do that
 only with a backup.
 

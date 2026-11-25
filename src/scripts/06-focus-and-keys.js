@@ -253,8 +253,10 @@ document.addEventListener('keydown', e => {
    went "back", and lost the conversation. Now every open layer (a photo,
    a panel, a dialog, a menu, the search results) is one step in the
    browser's history, and Back closes the top one — the same order as Esc
-   (OVERLAY_PRIORITY, then the search panel). With only the chat open, the
-   first Back keeps the chat and says that a second one leaves.
+   (OVERLAY_PRIORITY, then the search panel). With only the chat open, Back
+   goes to the chat list on a narrow screen (2026-11-25, option E); on a
+   wide one, where the list is beside it, the first Back keeps the chat and
+   says that a second one leaves.
 
    Steps are pushed, never taken back by the page itself: a layer closed
    another way (Esc, ✕) leaves its step, and the next layer to open reuses
@@ -309,6 +311,9 @@ window.addEventListener('popstate', e => {
     }
   }
   if (document.body.classList.contains('search-open')) { closeSearchPanel(); _histLeaveUntil = 0; _queueHistorySync(); return; }
+  // A narrow screen shows the chat instead of the list: Back goes to the
+  // list, as in WhatsApp (option E step 1; the chat is one tap away again).
+  if (document.body.classList.contains('chat-open') && innerWidth < 1000) { location.reload(); return; }
   if (document.body.classList.contains('chat-open') && Date.now() >= _histLeaveUntil) {
     _histLeaveUntil = Date.now() + 4000;
     showCorrToast(t('back.again'));
