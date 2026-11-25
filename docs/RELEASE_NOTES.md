@@ -42,10 +42,21 @@ nothing leaves the device.
 - Two exports of one chat can be combined.
 - A newer export finds what you saved for the older one.
 
+**Looks like WhatsApp, works like a time machine**
+- Your chats in a list on the left, the conversation beside it, one header with
+  search inside. Each chat's text is kept on this device, so the list opens it
+  with one click (its photos are never kept).
+- The **time river**: a bar per month behind the timeline, ★ for bookmarks;
+  click a month to go there.
+- **This day**: click the chat's name for that day's photos, the same day in
+  earlier years and your bookmarks.
+- **Ctrl/⌘K**: type a date, a word, a chat or what you want.
+- **F**: immersive reading, only the chat.
+
 **Every device**
 - Computer and phone, plus an installable app that also works offline.
-- On a phone, Back closes the top layer.
-- A sidebar on wide screens.
+- On a phone your chats come first, and Back closes the top layer or returns
+  to the list.
 - Layout precise to the pixel (`test:spacing`).
 - Readable in every theme (WCAG 2.1 AA).
 
@@ -101,10 +112,17 @@ nothing leaves the device.
 - 同一个聊天的两份导出可以合并。
 - 换了一份更新的导出，之前为旧导出保存的内容都还能找回来。
 
+**像 WhatsApp，又像时光机**
+- 左边是聊天列表，旁边是对话，一条顶栏，搜索框在里面。聊天的文字保存在这台设备上，
+  在列表里点一下就能打开（照片从不保存）。
+- **时间之河**：时间轴后面每个月一根竖条，书签是 ★；点一个月就跳过去。
+- **这一天**：点聊天名字，看那天的照片、往年的今天和你的书签。
+- **Ctrl/⌘K**：输入日期、词语、聊天名，或者你想做的事。
+- **F**：沉浸阅读，只留下聊天。
+
 **各种设备**
 - 电脑、手机都能用，也可以安装成应用，离线同样能打开。
-- 手机上按返回键会关掉最上面的一层。
-- 宽屏有侧栏。
+- 手机上先看到你的聊天；按返回键会关掉最上面的一层，或者回到聊天列表。
 - 排版精确到像素（`test:spacing`）。
 - 每种主题都符合 WCAG 2.1 AA 可读性标准。
 

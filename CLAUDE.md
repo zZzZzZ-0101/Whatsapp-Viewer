@@ -9,10 +9,11 @@ static-check summary into your context automatically.
 
 A single HTML file that turns a WhatsApp "Export chat" (.zip or folder) back
 into something that looks and feels like WhatsApp — on a computer or a phone —
-for people who have lost access to their chat history. It is a comfort tool:
-someone opening it may be grieving a lost phone, a lost backup, or a lost
-person. Every decision should make restoring and revisiting those memories
-calmer, more faithful and more reliable.
+for anyone who wants to read their chats again outside the app: on a big
+screen, searchable, privately, for years to come. Every decision should make
+reading and revisiting a chat more faithful, calmer, faster and more reliable.
+(Lai, 2026-11-25: it is not positioned as a tool "for lost ones" — the README
+and the interface say what it does, plainly and with a little humour.)
 
 Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 
@@ -188,6 +189,8 @@ npm run test:archive # the archive copy: the export byte for byte + media, chat.
                      #   script, plain text, notes, README — read back by Python (~1 min)
 npm run test:library # option E step 1: the chat list beside the chat; a kept chat's text opens
                      #   with one click (no file chooser), ✕ forgets it, combined chats, phone ‹/Back (~2 min)
+npm run test:river   # option E steps 2–3: the time river (month bars, ★), This day, immersive (F / Esc),
+                     #   Ctrl+K (dates, words, commands, chats), This day on a phone (~2 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)
