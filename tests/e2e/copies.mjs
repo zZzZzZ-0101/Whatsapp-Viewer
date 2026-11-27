@@ -39,6 +39,7 @@
      P13 2,500 photos sent twice: found, the panel draws 40 at a time,
          ordering, all hidden at once
      P14 very large photos (24 MP JPEG): the same picture, real sizes
+     P15 a busy group: an album of 12 sent twice, chatter in between
      P12 accuracy: a black-and-white version is a look-alike, not the same
          picture; a re-exposed copy is found; an HD copy stays the same
      P8  zero network requests, no page errors
@@ -534,6 +535,32 @@ await z.browser.close();
   const r = await v.page.evaluate(([b, s]) => ({ groups: _copyGroups.map(g => g.kind), big: copyThumbFacts(b), small: copyThumbFacts(s), keep: state.messages[_copyGroups[0] && _copyGroups[0].keep] && state.messages[_copyGroups[0].keep].attachment }), [nb, ns]);
   check('P14 a 24 MP photo and its 4 MP copy: the same picture, the big one stays, real sizes read', r.groups.length === 1 && r.groups[0] === 'sure' && r.keep === nb && r.big.w === 6000 && r.big.h === 4000 && r.small.w === 2400 && r.small.h === 1600, JSON.stringify(r));
   check('P14 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+
+// P15 — a busy group: Mei sends an album of 12, then the same 12 again
+// (an export holding a whole album twice), while three others chat in
+// between. Each copy is 12+ messages after its photo; the old lookahead (6
+// messages of anyone) missed them all. Nothing else is a copy.
+{
+  const D5 = 'tests/out/fx-copies-group';
+  fs.rmSync(D5, { recursive: true, force: true }); fs.mkdirSync(D5, { recursive: true });
+  const L5 = [], others = ['Jo Park', 'Sam Ito', 'Lee Wong'];
+  let k = 0;
+  const shot = (sec, seed, w, h) => { const name = `${String(++k).padStart(8, '0')}-PHOTO-2025-07-01-18-00-${String(sec).padStart(2, '0')}.jpg`; fs.writeFileSync(`${D5}/${name}`, picture(w, h, seed)); L5.push(`[01/07/2025, 18:00:${String(sec).padStart(2, '0')}] ${MEI}: ‎<attached: ${name}>`); return name; };
+  L5.push(`[01/07/2025, 17:59:00] ${ALEX}: send the beach photos!`);
+  for (let a = 0; a < 12; a++) shot(a, 30 + a, 320, 240);
+  for (let a = 0; a < 3; a++) L5.push(`[01/07/2025, 18:00:${12 + a}] ${others[a]}: wow ${a}`);
+  for (let a = 0; a < 12; a++) shot(15 + a, 30 + a, 640, 480);           // the same 12, bigger
+  L5.push(`[01/07/2025, 18:01:00] ${others[0]}: so nice`);
+  for (let q = 0; q < 8; q++) L5.push(`[01/07/2025, 19:0${q}:00] ${others[q % 3]}: later ${q}`);
+  fs.writeFileSync(`${D5}/_chat.txt`, L5.join('\n') + '\n');
+  const v = await openViewer();
+  await loadFixture(v.page, D5);
+  await v.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 120000 });
+  const r = await v.page.evaluate(() => ({ group: isGroupChat(), pairs: _copyFound.length, sure: _copyFound.filter(p => p.sure).length, keptBig: _copyFound.every(p => state.messages[p.keep].attachment > state.messages[p.copy].attachment) }));
+  check('P15 a busy group: an album of 12 sent twice is found (12 copies, sure), the bigger copies stay', r.group && r.pairs === 12 && r.sure === 12 && r.keptBig, JSON.stringify(r));
+  check('P15 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
   await v.browser.close();
 }
 

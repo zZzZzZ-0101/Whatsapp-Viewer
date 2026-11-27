@@ -22884,8 +22884,9 @@ function formatTime(t) {
    full-screen list and Memories skip it.
 
    Finding: candidate pairs are photos from the same person at most
-   COPY_WINDOW_S seconds apart with at most COPY_LOOKAHEAD messages between
-   them — O(N). Each candidate picture is decoded once at 128 px wide and
+   COPY_WINDOW_S seconds apart (the reader can widen it), with at most
+   COPY_WINDOWS[win] of that person's photos between them — other messages
+   don't count — O(N · photos per window).
    averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
    size. Two pictures are compared:
      same   the files are byte for byte identical (sizes equal, then bytes)
@@ -22931,8 +22932,12 @@ const COPY_RULES = {
   balanced: { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 6, cell: 60, chroma: 24 } },
   loose:    { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 10, cell: 90, chroma: 36 } },
 };
-/* How far apart two photos may be: seconds, and messages in between. */
-const COPY_WINDOWS = { 60: 6, 300: 20, 1800: 60, 86400: 400 };
+/* How far apart two photos may be: seconds, and how many photos of the
+   same person (any person, when "same person only" is off) may come in
+   between. Only those photos count — other people's messages in a busy
+   group, and an album of more than six sent again, used to push a copy out
+   of reach (test:copies P15, 2026-11-28). The time window is the real bound. */
+const COPY_WINDOWS = { 60: 40, 300: 60, 1800: 120, 86400: 400 };
 function copyRule() {
   const r = (typeof settings !== 'undefined' && settings.copyRule) || {};
   return { level: COPY_RULES[r.level] ? r.level : 'balanced', win: COPY_WINDOWS[r.win] ? r.win : COPY_WINDOW_S, same: r.same !== false };
@@ -23144,10 +23149,13 @@ async function findPhotoCopies(onProgress, opts = copyRule(), stop = null) {
   for (let i = 0; i < msgs.length; i++) {
     if (!_copyCandidate(msgs[i])) continue;
     const ti = _copyTime(msgs[i]);
-    for (let j = i + 1; j < msgs.length && j <= i + ahead; j++) {
+    let seen = 0;
+    for (let j = i + 1; j < msgs.length; j++) {
       const n = msgs[j];
       if (_copyTime(n) - ti > winMs) break;
-      if (_copyCandidate(n) && (!opts.same || n.sender === msgs[i].sender)) pairs.push([i, j]);
+      if (!_copyCandidate(n) || (opts.same && n.sender !== msgs[i].sender)) continue;
+      if (++seen > ahead) break;
+      pairs.push([i, j]);
     }
   }
   // Decode every picture that takes part, COPY_PARALLEL at a time, each
