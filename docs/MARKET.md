@@ -52,7 +52,7 @@ a recorded benchmark — not by claim.
 | Voice messages turned into text (Whisper, locally via WebGPU) | whats-reader | **Not now.** The model is 40–150 MB: it cannot live inside the one file, and downloading it breaks the offline rule. Revisit only as an optional, separately saved file the reader adds by hand (like a backup), never fetched |
 | Interface in 10 languages | whats-reader | **Keep EN + ZH** (the parser already reads exports in 104 languages). Adding a language means every one of the 778 strings plus both manuals — do it when a real reader asks, starting with the language they ask for |
 | Installable desktop app with auto-update | whats-reader (Electron) | **No.** Auto-update is a network call. Our installable phone/desktop app (`app/`) and the plain file already cover "open without a browser tab" |
-| A date-range filter for what is printed / saved | chat-export | Partly there: Save as PDF works in parts, and the archive copy keeps everything. A "from … to …" choice in Save as PDF is small and fits the bar — a candidate for the next round |
+| ~~A date-range filter for what is printed / saved~~ | chat-export | **Already there** (corrected 2026-11-27): Save as PDF → Messages → *From one day to another* has a first and a last day (`test:audit` A10). The archive copy keeps everything on purpose |
 
 Everywhere else the bar below holds, each line backed by a suite (see README
 "Tests"). Re-checked 2026-11-25: no competitor states a scale beyond 10k
