@@ -6,6 +6,45 @@ years from now with a different model.
 
 ---
 
+## 2026-11-27 · Final review, repository scan, performance, group chats, CI in parallel — PR #10
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`,
+[PR #10](https://github.com/zZzZzZ-0101/Whatsapp-Viewer/pull/10). PR #9 (option E 2–3, README) is
+merged. Lai: "continue the work", "search the areas to improve and scan the whole repository",
+"proceed with all candidates", "improve the overall performance".
+
+**Done:**
+- **Release workflow** (`release.yml`): a `vX.Y.Z` tag on main publishes the GitHub Release with
+  `whatsapp_viewer.html`, its SHA-256 and the EN + ZH notes. It refuses a tag off main, or a version
+  differing from package.json or the ⓘ window.
+- **ROADMAP final review (L-65):** an independent reviewer read src/ from the first commit; each real
+  finding was reproduced in the new `test:review`, then fixed. Refused saves were taken for done;
+  search context could be a call; ✕ on the open chat came back; a folder without a chat lost the open
+  chat; a restore deleted newer bookmarks; the river had 120 Tab stops; a jump during the first draw
+  broke the window (the first draw is now a DOM op).
+- **Repository scan (L-66):** a Content-Security-Policy (the browser enforces "offline"; a static check
+  pins it); accessible names (axe 4.14); coverage list; actions v5; dev deps; README's browser claim.
+- **CI in four parallel shards** + static + a `verify` summary; `tests/ci-suites.mjs` fails if a suite
+  of `npm test` is in no shard.
+- **Performance (L-67):** `yieldToUI()` instead of `setTimeout(0)`: Our words ~1.36 s → 0.38–0.55 s;
+  tokenizer and `initialOf` trimmed. Measured and left alone: page open, far-jump layout, the blurs
+  (L-08 closed: no difference).
+- **Group chats (L-17) done:** five of six October problems were already fixed; "me" now has one
+  wording everywhere. `test:review` V13.
+- MARKET's "PDF date range" gap was already there — corrected.
+
+**Measured:** local gate 868/868 before the scan; CI green on each later head; bench lines labelled
+"before yieldToUI" / "yieldToUI" / "+ memTokens" in `tests/bench-history.jsonl`.
+
+**Open / for Lai:**
+- A real iPhone / Safari / Firefox — only Chromium is tested.
+- The two "UNVERIFIED" corpus sets need real (anonymised) lines.
+- GitHub Pages: on or off (`pages.yml`).
+
+**Next:** merge PR #10, tag v2.0.0 (the Release publishes itself), then a fresh coverage run.
+
+---
+
 ## 2026-11-25 (later) · Option E complete: time river, This day, immersive, ⌘K; README rewritten
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. PR #7 (step 1) and
