@@ -8136,12 +8136,16 @@ function applyTranslations(root) {
     if (key) {
       const text = t(key);
       el.title = text;
-      // Auto-mirror into aria-label unless explicitly overridden. Icon-only
-      // buttons (the typical caller) need an accessible name — `title=`
-      // alone is mouse-hover-only and silent to screen readers. Markup
-      // that wants a different SR label can set aria-label directly and
-      // we won't touch it.
-      if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
+      // Icon-only buttons need an accessible name — `title=` alone is
+      // mouse-hover-only and silent to screen readers — so the title is
+      // mirrored into aria-label, and kept in the current language (it used
+      // to be set once and stayed English after a switch to 中文). A button
+      // with words on it is named by its words (WCAG 2.5.3: "click Export"
+      // must work by voice); the title stays its description. Markup that
+      // sets its own aria-label is left alone. test:review V12.
+      const words = /\p{L}/u.test(el.textContent);
+      if (el.dataset.ariaFromTitle && words) { el.removeAttribute('aria-label'); delete el.dataset.ariaFromTitle; }
+      else if (!words && (el.dataset.ariaFromTitle || !el.hasAttribute('aria-label'))) { el.setAttribute('aria-label', text); el.dataset.ariaFromTitle = '1'; }
     }
   });
   scope.querySelectorAll('[data-i18n-aria]').forEach(el => {

@@ -24,6 +24,8 @@
      V9  small ones: "2024-02-31" is not a date; 362 days is "12 months ago",
          not "0 years ago"; choosing the same backup file twice works
      V11 the browser itself refuses any request (Content-Security-Policy)
+     V12 a button with words is named by them; icon buttons' names follow
+         the language
      V10 zero network requests, no page errors
 
    Usage: node tests/e2e/review.mjs     (exit 1 on any failure)
@@ -265,6 +267,25 @@ console.log('\nV11  the browser enforces the offline rule');
   // The browser logs each refusal as a console error: those two are expected.
   for (let k = errors.length - 1; k >= 0; k--) if (errors[k].includes('csp-probe')) errors.splice(k, 1);
   check('V11 a request the page tries is refused by the browser before it leaves (fetch, image)', r.csp && r.fetch === 'refused' && r.img === 'refused' && reached === 0, JSON.stringify({ ...r, reached }));
+}
+
+// ---------- V12 ----------
+// The repository scan (axe-core 4.14, WCAG 2.5.3 "label in name"): a button
+// with words on it is called by those words; an icon button's name follows
+// the language.
+console.log('\nV12  names a screen reader and voice control use');
+{
+  const r = await page.evaluate(() => {
+    const name = id => $(id).getAttribute('aria-label') || $(id).textContent.trim();
+    const out = { exportName: name('bm-export'), exportText: $('bm-export').textContent.trim(), prevEn: name('search-prev') };
+    setLanguage('zh');
+    out.prevZh = name('search-prev'); out.exportZh = name('bm-export'); out.exportTextZh = $('bm-export').textContent.trim();
+    setLanguage('en');
+    out.prevBack = name('search-prev');
+    return out;
+  });
+  check('V12 a button with words on it is named by them (Export, Import)', r.exportName.includes(r.exportText) && r.exportZh.includes(r.exportTextZh), JSON.stringify(r));
+  check('V12 an icon button\'s name follows the language (中文 and back)', /match/i.test(r.prevEn) && /[\u4e00-\u9fff]/.test(r.prevZh) && r.prevBack === r.prevEn, JSON.stringify(r));
 }
 
 // ---------- V10 ----------
