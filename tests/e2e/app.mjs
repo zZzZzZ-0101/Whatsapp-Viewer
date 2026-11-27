@@ -94,10 +94,10 @@ await page2.goto(ORIGIN + '/');
 await page2.evaluate(async () => { await navigator.serviceWorker.ready; const c = await caches.open('zzz-share'); await c.put('./shared/0', new Response('PK old shared export')); });
 await page2.reload();
 await page2.waitForTimeout(500);
-const p3 = await page2.evaluate(async () => {
-  const man = await (await fetch('manifest.webmanifest')).json();
-  return { share: 'share_target' in man, left: (await caches.keys()).includes('zzz-share') };
-});
+// The manifest the app serves, read by the test itself: the page may not
+// fetch anything (its Content-Security-Policy has connect-src 'none').
+const man = await (await page2.request.get(ORIGIN + '/manifest.webmanifest')).json();
+const p3 = { share: 'share_target' in man, left: await page2.evaluate(async () => (await caches.keys()).includes('zzz-share')) };
 check('P3 the manifest offers no share target (a share is an upload when the worker is gone)', !p3.share, JSON.stringify(p3));
 check('P3 a file an older version kept from a share is deleted', !p3.left, JSON.stringify(p3));
 
