@@ -14,8 +14,8 @@
    Finding: candidate pairs are photos from the same person at most
    COPY_WINDOW_S seconds apart (the reader can widen it), with at most
    COPY_WINDOWS[win] of that person's photos between them — other messages
-   don't count — O(N · photos per window).
-   averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
+   don't count — O(N · photos per window). Each candidate picture is
+   decoded once at 128 px wide and averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
    size. Two pictures are compared:
      same   the files are byte for byte identical (sizes equal, then bytes)
      sure   mean difference < 3 and no cell differs by 30 or more
