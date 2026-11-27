@@ -59,6 +59,38 @@ Everywhere else the bar below holds, each line backed by a suite (see README
 messages; none proves "no network" in its tests; none reads both a newer and
 an older export of one chat as one.
 
+## Ideas researched 2026-11-27 (Lai: "search online for more refinements")
+
+Ranked by value to a reader ÷ cost, each checked against the rules (offline,
+one file, read-only). Sources at the end of the section.
+
+| # | Idea | What it gives | Fits the rules? | Recommendation |
+|---|---|---|---|---|
+| 1 | **Accent-insensitive search** | "cafe" finds "café", "jose" finds "José", "sao paulo" finds "São Paulo" — what people type on a phone. Today search folds case and direction marks only | Yes. Algorithm: NFD → drop U+0300–036F → **NFC again** (plain NFD breaks Korean: Hangul splits into jamo) + a small table for letters with no decomposition (ł ø đ ħ). Only for text with non-ASCII; the existing folded→original mapping keeps highlights exact | **Do next** (small; index rebuilt in the background as now) |
+| 2 | **Reopen a kept chat with its photos** | Option E keeps the chat's text, not its photos; the File System Access API can keep a *handle* to the export folder or .zip (IndexedDB) and reopen it with one permission click — "Allow on every visit" since Chrome 122 | Yes: read-only access, nothing copied, nothing sent. Chrome/Edge desktop only; elsewhere today's behaviour stays | **Do** (biggest everyday gain on a computer) |
+| 3 | **"Did you mean …?"** for a search with no results | Typos ("restuarant") suggest the chat's own words, by trigram overlap then edit distance ≤ 2 over the word index that autocomplete already builds | Yes, O(candidates) per empty search | **Do** (small) |
+| 4 | **Simplified ⇄ Traditional Chinese in search** | 简体 finds 繁體 and back — chats with friends in Hong Kong, Taiwan, Malaysia | Yes if the character table (~2,700 one-to-one pairs from OpenCC, Apache-2.0) is embedded at build time like Noto (≈ 20–30 KB) | **Do, after 1** (needs a `tools/` step) |
+| 5 | Chats that can't be exported (WhatsApp "Advanced Chat Privacy", 2025–26) | People will try and get nothing; the manual can say why, so they don't think the viewer failed | Docs only | **Do** (manual + FAQ) |
+| 6 | Group "message history" for new members (WhatsApp 2026) | May add new notice lines to exports | Corpus + lexicon when a real line exists (`/whatsapp-format-watch`) | Watch |
+| 7 | On-device translation of a message (Chrome Translator API, stable since 138) | Bilingual chats read in one language | **No by default**: the browser downloads its model on first use — a network event the page causes; desktop Chrome only | Only if Lai decides, as an explicit opt-in |
+| 8 | Voice-note transcripts (on-device Web Speech, `processLocally`; whats-reader uses Whisper/WebGPU) | Search inside voice notes | **No**: a 60 MB language pack downloaded by the browser, file-track input not confirmed in stable Chrome, and Lai removed transcription (2026-05-25) | Not now |
+| 9 | Semantic search ("I remember the meaning, not the words" — Chat Explorer Pro) | — | **No**: an embedding model is 20–100 MB, beyond one small offline file | Not now |
+| 10 | Perceptual hashes (dHash / pHash) for photo copies | — | Already better covered: 16×16 grey thumbnails with a mean *and* a per-cell cap (`25-photo-copies.js`) catch HD copies and refuse burst shots, which a 64-bit dHash alone does not | Keep ours |
+
+Sources: [whats-reader](https://github.com/rodrigogs/whats-reader) ·
+[Chat Explorer (App Store)](https://apps.apple.com/app/id6746960239) ·
+[Bubbly](https://github.com/kalink0/bubbly) ·
+[Chrome built-in AI APIs](https://developer.chrome.com/docs/ai/built-in-apis) ·
+[On-device Web Speech, intent to ship](https://groups.google.com/a/chromium.org/g/blink-dev/c/VNOok2dbmHM) ·
+[MDN SpeechRecognition.processLocally](https://developer.mozilla.org/docs/Web/API/SpeechRecognition/processLocally) ·
+[Persistent permissions for the File System Access API](https://developer.chrome.com/blog/persistent-permissions-for-the-file-system-access-api) ·
+[WhatsApp: Advanced Chat Privacy](https://blog.whatsapp.com/introducing-advanced-chat-privacy) ·
+[WhatsApp: group message history](https://blog.whatsapp.com/introducing-group-message-history-a-more-private-way-to-catch-up-in-group-chats) ·
+[pg_trgm (trigram similarity)](https://www.postgresql.org/docs/current/pgtrgm.html) ·
+[Accent stripping broke Korean search](https://levelup.gitconnected.com/the-accent-stripping-one-liner-broke-our-search-results-in-korean-402c4b329ff4) ·
+[opencc-js](https://github.com/nk2028/opencc-js) ·
+[client-side search libraries compared](https://www.pkgpulse.com/guides/fusejs-vs-flexsearch-vs-orama-client-side-search-2026).
+
 ## Useful technical references
 
 - [Compression Streams API](https://developer.chrome.com/blog/compression-streams-api) and
