@@ -1035,6 +1035,31 @@ sender names, not display text; the O(days) count in This day runs once per
 change of day. Open for Lai: the two corpus sets still marked "UNVERIFIED",
 the PDF date range (MARKET "behind"), L-17 (group plan), L-02 (old repro).
 
+## L-66 Whole-repository scan (Lai: "search the areas to improve") — **DONE 2026-11-27**
+
+Scanned: tracked files and sizes, dead code and i18n keys, every doc link,
+CI and dependencies, coverage, the offline rule's enforcement, browser claims.
+- **The browser now enforces rule 1**: a Content-Security-Policy `<meta>`
+  (`default-src 'none'`, `connect-src 'none'`; data:/blob: for media and the
+  emoji font; only the app's own manifest and worker). Until now "offline"
+  rested on the tests and on discipline. `static-checks` fails if the policy
+  is missing, late or widened; `test:review` V11 shows a fetch and an image
+  refused before they leave; every suite counts a refusal as a page error.
+- **Accessible names** (found by axe-core 4.14's new WCAG 2.5.3 rule): a
+  button with words was named by its tooltip ("Save bookmarks as JSON" for
+  Export), and icon buttons kept English names after switching to 中文 — the
+  mirror ran once. `test:review` V12.
+- Tooling: `coverage-report` lacked the library / river / review suites (so
+  option E looked untested); checkout / setup-node v5 (Node 20 deprecation);
+  dev dependencies within their ranges; `release.yml` also checks the ⓘ
+  version; two dead i18n keys; `src/README` map completed.
+- README: only Chromium runs the tests — Safari and Firefox now said so.
+Clean already: no TODO/FIXME, no `console.log`, no function nothing calls, no
+broken doc link, nothing generated or personal tracked.
+**Open (for Lai):** CI runs ~30 suites one after another (~30 min) — could
+be split into parallel jobs; Safari / Firefox / a real iPhone are not tested;
+`backdrop-filter` ×47 on phones (L-08); the PDF date range (MARKET); L-17.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
