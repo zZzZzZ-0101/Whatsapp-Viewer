@@ -414,6 +414,8 @@ Plan first and wait for approval.
   它会检查标签和 package.json 的版本一致、文件和 src/ 一致，然后建 Release，附上
   `whatsapp_viewer.html`、它的 SHA-256，以及 docs/RELEASE_NOTES.md 里这个版本的中英文说明。
   以后发新版本：改 package.json 和信息窗口的版本号，在 RELEASE_NOTES.md 顶部加一节，合并，打标签。
+  也可以不打标签：GitHub → Actions → release → Run workflow（选 main），填版本号（如 2.0.0），
+  它会自己在 main 上打标签并发布（2026-11-27 加：云端会话只能推送自己的分支，不能推送标签）。
   另起名字：只有要上架应用商店时才需要，现在不用。
 - 第 4 步：ARCHITECTURE 已更新；交接日志见 docs/HANDOVER.md 2026-11-25。
 
