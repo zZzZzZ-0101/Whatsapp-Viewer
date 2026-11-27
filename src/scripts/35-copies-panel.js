@@ -20,7 +20,11 @@
    Hiding stays what it was: the reader's own correction, listed, undoable,
    never a change to the export; a copy with words of its own never hides.
    ============================================================ */
-const _cp = { filter: 'all', sel: new Map(), keep: new Map(), busy: false, gen: -1, urls: [] };
+const _cp = { filter: 'all', sort: 'chat', page: 40, sel: new Map(), keep: new Map(), busy: false, stop: false, gen: -1, urls: [] };
+/* Cards are drawn CP_PAGE at a time (a chat can hold 100,000 copies: the
+   counts, "Select all sure" and "Hide" still cover every group; only the
+   drawing is paged — O(page) DOM, O(G log G) to sort). */
+const CP_PAGE = 40;
 const CP_FILTER_KEY = { all: 'cp.f.all', same: 'cp.f.same', sure: 'cp.f.sure', maybe: 'cp.f.maybe', hidden: 'cp.f.hidden' };
 const CP_KIND_KEY = { same: 'cp.k.same', sure: 'cp.k.sure', maybe: 'cp.k.maybe' };
 
@@ -33,6 +37,7 @@ function openCopiesPanel(filter) {
   for (const el of document.querySelectorAll('input[name="cp-level"]')) el.checked = el.value === r.level;
   $('cp-window').value = String(r.win);
   $('cp-same').checked = r.same;
+  $('cp-sort').value = _cp.sort;
   $('copies-modal').classList.add('open');
   trapFocus($('copies-modal'));
   if (_copyGroupsGen !== state.loadGen || _cp.gen !== state.loadGen) _cpSearch();
@@ -49,17 +54,26 @@ function closeCopiesPanel() {
 /* Look (again) under the current rule; the ticks start from the verdicts. */
 async function _cpSearch() {
   if (_cp.busy) return;
-  _cp.busy = true;
+  _cp.busy = true; _cp.stop = false;
   const gen = state.loadGen;
   const status = $('cp-status');
-  $('cp-list').replaceChildren();
-  status.textContent = t('copies.looking', { pct: 0 });
-  const list = await findPhotoCopies((d, n) => { status.textContent = t('copies.looking', { pct: Math.round(100 * d / Math.max(1, n)) }); });
+  // While it looks (thousands of photos take minutes): how far, and Stop.
+  const text = _corrEl('span', null, t('copies.looking', { pct: 0 }));
+  const stop = _corrEl('button', 'pm-btn cp-stop', t('cp.stop'));
+  stop.type = 'button';
+  stop.addEventListener('click', () => { _cp.stop = true; stop.disabled = true; });
+  status.replaceChildren(text, stop);
+  const list = await findPhotoCopies((d, n) => { text.textContent = t('copies.looking', { pct: Math.round(100 * d / Math.max(1, n)) }) + ` · ${d.toLocaleString()} / ${n.toLocaleString()}`; }, copyRule(), () => _cp.stop);
   _cp.busy = false;
-  if (!list || gen !== state.loadGen) return;
+  if (gen !== state.loadGen) return;
+  if (!list) {        // stopped: what was found before stays
+    status.textContent = t('cp.stopped');
+    if ($('copies-modal').classList.contains('open')) _cpRender();
+    return;
+  }
   _copyFound = list; _copyFoundGen = gen;          // the note and Memories say the same
   _cp.gen = gen;
-  _cp.sel.clear(); _cp.keep.clear();
+  _cp.sel.clear(); _cp.keep.clear(); _cp.page = CP_PAGE;
   for (const g of _copyGroups) for (const x of g.members) if (x !== g.keep) _cp.sel.set(x, g.kind !== 'maybe');
   status.textContent = '';
   if ($('copies-modal').classList.contains('open')) _cpRender();
@@ -90,7 +104,7 @@ function _cpRender() {
     const b = _corrEl('button', 'cp-filter' + (_cp.filter === f ? ' on' : ''), `${t(CP_FILTER_KEY[f])} · ${count[f].toLocaleString()}`);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(_cp.filter === f));
-    b.addEventListener('click', () => { _cp.filter = f; _cpRender(); });
+    b.addEventListener('click', () => { _cp.filter = f; _cp.page = CP_PAGE; _cpRender(); });
     bar.appendChild(b);
   }
   const list = $('cp-list');
@@ -103,10 +117,44 @@ function _cpRender() {
     return;
   }
   foot.hidden = false;
-  const shown = groups.filter(g => _cp.filter === 'all' || g.kind === _cp.filter);
+  const shown = _cpSorted(groups.filter(g => _cp.filter === 'all' || g.kind === _cp.filter));
   if (!shown.length) list.appendChild(_corrEl('p', 'corr-hint', t(groups.length ? 'cp.noneHere' : 'cp.noneAll')));
-  for (const g of shown) list.appendChild(_cpCard(g));
+  const frag = document.createDocumentFragment();
+  for (const g of shown.slice(0, _cp.page)) frag.appendChild(_cpCard(g));
+  list.appendChild(frag);
+  if (shown.length > _cp.page) {
+    // More: a button, pressed by itself when it scrolls into view.
+    const more = _corrEl('button', 'pm-btn cp-more', t('cp.more', { n: Math.min(CP_PAGE, shown.length - _cp.page).toLocaleString(), left: (shown.length - _cp.page).toLocaleString() }));
+    more.type = 'button';
+    const go = () => { if (!more.isConnected) return; const y = list.scrollTop; _cp.page += CP_PAGE; _cpRender(); list.scrollTop = y; };
+    more.addEventListener('click', go);
+    list.appendChild(more);
+    if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { root: list }); io.observe(more); }
+  }
   _cpFoot();
+}
+/* The order of the cards: in the chat (oldest first), newest first, most
+   copies first, least alike first (the ones worth a look), or most space
+   their copies take. O(G log G). */
+function _cpBytesOf(g) {
+  const k = _cpKeeper(g);
+  let n = 0;
+  for (const x of g.members) if (x !== k) { const f = copyThumbFacts(state.messages[x].attachment); if (f) n += f.size; }
+  return n;
+}
+function _cpSorted(list) {
+  const by = {
+    chat: (a, b) => a.members[0] - b.members[0],
+    newest: (a, b) => b.members[0] - a.members[0],
+    most: (a, b) => b.members.length - a.members.length || a.members[0] - b.members[0],
+    least: (a, b) => a.alike - b.alike || a.members[0] - b.members[0],
+    biggest: null,
+  }[_cp.sort];
+  if (_cp.sort === 'biggest') {
+    const size = new Map(list.map(g => [g, _cpBytesOf(g)]));
+    return list.slice().sort((a, b) => size.get(b) - size.get(a) || a.members[0] - b.members[0]);
+  }
+  return list.slice().sort(by || ((a, b) => a.members[0] - b.members[0]));
 }
 
 function _cpApart(s) {
@@ -212,6 +260,7 @@ function _cpRuleChanged() {
 }
 for (const el of document.querySelectorAll('input[name="cp-level"]')) el.addEventListener('change', _cpRuleChanged);
 $('cp-window').addEventListener('change', _cpRuleChanged);
+$('cp-sort').addEventListener('change', () => { _cp.sort = $('cp-sort').value; _cp.page = CP_PAGE; _cpRender(); });
 $('cp-same').addEventListener('change', _cpRuleChanged);
 
 /* ---------------- Compare ----------------

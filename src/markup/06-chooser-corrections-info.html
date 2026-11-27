@@ -162,6 +162,15 @@
         </select>
       </label>
       <label class="cp-check"><input type="checkbox" id="cp-same"><span data-i18n="cp.same">From the same person only</span></label>
+      <label class="cp-field"><span class="cp-label" data-i18n="cp.sort">Order</span>
+        <select id="cp-sort">
+          <option value="chat" data-i18n="cp.sortChat">as in the chat</option>
+          <option value="newest" data-i18n="cp.sortNewest">newest first</option>
+          <option value="most" data-i18n="cp.sortMost">most copies first</option>
+          <option value="least" data-i18n="cp.sortLeast">least alike first</option>
+          <option value="biggest" data-i18n="cp.sortBiggest">most space first</option>
+        </select>
+      </label>
     </div>
     <div class="cp-filters" id="cp-filters" role="group" data-i18n-aria="cp.filters" aria-label="Show"></div>
     <div class="cp-status" id="cp-status" role="status"></div>

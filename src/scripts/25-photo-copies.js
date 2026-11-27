@@ -96,7 +96,8 @@ async function _copyThumb(name) {
       // Decoded small (128 px wide, height in proportion), then averaged
       // ('high', not sampled at 16×16 points: a fine-textured 3000 px photo
       // and its 1200 px copy then agree).
-      const mid = await createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' });
+      const info = await _copyImageInfo(blob);
+      const mid = await _copyDecodeSmall(blob, info);
       const small = await createImageBitmap(mid, { resizeWidth: 16, resizeHeight: 16, resizeQuality: 'high' });
       const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(16, 16) : Object.assign(document.createElement('canvas'), { width: 16, height: 16 });
       const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -115,8 +116,7 @@ async function _copyThumb(name) {
         cc[p * 2] = Math.max(0, Math.min(255, Math.round(128 - 0.1687 * R - 0.3313 * G + 0.5 * B)));
         cc[p * 2 + 1] = Math.max(0, Math.min(255, Math.round(128 + 0.5 * R - 0.4187 * G - 0.0813 * B)));
       }
-      const dim = await _copyImageSize(blob);
-      out = { g, c: cc, ar: mid.width / Math.max(1, mid.height), size: blob.size, w: dim ? dim[0] : 0, h: dim ? dim[1] : 0 };
+      out = { g, c: cc, ar: mid.width / Math.max(1, mid.height), size: blob.size, w: info ? info.w : 0, h: info ? info.h : 0 };
       if (mid.close) mid.close();
       if (small.close) small.close();
       if (tiny.close) tiny.close();
@@ -140,32 +140,79 @@ async function _copyIdentical(nameA, nameB) {
    WebP, recognised by their bytes, not the name — without decoding it.
    → [w, h] or null. O(header) (at most 256 KB read, usually a few hundred
    bytes for JPEG's first frame marker). */
-async function _copyImageSize(blob) {
+async function _copyImageInfo(blob) {
   try {
     const u = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
     const be16 = i => (u[i] << 8) | u[i + 1], le16 = i => u[i] | (u[i + 1] << 8);
     const be32 = i => ((u[i] << 24) >>> 0) + (u[i + 1] << 16) + (u[i + 2] << 8) + u[i + 3];
-    if (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47) return [be32(16), be32(20)];
-    if (u[0] === 0x47 && u[1] === 0x49 && u[2] === 0x46) return [le16(6), le16(8)];
+    if (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47) return { type: 'png', w: be32(16), h: be32(20), orient: 1 };
+    if (u[0] === 0x47 && u[1] === 0x49 && u[2] === 0x46) return { type: 'gif', w: le16(6), h: le16(8), orient: 1 };
     if (u[0] === 0x52 && u[1] === 0x49 && u[8] === 0x57 && u[9] === 0x45) {           // RIFF … WEBP
       const k = String.fromCharCode(u[12], u[13], u[14], u[15]);
-      if (k === 'VP8 ') return [le16(26) & 0x3FFF, le16(28) & 0x3FFF];
-      if (k === 'VP8L') { const b = u[21] | (u[22] << 8) | (u[23] << 16) | (u[24] << 24); return [(b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1]; }
-      if (k === 'VP8X') return [1 + (u[24] | (u[25] << 8) | (u[26] << 16)), 1 + (u[27] | (u[28] << 8) | (u[29] << 16))];
+      if (k === 'VP8 ') return { type: 'webp', w: le16(26) & 0x3FFF, h: le16(28) & 0x3FFF, orient: 1 };
+      if (k === 'VP8L') { const b = u[21] | (u[22] << 8) | (u[23] << 16) | (u[24] << 24); return { type: 'webp', w: (b & 0x3FFF) + 1, h: ((b >> 14) & 0x3FFF) + 1, orient: 1 }; }
+      // VP8X may carry EXIF: not read here, so the careful path is taken.
+      if (k === 'VP8X') return { type: 'webp', w: 1 + (u[24] | (u[25] << 8) | (u[26] << 16)), h: 1 + (u[27] | (u[28] << 8) | (u[29] << 16)), orient: (u[20] & 0x08) ? 0 : 1 };
       return null;
     }
     if (u[0] === 0xFF && u[1] === 0xD8) {                                               // JPEG: walk the markers
-      let i = 2;
+      let i = 2, orient = 1;
       while (i + 9 < u.length) {
         if (u[i] !== 0xFF) { i++; continue; }
         const m = u[i + 1];
         if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7) || m === 0xFF) { i += m === 0xFF ? 1 : 2; continue; }
-        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return [be16(i + 7), be16(i + 5)];
+        if (m === 0xE1 && u[i + 4] === 0x45 && u[i + 5] === 0x78 && u[i + 6] === 0x69 && u[i + 7] === 0x66) orient = _copyExifOrientation(u, i + 10);
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { type: 'jpeg', w: be16(i + 7), h: be16(i + 5), orient };
         i += 2 + be16(i + 2);
       }
     }
   } catch (_) { /* unreadable: no size shown */ }
   return null;
+}
+/* EXIF orientation (tag 0x0112) from the TIFF block at t. 1 = upright,
+   0 = could not tell (treated as "not upright": the careful path). */
+function _copyExifOrientation(u, t) {
+  try {
+    const le = u[t] === 0x49;
+    const r16 = i => le ? u[i] | (u[i + 1] << 8) : (u[i] << 8) | u[i + 1];
+    const r32 = i => le ? (u[i] | (u[i + 1] << 8) | (u[i + 2] << 16)) + u[i + 3] * 16777216 : u[i] * 16777216 + ((u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]);
+    const ifd = t + r32(t + 4), n = r16(ifd);
+    for (let k = 0; k < n && ifd + 2 + k * 12 + 10 < u.length; k++) {
+      const e = ifd + 2 + k * 12;
+      if (r16(e) === 0x0112) { const v = r16(e + 8); return v >= 1 && v <= 8 ? v : 0; }
+    }
+    return 1;
+  } catch (_) { return 0; }
+}
+/* The picture at 128 px wide. Big upright JPEG / WebP photos are decoded
+   small by the browser's ImageDecoder (a 48 MP photo: 234 → 45 ms, and
+   ~1/64 of the memory — measured 2026-11-27); everything else, and small
+   photos (what the thresholds were calibrated on), through
+   createImageBitmap as before. A very large picture that can't be decoded
+   small (a huge PNG) waits for the one "big" slot, so four of them never
+   sit in memory at once. */
+const COPY_FAST_PIXELS = 2e6, COPY_BIG_PIXELS = 24e6;
+let _copyBigSlot = Promise.resolve();
+async function _copyDecodeSmall(blob, info) {
+  const px = info ? info.w * info.h : 0;
+  if (typeof ImageDecoder === 'function' && info && (info.type === 'jpeg' || info.type === 'webp') && info.orient === 1 && px > COPY_FAST_PIXELS) {
+    let dec = null, frame = null;
+    try {
+      dec = new ImageDecoder({ type: 'image/' + info.type, data: blob.stream(), desiredWidth: 128, desiredHeight: Math.max(1, Math.round(128 * info.h / info.w)) });
+      frame = (await dec.decode()).image;
+      return await createImageBitmap(frame, { resizeWidth: 128, resizeQuality: 'high' });
+    } catch (_) { /* fall back below */ }
+    finally { if (frame) frame.close(); if (dec) dec.close(); }
+  }
+  if (px > COPY_BIG_PIXELS) {
+    const turn = _copyBigSlot;
+    let done;
+    _copyBigSlot = new Promise(r => { done = r; });
+    await turn;
+    try { return await createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' }); }
+    finally { done(); }
+  }
+  return createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' });
 }
 /* How different two thumbnails are. O(256).
      mean, cell    grey difference as stored (out of 255), mean and largest
@@ -217,7 +264,7 @@ let _copyStats = null;
 
 /* → [{ keep, copy, sure, same }] message indices, by copy in chat order, or
    null when another chat was opened meanwhile. `onProgress(done, of)`. */
-async function findPhotoCopies(onProgress, opts = copyRule()) {
+async function findPhotoCopies(onProgress, opts = copyRule(), stop = null) {
   const msgs = state.messages, gen = state.loadGen;
   const rule = COPY_RULES[opts.level] || COPY_RULES.balanced;
   const winMs = (opts.win || COPY_WINDOW_S) * 1000, ahead = COPY_WINDOWS[opts.win] || COPY_LOOKAHEAD;
@@ -238,21 +285,28 @@ async function findPhotoCopies(onProgress, opts = copyRule()) {
   let next = 0, decoded = 0, last = performance.now();
   if (onProgress) onProgress(0, files.length);
   const worker = async () => {
-    while (next < files.length && gen === state.loadGen) {
+    while (next < files.length && gen === state.loadGen && !(stop && stop())) {
       await _copyThumb(files[next++]);
       decoded++;
       if (onProgress && performance.now() - last > 150) { onProgress(decoded, files.length); last = performance.now(); }
     }
   };
   await Promise.all(Array.from({ length: COPY_PARALLEL }, worker));
-  if (gen !== state.loadGen) return null;
+  if (gen !== state.loadGen || (stop && stop())) return null;
   if (onProgress) onProgress(files.length, files.length);
   const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [] };
   // Union–find over the matches; per group: are all links sure / identical?
   const parent = new Map(), weak = new Set(), notSame = new Set(), alike = new Map();
-  const root = x => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
+  // Path compression: a long run of copies (an album sent again and again)
+  // stays near O(1) per lookup instead of walking the whole chain.
+  const root = x => {
+    let r = x;
+    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r);
+    while (x !== r && parent.has(x)) { const nx = parent.get(x); parent.set(x, r); x = nx; }
+    return r;
+  };
   for (const [i, j] of pairs) {
-    if (gen !== state.loadGen) return null;
+    if (gen !== state.loadGen || (stop && stop())) return null;
     const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
     const match = _copyMatch(ti, tj, rule), d = _copyDiff(ti, tj);
     stats.rows.push({ dt: Math.round((_copyTime(msgs[j]) - _copyTime(msgs[i])) / 1000), dm: j - i,

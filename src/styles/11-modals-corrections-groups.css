@@ -949,7 +949,9 @@
   .cp-filter.on, .cp-filter[aria-pressed="true"] { background: var(--panel-2); border-color: var(--accent); font-weight: 600; }
   .cp-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cp-status:empty { display: none; }
-  .cp-status { font-size: 13px; color: var(--text-dim); }
+  .cp-status { font-size: 13px; color: var(--text-dim); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cp-stop { min-height: 32px; padding: 5px 14px; }
+  .cp-more { align-self: center; }
   .cp-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 120px; }
   .cp-card { border: 1px solid var(--border-2); border-radius: 12px; padding: 10px 12px; background: var(--panel-2); }
   .cp-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }

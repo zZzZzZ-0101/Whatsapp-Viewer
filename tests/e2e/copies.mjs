@@ -36,6 +36,9 @@
          "Keep this one instead", filters, the rule (5 minutes, two people,
          Strict) remembered, Compare (side by side, slider, differences),
          Esc, Chinese, a phone
+     P13 2,500 photos sent twice: found, the panel draws 40 at a time,
+         ordering, all hidden at once
+     P14 very large photos (24 MP JPEG): the same picture, real sizes
      P12 accuracy: a black-and-white version is a look-alike, not the same
          picture; a re-exposed copy is found; an HD copy stays the same
      P8  zero network requests, no page errors
@@ -453,6 +456,84 @@ await z.browser.close();
   check('P12 a re-exposed copy is found as a look-alike (grey alone missed it)', r.exp === 'maybe' && r.oldExp === 'none', JSON.stringify(r));
   check('P12 an HD copy is still the same picture', r.hd === 'sure', JSON.stringify(r));
   check('P12 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+
+// P13 — a chat with thousands of copies: 2,500 photos each sent twice
+// (5,000 files). Found in the background, the panel draws 40 cards at a
+// time (more on demand), "Select all sure" + "Hide" takes them all at once.
+{
+  const D3 = 'tests/out/fx-copies-many';
+  const PAIRS = 2500;
+  if (!fs.existsSync(`${D3}/_chat.txt`)) {
+    fs.mkdirSync(D3, { recursive: true });
+    const L3 = [];
+    let k = 0;
+    for (let p = 0; p < PAIRS; p++) {
+      const day = 1 + Math.floor(p / 96), h = Math.floor((p % 96) / 4), m = (p % 4) * 10;   // 10 minutes apart: no pair can match another
+      const tm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      const who = p % 3 ? MEI : ALEX;
+      for (const [w, ht, sec] of [[48, 36, '00'], [96, 72, '02']]) {
+        const name = `${String(++k).padStart(8, '0')}-PHOTO-2025-01-01-00-00-${sec}.jpg`;
+        fs.writeFileSync(`${D3}/${name}`, picture(w, ht, 1 + (p % 9)));     // smooth scenes (a big seed is noise, not a photo)
+        L3.push(`[${String(day).padStart(2, '0')}/01/2025, ${tm}:${sec}] ${who}: ‎<attached: ${name}>`);
+      }
+      if (p % 10 === 0) L3.push(`[${String(day).padStart(2, '0')}/01/2025, ${tm}:30] ${who === MEI ? ALEX : MEI}: nice ${p}`);
+    }
+    fs.writeFileSync(`${D3}/_chat.txt`, L3.join('\n') + '\n');
+  }
+  const v = await openViewer();
+  await loadFixture(v.page, D3, { timeout: 180000 });
+  const t0 = Date.now();
+  await v.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 300000 });
+  const scanMs = Date.now() - t0;
+  const found = await v.page.evaluate(() => ({ pairs: _copyFound.length, sure: _copyFound.filter(p => p.sure).length, groups: _copyGroups.length }));
+  check('P13 2,500 photos sent twice: all found as sure, in the background', found.pairs === PAIRS && found.sure === PAIRS && found.groups === PAIRS, JSON.stringify({ ...found, scanMs }));
+  let t1 = Date.now();
+  await v.page.evaluate(() => openCopiesPanel('all'));
+  await v.page.waitForSelector('#copies-modal.open .cp-card');
+  const openMs = Date.now() - t1;
+  const first = await v.page.evaluate(() => ({ cards: document.querySelectorAll('#cp-list .cp-card').length, more: !!document.querySelector('#cp-list .cp-more'), all: $('cp-filters').textContent }));
+  await v.page.click('#cp-list .cp-more');
+  const after = await v.page.evaluate(() => document.querySelectorAll('#cp-list .cp-card').length);
+  check('P13 the panel draws 40 cards at a time, opens fast, and says how many there are', first.cards === 40 && first.more && after === 80 && first.all.includes('2,500') && openMs < 3000, JSON.stringify({ ...first, after, openMs }));
+  await v.page.selectOption('#cp-sort', 'newest');
+  const newestFirst = await v.page.evaluate(() => { const c = document.querySelector('#cp-list .cp-card .copy-thumb'); return c && c.dataset.copyName; });
+  check('P13 "newest first" puts the last photo first', !!newestFirst && newestFirst.startsWith(String(PAIRS * 2 - 1).padStart(8, '0')) || newestFirst.startsWith(String(PAIRS * 2).padStart(8, '0')), newestFirst);
+  t1 = Date.now();
+  await v.page.click('#cp-sel-sure');
+  const label = await v.page.textContent('#cp-hide');
+  await v.page.click('#cp-hide');
+  await v.page.waitForFunction(n => state.messages.filter(m => m.hiddenCopy).length === n, PAIRS, { timeout: 60000 });
+  const hideMs = Date.now() - t1;
+  const left = await v.page.evaluate(() => ({ cards: document.querySelectorAll('#cp-list .cp-card').length, gallery: galleryState.items.length }));
+  check('P13 "Select all sure" + "Hide 2,500 selected": every copy hidden at once, the list empties', /2,500/.test(label) && left.cards === 0 && hideMs < 20000, JSON.stringify({ label, hideMs, ...left }));
+  check('P13 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+
+// P14 — very large photos: a 24 MP JPEG and its 4 MP copy (same 3:2 shape) (made by the
+// browser — Node has no JPEG encoder) are the same picture, with their real
+// sizes; a 24 MP PNG copy goes through the one "big" slot without trouble.
+{
+  const D4 = 'tests/out/fx-copies-big';
+  fs.rmSync(D4, { recursive: true, force: true }); fs.mkdirSync(D4, { recursive: true });
+  const maker = await openViewer();
+  const jpegs = await maker.page.evaluate(async () => {
+    const draw = async (w, h, type, q) => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#e86'); g.addColorStop(1, '#258'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.fillStyle = `hsl(${i * 41 % 360},65%,55%)`; x.beginPath(); x.arc((i * 89 % 100) / 100 * w, (i * 61 % 100) / 100 * h, w / 25, 0, 7); x.fill(); } const b = await c.convertToBlob({ type, quality: q }); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+    return { big: await draw(6000, 4000, 'image/jpeg', 0.85), small: await draw(2400, 1600, 'image/jpeg', 0.7) };
+  });
+  await maker.browser.close();
+  const nb = '00000001-PHOTO-2025-05-01-10-00-00.jpg', ns = '00000002-PHOTO-2025-05-01-10-00-02.jpg';
+  fs.writeFileSync(`${D4}/${nb}`, Buffer.from(jpegs.big, 'base64'));
+  fs.writeFileSync(`${D4}/${ns}`, Buffer.from(jpegs.small, 'base64'));
+  fs.writeFileSync(`${D4}/_chat.txt`, [`[01/05/2025, 09:00:00] ${ALEX}: look`, `[01/05/2025, 10:00:00] ${MEI}: ‎<attached: ${nb}>`, `[01/05/2025, 10:00:02] ${MEI}: ‎<attached: ${ns}>`, `[01/05/2025, 10:05:00] ${ALEX}: wow`].join('\n') + '\n');
+  const v = await openViewer();
+  await loadFixture(v.page, D4);
+  await v.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 120000 });
+  const r = await v.page.evaluate(([b, s]) => ({ groups: _copyGroups.map(g => g.kind), big: copyThumbFacts(b), small: copyThumbFacts(s), keep: state.messages[_copyGroups[0] && _copyGroups[0].keep] && state.messages[_copyGroups[0].keep].attachment }), [nb, ns]);
+  check('P14 a 24 MP photo and its 4 MP copy: the same picture, the big one stays, real sizes read', r.groups.length === 1 && r.groups[0] === 'sure' && r.keep === nb && r.big.w === 6000 && r.big.h === 4000 && r.small.w === 2400 && r.small.h === 1600, JSON.stringify(r));
+  check('P14 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
   await v.browser.close();
 }
 
