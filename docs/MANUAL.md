@@ -853,6 +853,12 @@ animation.
 
 ## 19. When something goes wrong
 
+- **WhatsApp says the chat can't be exported, or "Export chat" is missing** —
+  since 2025 anyone in a chat can turn on WhatsApp's **Advanced Chat
+  Privacy**, and then nobody in that chat can export it (not you, not the
+  other person). This viewer only reads exports, so such a chat can't be
+  opened here; a chat exported before it was turned on still can.
+
 - **"There is no WhatsApp chat in what you dropped"** / **"This doesn't look
   like a WhatsApp chat"** — you dropped something without the chat text (a
   photo, a PDF, another .txt). The page shows the three steps to export a

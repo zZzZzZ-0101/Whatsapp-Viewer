@@ -23,3 +23,5 @@ in English and Chinese exports, iOS and Android.
    marked UNVERIFIED — never into the strict corpus.
 5. Also re-check `docs/MARKET.md` briefly (new competitors, features we now lack).
 6. Run all gates, then `/handover`. Open a PR titled `format-watch: <date>`.
+
+Also check docs/EDGE_CASES.md §4.2a (the watch list: group message history, Advanced Chat Privacy notices, voice-message transcripts). When a real anonymised line for one of them is found, add it to the corpus and the lexicon with a test, and move it out of the watch list.
