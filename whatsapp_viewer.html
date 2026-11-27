@@ -5685,7 +5685,7 @@
   <button class="icon-btn" id="bookmarks-btn" data-i18n-title="btn.bookmarks" title="Bookmarked messages" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></button>
   <button class="icon-btn" id="settings-btn" data-i18n-title="btn.settings" title="Settings (font, wallpaper)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button>
   <button class="icon-btn" id="lang-btn" data-i18n-title="btn.language" title="Switch language · 切换语言" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg><span id="lang-btn-label" class="lang-btn-label">中文</span></button>
-  <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Swap which side is 'me' (or pick a participant in groups)" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg></button>
+  <button class="icon-btn" id="swap-btn" data-i18n-title="btn.swap" title="Which one is me" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg></button>
   <div class="refresh-menu-wrapper" id="refresh-menu-wrapper" style="display:none">
     <!-- One ⚙ for everything that isn't reading (Lai, 2026-10-16: "the
          three on the right can become one, like a settings gear — keep the
@@ -6031,7 +6031,7 @@
 
 <!-- ============ "Switch active user" popover (group chats) ============ -->
 <div id="user-switcher" role="menu" data-i18n-aria="aria.userSwitcher" aria-label="Switch active user">
-  <div class="us-header" data-i18n="userSwitcher.title">View chat as…</div>
+  <div class="us-header" data-i18n="userSwitcher.title">Which one is me?</div>
   <!-- Rows injected by JS -->
 </div>
 
@@ -6631,7 +6631,7 @@ const STRINGS = {
     'btn.analytics': 'Memories',
     'btn.bookmarks': 'Bookmarked messages',
     'btn.settings': 'Settings (font, wallpaper)',
-    'btn.swap': "Swap which side is 'me'",
+    'btn.swap': 'Which one is me',
     'btn.reset': 'Load a different chat',
     'btn.softRefresh': 'Refresh chat view',
     'btn.softRefreshTitle': 'Recover from a stuck render — rarely needed',
@@ -6698,15 +6698,15 @@ const STRINGS = {
     'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> (or the phone\'s Back) closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button. <strong><code>Ctrl/Cmd+K</code></strong> — one box to jump to a date, search, open another chat or anything else. <strong><code>F</code></strong> — immersive reading: only the chat stays (F or <strong><code>Esc</code></strong> brings everything back). The chat\'s name opens <strong>This day</strong>; the bars in the timeline are the months — click one to go there.',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': 'Version 2.0.0 · November 2026',
-    'userSwitcher.title': 'View chat as…',
+    'userSwitcher.title': 'Which one is me?',
     'userSwitcher.msgCount': '{n} messages',
     'profile.titleGroup': 'Group info',
     'profile.uploadGroupPhoto': 'Click to set a group photo',
     'profile.groupNamePh': 'Group name',
     'profile.participantsFilter': 'Filter participants…',
     'profile.participantCount': '{n} participants',
-    'profile.markAsMe': 'Set as me',
-    'profile.thisIsMe': '✓ This is me',
+    'profile.markAsMe': 'This is me',
+    'profile.thisIsMe': '✓ Me',
     'profile.removeParticipant': 'Not a real person (e.g. the group name or a notice)',
     'profile.removeConfirm': '"{name}" is not a real person?\n\nTheir {n} message(s) will be shown as notices instead. This helps when the export treated something (like the group name) as a participant.\n\nYou can undo this in My corrections.',
     'profile.noMatch': 'No one matches “{q}”',
@@ -7465,7 +7465,7 @@ const STRINGS = {
     'btn.analytics': '回忆',
     'btn.bookmarks': '收藏的消息',
     'btn.settings': '设置（字体、壁纸）',
-    'btn.swap': '切换"我"的一方',
+    'btn.swap': '哪一个是我',
     'btn.reset': '加载其他聊天',
     'btn.softRefresh': '刷新聊天视图',
     'btn.softRefreshTitle': '修复卡住的渲染 — 一般用不到',
@@ -7532,15 +7532,15 @@ const STRINGS = {
     'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong>（或手机的返回键）关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。<strong><code>Ctrl/Cmd+K</code></strong>——一个框就能跳到某一天、搜索、打开另一个聊天或做别的事。<strong><code>F</code></strong>——沉浸阅读：只留下聊天（再按 F 或 <strong><code>Esc</code></strong> 恢复）。点聊天的名字打开<strong>这一天</strong>；时间轴里的竖条是每个月，点一下就跳过去。',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': '版本 2.0.0 · 2026 年 11 月',
-    'userSwitcher.title': '以谁的视角查看…',
+    'userSwitcher.title': '哪一个是我？',
     'userSwitcher.msgCount': '{n} 条消息',
     'profile.titleGroup': '群组信息',
     'profile.uploadGroupPhoto': '点击设置群头像',
     'profile.groupNamePh': '群名称',
     'profile.participantsFilter': '筛选参与者…',
     'profile.participantCount': '{n} 位参与者',
-    'profile.markAsMe': '设为我',
-    'profile.thisIsMe': '✓ 这是我',
+    'profile.markAsMe': '这是我',
+    'profile.thisIsMe': '✓ 我',
     'profile.removeParticipant': '不是真实的人（例如群名或通知）',
     'profile.removeConfirm': '“{name}”不是真实的人？\n\n他/她的 {n} 条消息会改为以通知显示。当导出文件把某项（例如群名）当作参与者时，这会有帮助。\n\n可以在“我的更正”里撤销。',
     'profile.noMatch': '没有找到“{q}”',

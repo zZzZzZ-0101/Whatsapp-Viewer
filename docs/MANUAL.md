@@ -568,7 +568,7 @@ Click the name or photo in the header.
   name.
 - **Filter participants…** finds a person. For each: their photo (click to
   choose; **Remove photo** when one is set), a name you can change, their
-  number of messages, and **Set as me**.
+  number of messages, and **This is me** (the same choice as ⚙ → **Which one is me**).
 - **⛔ Not a real person** — when a "person" is really the group name or a
   notice that WhatsApp exported as a sender. Their lines become notices; undo
   in My corrections.

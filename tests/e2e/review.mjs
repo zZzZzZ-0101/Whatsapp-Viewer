@@ -26,6 +26,8 @@
      V11 the browser itself refuses any request (Content-Security-Policy)
      V12 a button with words is named by them; icon buttons' names follow
          the language
+     V13 a group of five (L-17): asked who you are, a colour each, names
+         readable, no own avatar, the others named; one word for "me"
      V10 zero network requests, no page errors
 
    Usage: node tests/e2e/review.mjs     (exit 1 on any failure)
@@ -286,6 +288,41 @@ console.log('\nV12  names a screen reader and voice control use');
   });
   check('V12 a button with words on it is named by them (Export, Import)', r.exportName.includes(r.exportText) && r.exportZh.includes(r.exportTextZh), JSON.stringify(r));
   check('V12 an icon button\'s name follows the language (中文 and back)', /match/i.test(r.prevEn) && /[\u4e00-\u9fff]/.test(r.prevZh) && r.prevBack === r.prevEn, JSON.stringify(r));
+}
+
+// ---------- V13 ----------
+// L-17 (group chats, Lai 2026-10-11), re-checked 2026-11-27: the October
+// review's problems stay fixed in a five-person group.
+console.log('\nV13  a group of five');
+{
+  const FXG = 'tests/out/fx-review-group';
+  if (!fs.existsSync(FXG + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FXG, '--messages', '800', '--group', '--seed', '17'], { stdio: 'ignore' });
+  await loadFixture(page, FXG); await settle(page, 700);
+  const g = await page.evaluate(async () => {
+    const rgb = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const who = document.querySelector('.who-note');
+    const out = { senders: state.senders.length, asked: !!who, justReading: !!who && /just reading/i.test(who.textContent) };
+    const idx = state.senders.map(s => getSenderColorIndex(s)); out.unique = new Set(idx).size === idx.length;
+    out.contrast = {};
+    for (const th of ['light', 'dark']) {
+      settings.theme = th; applySettings(settings); await new Promise(r => setTimeout(r, 450));
+      const names = [...document.querySelectorAll('#chat-area .msg-row.them .sender-name')].slice(0, 60);
+      out.contrast[th] = names.length ? Math.min(...names.map(n => ratio(rgb(getComputedStyle(n).color), rgb(getComputedStyle(n.closest('.bubble') || n.parentElement).backgroundColor)))) : 0;
+    }
+    settings.theme = 'light'; applySettings(settings);
+    const me = document.querySelector('#chat-area .msg-row.me .msg-avatar');
+    out.ownAvatar = !!me && me.getBoundingClientRect().width > 0 && getComputedStyle(me).visibility !== 'hidden';
+    out.sub = $('contact-sub').textContent;
+    out.subNames = state.senders.filter(s => s !== state.myName).every(s => out.sub.includes(getResolvedDisplayName(s) || s));
+    // One way of saying it: the ⚙ entry, the picker and Group info all ask "which one is me".
+    out.words = { swap: t('btn.swap'), picker: t('userSwitcher.title'), info: t('profile.markAsMe') };
+    return out;
+  });
+  check('V13 a group asks "Which one are you?" with "just reading"; everyone has their own colour', g.senders === 5 && g.asked && g.justReading && g.unique, JSON.stringify(g));
+  check('V13 names readable on their bubbles (≥ 4.5, light and dark); no avatar on my own bubbles; the header names the others', g.contrast.light >= 4.5 && g.contrast.dark >= 4.5 && !g.ownAvatar && g.subNames, JSON.stringify(g));
+  check('V13 one way of saying "me": ⚙, the picker and Group info', /which one is me/i.test(g.words.swap) && /which one is me/i.test(g.words.picker) && /this is me/i.test(g.words.info), JSON.stringify(g.words));
 }
 
 // ---------- V10 ----------

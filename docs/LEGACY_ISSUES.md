@@ -204,12 +204,22 @@ loads. **Evidence:** smoke R-L11 "imported name shown … not a stale cached nam
 (some browsers, scripted drops), silently dropped every file. Now falls back to
 `dataTransfer.files`. **Evidence:** every scripted drop in smoke/zip suites.
 
-## L-17 Group chats (4–5 people) are messy and confusing — **OPEN (Lai, 2026-10-11; later stage)**
+## L-17 Group chats (4–5 people) are messy and confusing — **DONE 2026-11-27 (Lai: "proceed with all candidates")**
 
 Lai: "opening a group chat … is messy and right now the UI is extremely bad and
 confusing." Not in the roadmap before; added to Phase 5 (item 6; the roadmap was renumbered on 2026-10-11). Review of
 six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
 `docs/design/group-chat-review/` (screenshots of the old interface, removed 2026-11-25; in git history). Waiting for Lai's approval of a plan.
+**2026-11-27, re-checked on today's build** (a five-person group at 1280 and
+390 px): five of the six October problems had been fixed on the way —
+"Which one are you?" is asked in groups (with "just reading"); one colour per
+person (no repeats, names ≥ 5 : 1 on their bubbles); the header shows the group
+and "Alex, Jordan, Sam, Mei, You"; no avatar on your own bubbles; the media
+count says "86 media (38 in this export)"; the phone header fits; removing a
+participant has an icon, asks first and can be undone. The sixth — three words
+for one choice ("Swap which side is 'me'", "View chat as…", "Set as me") — is
+now one: **Which one is me / This is me** (哪一个是我 / 这是我), in ⚙, the
+picker and Group info. `test:review` V13 keeps all of it.
 
 ## L-18 Hygiene noticed in Phase 1 — **FIXED 2026-10-11**
 
