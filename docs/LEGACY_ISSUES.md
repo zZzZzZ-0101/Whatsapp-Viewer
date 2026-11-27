@@ -1100,6 +1100,27 @@ of the new window (~45 %, inherent to its size; the render window is not
 touched without a scenario); the blurs (L-08); `checkPositionCaches` on scroll
 (< 2 ms a frame).
 
+## L-68 The duplicate-photo checker, refined (Lai: "more accurate, flexible and more advanced") — **DONE 2026-11-27**
+
+**Accuracy** (`25-photo-copies.js`): each picture's fingerprint also keeps 4×4
+colour cells (Cb/Cr, brightness left out) and its real pixel size (read from
+the file's first bytes, no decoding). Comparing also evens out exposure (least
+squares, gain 0.5–2). A black-and-white or filtered version is no longer "the
+same picture" (grey alone said so — it would have been hidden by "Show each
+once"); a copy re-exposed on the way is found as a look-alike (grey alone
+missed it). Balanced keeps the rule calibrated on Lai's export for "sure".
+**Flexible**: Strict / Balanced / Loose, sent within 1 min / 5 / 30 min / a
+day, same person only — remembered (`settings.copyRule`). **Advanced**: a
+panel of its own (`35-copies-panel.js`) — filters with counts, a card per photo
+with all its copies, "Stays" and "Keep this one instead", time / pixels / file
+size / % alike / seconds apart, Select all sure / none, Hide n selected, the
+Hidden list, and Compare (side by side, a slider, the differences lit up).
+Reachable from the note, My corrections, Memories and Ctrl/⌘K. Old cached
+fingerprints (no colour) are read again once. **Evidence:** `test:copies`
+30 checks (P5 now through the panel; P11 the panel; P12 accuracy, each case
+compared with the old rule), `test:a11y` (the panel, both themes),
+`test:features` F10.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

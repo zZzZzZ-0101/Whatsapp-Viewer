@@ -5223,6 +5223,72 @@
     /* Light paper: the page itself is light too (not the dark theme's background). */
     html:has(#chat-print-view.pdf-light-paper), body.print-chat:has(#chat-print-view.pdf-light-paper) { background: #efeae2 !important; }
   }
+
+  /* ---------- Photos sent twice: the copies panel (35) ---------- */
+  .copies-modal { max-width: 920px; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; }
+  .cp-head { display: flex; align-items: center; gap: 10px; }
+  .cp-head h3 { flex: 1; margin: 0; font-size: 16px; }
+  .cp-head .icon-btn { width: 40px; height: 40px; color: var(--text-dim); }
+  .cp-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .cp-label { font-size: 12.5px; color: var(--text-dim); margin-right: 6px; }
+  .cp-seg { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+  .cp-seg label { position: relative; }
+  .cp-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .cp-seg span:not(.cp-label) { display: inline-block; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--panel-2); font-size: 13px; cursor: pointer; }
+  .cp-seg input:checked + span { background: var(--accent-fill, var(--accent)); border-color: var(--accent); color: #fff; }
+  .cp-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cp-field select { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; }
+  .cp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+  .cp-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cp-filter { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-2); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; min-height: 32px; }
+  .cp-filter.on, .cp-filter[aria-pressed="true"] { background: var(--panel-2); border-color: var(--accent); font-weight: 600; }
+  .cp-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cp-status:empty { display: none; }
+  .cp-status { font-size: 13px; color: var(--text-dim); }
+  .cp-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 120px; }
+  .cp-card { border: 1px solid var(--border-2); border-radius: 12px; padding: 10px 12px; background: var(--panel-2); }
+  .cp-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+  .cp-kind { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border-2); }
+  .cp-same .cp-kind, .cp-sure .cp-kind { color: var(--accent-ink, var(--accent)); }
+  .cp-maybe .cp-kind { color: var(--text); border-style: dashed; }
+  .cp-meta { flex: 1; font-size: 12.5px; color: var(--text-dim); min-width: 160px; }
+  .cp-compare-btn { min-height: 32px; padding: 5px 12px; }
+  .cp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .cp-tile { margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 10px; border: 2px solid transparent; }
+  .cp-tile.cp-keep { border-color: var(--accent); background: var(--panel); }
+  .cp-tile .copy-thumb { aspect-ratio: 4 / 3; }
+  .cp-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; }
+  .cp-facts { flex: 1 1 100%; color: var(--text-dim); }
+  .cp-badge { font-weight: 600; color: var(--accent-ink, var(--accent)); }
+  .cp-words { color: var(--text-dim); font-style: italic; }
+  .cp-tick { display: inline-flex; align-items: center; gap: 6px; }
+  .cp-keep-btn { border: none; background: none; color: var(--accent-ink, var(--accent)); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px 2px; min-height: 28px; }
+  .cp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; padding-top: 6px; border-top: 1px solid var(--border-2); }
+  .cp-foot[hidden] { display: none; }
+  .cp-foot #cp-hide:disabled { opacity: 0.5; cursor: default; }
+  /* Compare */
+  .cp-compare-box { max-width: 1100px; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+  .cp-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cp-stage { display: flex; gap: 10px; justify-content: center; align-items: flex-start; flex-wrap: wrap; min-height: 200px; }
+  .cp-big { max-width: min(100%, 520px); max-height: 62vh; object-fit: contain; border-radius: 8px; background: var(--bg-2); flex: 1 1 300px; }
+  .cp-big-fig { margin: 0; flex: 1 1 300px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .cp-big-fig .cp-big { flex: none; max-width: 100%; }
+  .cp-big-cap { font-size: 12.5px; color: var(--text-dim); text-align: center; }
+  .cp-diff { flex: 0 1 auto; image-rendering: auto; }
+  .cp-diff-hint { flex: 1 1 100%; text-align: center; }
+  .cp-wipe { position: relative; width: min(100%, 760px); flex: 1 1 100%; }
+  .cp-wipe-img { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: 8px; }
+  .cp-wipe-over { position: absolute; inset: 0; height: 100%; }
+  .cp-wipe-range { flex: 1 1 100%; max-width: 760px; }
+  @media (max-width: 700px) {
+    .copies-modal, .cp-compare-box { max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; padding: 12px 14px; }
+    #copies-modal, #cp-compare { padding: 0; }
+    .cp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cp-big { max-height: 34vh; flex-basis: 100%; }
+    .cp-big-fig { flex-basis: 100%; }
+    .cp-compare-box .cp-head { flex-wrap: wrap; }
+    .cp-compare-box .cp-modes { order: 3; flex-basis: 100%; }
+  }
   /* ---------- Gallery ---------- */
   #gallery {
     position: fixed;
@@ -6175,6 +6241,57 @@
   </div>
 </div>
 
+<!-- Photos sent twice: the copies panel (35-copies-panel.js) -->
+<div class="modal-backdrop" id="copies-modal" role="dialog" aria-modal="true" aria-labelledby="copies-title">
+  <div class="modal copies-modal">
+    <div class="cp-head">
+      <h3 id="copies-title" data-i18n="cp.title">Photos sent twice</h3>
+      <button type="button" class="icon-btn" id="copies-close" data-i18n-title="cp.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <p class="corr-hint" data-i18n="cp.hint">Some exports hold the same photo twice. Choose what to hide — nothing is deleted, and every hidden copy can be shown again.</p>
+    <div class="cp-rule">
+      <div class="cp-seg" role="radiogroup" aria-labelledby="cp-level-label">
+        <span id="cp-level-label" class="cp-label" data-i18n="cp.level">How strict</span>
+        <label><input type="radio" name="cp-level" value="strict"><span data-i18n="cp.strict">Strict</span></label>
+        <label><input type="radio" name="cp-level" value="balanced"><span data-i18n="cp.balanced">Balanced</span></label>
+        <label><input type="radio" name="cp-level" value="loose"><span data-i18n="cp.loose">Loose</span></label>
+      </div>
+      <label class="cp-field"><span class="cp-label" data-i18n="cp.window">Sent within</span>
+        <select id="cp-window">
+          <option value="60" data-i18n="cp.win60">1 minute</option>
+          <option value="300" data-i18n="cp.win300">5 minutes</option>
+          <option value="1800" data-i18n="cp.win1800">30 minutes</option>
+          <option value="86400" data-i18n="cp.win86400">a day</option>
+        </select>
+      </label>
+      <label class="cp-check"><input type="checkbox" id="cp-same"><span data-i18n="cp.same">From the same person only</span></label>
+    </div>
+    <div class="cp-filters" id="cp-filters" role="group" data-i18n-aria="cp.filters" aria-label="Show"></div>
+    <div class="cp-status" id="cp-status" role="status"></div>
+    <div class="cp-list" id="cp-list"></div>
+    <div class="cp-foot">
+      <button type="button" class="pm-btn" id="cp-sel-sure" data-i18n="cp.selSure">Select all sure</button>
+      <button type="button" class="pm-btn" id="cp-sel-none" data-i18n="cp.selNone">Select none</button>
+      <button type="button" class="pm-btn primary" id="cp-hide">Hide</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="cp-compare" role="dialog" aria-modal="true" aria-labelledby="cp-compare-title">
+  <div class="modal cp-compare-box">
+    <div class="cp-head">
+      <h3 id="cp-compare-title" data-i18n="cp.compare">Compare</h3>
+      <div class="cp-modes" role="group" data-i18n-aria="cp.view" aria-label="View">
+        <button type="button" class="cp-filter" data-cp-mode="side" aria-pressed="true" data-i18n="cp.mSide">Side by side</button>
+        <button type="button" class="cp-filter" data-cp-mode="wipe" aria-pressed="false" data-i18n="cp.mWipe">Slide</button>
+        <button type="button" class="cp-filter" data-cp-mode="diff" aria-pressed="false" data-i18n="cp.mDiff">Differences</button>
+      </div>
+      <button type="button" class="icon-btn" id="cp-compare-close" data-i18n-title="cp.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="cp-filters" id="cp-compare-chips"></div>
+    <div class="cp-stage" id="cp-stage"></div>
+    <p class="corr-hint" id="cp-compare-facts"></p>
+  </div>
+</div>
 <!-- ============ Gallery ============ -->
 <div id="gallery">
   <div class="gal-header">
@@ -6592,11 +6709,58 @@ const STRINGS = {
     'copies.hint': 'Some exports hold the same photo twice, a few seconds apart. The sharper copy stays; hiding the other never changes the export — it is your own correction.',
     'copies.hiddenN': '{n} copies hidden',
     'copies.showAll': 'Show them all again',
-    'copies.find': 'Find photos sent twice',
     'copies.looking': 'Looking… {pct}%',
-    'copies.noneFound': 'No photo appears twice.',
-    'copies.pairLabel': 'Hide the second copy ({date} {time})',
-    'copies.hideTicked': 'Hide the ticked copies',
+    'cp.title': 'Photos sent twice',
+    'cp.close': 'Close',
+    'cp.hint': 'Some exports hold the same photo twice. Choose what to hide — nothing is deleted, and every hidden copy can be shown again.',
+    'cp.level': 'How strict',
+    'cp.strict': 'Strict',
+    'cp.balanced': 'Balanced',
+    'cp.loose': 'Loose',
+    'cp.window': 'Sent within',
+    'cp.win60': '1 minute',
+    'cp.win300': '5 minutes',
+    'cp.win1800': '30 minutes',
+    'cp.win86400': 'a day',
+    'cp.same': 'From the same person only',
+    'cp.filters': 'Show',
+    'cp.f.all': 'All',
+    'cp.f.same': 'Identical files',
+    'cp.f.sure': 'The same picture',
+    'cp.f.maybe': 'Look alike',
+    'cp.f.hidden': 'Hidden',
+    'cp.k.same': 'Identical files',
+    'cp.k.sure': 'The same picture',
+    'cp.k.maybe': 'Looks alike — please check',
+    'cp.alike': '{n} % alike',
+    'cp.apartS': '{n} s apart',
+    'cp.apartM': '{n} min apart',
+    'cp.apartH': '{n} h apart',
+    'cp.twoPeople': 'sent by two people',
+    'cp.groupLabel': '{n} photos, {date}',
+    'cp.stays': 'Stays',
+    'cp.copy': 'Copy',
+    'cp.hide': 'Hide',
+    'cp.hideLabel': 'Hide the copy from {date} {time}',
+    'cp.keepThis': 'Keep this one instead',
+    'cp.hasWords': 'Has its own words — stays',
+    'cp.hideN': 'Hide {n} selected',
+    'cp.selSure': 'Select all sure',
+    'cp.selNone': 'Select none',
+    'cp.noneAll': 'No photo appears twice under this rule.',
+    'cp.noneHere': 'Nothing in this list.',
+    'cp.noneHidden': 'No copy is hidden.',
+    'cp.compare': 'Compare',
+    'cp.view': 'View',
+    'cp.mSide': 'Side by side',
+    'cp.mWipe': 'Slide',
+    'cp.mDiff': 'Differences',
+    'cp.wipeLabel': 'Slide between the photo that stays and the copy',
+    'cp.diffHint': 'Black where the two agree; bright where they differ.',
+    'cp.noDiff': 'These pictures could not be drawn here.',
+    'cp.loading': 'Opening the two photos…',
+    'cp.open': 'Check photos sent twice…',
+    'cmd.copies': 'Photos sent twice',
     'corr.hideWord': 'Hide “{w}” from the word cloud',
     'corr.searchWord': 'Search for “{w}”',
     'corr.wordHint': 'Right-click or long-press a word to hide it.',
@@ -7426,11 +7590,58 @@ const STRINGS = {
     'copies.hint': '有些导出会把同一张照片存两次，相隔几秒。保留更清晰的那份；隐藏另一份不会修改导出文件——这是你自己的更正。',
     'copies.hiddenN': '已隐藏 {n} 份',
     'copies.showAll': '全部重新显示',
-    'copies.find': '查找发了两次的照片',
     'copies.looking': '正在查找… {pct}%',
-    'copies.noneFound': '没有出现两次的照片。',
-    'copies.pairLabel': '隐藏第二份（{date} {time}）',
-    'copies.hideTicked': '隐藏勾选的重复照片',
+    'cp.title': '重复发送的照片',
+    'cp.close': '关闭',
+    'cp.hint': '有些导出会把同一张照片存两次。选择要隐藏哪些——什么都不会删除，每份隐藏的副本都能重新显示。',
+    'cp.level': '严格程度',
+    'cp.strict': '严格',
+    'cp.balanced': '适中',
+    'cp.loose': '宽松',
+    'cp.window': '发送间隔',
+    'cp.win60': '1 分钟内',
+    'cp.win300': '5 分钟内',
+    'cp.win1800': '30 分钟内',
+    'cp.win86400': '一天内',
+    'cp.same': '只看同一个人发的',
+    'cp.filters': '显示',
+    'cp.f.all': '全部',
+    'cp.f.same': '完全相同的文件',
+    'cp.f.sure': '同一张照片',
+    'cp.f.maybe': '看起来很像',
+    'cp.f.hidden': '已隐藏',
+    'cp.k.same': '完全相同的文件',
+    'cp.k.sure': '同一张照片',
+    'cp.k.maybe': '看起来很像——请确认',
+    'cp.alike': '相似度 {n}%',
+    'cp.apartS': '相隔 {n} 秒',
+    'cp.apartM': '相隔 {n} 分钟',
+    'cp.apartH': '相隔 {n} 小时',
+    'cp.twoPeople': '两个人发的',
+    'cp.groupLabel': '{n} 张照片，{date}',
+    'cp.stays': '保留',
+    'cp.copy': '副本',
+    'cp.hide': '隐藏',
+    'cp.hideLabel': '隐藏 {date} {time} 的副本',
+    'cp.keepThis': '改为保留这张',
+    'cp.hasWords': '带有文字——保留',
+    'cp.hideN': '隐藏选中的 {n} 张',
+    'cp.selSure': '选中所有确定的',
+    'cp.selNone': '全部不选',
+    'cp.noneAll': '按这个规则，没有照片出现两次。',
+    'cp.noneHere': '这个列表里没有内容。',
+    'cp.noneHidden': '没有隐藏的副本。',
+    'cp.compare': '对比',
+    'cp.view': '查看方式',
+    'cp.mSide': '并排',
+    'cp.mWipe': '滑动',
+    'cp.mDiff': '差异',
+    'cp.wipeLabel': '在保留的照片和副本之间滑动',
+    'cp.diffHint': '黑色表示两张相同，亮的地方表示不同。',
+    'cp.noDiff': '这两张图片无法在这里绘制。',
+    'cp.loading': '正在打开这两张照片…',
+    'cp.open': '检查重复发送的照片…',
+    'cmd.copies': '重复发送的照片',
     'corr.hideWord': '在词云中隐藏“{w}”',
     'corr.searchWord': '搜索“{w}”',
     'corr.wordHint': '右键或长按一个词可以隐藏它。',
@@ -10029,6 +10240,8 @@ const OVERLAY_PRIORITY = [
   ['#msg-menu',       () => closeMsgMenu()],
   ['#corr-sheet',     () => closeCorrSheet()],
   ['#ai-modal',       () => closeAiCopy()],
+  ['#cp-compare',     () => closeCopyCompare()],
+  ['#copies-modal',   () => closeCopiesPanel()],
   ['#pdf-modal',      () => closeChatPdfModal()],
   ['#archive-modal',  () => closeArchiveModal()],
   ['#corr-modal',     () => closeCorrModal()],
@@ -11010,6 +11223,7 @@ const DEFAULT_SETTINGS = {
   lightboxLocate: false,
   storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
   keepChatText: true,       // the list opens a chat with one click: its text kept on this device (32; Lai, 2026-11-25)
+  copyRule: { level: 'balanced', win: 60, same: true },   // photos sent twice: how strict, how far apart, same person (25)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -11098,6 +11312,11 @@ function sanitizeSettings(raw, report) {
   oneOf('accent', ACCENT_KEYS);
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
+  if (raw.copyRule !== undefined) {
+    const r = raw.copyRule;
+    if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && [60, 300, 1800, 86400].includes(r.win) && typeof r.same === 'boolean') out.copyRule = { level: r.level, win: r.win, same: r.same };
+    else bad();
+  }
   for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
@@ -22585,7 +22804,27 @@ function formatTime(t) {
    ============================================================ */
 const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6, COPY_PARALLEL = 4;
 const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
-const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), ar } | null — for one chat
+/* The reader's rule (the copies panel, 2026-11-27: "more accurate, flexible,
+   advanced"). Balanced is the rule above — calibrated on Lai's export —
+   plus a colour guard; Strict keeps only identical files and the closest
+   pairs; Loose lets more through as look-alikes, never as sure.
+     mean/cell  grey 16×16 difference (out of 255), as before
+     chroma     4×4 colour difference (Cb/Cr, brightness left out): a photo
+                and its black-and-white or filtered version are not "the
+                same picture" — at most a look-alike to check
+   A look-alike may also match after exposure is evened out (below). */
+const COPY_RULES = {
+  strict:   { sure: { mean: 2, cell: 20, chroma: 8 },  maybe: null },
+  balanced: { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 6, cell: 60, chroma: 24 } },
+  loose:    { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 10, cell: 90, chroma: 36 } },
+};
+/* How far apart two photos may be: seconds, and messages in between. */
+const COPY_WINDOWS = { 60: 6, 300: 20, 1800: 60, 86400: 400 };
+function copyRule() {
+  const r = (typeof settings !== 'undefined' && settings.copyRule) || {};
+  return { level: COPY_RULES[r.level] ? r.level : 'balanced', win: COPY_WINDOWS[r.win] ? r.win : COPY_WINDOW_S, same: r.same !== false };
+}
+const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), c: Uint8Array(32), ar, size, w, h } | null — for one chat
 let _copyThumbsGen = -1;
 
 /* A picture someone sent (not a sticker), the kind that can be a copy. */
@@ -22624,9 +22863,22 @@ async function _copyThumb(name) {
       const d = ctx.getImageData(0, 0, 16, 16).data;
       const g = new Uint8Array(256);
       for (let p = 0; p < 256; p++) g[p] = (d[p * 4] * 299 + d[p * 4 + 1] * 587 + d[p * 4 + 2] * 114) / 1000;
-      out = { g, ar: mid.width / Math.max(1, mid.height), size: blob.size };
+      // Colour, without brightness: 4×4 cells of Cb and Cr (averaged down
+      // from the same 128 px picture).
+      const tiny = await createImageBitmap(mid, { resizeWidth: 4, resizeHeight: 4, resizeQuality: 'high' });
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.drawImage(tiny, 0, 0);
+      const q = ctx.getImageData(0, 0, 4, 4).data, cc = new Uint8Array(32);
+      for (let p = 0; p < 16; p++) {
+        const R = q[p * 4], G = q[p * 4 + 1], B = q[p * 4 + 2];
+        cc[p * 2] = Math.max(0, Math.min(255, Math.round(128 - 0.1687 * R - 0.3313 * G + 0.5 * B)));
+        cc[p * 2 + 1] = Math.max(0, Math.min(255, Math.round(128 + 0.5 * R - 0.4187 * G - 0.0813 * B)));
+      }
+      const dim = await _copyImageSize(blob);
+      out = { g, c: cc, ar: mid.width / Math.max(1, mid.height), size: blob.size, w: dim ? dim[0] : 0, h: dim ? dim[1] : 0 };
       if (mid.close) mid.close();
       if (small.close) small.close();
+      if (tiny.close) tiny.close();
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
@@ -22643,21 +22895,80 @@ async function _copyIdentical(nameA, nameB) {
   for (let k = 0; k < u.length; k++) if (u[k] !== v[k]) return false;
   return true;
 }
-/* How different two thumbnails are: mean and largest cell difference (out
-   of 255), and how far their shapes differ. O(256). */
+/* A picture's real size from the first bytes of its file — PNG, JPEG, GIF,
+   WebP, recognised by their bytes, not the name — without decoding it.
+   → [w, h] or null. O(header) (at most 256 KB read, usually a few hundred
+   bytes for JPEG's first frame marker). */
+async function _copyImageSize(blob) {
+  try {
+    const u = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
+    const be16 = i => (u[i] << 8) | u[i + 1], le16 = i => u[i] | (u[i + 1] << 8);
+    const be32 = i => ((u[i] << 24) >>> 0) + (u[i + 1] << 16) + (u[i + 2] << 8) + u[i + 3];
+    if (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47) return [be32(16), be32(20)];
+    if (u[0] === 0x47 && u[1] === 0x49 && u[2] === 0x46) return [le16(6), le16(8)];
+    if (u[0] === 0x52 && u[1] === 0x49 && u[8] === 0x57 && u[9] === 0x45) {           // RIFF … WEBP
+      const k = String.fromCharCode(u[12], u[13], u[14], u[15]);
+      if (k === 'VP8 ') return [le16(26) & 0x3FFF, le16(28) & 0x3FFF];
+      if (k === 'VP8L') { const b = u[21] | (u[22] << 8) | (u[23] << 16) | (u[24] << 24); return [(b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1]; }
+      if (k === 'VP8X') return [1 + (u[24] | (u[25] << 8) | (u[26] << 16)), 1 + (u[27] | (u[28] << 8) | (u[29] << 16))];
+      return null;
+    }
+    if (u[0] === 0xFF && u[1] === 0xD8) {                                               // JPEG: walk the markers
+      let i = 2;
+      while (i + 9 < u.length) {
+        if (u[i] !== 0xFF) { i++; continue; }
+        const m = u[i + 1];
+        if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7) || m === 0xFF) { i += m === 0xFF ? 1 : 2; continue; }
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return [be16(i + 7), be16(i + 5)];
+        i += 2 + be16(i + 2);
+      }
+    }
+  } catch (_) { /* unreadable: no size shown */ }
+  return null;
+}
+/* How different two thumbnails are. O(256).
+     mean, cell    grey difference as stored (out of 255), mean and largest
+     meanN, cellN  the same after evening out exposure: b is fitted to a by
+                   least squares (a ≈ α·b + β, α kept within 0.5–2), so a copy
+                   re-exposed or auto-enhanced on the way still lines up,
+                   while a scene where something moved still differs in a
+                   few cells
+     chroma        4×4 colour difference (Cb/Cr), brightness left out
+     shape         how far the aspect ratios differ */
 function _copyDiff(a, b) {
   if (!a || !b) return null;
-  let sum = 0, cell = 0;
-  for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - b.g[p]); sum += d; if (d > cell) cell = d; }
-  return { mean: sum / 256, cell, shape: Math.abs(a.ar / b.ar - 1) };
+  let sum = 0, cell = 0, sa = 0, sb = 0, sbb = 0, sab = 0;
+  for (let p = 0; p < 256; p++) {
+    const x = a.g[p], y = b.g[p], d = Math.abs(x - y);
+    sum += d; if (d > cell) cell = d;
+    sa += x; sb += y; sbb += y * y; sab += x * y;
+  }
+  const n = 256, varB = sbb / n - (sb / n) ** 2;
+  let alpha = varB > 1 ? (sab / n - (sa / n) * (sb / n)) / varB : 1;
+  alpha = Math.max(0.5, Math.min(2, alpha));
+  const beta = sa / n - alpha * (sb / n);
+  let sumN = 0, cellN = 0;
+  for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - (alpha * b.g[p] + beta)); sumN += d; if (d > cellN) cellN = d; }
+  let chroma = 0;
+  if (a.c && b.c) { for (let p = 0; p < 32; p++) chroma += Math.abs(a.c[p] - b.c[p]); chroma /= 32; }
+  return { mean: sum / n, cell, meanN: sumN / n, cellN, chroma, shape: Math.abs(a.ar / b.ar - 1) };
 }
-/* → 'sure' | 'maybe' | null */
-function _copyMatch(a, b) {
+/* → 'sure' | 'maybe' | null, under the reader's rule (Balanced: the rule
+   calibrated on Lai's export, plus the colour guard). */
+function _copyMatch(a, b, rule = COPY_RULES[copyRule().level]) {
   const d = _copyDiff(a, b);
   if (!d || d.shape > 0.03) return null;
-  if (d.mean < COPY_SURE.mean && d.cell < COPY_SURE.cell) return 'sure';
-  if (d.mean < COPY_MAYBE.mean && d.cell < COPY_MAYBE.cell) return 'maybe';
+  const S = rule.sure, M = rule.maybe;
+  if (d.mean < S.mean && d.cell < S.cell && d.chroma < S.chroma) return 'sure';
+  if (M && d.chroma < M.chroma && ((d.mean < M.mean && d.cell < M.cell) || (d.meanN < M.mean && d.cellN < M.cell))) return 'maybe';
   return null;
+}
+/* "How alike", for people: 100 % the same pixels at a glance, down by one
+   point per third of a grey level (the exposure-evened difference when it
+   is smaller). */
+function _copyAlike(d) {
+  if (!d) return 0;
+  return Math.max(0, Math.min(100, Math.round(100 - Math.min(d.mean, d.meanN) * 100 / 32)));
 }
 /* The last search's numbers, for "Copy numbers for a report" (no picture,
    name or date in them). */
@@ -22665,16 +22976,18 @@ let _copyStats = null;
 
 /* → [{ keep, copy, sure, same }] message indices, by copy in chat order, or
    null when another chat was opened meanwhile. `onProgress(done, of)`. */
-async function findPhotoCopies(onProgress) {
+async function findPhotoCopies(onProgress, opts = copyRule()) {
   const msgs = state.messages, gen = state.loadGen;
+  const rule = COPY_RULES[opts.level] || COPY_RULES.balanced;
+  const winMs = (opts.win || COPY_WINDOW_S) * 1000, ahead = COPY_WINDOWS[opts.win] || COPY_LOOKAHEAD;
   const pairs = [];
   for (let i = 0; i < msgs.length; i++) {
     if (!_copyCandidate(msgs[i])) continue;
     const ti = _copyTime(msgs[i]);
-    for (let j = i + 1; j < msgs.length && j <= i + COPY_LOOKAHEAD; j++) {
+    for (let j = i + 1; j < msgs.length && j <= i + ahead; j++) {
       const n = msgs[j];
-      if (_copyTime(n) - ti > COPY_WINDOW_S * 1000) break;
-      if (_copyCandidate(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
+      if (_copyTime(n) - ti > winMs) break;
+      if (_copyCandidate(n) && (!opts.same || n.sender === msgs[i].sender)) pairs.push([i, j]);
     }
   }
   // Decode every picture that takes part, COPY_PARALLEL at a time, each
@@ -22695,12 +23008,12 @@ async function findPhotoCopies(onProgress) {
   if (onProgress) onProgress(files.length, files.length);
   const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [] };
   // Union–find over the matches; per group: are all links sure / identical?
-  const parent = new Map(), weak = new Set(), notSame = new Set();
+  const parent = new Map(), weak = new Set(), notSame = new Set(), alike = new Map();
   const root = x => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
   for (const [i, j] of pairs) {
     if (gen !== state.loadGen) return null;
     const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
-    const match = _copyMatch(ti, tj), d = _copyDiff(ti, tj);
+    const match = _copyMatch(ti, tj, rule), d = _copyDiff(ti, tj);
     stats.rows.push({ dt: Math.round((_copyTime(msgs[j]) - _copyTime(msgs[i])) / 1000), dm: j - i,
       sa: ti ? ti.size : 0, sb: tj ? tj.size : 0, d, match: match || 'no' });
     if (match) {
@@ -22710,6 +23023,9 @@ async function findPhotoCopies(onProgress) {
       parent.set(a, r); parent.set(b, r);
       if ((weak.has(a) || weak.has(b)) || (match !== 'sure' && !same)) weak.add(r);
       if (notSame.has(a) || notSame.has(b) || !same) notSame.add(r);
+      // The group is as alike as its least alike link.
+      const al = same ? 100 : _copyAlike(d);
+      alike.set(r, Math.min(alike.has(a) ? alike.get(a) : 100, alike.has(b) ? alike.get(b) : 100, al));
     }
   }
   if (gen !== state.loadGen) return null;
@@ -22717,15 +23033,28 @@ async function findPhotoCopies(onProgress) {
   _copyStats = { gen, ...stats };
   const groups = new Map();
   for (const x of parent.keys()) { const r = root(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
-  const out = [];
+  const out = [], groupList = [];
   for (const [r, members] of groups) {
     members.sort((a, b) => a - b);
     // The sharpest copy stays: the largest file, the earlier one on a tie.
     let keep = members[0];
     for (const x of members) if (_copyThumbs.get(msgs[x].attachment.toLowerCase()).size > _copyThumbs.get(msgs[keep].attachment.toLowerCase()).size) keep = x;
-    for (const x of members) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure: !weak.has(r), same: !notSame.has(r) });
+    const sure = !weak.has(r), same = !notSame.has(r);
+    for (const x of members) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure, same });
+    groupList.push({ members, keep, kind: same ? 'same' : sure ? 'sure' : 'maybe', alike: same ? 100 : (alike.get(r) ?? 100),
+      dt: Math.round((_copyTime(msgs[members[members.length - 1]]) - _copyTime(msgs[members[0]])) / 1000) });
   }
+  _copyGroups = groupList.sort((a, b) => a.members[0] - b.members[0]);
+  _copyGroupsGen = gen;
   return out.sort((a, b) => a.copy - b.copy);
+}
+/* The last search's groups (the copies panel shows groups, not pairs):
+   [{ members: [msg idx], keep, kind: 'same'|'sure'|'maybe', alike: %, dt: s }]. */
+let _copyGroups = [], _copyGroupsGen = -1;
+/* A thumbnail's facts for the panel: file size, real pixel size. */
+function copyThumbFacts(name) {
+  const th = _copyThumbs.get(String(name).toLowerCase());
+  return th ? { size: th.size || 0, w: th.w || 0, h: th.h || 0 } : null;
 }
 
 function hidePhotoCopies(list) {
@@ -22750,11 +23079,8 @@ function setCopyHidden(idx, hide) {
     _pruneMsgRecord(c, fp);
   });
 }
-/* My corrections, scrolled to the list of hidden copies. */
-function openHiddenCopies() {
-  openCorrModal();
-  requestAnimationFrame(() => { const s = $('corr-copies-hidden') || $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); });
-}
+/* The hidden copies: the copies panel, on its Hidden list (35). */
+function openHiddenCopies() { openCopiesPanel('hidden'); }
 function hiddenCopyCount() {
   let n = 0;
   for (const m of state.messages) if (m.hiddenCopy) n++;
@@ -22824,7 +23150,7 @@ function showCopyNote(list) {
     note.appendChild(b);
   };
   if (sure.length) btn('copies.showOnce', () => hidePhotoCopies(sure));
-  btn('copies.review', () => { openCorrModal(); requestAnimationFrame(() => { const s = $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); }); });
+  btn('copies.review', () => openCopiesPanel('all'));
   btn('copies.notNow', () => {});
   mainStage.appendChild(note);
 }
@@ -22877,21 +23203,11 @@ function renderCopiesSection(inner) {
     }).then(renderCorrModal));
     row.appendChild(all);
   }
-  const find = _corrEl('button', 'pm-btn', t('copies.find'));
-  find.type = 'button';
-  find.addEventListener('click', async () => {
-    find.disabled = true;
-    const status = _corrEl('span', 'corr-hint', t('copies.looking', { pct: 0 }));
-    row.appendChild(status);
-    const gen = state.loadGen;
-    const list = await findPhotoCopies((d, n) => { status.textContent = t('copies.looking', { pct: Math.round(100 * d / Math.max(1, n)) }); });
-    status.remove();
-    find.disabled = false;
-    if (!list || gen !== state.loadGen) return;        // another chat opened meanwhile
-    _copyFound = list; _copyFoundGen = gen;
-    if ($('corr-modal').classList.contains('open')) renderCorrModal();
-  });
-  row.appendChild(find);
+  // Looking, choosing and comparing happen in the copies panel (35).
+  const open = _corrEl('button', 'pm-btn', t('cp.open'));
+  open.type = 'button';
+  open.addEventListener('click', () => openCopiesPanel('all'));
+  row.appendChild(open);
   if (_copyStats && _copyStats.gen === state.loadGen) {
     const rep = _corrEl('button', 'pm-btn', t('copies.report'));
     rep.type = 'button';
@@ -22900,29 +23216,6 @@ function renderCopiesSection(inner) {
   }
   sec.appendChild(row);
   if (hidden) sec.appendChild(renderHiddenCopies());
-  const last = _copyFoundGen === state.loadGen ? _copyFound : null;
-  const found = (last || []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
-  if (last && !found.length) sec.appendChild(_corrEl('div', 'corr-hint', t('copies.noneFound')));
-  if (found.length) {
-    const grid = _corrEl('div', 'copy-pairs');
-    const ticks = [];
-    for (const p of found) {
-      const item = _corrEl('label', 'copy-pair');
-      const cb = _corrEl('input');
-      cb.type = 'checkbox'; cb.checked = p.sure; cb.name = 'copy-pair';
-      cb.setAttribute('aria-label', t('copies.pairLabel', { date: formatDate(state.messages[p.copy].date), time: formatTime(state.messages[p.copy].time) }));
-      ticks.push([cb, p]);
-      item.appendChild(cb);
-      for (const k of [p.keep, p.copy]) item.appendChild(_copyPairImg(state.messages[k].attachment));
-      item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(state.messages[p.copy].date)} ${formatTime(state.messages[p.keep].time)} · ${formatTime(state.messages[p.copy].time)}` + (p.same ? ' · ' + t('copies.identical') : p.sure ? '' : ' · ' + t('copies.lookAlike'))));
-      grid.appendChild(item);
-    }
-    sec.appendChild(grid);
-    const go = _corrEl('button', 'pm-btn primary', t('copies.hideTicked'));
-    go.type = 'button';
-    go.addEventListener('click', () => hidePhotoCopies(ticks.filter(([cb]) => cb.checked).map(([, p]) => p)).then(renderCorrModal));
-    sec.appendChild(go);
-  }
   inner.appendChild(sec);
 }
 
@@ -22931,9 +23224,10 @@ function renderCopiesSection(inner) {
    and pictures load only when they scroll into view. O(N) to list + O(rows). */
 let _copyHiddenShown = 30;
 const COPY_WHY = { same: 'copies.why.same', sure: 'copies.why.sure', maybe: 'copies.why.maybe', manual: 'copies.why.manual' };
-function renderHiddenCopies() {
+function renderHiddenCopies(opts = {}) {
   const box = _corrEl('div', 'copy-hidden');
-  box.id = 'corr-copies-hidden';
+  if (!opts.noId) box.id = 'corr-copies-hidden';
+  const after = opts.after || renderCorrModal;
   box.appendChild(_corrEl('div', 'corr-hint', t('copies.hiddenListHint')));
   const c = corrStore(false), msgs = state.messages;
   const idx = [];
@@ -22966,7 +23260,7 @@ function renderHiddenCopies() {
     const back = _corrEl('button', 'pm-btn', t('copies.showAgain'));
     back.type = 'button';
     back.setAttribute('aria-label', t('copies.showAgainLabel', { date: formatDate(msgs[i].date), time: formatTime(msgs[i].time) }));
-    back.addEventListener('click', () => setCopyHidden(i, false).then(renderCorrModal));
+    back.addEventListener('click', () => setCopyHidden(i, false).then(after));
     item.appendChild(back);
     list.appendChild(item);
   }
@@ -22974,7 +23268,7 @@ function renderHiddenCopies() {
   if (idx.length > _copyHiddenShown) {
     const more = _corrEl('button', 'pm-btn', t('copies.showMore', { n: Math.min(30, idx.length - _copyHiddenShown).toLocaleString() }));
     more.type = 'button';
-    more.addEventListener('click', () => { _copyHiddenShown += 30; renderCorrModal(); });
+    more.addEventListener('click', () => { _copyHiddenShown += 30; after(); });
     box.appendChild(more);
   }
   return box;
@@ -23002,7 +23296,7 @@ function copyCollectionsAction(what) {
   if (what === 'once') {
     const sure = (_copyFoundGen === state.loadGen && _copyFound ? _copyFound : []).filter(p => p.sure && state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
     hidePhotoCopies(sure).then(() => { if ($('analytics').classList.contains('open')) refreshAnalyticsBody(); });
-  } else openHiddenCopies();
+  } else openCopiesPanel(what === 'see' ? 'hidden' : 'all');
 }
 
 /* Numbers only, to calibrate the rule on real exports without sharing them:
@@ -23290,12 +23584,15 @@ async function _pvMake(name) {
 }
 
 /* ---- the photo-copies fingerprint ---- */
+/* A fingerprint kept from an earlier search. One from before the colour
+   cells (2026-11-27) is not used: the picture is read once more, and the
+   fuller one replaces it. */
 async function cachedCopyThumb(name) {
   const rec = await _pvGet(name);
-  return rec && rec.g ? { g: rec.g, ar: rec.ar, size: rec.size } : null;
+  return rec && rec.g && rec.c ? { g: rec.g, c: rec.c, ar: rec.ar, size: rec.size, w: rec.cw || 0, h: rec.ch || 0 } : null;
 }
 function storeCopyThumb(name, th) {
-  if (th) _pvMerge(name, { g: th.g, ar: th.ar, size: th.size });
+  if (th) _pvMerge(name, { g: th.g, c: th.c, ar: th.ar, size: th.size, cw: th.w, ch: th.h });
 }
 
 /* ---- photo shapes: remembered as the chat shows them, read on open ---- */
@@ -25276,6 +25573,7 @@ const CMDK_COMMANDS = [
   { id: 'immersive', key: 'cmd.immersive', icon: 'expand', chat: true, run: () => toggleImmersive() },
   { id: 'contact', key: 'cmd.contact', icon: 'contact', chat: true, run: () => openProfileModal() },
   { id: 'corrections', key: 'cmd.corrections', icon: 'edit', chat: true, run: () => openCorrModal() },
+  { id: 'copies', key: 'cmd.copies', icon: 'gallery', chat: true, run: () => openCopiesPanel('all') },
   { id: 'pdf', key: 'cmd.pdf', icon: 'print', chat: true, run: () => openChatPdfModal() },
   { id: 'archive', key: 'cmd.archive', icon: 'keepsake', chat: true, run: () => openArchiveModal() },
   { id: 'open', key: 'cmd.open', icon: 'plus', chat: false, run: () => (IS_IOS ? $('in-zip') : $('in-folder')).click() },
@@ -25388,6 +25686,318 @@ $('cmdk-input').addEventListener('keydown', e => {
   else if (e.key === 'Enter') { e.preventDefault(); _cmdkRun(_cmdk.sel); }
 });
 $('cmdk').addEventListener('click', e => { if (e.target === $('cmdk')) closeCmdk(); });
+/* ============================================================
+   PHOTOS SENT TWICE — the copies panel (Lai, 2026-11-27: "refine the UI for
+   the duplicate detector: more accurate, flexible and more advanced")
+
+   The finding itself is 25-photo-copies.js. This is where the reader looks
+   and decides, in one place instead of a section of My corrections:
+     · the rule: Strict / Balanced / Loose, how far apart (1 min … a day),
+       same person only — changing one looks again (the fingerprints are
+       kept for the chat, so a second look costs O(pairs), no decoding);
+     · filters with counts: all, identical files, the same picture, looks
+       alike, hidden;
+     · GROUPS, not pairs (a photo sent three times is one card): the photo
+       that stays is marked, any other can be chosen to stay instead; each
+       photo shows its time, real size in pixels and file size; a group says
+       how alike and how far apart;
+     · a tick per copy (identical / same picture ticked, look-alikes not),
+       "Select all sure", "Select none", "Hide n selected";
+     · Compare: the two big, side by side, a slider between them, or the
+       differences lit up (|a − b| × 4 per colour, drawn on this device).
+   Hiding stays what it was: the reader's own correction, listed, undoable,
+   never a change to the export; a copy with words of its own never hides.
+   ============================================================ */
+const _cp = { filter: 'all', sel: new Map(), keep: new Map(), busy: false, gen: -1, urls: [] };
+const CP_FILTER_KEY = { all: 'cp.f.all', same: 'cp.f.same', sure: 'cp.f.sure', maybe: 'cp.f.maybe', hidden: 'cp.f.hidden' };
+const CP_KIND_KEY = { same: 'cp.k.same', sure: 'cp.k.sure', maybe: 'cp.k.maybe' };
+
+function openCopiesPanel(filter) {
+  if (!state.messages.length) return;
+  closeHeaderMenu(false);
+  if ($('corr-modal').classList.contains('open')) closeCorrModal();
+  if (filter) _cp.filter = filter;
+  const r = copyRule();
+  for (const el of document.querySelectorAll('input[name="cp-level"]')) el.checked = el.value === r.level;
+  $('cp-window').value = String(r.win);
+  $('cp-same').checked = r.same;
+  $('copies-modal').classList.add('open');
+  trapFocus($('copies-modal'));
+  if (_copyGroupsGen !== state.loadGen || _cp.gen !== state.loadGen) _cpSearch();
+  else _cpRender();
+}
+function closeCopiesPanel() {
+  closeCopyCompare();
+  const m = $('copies-modal');
+  if (!m.classList.contains('open')) return;
+  releaseFocusFrom(m);
+  m.classList.remove('open');
+}
+
+/* Look (again) under the current rule; the ticks start from the verdicts. */
+async function _cpSearch() {
+  if (_cp.busy) return;
+  _cp.busy = true;
+  const gen = state.loadGen;
+  const status = $('cp-status');
+  $('cp-list').replaceChildren();
+  status.textContent = t('copies.looking', { pct: 0 });
+  const list = await findPhotoCopies((d, n) => { status.textContent = t('copies.looking', { pct: Math.round(100 * d / Math.max(1, n)) }); });
+  _cp.busy = false;
+  if (!list || gen !== state.loadGen) return;
+  _copyFound = list; _copyFoundGen = gen;          // the note and Memories say the same
+  _cp.gen = gen;
+  _cp.sel.clear(); _cp.keep.clear();
+  for (const g of _copyGroups) for (const x of g.members) if (x !== g.keep) _cp.sel.set(x, g.kind !== 'maybe');
+  status.textContent = '';
+  if ($('copies-modal').classList.contains('open')) _cpRender();
+}
+
+/* A group as the reader sees it now: who stays (their choice or the
+   finder's), and its copies still shown. */
+function _cpKeeper(g) { return _cp.keep.has(g.members[0]) ? _cp.keep.get(g.members[0]) : g.keep; }
+function _cpOpenCopies(g) {
+  const k = _cpKeeper(g);
+  return g.members.filter(x => x !== k && !state.messages[x].hiddenCopy);
+}
+/* Listed: groups with something that can be hidden (a copy with words of
+   its own never hides, so a group of only those has nothing to choose). */
+function _cpGroupsShown() {
+  if (_copyGroupsGen !== state.loadGen) return [];
+  return _copyGroups.filter(g => g.members.some(x => !state.messages[x].hiddenCopy && _copyBare(state.messages[x]) && x !== _cpKeeper(g)) ||
+    (_cp.keep.has(g.members[0]) && _cpOpenCopies(g).length));
+}
+
+function _cpRender() {
+  const groups = _cpGroupsShown();
+  const count = { all: groups.length, same: 0, sure: 0, maybe: 0, hidden: hiddenCopyCount() };
+  for (const g of groups) count[g.kind]++;
+  const bar = $('cp-filters');
+  bar.replaceChildren();
+  for (const f of ['all', 'same', 'sure', 'maybe', 'hidden']) {
+    const b = _corrEl('button', 'cp-filter' + (_cp.filter === f ? ' on' : ''), `${t(CP_FILTER_KEY[f])} · ${count[f].toLocaleString()}`);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(_cp.filter === f));
+    b.addEventListener('click', () => { _cp.filter = f; _cpRender(); });
+    bar.appendChild(b);
+  }
+  const list = $('cp-list');
+  list.replaceChildren();
+  const foot = $('copies-modal').querySelector('.cp-foot');
+  if (_cp.filter === 'hidden') {
+    foot.hidden = true;
+    if (!count.hidden) list.appendChild(_corrEl('p', 'corr-hint', t('cp.noneHidden')));
+    else list.appendChild(renderHiddenCopies({ noId: true, after: _cpRender }));
+    return;
+  }
+  foot.hidden = false;
+  const shown = groups.filter(g => _cp.filter === 'all' || g.kind === _cp.filter);
+  if (!shown.length) list.appendChild(_corrEl('p', 'corr-hint', t(groups.length ? 'cp.noneHere' : 'cp.noneAll')));
+  for (const g of shown) list.appendChild(_cpCard(g));
+  _cpFoot();
+}
+
+function _cpApart(s) {
+  return s < 60 ? t('cp.apartS', { n: s }) : s < 3600 ? t('cp.apartM', { n: Math.round(s / 60) }) : t('cp.apartH', { n: Math.round(s / 3600) });
+}
+function _cpBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function _cpFacts(idx) {
+  const m = state.messages[idx], f = copyThumbFacts(m.attachment);
+  const parts = [formatTime(m.time)];
+  if (f && f.w && f.h) parts.push(`${f.w}×${f.h}`);
+  if (f && f.size) parts.push(_cpBytes(f.size));
+  return parts.join(' · ');
+}
+
+function _cpCard(g) {
+  const msgs = state.messages, keeper = _cpKeeper(g);
+  const card = _corrEl('section', 'cp-card cp-' + g.kind);
+  card.setAttribute('aria-label', t('cp.groupLabel', { n: g.members.length, date: formatDate(msgs[g.members[0]].date) }));
+  const head = _corrEl('div', 'cp-card-head');
+  head.appendChild(_corrEl('span', 'cp-kind', t(CP_KIND_KEY[g.kind])));
+  const meta = [formatDate(msgs[g.members[0]].date)];
+  if (g.kind !== 'same') meta.push(t('cp.alike', { n: g.alike }));
+  meta.push(_cpApart(g.dt));
+  if (msgs[g.members[0]].sender !== msgs[g.members[g.members.length - 1]].sender) meta.push(t('cp.twoPeople'));
+  head.appendChild(_corrEl('span', 'cp-meta', meta.join(' · ')));
+  const cmp = _corrEl('button', 'pm-btn cp-compare-btn', t('cp.compare'));
+  cmp.type = 'button';
+  cmp.addEventListener('click', () => openCopyCompare(g));
+  head.appendChild(cmp);
+  card.appendChild(head);
+  const row = _corrEl('div', 'cp-tiles');
+  for (const x of g.members) {
+    if (msgs[x].hiddenCopy) continue;
+    const tile = _corrEl('figure', 'cp-tile' + (x === keeper ? ' cp-keep' : ''));
+    tile.appendChild(_copyPairImg(msgs[x].attachment));
+    const cap = _corrEl('figcaption', 'cp-cap');
+    cap.appendChild(_corrEl('span', 'cp-facts', _cpFacts(x)));
+    if (x === keeper) cap.appendChild(_corrEl('span', 'cp-badge', t('cp.stays')));
+    else if (!_copyBare(msgs[x])) cap.appendChild(_corrEl('span', 'cp-words', t('cp.hasWords')));
+    else {
+      const lab = _corrEl('label', 'cp-tick');
+      const cb = _corrEl('input');
+      cb.type = 'checkbox';
+      cb.checked = !!_cp.sel.get(x);
+      cb.setAttribute('aria-label', t('cp.hideLabel', { time: formatTime(msgs[x].time), date: formatDate(msgs[x].date) }));
+      cb.addEventListener('change', () => { _cp.sel.set(x, cb.checked); _cpFoot(); });
+      lab.append(cb, _corrEl('span', null, t('cp.hide')));
+      cap.appendChild(lab);
+      const kb = _corrEl('button', 'cp-keep-btn', t('cp.keepThis'));
+      kb.type = 'button';
+      kb.addEventListener('click', () => {
+        // This one stays instead; the one that stayed becomes a copy, ticked
+        // as the group's verdict says.
+        _cp.keep.set(g.members[0], x);
+        _cp.sel.set(keeper, g.kind !== 'maybe' && _copyBare(msgs[keeper]));
+        _cp.sel.delete(x);
+        _cpRender();
+      });
+      cap.appendChild(kb);
+    }
+    tile.appendChild(cap);
+    row.appendChild(tile);
+  }
+  card.appendChild(row);
+  return card;
+}
+
+/* What "Hide" will hide: every ticked copy of a shown group, beside the
+   photo that stays. */
+function _cpSelected() {
+  const out = [];
+  for (const g of _cpGroupsShown()) {
+    const keep = _cpKeeper(g);
+    for (const x of _cpOpenCopies(g)) if (_cp.sel.get(x) && _copyBare(state.messages[x])) out.push({ keep, copy: x, sure: g.kind !== 'maybe', same: g.kind === 'same' });
+  }
+  return out;
+}
+function _cpFoot() {
+  const n = _cpSelected().length;
+  const b = $('cp-hide');
+  b.textContent = t('cp.hideN', { n: n.toLocaleString() });
+  b.disabled = n === 0;
+}
+$('cp-hide').addEventListener('click', async () => {
+  const list = _cpSelected();
+  if (!list.length) return;
+  await hidePhotoCopies(list);
+  _cpRender();
+});
+$('cp-sel-sure').addEventListener('click', () => {
+  for (const g of _cpGroupsShown()) for (const x of _cpOpenCopies(g)) _cp.sel.set(x, g.kind !== 'maybe');
+  _cpRender();
+});
+$('cp-sel-none').addEventListener('click', () => { _cp.sel.clear(); _cpRender(); });
+$('copies-close').addEventListener('click', closeCopiesPanel);
+$('copies-modal').addEventListener('click', e => { if (e.target === $('copies-modal')) closeCopiesPanel(); });
+/* The rule: saved as the reader's choice, then a fresh look. */
+function _cpRuleChanged() {
+  const level = (document.querySelector('input[name="cp-level"]:checked') || {}).value || 'balanced';
+  settings.copyRule = { level, win: +$('cp-window').value, same: $('cp-same').checked };
+  saveSettings(settings);
+  _cpSearch();
+}
+for (const el of document.querySelectorAll('input[name="cp-level"]')) el.addEventListener('change', _cpRuleChanged);
+$('cp-window').addEventListener('change', _cpRuleChanged);
+$('cp-same').addEventListener('change', _cpRuleChanged);
+
+/* ---------------- Compare ----------------
+   The photo that stays beside one copy (chips switch between copies when
+   there are more). Three ways to look: side by side; one over the other
+   with a slider; the differences lit up. Pictures are read for this view
+   only and let go when it closes. */
+const _cmp = { g: null, a: -1, b: -1, mode: 'side', bmpA: null, bmpB: null, gen: 0 };
+function _cmpFree() {
+  for (const u of _cp.urls) URL.revokeObjectURL(u);
+  _cp.urls = [];
+  for (const k of ['bmpA', 'bmpB']) { if (_cmp[k] && _cmp[k].close) _cmp[k].close(); _cmp[k] = null; }
+}
+async function openCopyCompare(g, other) {
+  const keeper = _cpKeeper(g);
+  const copies = g.members.filter(x => x !== keeper && !state.messages[x].hiddenCopy);
+  _cmp.g = g; _cmp.a = keeper; _cmp.b = other != null ? other : copies[0];
+  _cmpFree();
+  const gen = ++_cmp.gen;
+  const box = $('cp-compare');
+  box.classList.add('open');
+  trapFocus(box);
+  const chips = $('cp-compare-chips');
+  chips.replaceChildren();
+  if (copies.length > 1) for (const x of copies) {
+    const c = _corrEl('button', 'cp-filter' + (x === _cmp.b ? ' on' : ''), formatTime(state.messages[x].time));
+    c.type = 'button';
+    c.setAttribute('aria-pressed', String(x === _cmp.b));
+    c.addEventListener('click', () => openCopyCompare(g, x));
+    chips.appendChild(c);
+  }
+  $('cp-stage').replaceChildren(_corrEl('p', 'corr-hint', t('cp.loading')));
+  const [ba, bb] = await Promise.all([getMediaBlob(state.messages[_cmp.a].attachment, { keep: false }), getMediaBlob(state.messages[_cmp.b].attachment, { keep: false })]);
+  if (gen !== _cmp.gen || !ba || !bb) return;
+  _cp.urls = [URL.createObjectURL(ba), URL.createObjectURL(bb)];
+  try { [_cmp.bmpA, _cmp.bmpB] = await Promise.all([createImageBitmap(ba), createImageBitmap(bb)]); } catch (_) { _cmp.bmpA = _cmp.bmpB = null; }
+  if (gen !== _cmp.gen) return;
+  $('cp-compare-facts').textContent = `${t('cp.stays')}: ${_cpFacts(_cmp.a)}  ·  ${t('cp.copy')}: ${_cpFacts(_cmp.b)}` + (g.kind === 'same' ? '  ·  ' + t('cp.k.same') : '  ·  ' + t('cp.alike', { n: g.alike }));
+  _cmpShow(_cmp.mode);
+}
+function _cmpShow(mode) {
+  _cmp.mode = mode;
+  for (const b of document.querySelectorAll('#cp-compare [data-cp-mode]')) b.setAttribute('aria-pressed', String(b.dataset.cpMode === mode));
+  const stage = $('cp-stage');
+  if (_cp.urls.length < 2) return;
+  const img = (u, cls) => { const i = _corrEl('img', cls); i.alt = ''; i.src = u; return i; };
+  if (mode === 'side') {
+    // Each picture says which it is.
+    const fig = (u, label, idx) => { const f = _corrEl('figure', 'cp-big-fig'); f.append(img(u, 'cp-big'), _corrEl('figcaption', 'cp-big-cap', `${label} · ${_cpFacts(idx)}`)); return f; };
+    stage.replaceChildren(fig(_cp.urls[0], t('cp.stays'), _cmp.a), fig(_cp.urls[1], t('cp.copy'), _cmp.b));
+  } else if (mode === 'wipe') {
+    const wrap = _corrEl('div', 'cp-wipe');
+    const under = img(_cp.urls[0], 'cp-wipe-img'), over = img(_cp.urls[1], 'cp-wipe-img cp-wipe-over');
+    const range = _corrEl('input', 'cp-wipe-range');
+    range.type = 'range'; range.min = '0'; range.max = '100'; range.value = '50';
+    range.setAttribute('aria-label', t('cp.wipeLabel'));
+    const set = () => { over.style.clipPath = `inset(0 0 0 ${range.value}%)`; };
+    range.addEventListener('input', set);
+    set();
+    wrap.append(under, over);
+    stage.replaceChildren(wrap, range);
+  } else {
+    stage.replaceChildren(_cmpDiffCanvas() || _corrEl('p', 'corr-hint', t('cp.noDiff')), _corrEl('p', 'corr-hint cp-diff-hint', t('cp.diffHint')));
+  }
+}
+/* The differences, lit up: both pictures drawn at the same size (≤ 720 px
+   wide), each pixel |a − b| per colour × 4 — black where they agree. O(pixels). */
+function _cmpDiffCanvas() {
+  const A = _cmp.bmpA, B = _cmp.bmpB;
+  if (!A || !B) return null;
+  const w = Math.min(720, A.width), h = Math.max(1, Math.round(w * A.height / A.width));
+  const draw = bmp => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h); return x.getImageData(0, 0, w, h); };
+  const da = draw(A), db = draw(B);
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h; out.className = 'cp-big cp-diff';
+  const ctx = out.getContext('2d');
+  const res = ctx.createImageData(w, h), p = res.data, a = da.data, b = db.data;
+  for (let i = 0; i < p.length; i += 4) {
+    p[i] = Math.min(255, Math.abs(a[i] - b[i]) * 4);
+    p[i + 1] = Math.min(255, Math.abs(a[i + 1] - b[i + 1]) * 4);
+    p[i + 2] = Math.min(255, Math.abs(a[i + 2] - b[i + 2]) * 4);
+    p[i + 3] = 255;
+  }
+  ctx.putImageData(res, 0, 0);
+  return out;
+}
+function closeCopyCompare() {
+  const box = $('cp-compare');
+  if (!box.classList.contains('open')) return;
+  _cmp.gen++;
+  _cmpFree();
+  $('cp-stage').replaceChildren();
+  releaseFocusFrom(box);
+  box.classList.remove('open');
+}
+for (const b of document.querySelectorAll('#cp-compare [data-cp-mode]')) b.addEventListener('click', () => _cmpShow(b.dataset.cpMode));
+$('cp-compare-close').addEventListener('click', closeCopyCompare);
+$('cp-compare').addEventListener('click', e => { if (e.target === $('cp-compare')) closeCopyCompare(); });
 </script>
 </body>
 </html>

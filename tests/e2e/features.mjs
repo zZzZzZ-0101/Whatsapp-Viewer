@@ -226,9 +226,9 @@ await page.evaluate(async i => { await setCopyHidden(i, true); }, photoIdx);
 await page.evaluate(() => openAnalytics('collections'));
 await page.waitForSelector('[data-mem-copies="see"]', { timeout: 15000 });
 await page.click('[data-mem-copies="see"]');
-await page.waitForSelector('#corr-modal.open', { timeout: 10000 });
-check('F10 it opens My corrections at the hidden copies', await page.evaluate(() => !!($('corr-copies-hidden') || $('corr-copies'))));
-await page.evaluate(async i => { closeCorrModal(); closeAnalytics(); await setCopyHidden(i, false); }, photoIdx);
+await page.waitForSelector('#copies-modal.open', { timeout: 10000 });
+check('F10 it opens the copies panel on the hidden copies (2026-11-27: the panel replaced the list in My corrections)', await page.evaluate(() => _cp.filter === 'hidden' && document.querySelectorAll('#cp-list .copy-pair-hidden').length === 1));
+await page.evaluate(async i => { closeCopiesPanel(); closeAnalytics(); await setCopyHidden(i, false); }, photoIdx);
 
 // ---------- F11 ----------
 console.log('\nF11 a dropped folder, read to the bottom');

@@ -77,6 +77,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/32-saved-texts.js` | the chat's text kept on this device (own database, never in a backup) so the chat list opens it with one click; ✕ in the list forgets it |
 | `scripts/33-river-day.js` | option E step 2: the time river (month bars, ★ bookmarks) behind the timeline, and This day (the panel the chat's name opens) |
 | `scripts/34-immersive-cmdk.js` | option E step 3: immersive reading (F) and the Ctrl/⌘K box (dates, words, chats, commands) |
+| `scripts/35-copies-panel.js` | Photos sent twice: the panel — the rule (strict / balanced / loose, how far apart, same person), filters, groups with who stays, Compare (side by side, slider, differences) |
 | `scripts/26-copy-for-ai.js` | Copy for AI (AI_BRIDGE Step 0): an anonymised excerpt in a preview; copies, never sends |
 
 Find a built-file line in the sources: `node tools/build.mjs --where 12345`.

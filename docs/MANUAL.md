@@ -643,12 +643,34 @@ it is **sure** about and how many only **look alike**:
 
 - **Show each once** hides the copies it is sure about. The sharper copy
   (the larger file) stays.
-- **Let me check** shows the pairs side by side in My corrections — sure
-  pairs are ticked, look-alikes are not; tick what you want hidden.
+- **Let me check** opens **Photos sent twice** (also from My corrections,
+  Memories, and Ctrl/⌘K → "Photos sent twice"). There:
+  - **How strict**: *Strict* (identical files and the very closest only),
+    *Balanced* (the usual), *Loose* (more look-alikes to check — never more
+    that it is sure about). **Sent within**: 1 minute, 5 or 30 minutes, or a
+    day. **From the same person only** (on by default; off also finds a photo
+    one person sent back to the other). Your choice is remembered; changing
+    it looks again in a moment.
+  - Filters: **All · Identical files · The same picture · Look alike ·
+    Hidden**, each with its count.
+  - Each card is one photo with all its copies (a photo sent three times is
+    one card): how alike they are and how far apart, each photo's time, size
+    in pixels and file size. The one that stays is marked **Stays**; **Keep
+    this one instead** on any other. Copies the viewer is sure about are
+    ticked, look-alikes are not; **Select all sure**, **Select none**, then
+    **Hide n selected**.
+  - **Compare** shows the two big: **Side by side**, **Slide** (one over the
+    other, with a slider), or **Differences** (black where they agree, bright
+    where they differ).
 - **Not now** leaves everything as it is.
 
+How it decides: the pictures are compared at a glance (grey 16×16 and their
+colours, 4×4); a copy whose brightness changed on the way still lines up as a
+look-alike, while a black-and-white or filtered version is never taken for
+"the same picture" — at most a look-alike for you to check.
+
 **See exactly what was hidden.** After hiding, the confirmation has **See
-them**; any time later, My corrections → "Photos the export contains twice"
+them**; any time later, **Photos sent twice → Hidden** (and My corrections)
 shows the same list. Each hidden copy (right, faded) stands beside the photo
 that stays (left), with when it was sent and why it was taken for a copy
 ("identical file", "the same picture", "looked alike — you chose to hide it",
