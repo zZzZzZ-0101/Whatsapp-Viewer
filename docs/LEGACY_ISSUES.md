@@ -117,7 +117,7 @@ Now `humaniseDuration` ("2h 5m"). The old formatter was only used by the
 activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
 2 h 5 min 3 s apart → "2h 5m"; failed on the old file with "125m 3s").
 
-## L-08 Paint cost — **OPEN (Phase 5)**
+## L-08 Paint cost — **CLOSED 2026-11-27 (measured: no difference)**
 
 15 `transition: all`, 41 `backdrop-filter` declarations (stacked blurred bars),
 `refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
@@ -125,6 +125,12 @@ Flagged June 2, never done.
 **2026-11-23 scan:** `transition: all` is down to **0** (`npm run check` counts
 them as `transition:all`); the 41 `backdrop-filter`s and the `offsetTop`
 re-reads remain. No measured slowdown has been reported; leave it until one is.
+**2026-11-27, measured** (390 px phone, CPU slowed 4×, real wheel through a
+3,000-message chat, 3 runs × light/dark): frames over 50 ms — 21 on average
+with the blurs, 22 without; same medians. The blurs stay. The slow frames on a
+slowed phone are the browser drawing new rows (software raster in this
+emulation exaggerates it); our script is < 2 ms a frame. A real phone's GPU
+could still differ — re-measure there if a reader reports a stutter.
 
 ## L-09 Strings that bypass i18n — **FIXED 2026-10-11**
 
@@ -166,11 +172,12 @@ dialog kept showing the old theme. Removed `.wp-tile` CSS, unused
 `body.wp-pattern`, `wp.default`; import now calls `syncSettingsUI()`.
 **Evidence:** smoke R-L12 (theme + accent tiles reflect the import).
 
-## L-13 Phones — **NEEDS-LAI (Phase 5 decision)**
+## L-13 Phones — **DONE (Phase 5, 2026-10-14; status corrected 2026-11-27)**
 
-There is no tested way to open the viewer on a phone. iOS opens local HTML in a
-preview that does not run JavaScript; Android behaviour varies by browser. See
-ROADMAP Phase 5 for the options (offline PWA vs file-only).
+There was no tested way to open the viewer on a phone. Phase 5 shipped the
+installable offline app (`app/`, `test:app`) and the phone layout (`test:phone`,
+`test:walk`). Still open: a real iPhone has not been tried, and the app needs
+GitHub Pages turned on (see `.github/workflows/pages.yml`).
 
 ## L-14 Fast-flick lazy loading lags — **FIXED 2026-10-11**
 
@@ -197,12 +204,22 @@ loads. **Evidence:** smoke R-L11 "imported name shown … not a stale cached nam
 (some browsers, scripted drops), silently dropped every file. Now falls back to
 `dataTransfer.files`. **Evidence:** every scripted drop in smoke/zip suites.
 
-## L-17 Group chats (4–5 people) are messy and confusing — **OPEN (Lai, 2026-10-11; later stage)**
+## L-17 Group chats (4–5 people) are messy and confusing — **DONE 2026-11-27 (Lai: "proceed with all candidates")**
 
 Lai: "opening a group chat … is messy and right now the UI is extremely bad and
 confusing." Not in the roadmap before; added to Phase 5 (item 6; the roadmap was renumbered on 2026-10-11). Review of
 six concrete problems + a proposal: HANDOVER 2026-10-11; screenshots in
 `docs/design/group-chat-review/` (screenshots of the old interface, removed 2026-11-25; in git history). Waiting for Lai's approval of a plan.
+**2026-11-27, re-checked on today's build** (a five-person group at 1280 and
+390 px): five of the six October problems had been fixed on the way —
+"Which one are you?" is asked in groups (with "just reading"); one colour per
+person (no repeats, names ≥ 5 : 1 on their bubbles); the header shows the group
+and "Alex, Jordan, Sam, Mei, You"; no avatar on your own bubbles; the media
+count says "86 media (38 in this export)"; the phone header fits; removing a
+participant has an icon, asks first and can be undone. The sixth — three words
+for one choice ("Swap which side is 'me'", "View chat as…", "Set as me") — is
+now one: **Which one is me / This is me** (哪一个是我 / 这是我), in ⚙, the
+picker and Group info. `test:review` V13 keeps all of it.
 
 ## L-18 Hygiene noticed in Phase 1 — **FIXED 2026-10-11**
 
@@ -1001,6 +1018,87 @@ words, chats and commands. **Found on the way (fixed, each with a test):**
 **Evidence:** `test:river` 27 checks (new); `test:walk` W5, `test:truth` T10,
 `test:spacing` P7 / P2 updated. README rewritten (screenshots of the new UI from
 made-up chats, `npm run screenshots`); old review screenshots removed.
+
+## L-65 The final review (ROADMAP 总审查) — **DONE 2026-11-27**
+
+An independent reviewer read `src/` from the first commit to v2.0.0 against
+CLAUDE.md, MARKET.md and EDGE_CASES.md. Each finding that held up was reproduced
+in `test:review` first (every check failed before its fix), then fixed:
+- **a refused save looked done**: `dbPut` resolved when the request succeeded,
+  but a full disk refuses the write when the transaction commits. Bookmarks
+  vanished on reload with no word. Now it resolves on `oncomplete`, and every
+  bookmark save says when it could not be kept (V1);
+- **search results**: the line above a match could be a call ("Missed voice
+  call") and said "[Media]" in Chinese (V2);
+- **✕ on the open chat** came back with its next save: the record in memory
+  still said "shown" (V3);
+- **a folder or .zip with no chat**, dropped or picked while a chat was open,
+  replaced the chat with an error page whose only button reloaded; every way
+  in reset first. Now nothing is reset until a chat is found (V4);
+- **restoring a backup** deleted the bookmarks made since (rule 3): they stay (V5);
+- a linked export's kept text was forgotten even when the new copy could not
+  be stored (V6);
+- **the time river** was one Tab stop per month (120 for ten years): now one,
+  with ← → Home End (V7);
+- **a jump during the first draw** (⌘K, the list) interleaved with it: the
+  window broke and the reader landed at the bottom. The first draw is now a
+  DOM op like every other (single mutator) (V8);
+- small: 31 February in ⌘K, "0 years ago" at 360–364 days, the backup picker
+  holding its file, the app manifest's "lost conversation", "Chat" untranslated;
+  inflated zip photos and preview URLs of the previous chat are let go.
+Not taken: the `'Me'` / `'Unknown'` placeholders are identity keys compared with
+sender names, not display text; the O(days) count in This day runs once per
+change of day. Open for Lai: the two corpus sets still marked "UNVERIFIED",
+the PDF date range (MARKET "behind"), L-17 (group plan), L-02 (old repro).
+
+## L-66 Whole-repository scan (Lai: "search the areas to improve") — **DONE 2026-11-27**
+
+Scanned: tracked files and sizes, dead code and i18n keys, every doc link,
+CI and dependencies, coverage, the offline rule's enforcement, browser claims.
+- **The browser now enforces rule 1**: a Content-Security-Policy `<meta>`
+  (`default-src 'none'`, `connect-src 'none'`; data:/blob: for media and the
+  emoji font; only the app's own manifest and worker). Until now "offline"
+  rested on the tests and on discipline. `static-checks` fails if the policy
+  is missing, late or widened; `test:review` V11 shows a fetch and an image
+  refused before they leave; every suite counts a refusal as a page error.
+- **Accessible names** (found by axe-core 4.14's new WCAG 2.5.3 rule): a
+  button with words was named by its tooltip ("Save bookmarks as JSON" for
+  Export), and icon buttons kept English names after switching to 中文 — the
+  mirror ran once. `test:review` V12.
+- Tooling: `coverage-report` lacked the library / river / review suites (so
+  option E looked untested); checkout / setup-node v5 (Node 20 deprecation);
+  dev dependencies within their ranges; `release.yml` also checks the ⓘ
+  version; two dead i18n keys; `src/README` map completed.
+- README: only Chromium runs the tests — Safari and Firefox now said so.
+Clean already: no TODO/FIXME, no `console.log`, no function nothing calls, no
+broken doc link, nothing generated or personal tracked.
+**Open (for Lai):** CI runs ~30 suites one after another (~30 min) — could
+be split into parallel jobs; Safari / Firefox / a real iPhone are not tested;
+`backdrop-filter` ×47 on phones (L-08); the PDF date range (MARKET); L-17.
+
+## L-67 Performance (Lai: "improve the overall performance") — **DONE 2026-11-27**
+
+Profiled first (CPU profiles and a timeline trace at 123k; the phone with a
+slowed CPU), changed only what the profiles showed, measured before → after
+on a quiet machine:
+- **`yieldToUI()`** instead of `setTimeout(0)` in parsing, the indexes and Our
+  words (`scheduler.yield()`, else a MessageChannel). A nested timer waits ≥ 4
+  ms each time; it was ~200 ms idle in a load and in Our words. **Our words
+  1,356–1,368 → 380–555 ms** (5 runs, ~3× faster); the search index ready
+  sooner (888–941 → 668–917 ms). Load within this VM's noise (1.3–1.9 s
+  either way) — no claim. The gallery's and PDF's yields stay (they wait for
+  a frame on purpose).
+- **Our words' tokeniser** skips the link and ’ replaces when there is none
+  (identical tokens: 129,294 lines compared).
+- **`initialOf`** remembered per name (≈ 4 % of a far jump).
+- `heapMB` right after load is now often higher: the indexes are built
+  sooner, so the snapshot holds them. Once they are done the heap is the same
+  (52.8–53.0 MB old and new, measured).
+Measured and **left alone**: opening the page (≈ 210 ms to DOMContentLoaded
+with the 2.6 MB emoji font inside — not worth moving); the far jump's layout
+of the new window (~45 %, inherent to its size; the render window is not
+touched without a scenario); the blurs (L-08); `checkPositionCaches` on scroll
+(< 2 ms a frame).
 
 ## Retracted — do not redo without new evidence
 

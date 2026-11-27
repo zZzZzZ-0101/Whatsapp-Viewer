@@ -861,6 +861,7 @@ $('data-export').addEventListener('click', async () => {
 $('data-import').addEventListener('click', () => $('data-import-file').click());
 $('data-import-file').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
+  e.target.value = '';           // every path: the same file can be chosen again
   if (!file) return;
   try {
     const text = await file.text();
@@ -883,6 +884,12 @@ $('data-import-file').addEventListener('change', async e => {
     let imported = 0, openChatImported = false;
     for (const raw of chats) {
       const meta = sanitizeChatMeta(raw, report);
+      // Bookmarks are memories (rule 3): ones made since the backup stay;
+      // where both have one, the newer stored one wins (test:review V5).
+      if (meta) {
+        const had = await dbGet(meta.chatId);
+        if (had && had.bookmarks && typeof had.bookmarks === 'object') meta.bookmarks = { ...(meta.bookmarks || {}), ...had.bookmarks };
+      }
       if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
@@ -894,6 +901,5 @@ $('data-import-file').addEventListener('change', async e => {
   } catch (err) {
     showCorrToast(t('alert.importFailed', { msg: err.message }));
   }
-  e.target.value = '';
 });
 

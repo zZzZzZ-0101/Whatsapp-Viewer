@@ -410,6 +410,10 @@ Plan first and wait for approval.
 - 第 2 步：做完，见 docs/MARKET.md “Where we are behind”。
 - 第 3 步：版本号改为 2.0.0（信息窗口和 package.json），发布说明在 docs/RELEASE_NOTES.md（中英文）。
   打 tag `v2.0.0` 和建 GitHub Release，要等 PR 合并进 main 之后再做（tag 必须打在 main 上）。
+  （2026-11-27）发布已自动化：`.github/workflows/release.yml`——在 main 上打 `vX.Y.Z` 标签并推送，
+  它会检查标签和 package.json 的版本一致、文件和 src/ 一致，然后建 Release，附上
+  `whatsapp_viewer.html`、它的 SHA-256，以及 docs/RELEASE_NOTES.md 里这个版本的中英文说明。
+  以后发新版本：改 package.json 和信息窗口的版本号，在 RELEASE_NOTES.md 顶部加一节，合并，打标签。
   另起名字：只有要上架应用商店时才需要，现在不用。
 - 第 4 步：ARCHITECTURE 已更新；交接日志见 docs/HANDOVER.md 2026-11-25。
 

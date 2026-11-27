@@ -210,7 +210,7 @@ const STRINGS = {
     'btn.analytics': 'Memories',
     'btn.bookmarks': 'Bookmarked messages',
     'btn.settings': 'Settings (font, wallpaper)',
-    'btn.swap': "Swap which side is 'me'",
+    'btn.swap': 'Which one is me',
     'btn.reset': 'Load a different chat',
     'btn.softRefresh': 'Refresh chat view',
     'btn.softRefreshTitle': 'Recover from a stuck render — rarely needed',
@@ -277,15 +277,15 @@ const STRINGS = {
     'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> (or the phone\'s Back) closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button. <strong><code>Ctrl/Cmd+K</code></strong> — one box to jump to a date, search, open another chat or anything else. <strong><code>F</code></strong> — immersive reading: only the chat stays (F or <strong><code>Esc</code></strong> brings everything back). The chat\'s name opens <strong>This day</strong>; the bars in the timeline are the months — click one to go there.',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': 'Version 2.0.0 · November 2026',
-    'userSwitcher.title': 'View chat as…',
+    'userSwitcher.title': 'Which one is me?',
     'userSwitcher.msgCount': '{n} messages',
     'profile.titleGroup': 'Group info',
     'profile.uploadGroupPhoto': 'Click to set a group photo',
     'profile.groupNamePh': 'Group name',
     'profile.participantsFilter': 'Filter participants…',
     'profile.participantCount': '{n} participants',
-    'profile.markAsMe': 'Set as me',
-    'profile.thisIsMe': '✓ This is me',
+    'profile.markAsMe': 'This is me',
+    'profile.thisIsMe': '✓ Me',
     'profile.removeParticipant': 'Not a real person (e.g. the group name or a notice)',
     'profile.removeConfirm': '"{name}" is not a real person?\n\nTheir {n} message(s) will be shown as notices instead. This helps when the export treated something (like the group name) as a participant.\n\nYou can undo this in My corrections.',
     'profile.noMatch': 'No one matches “{q}”',
@@ -390,6 +390,7 @@ const STRINGS = {
     'pill.back': 'Back',
     'pill.backToResults': 'Back to results',
     'bookmarks.removed': 'Bookmark removed.',
+    'bookmarks.saveFailed': 'Couldn\u2019t save this bookmark in the browser (is the disk full?) \u2014 it shows until you close the chat.',
     'bookmarks.removedNote': 'Bookmark and its note removed.',
     'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
     'menu.contactInfo': 'Contact or group info',
@@ -749,7 +750,6 @@ const STRINGS = {
     'parse.parsing': 'Parsing messages…',
     'parse.postprocess': 'Cleaning up messages…',
     'parse.indexing': 'Building search index…',
-    'parse.error': 'Parsed 0 messages from {file}',
     'parse.tryAgain': 'Try again',
     'parse.diagRead': 'The file was read ({n} characters), but none of its lines looks like WhatsApp\'s “date, time - name: message”. If it is a WhatsApp export, here are its first 20 lines as read, to compare with the file. Nothing here is sent anywhere.',
     'parse.fileEmpty': '(file is empty)',
@@ -774,7 +774,6 @@ const STRINGS = {
     'media.notKept': '(photos and videos are not kept on this device)',
     'list.title': 'Chats',
     'river.label': 'Months of this chat — open a month',
-    'imm.enter': 'Immersive reading (F)',
     'imm.exit': 'Back to the full view (F)',
     'imm.dock': 'Reading tools',
     'imm.cmdk': 'Search or jump…',
@@ -838,7 +837,7 @@ const STRINGS = {
     'media.failed': '(failed to display)',
     'media.openDownload': 'Click to open / download',
     'parse.firstBytes': 'First 64 bytes (hex)',
-    'confirm.restore': 'Restore {n} chat profile{s} and your settings?\n\nIf a chat already exists locally, the imported version will overwrite it.',
+    'confirm.restore': 'Restore {n} chat profile{s} and your settings?\n\nIf a chat already exists locally, the imported version replaces it \u2014 except bookmarks you made since, which stay.',
     'settings.language': 'Language',
     'settings.showSearchPanel': 'Show search results panel when typing',
     'lang.label': '中文',
@@ -1045,7 +1044,7 @@ const STRINGS = {
     'btn.analytics': '回忆',
     'btn.bookmarks': '收藏的消息',
     'btn.settings': '设置（字体、壁纸）',
-    'btn.swap': '切换"我"的一方',
+    'btn.swap': '哪一个是我',
     'btn.reset': '加载其他聊天',
     'btn.softRefresh': '刷新聊天视图',
     'btn.softRefreshTitle': '修复卡住的渲染 — 一般用不到',
@@ -1112,15 +1111,15 @@ const STRINGS = {
     'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong>（或手机的返回键）关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。<strong><code>Ctrl/Cmd+K</code></strong>——一个框就能跳到某一天、搜索、打开另一个聊天或做别的事。<strong><code>F</code></strong>——沉浸阅读：只留下聊天（再按 F 或 <strong><code>Esc</code></strong> 恢复）。点聊天的名字打开<strong>这一天</strong>；时间轴里的竖条是每个月，点一下就跳过去。',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': '版本 2.0.0 · 2026 年 11 月',
-    'userSwitcher.title': '以谁的视角查看…',
+    'userSwitcher.title': '哪一个是我？',
     'userSwitcher.msgCount': '{n} 条消息',
     'profile.titleGroup': '群组信息',
     'profile.uploadGroupPhoto': '点击设置群头像',
     'profile.groupNamePh': '群名称',
     'profile.participantsFilter': '筛选参与者…',
     'profile.participantCount': '{n} 位参与者',
-    'profile.markAsMe': '设为我',
-    'profile.thisIsMe': '✓ 这是我',
+    'profile.markAsMe': '这是我',
+    'profile.thisIsMe': '✓ 我',
     'profile.removeParticipant': '不是真实的人（例如群名或通知）',
     'profile.removeConfirm': '“{name}”不是真实的人？\n\n他/她的 {n} 条消息会改为以通知显示。当导出文件把某项（例如群名）当作参与者时，这会有帮助。\n\n可以在“我的更正”里撤销。',
     'profile.noMatch': '没有找到“{q}”',
@@ -1225,6 +1224,7 @@ const STRINGS = {
     'pill.back': '返回',
     'pill.backToResults': '返回搜索结果',
     'bookmarks.removed': '已移除书签。',
+    'bookmarks.saveFailed': '无法在浏览器里保存这个书签（磁盘满了吗？）——在关闭这个聊天之前它仍然显示。',
     'bookmarks.removedNote': '已移除书签和它的备注。',
     'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
     'menu.contactInfo': '联系人或群组信息',
@@ -1584,7 +1584,6 @@ const STRINGS = {
     'parse.parsing': '正在解析消息…',
     'parse.postprocess': '正在整理消息…',
     'parse.indexing': '正在建立搜索索引…',
-    'parse.error': '未能从 {file} 解析出任何消息',
     'parse.tryAgain': '重试',
     'parse.diagRead': '文件已读取（{n} 个字符），但没有一行像 WhatsApp 那样以日期和时间开头、接着是名字和内容。如果它确实是 WhatsApp 导出的文件，下面是读到的前 20 行，可以和文件对照。这里的任何内容都不会发送到任何地方。',
     'parse.fileEmpty': '（文件为空）',
@@ -1609,7 +1608,6 @@ const STRINGS = {
     'media.notKept': '（照片和视频没有保存在这台设备上）',
     'list.title': '聊天',
     'river.label': '这个聊天的每个月——点一个月就打开它',
-    'imm.enter': '沉浸阅读（F）',
     'imm.exit': '回到完整视图（F）',
     'imm.dock': '阅读工具',
     'imm.cmdk': '搜索或跳转…',
@@ -1673,7 +1671,7 @@ const STRINGS = {
     'media.failed': '（无法显示）',
     'media.openDownload': '点击打开 / 下载',
     'parse.firstBytes': '前 64 字节（十六进制）',
-    'confirm.restore': '恢复 {n} 个聊天配置及你的设置？\n\n如果本地已存在某个聊天，导入的版本将覆盖它。',
+    'confirm.restore': '恢复 {n} 个聊天配置及你的设置？\n\n如果本地已存在某个聊天，导入的版本将覆盖它——但之后新加的书签会保留。',
     'settings.language': '语言',
     'settings.showSearchPanel': '输入时显示搜索结果面板',
     'lang.label': 'English',
@@ -1717,12 +1715,16 @@ function applyTranslations(root) {
     if (key) {
       const text = t(key);
       el.title = text;
-      // Auto-mirror into aria-label unless explicitly overridden. Icon-only
-      // buttons (the typical caller) need an accessible name — `title=`
-      // alone is mouse-hover-only and silent to screen readers. Markup
-      // that wants a different SR label can set aria-label directly and
-      // we won't touch it.
-      if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
+      // Icon-only buttons need an accessible name — `title=` alone is
+      // mouse-hover-only and silent to screen readers — so the title is
+      // mirrored into aria-label, and kept in the current language (it used
+      // to be set once and stayed English after a switch to 中文). A button
+      // with words on it is named by its words (WCAG 2.5.3: "click Export"
+      // must work by voice); the title stays its description. Markup that
+      // sets its own aria-label is left alone. test:review V12.
+      const words = /\p{L}/u.test(el.textContent);
+      if (el.dataset.ariaFromTitle && words) { el.removeAttribute('aria-label'); delete el.dataset.ariaFromTitle; }
+      else if (!words && (el.dataset.ariaFromTitle || !el.hasAttribute('aria-label'))) { el.setAttribute('aria-label', text); el.dataset.ariaFromTitle = '1'; }
     }
   });
   scope.querySelectorAll('[data-i18n-aria]').forEach(el => {

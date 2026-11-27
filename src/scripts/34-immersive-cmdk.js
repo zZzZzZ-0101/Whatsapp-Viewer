@@ -100,6 +100,7 @@ function cmdkDate(q) {
     if (state.dateFieldOrder === 'mdy') { m = +x[1]; d = +x[2]; } else { d = +x[1]; m = +x[2]; }
   } else return null;
   if (!(y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  if (d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return null;    // 31 Feb is not a day (it rolled into March)
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 function _cmdkBuild(q) {

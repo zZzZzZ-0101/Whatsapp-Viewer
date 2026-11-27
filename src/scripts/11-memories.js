@@ -348,7 +348,15 @@ function _memSegmenter() {
 function memTokens(text) {
   const out = [];
   const seg = _memSegmenter();
-  for (const part of text.replace(_MEM_URL, ' ').toLowerCase().replace(/’/g, "'").split(_MEM_CLAUSE)) {
+  // The two replaces only when there is something to replace: most messages
+  // have no link and no ’, and the replaces were a good part of the 231 ms
+  // tokenising takes at 123k (profile, 2026-11-27). Same tokens either way.
+  // (Lower-cased first: the link pattern ignores case, so the result is the
+  // same, and the check below needs no case of its own.)
+  let s = text.toLowerCase();
+  if (s.indexOf('http') >= 0 || s.indexOf('www.') >= 0) s = s.replace(_MEM_URL, ' ');
+  if (s.indexOf('’') >= 0) s = s.replace(/’/g, "'");
+  for (const part of s.split(_MEM_CLAUSE)) {
     if (!part.trim()) continue;
     const toks = [];
     if (seg && _MEM_HAN.test(part)) { for (const g of seg.segment(part)) if (g.isWordLike) toks.push(g.segment); }
@@ -396,7 +404,7 @@ async function _memBuildWords(gen) {
     _mem.pct = Math.round(i / N * 80);
     const el = document.getElementById('mem-progress');
     if (el) el.textContent = t('mem.words.reading', { pct: _mem.pct });
-    await new Promise(r => setTimeout(r, 0));
+    await yieldToUI();
     return gen === dataGen();
   };
   // Pass 1 — tokenise into one id stream; −1 ends a clause, −2 a message.

@@ -11,7 +11,8 @@ document.addEventListener('drop', async e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   e.preventDefault();
   dropZone.classList.remove('dragover');
-  if (state.messages.length) resetState();
+  // No reset here: openChatSource resets once a chat has been found, so a
+  // drop with no chat in it leaves the open chat as it is (test:review V4).
   await handleDataTransfer(e.dataTransfer);
 });
 
@@ -37,8 +38,7 @@ $('in-folder').addEventListener('change', e => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   if (!files.length) return;
-  if (state.messages.length) resetState();
-  handleFileList(files);
+  handleFileList(files);          // resets only once a chat is found (V4)
 });
 
 /* ZIP picker */
@@ -47,8 +47,7 @@ $('in-zip').addEventListener('change', e => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   if (!files.length) return;
-  if (state.messages.length) resetState();
-  openExportNodes(files.map(f => ({ path: f.name, ref: f })));
+  openExportNodes(files.map(f => ({ path: f.name, ref: f })));   // resets only once a chat is found (V4)
 });
 
 /* Reset all state for loading a different chat. */
@@ -62,6 +61,11 @@ function resetState() {
     try { URL.revokeObjectURL(url); } catch (_) { /* some browsers throw on already-detached blobs — safe to ignore */ }
   }
   if (state.observer) state.observer.disconnect();
+  // Photos inflated from a .zip stay on its entries, and the entries stay in
+  // the "Which chat?" list: let them go, or each chat viewed kept every photo
+  // looked at (final review 2026-11-27). Opening it again reads them again.
+  for (const v of state.fileMap.values()) if (v && !(v instanceof Blob) && v._blob) v._blob = null;
+  if (typeof _pvReset === 'function') _pvReset();   // cached previews' URLs (27), now rather than on the next preview
   // Wipe state
   state.messages = [];
   state.fileMap = new Map();
@@ -290,22 +294,29 @@ const chatSources = { list: [], current: null };
 async function openExportNodes(nodes) {
   if (!nodes.length) return;
   markLoadStart();
-  showLoading(t('load.indexing'));
+  // A chat is open: it stays on screen while the files are looked through,
+  // and stays if there is no chat in them — the reason comes as a notice.
+  // (Every picker and drop used to reset first: a folder of photos replaced
+  // the open chat with an error page whose only button reloaded.)
+  const keep = state.messages.length > 0;
+  const fail = msg => { if (keep) showCorrToast(msg); else showError(msg); };
+  if (keep) showCorrToast(t('load.indexing')); else showLoading(t('load.indexing'));
   let sources;
   try {
     sources = await discoverChatSources(nodes);
   } catch (e) {
     // A damaged or unsupported zip is the user's file, not a bug: warn.
     (e instanceof ZipError ? console.warn : console.error)(e);
-    showError(zipErrorMessage(e));
+    fail(zipErrorMessage(e));
     return;
   }
   if (!sources.length) {
-    showError(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
+    fail(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
     return;
   }
+  if (keep) $('corr-toast').classList.remove('open');
   chatSources.list = sources;
-  chatSources.current = null;
+  if (!keep) chatSources.current = null;     // the open chat stays current until another is chosen
   if (sources.length === 1) await openChatSource(sources[0]);
   else openChatChooser();
 }

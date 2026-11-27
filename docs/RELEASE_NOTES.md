@@ -12,6 +12,8 @@ nothing leaves the device.
   traffic and fails on any request.
 - The ZIP reader is built in, emoji are built in (Noto Color Emoji), and no web
   fonts are used.
+- The browser itself enforces it: a Content-Security-Policy refuses any request
+  the page could try, even one a future mistake might add.
 
 **Reads like WhatsApp**
 - Calls, notices, polls, locations, contact cards and view-once messages.
@@ -26,6 +28,7 @@ nothing leaves the device.
 **Large chats**
 - 123,000 messages open in about 1.7 s and use about 48 MB of memory.
 - 500,000 messages stay smooth.
+- Memories → Our words is about three times faster than in the betas.
 - The timeline follows the mouse, and the chat never jumps under the reader.
 
 **Remembering**
@@ -41,6 +44,8 @@ nothing leaves the device.
   note, and the export itself is never changed.
 - Two exports of one chat can be combined.
 - A newer export finds what you saved for the older one.
+- A bookmark the browser could not save (a full disk) is said so, never
+  silently lost; restoring a backup keeps the bookmarks made since.
 
 **Looks like WhatsApp, works like a time machine**
 - Your chats in a list on the left, the conversation beside it, one header with
@@ -83,6 +88,7 @@ nothing leaves the device.
 
 **隐私，而且可以验证**
 - 运行时完全不联网。每个测试套件都会记录所有网络请求，出现任何一个就算失败。
+- 由浏览器本身强制执行：内容安全策略（CSP）会拒绝页面发出的任何请求，哪怕将来某次修改不小心加了一个。
 - ZIP 读取器是内置的，表情（Noto Color Emoji）也是内置的，不用任何网络字体。
 
 **像 WhatsApp 一样显示**
@@ -97,6 +103,7 @@ nothing leaves the device.
 **大聊天**
 - 12.3 万条消息约 1.7 秒打开，内存约 48 MB。
 - 50 万条消息也能流畅浏览。
+- 回忆 → 我们的话 比测试版快了大约三倍。
 - 时间轴跟手，阅读时内容不会突然跳动。
 
 **回忆**
@@ -111,6 +118,7 @@ nothing leaves the device.
   本身。
 - 同一个聊天的两份导出可以合并。
 - 换了一份更新的导出，之前为旧导出保存的内容都还能找回来。
+- 浏览器存不下的书签（比如磁盘满了）会明确告诉你，绝不悄悄丢失；恢复备份时，备份之后新加的书签会保留。
 
 **像 WhatsApp，又像时光机**
 - 左边是聊天列表，旁边是对话，一条顶栏，搜索框在里面。聊天的文字保存在这台设备上，

@@ -102,8 +102,15 @@ function getDB() {
         db.createObjectStore(DB_STORE, { keyPath: 'chatId' });
       }
     };
-    req.onsuccess = e => resolve(e.target.result);
+    req.onsuccess = e => {
+      const db = e.target.result;
+      // A newer version of this file opened in another tab: let it upgrade
+      // (the next save here opens the database again).
+      db.onversionchange = () => { db.close(); _dbPromise = null; };
+      resolve(db);
+    };
     req.onerror = e => reject(e.target.error);
+    req.onblocked = () => console.warn('[db] another tab with an older version holds the database open');
   });
   return _dbPromise;
 }
@@ -141,10 +148,16 @@ async function dbPut(meta) {
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
+    // Done when the transaction commits, not when the request succeeds: a
+    // full disk refuses the write at commit (QuotaExceededError aborts the
+    // transaction after the request's success), and a bookmark then looked
+    // saved until a reload (final review 2026-11-27, test:review V1).
     await new Promise((resolve, reject) => {
-      const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(rec);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put(rec);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('transaction aborted'));
     });
     if (meta && meta === state.chatMeta) _listAfterSave();
     return true;

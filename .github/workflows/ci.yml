@@ -3,54 +3,71 @@ on:
   pull_request:
   push:
     branches: [main]
+# The suites run in four parallel shards (~30 min one after another → ~10).
+# `verify` is the one check to look at (and the one to require): it is green
+# only when the static job and every shard are. tests/ci-suites.mjs fails if a
+# suite in `npm test` is in no shard, so a new suite is never silently skipped.
 jobs:
-  verify:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      # Only what needs no browser (props drives Chromium: it is in a shard).
+      - name: Every suite of npm test runs in a shard below
+        run: node tests/ci-suites.mjs
+      - run: npm run check
+      - run: npm run lint
+
+  suites:
     # Pinned: ubuntu-latest moved to 26.04 (Nov 2026), which Playwright 1.56.1
     # cannot install Chromium on. Move both together when upgrading.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Balanced by run time; the real-mouse glitch suite and the a11y
+          # sweep (the two longest) are in different shards.
+          - shard: 1
+            run: glitch personas parser chars emoji corpus props
+          - shard: 2
+            run: a11y smoke scrub corrections app
+          - shard: 3
+            run: combine memories spacing zip media phone steady story
+          - shard: 4
+            run: audit library river copies torture appearance truth ai cache newer features walk fidelity archive review
+    name: suites (${{ matrix.shard }})
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Install test tooling (ESLint, axe-core, fast-check, Playwright — the viewer itself has no dependencies)
         run: |
           npm ci
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
-      - run: npm run check
-      - run: npm run lint
-      - run: npm run test:props
-      - run: npm run test:smoke
-      - run: npm run test:zip
-      - run: npm run test:parser
-      - run: npm run test:chars
-      - run: npm run test:corrections
-      - run: npm run test:combine
-      - run: npm run test:memories
-      - run: npm run test:media
-      - run: npm run test:app
-      - run: npm run test:phone
-      - run: npm run test:a11y
-      - run: npm run test:scrub
-      - run: npm run test:glitch
-      - run: npm run test:steady
-      - run: npm run test:copies
-      - run: npm run test:torture
-      - run: npm run test:personas
-      - run: npm run test:appearance
-      - run: npm run test:truth
-      - run: npm run test:ai
-      - run: npm run test:story
-      - run: npm run test:cache
-      - run: npm run test:audit
-      - run: npm run test:emoji
-      - run: npm run test:newer
-      - run: npm run test:features
-      - run: npm run test:walk
-      - run: npm run test:spacing
-      - run: npm run test:fidelity
-      - run: npm run test:archive
-      - run: npm run test:library
-      - run: npm run test:river
-      - run: npm run test:corpus -- --strict
+      - name: Suites — every one runs, the shard fails if any failed
+        run: |
+          failed=""
+          for s in ${{ matrix.run }}; do
+            echo "::group::test:$s"
+            if [ "$s" = corpus ]; then npm run test:corpus -- --strict || failed="$failed $s"
+            else npm run "test:$s" || failed="$failed $s"; fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi
+
+  verify:
+    if: always()
+    needs: [static, suites]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Static checks and every shard passed
+        run: |
+          test "${{ needs.static.result }}" = success || { echo "static: ${{ needs.static.result }}"; exit 1; }
+          test "${{ needs.suites.result }}" = success || { echo "suites: ${{ needs.suites.result }}"; exit 1; }

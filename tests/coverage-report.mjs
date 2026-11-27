@@ -25,7 +25,7 @@ const DIR = 'tests/out/coverage';
 // they only repeat what scrubber and scroll-steady already run).
 const SUITES = ['smoke', 'zip', 'parser', 'characters', 'corrections', 'combine', 'scrubber', 'corpus',
   'memories', 'media-once', 'app', 'phone', 'a11y', 'scroll-steady', 'copies', 'torture', 'personas',
-  'appearance', 'truth', 'ai-copy', 'story', 'cache', 'audit', 'emoji', 'newer', 'features', 'walkthrough', 'spacing', 'fidelity', 'archive'];
+  'appearance', 'truth', 'ai-copy', 'story', 'cache', 'audit', 'emoji', 'newer', 'features', 'walkthrough', 'spacing', 'fidelity', 'archive', 'library', 'river', 'review'];
 
 if (!process.argv.includes('--report-only')) {
   fs.rmSync(DIR, { recursive: true, force: true });

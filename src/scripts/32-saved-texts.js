@@ -75,15 +75,20 @@ async function keepOpenChatText() {
   if (settings.keepChatText === false || !state.chatId || !state.messages.length) return;
   const srcs = currentSources();
   if (!srcs.length || srcs.some(s => s.stored)) return;
+  // This chat, as it is now: another may open while the text is read.
+  const chatId = state.chatId, gen = state.loadGen, linkedFrom = state.chatLinkedFrom;
   const parts = [];
   for (const s of srcs) {
     let blob = s.text;
     try { if (!(blob instanceof Blob)) blob = await zipEntryBlob(s.text); } catch (_) { return; }
     parts.push({ name: s.textName || '_chat.txt', blob });
   }
-  const rec = { chatId: state.chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
-  await _txRun('readwrite', st => st.put(rec));
-  if (state.chatLinkedFrom) forgetChatText(state.chatLinkedFrom);     // the linked export's own copy is not needed
+  if (state.loadGen !== gen) return;
+  const rec = { chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
+  const stored = await _txRun('readwrite', (st, done) => { st.put(rec); done(true); });   // null when refused (a full disk)
+  // The linked export's own copy goes only once this one is really kept —
+  // both used to be gone after a refused write (test:review V6).
+  if (stored && linkedFrom) forgetChatText(linkedFrom);
   refreshRecentChats();
 }
 

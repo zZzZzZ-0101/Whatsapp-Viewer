@@ -22,6 +22,15 @@ function _bookmarkRecord(msgIdx, added) {
   return bm;
 }
 
+/* Every bookmark save: a save the browser refused (a full disk) is said,
+   not taken for done — the bookmark then lasts until the chat is closed.
+   → true when it is stored (test:review V1). */
+async function _bmSave() {
+  const ok = await dbPut(state.chatMeta);
+  if (ok === false) showCorrToast(t('bookmarks.saveFailed'));
+  return ok !== false;
+}
+
 async function toggleBookmark(msgIdx) {
   if (msgIdx == null || isNaN(msgIdx)) return;
   if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
@@ -34,12 +43,12 @@ async function toggleBookmark(msgIdx) {
     state.chatMeta.bookmarks[msgIdx] = _bookmarkRecord(msgIdx, Date.now());
   }
   state.chatMeta.lastOpenedAt = Date.now();
-  await dbPut(state.chatMeta);
+  const saved = await _bmSave();
   // Update the rendered row class
   const el = state.messageEls[msgIdx];
   if (el) el.classList.toggle('bookmarked', !wasSet);
   // Un-starring a bookmark that has a note: the note can be put back.
-  if (wasSet && was && was.note) _offerBookmarkUndo(msgIdx, was);
+  if (saved && wasSet && was && was.note) _offerBookmarkUndo(msgIdx, was);
 }
 
 /* A removed bookmark — and its note, the most precious thing here — can be
@@ -52,7 +61,7 @@ function _offerBookmarkUndo(idx, record) {
     if (state.loadGen !== gen || !state.chatMeta) return;
     if (!state.chatMeta.bookmarks) state.chatMeta.bookmarks = {};
     state.chatMeta.bookmarks[idx] = record;
-    await dbPut(state.chatMeta);
+    await _bmSave();
     const row = state.messageEls[idx];
     if (row) row.classList.add('bookmarked');
     if ($('bookmarks').classList.contains('open')) openBookmarks();
@@ -200,7 +209,7 @@ function openBookmarks() {
       e.stopPropagation();
       const was = state.chatMeta.bookmarks[idx];
       delete state.chatMeta.bookmarks[idx];
-      await dbPut(state.chatMeta);
+      await _bmSave();
       const el = state.messageEls[idx];
       if (el) el.classList.remove('bookmarked');
       openBookmarks();
@@ -252,7 +261,7 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
     if (note) bookmark.note = note;
     else delete bookmark.note;
     state.chatMeta.bookmarks[msgIdx] = bookmark;
-    await dbPut(state.chatMeta);
+    await _bmSave();
     openBookmarks();
   };
   saveBtn.addEventListener('click', e => { e.stopPropagation(); save(); });
@@ -273,7 +282,7 @@ $('bookmarks-btn').addEventListener('click', openBookmarks);
 $('bm-sort').addEventListener('change', async e => {
   if (!state.chatMeta) return;
   state.chatMeta.bookmarkSort = e.target.value;
-  await dbPut(state.chatMeta);
+  await _bmSave();
   openBookmarks();
 });
 
@@ -295,8 +304,8 @@ $('bm-export').addEventListener('click', async () => {
     exportedAt: new Date().toISOString(),
     chatName: getResolvedGroupName ? (
       isGroupChat() ? getResolvedGroupName() :
-        (getResolvedDisplayName(state.theirName) || state.theirName || 'Chat')
-    ) : (state.theirName || 'Chat'),
+        (getResolvedDisplayName(state.theirName) || state.theirName || t('chooser.untitled'))
+    ) : (state.theirName || t('chooser.untitled')),
     bookmarks: ids.map(idx => {
       const m = state.messages[idx];
       const b = bookmarks[idx] || {};
@@ -364,7 +373,7 @@ $('bm-import-input').addEventListener('change', async (e) => {
       }
       matched++;
     }
-    await dbPut(state.chatMeta);
+    await _bmSave();
     // Re-render visible bookmarked classes
     for (const idx of Object.keys(state.chatMeta.bookmarks).map(Number)) {
       const el = state.messageEls[idx];

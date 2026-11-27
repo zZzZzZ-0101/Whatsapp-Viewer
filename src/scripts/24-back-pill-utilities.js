@@ -90,6 +90,25 @@ const URL_DETECT_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/g;
    cut at n, independent of the text length. Without Segmenter it at least
    never splits a surrogate pair or ends on a joiner. */
 const _graphemeSeg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+/* Let the browser breathe during long work (parsing, indexes, Our words).
+   A nested setTimeout(0) waits at least 4 ms each time (the HTML spec clamps
+   nested timers), and those waits were ~200 ms of a 123k-message load and of
+   "Our words" (CPU profile, 2026-11-27). scheduler.yield() — or, where the
+   browser lacks it, a MessageChannel message — gives input and painting
+   their turn without the 4 ms. O(1) per call. */
+const _yieldQueue = [];
+let _yieldPort = null;
+function yieldToUI() {
+  if (window.scheduler && typeof scheduler.yield === 'function') return scheduler.yield();
+  if (!_yieldPort) {
+    if (typeof MessageChannel !== 'function') return new Promise(r => setTimeout(r, 0));
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => { const r = _yieldQueue.shift(); if (r) r(); };
+    _yieldPort = ch.port2;
+  }
+  return new Promise(r => { _yieldQueue.push(r); _yieldPort.postMessage(0); });
+}
+
 function graphemeCut(s, max) {
   s = String(s || '');
   if (s.length <= max) return s;
@@ -113,12 +132,22 @@ function graphemeCut(s, max) {
    an emoji or of a rare Han character like 𠮷 (charAt(0) cut them — the
    torture test found a lone surrogate in avatars); WhatsApp's direction marks
    around phone numbers are skipped. O(1) graphemes. */
+/* Every row's avatar asks for its sender's letter, and a chat has a handful
+   of names: remembered per name (two regexes and a grapheme segmenter were
+   ~4 % of a far jump at 123k — profile 2026-11-27). The Map holds one entry
+   per distinct name. */
+const _initialCache = new Map();
 function initialOf(name) {
+  const key = String(name || '');
+  let v = _initialCache.get(key);
+  if (v !== undefined) return v;
   // "~ Name" (not in the exporter's contacts) and "@username" show the name's letter.
-  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/^[~@\s\u202f]+/, '').trim();
-  if (!s) return '?';
-  const first = _graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0));
-  return first.toUpperCase();
+  const s = key.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/^[~@\s\u202f]+/, '').trim();
+  if (!s) v = '?';
+  else v = (_graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0))).toUpperCase();
+  if (_initialCache.size > 5000) _initialCache.clear();     // a bound, never reached by a real chat
+  _initialCache.set(key, v);
+  return v;
 }
 function truncateText(s, max) {
   s = String(s || '');
