@@ -1,0 +1,48 @@
+# Publishes a GitHub Release when a version tag (v2.0.0, v2.1.0, …) is pushed:
+# the one file people download (whatsapp_viewer.html), its SHA-256, and the
+# notes for that version from docs/RELEASE_NOTES.md (English and 中文).
+#
+#   git tag v2.0.0 <a commit on main> && git push origin v2.0.0
+#
+# It refuses a tag that is not on main, a tag that differs from package.json's
+# version, a built file that does not match src/, and notes with no section for
+# the version. The full test suites ran on that commit already (ci.yml, on the
+# pull request and on main).
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The tag is on main and matches package.json
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER="$(node -p 'require("./package.json").version')"
+          test "$TAG" = "v$VER" || { echo "tag $TAG ≠ package.json v$VER"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
+      - name: Built file = src/, static checks (offline, i18n, no personal data)
+        run: npm run check
+      - name: Release notes for this version (EN + 中文)
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          awk -v v="## v$VER " '
+            /^## / { on = (index($0, v) == 1); if (on && n++) print "\n---\n" }
+            /^---$/ { on = 0 }
+            on { print }' docs/RELEASE_NOTES.md > notes.md
+          test -s notes.md || { echo "no section for v$VER in docs/RELEASE_NOTES.md"; exit 1; }
+          SUM="$(sha256sum whatsapp_viewer.html | cut -d' ' -f1)"
+          printf '\n---\n\n`whatsapp_viewer.html` SHA-256: `%s`\n' "$SUM" >> notes.md
+          cat notes.md
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "$GITHUB_REF_NAME" whatsapp_viewer.html \
+            --title "WhatsApp Viewer-Zzz ${GITHUB_REF_NAME}" --notes-file notes.md --verify-tag
