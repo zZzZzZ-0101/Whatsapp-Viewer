@@ -6,6 +6,41 @@ years from now with a different model.
 
 ---
 
+## 2026-11-28 · v2.0.0 released; Photos sent twice rebuilt; search ignores accents; kept chats reopen with photos
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. PR #10 (final review,
+scan, performance, CI shards) and PR #11 (release workflow by hand) are merged; **v2.0.0 is published**
+([release](https://github.com/zZzZzZ-0101/Whatsapp-Viewer/releases/tag/v2.0.0), file + SHA-256 +
+EN/ZH notes) — made by `release.yml` started from Actions, because the session may not push tags (403).
+Lai: "refine the duplicate detector: more accurate, flexible, advanced … not too complicated for 100k
+duplicates, extremely large files, group and individual chats"; "finish plan 12356".
+
+**Done (this PR):**
+- **Photos sent twice (L-68):** colour (4×4 Cb/Cr) and exposure-evened comparison; real pixel size from
+  the file header; Strict / Balanced / Loose, window 1 min … a day, same person only (`settings.copyRule`);
+  a panel (`35-copies-panel.js`) with filters, groups, "Stays" / "Keep this one instead", sizes, % alike,
+  sorting, Select all sure / none, Hide n, Hidden list, Compare (side by side, slider, differences),
+  Stop, 40 cards at a time. Big upright JPEG/WebP decoded small by `ImageDecoder` (48 MP: 234 → 45 ms,
+  ~1/64 memory); huge PNGs one at a time; path-compressed grouping; the pair scan counts only that
+  person's photos (an album of 12 sent twice in a busy group: 0 → 12 found).
+- **Search (L-69):** accents ignored (NFD → drop U+0300–036F → NFC, + ł ø đ ħ ß æ œ); "Did you mean …?"
+  (OSA distance over the chat's own words). New suite `test:search`.
+- **Kept chats reopen with their photos** (Chrome / Edge): the export's folder / .zip handle is kept (drop
+  or "Choose the export" via the folder picker); `test:library` L12 with real OPFS handles on localhost.
+- Docs: MANUAL / 使用手册 (panel, reopen, §19 chats that can't be exported), EDGE_CASES §4.2a watch list,
+  LEGACY L-68 / L-69, DECISIONS, ARCHITECTURE, src/README.
+
+**Measured:** local gate on this branch 905/905 (36 suites), corpus 102/102, lint 0. `test:copies` 39:
+P13 2,500 pairs found in 12.5 s, panel 85 ms, hide all 0.36 s; P14 24 MP; P15 the group album.
+
+**Not verified:** the browser's "Allow on every visit" question and a real drop / folder picker
+(needs a real Chrome); a real iPhone / Safari.
+
+**Next:** CI and merge this PR; then v2.1.0 (bump package.json + ⓘ, a RELEASE_NOTES section, Actions →
+release → Run workflow).
+
+---
+
 ## 2026-11-27 · Final review, repository scan, performance, group chats, CI in parallel — PR #10
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`,
