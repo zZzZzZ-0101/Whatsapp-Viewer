@@ -75,6 +75,16 @@ await page.evaluate(() => {
     return { blank: false, idx: best, pct: (s.times[best] - s.tMin) / s.span };
   };
   window.__middlePct = middlePct;
+  // Diagnostics for a slow frame (CI saw single 333–400 ms frames, 2026-11-27,
+  // never locally): the browser's Long Animation Frames record which scripts
+  // ran in each frame over 50 ms — G5 names them when it fails.
+  window.__loaf = [];
+  try {
+    new PerformanceObserver(list => {
+      for (const e of list.getEntries()) window.__loaf.push({ start: e.startTime, dur: e.duration, block: e.blockingDuration, render: e.renderStart ? e.startTime + e.duration - e.renderStart : 0,
+        scripts: (e.scripts || []).map(x => ({ fn: x.sourceFunctionName || '', inv: x.invoker || '', type: x.invokerType || '', dur: Math.round(x.duration), at: x.sourceCharPosition, forced: Math.round(x.forcedStyleAndLayoutDuration || 0) })) });
+    }).observe({ type: 'long-animation-frame', buffered: false });
+  } catch (_) { /* not in this browser */ }
   // Diagnostics: any script write to the thumb while the button is down,
   // and any movement of the slider itself on screen.
   window.__writes = []; window.__ev = [];
@@ -189,7 +199,14 @@ async function evaluate(label, rec, info) {
   const moving = down.filter(f => !f.blank);
   const near = moving.filter(f => Math.abs(f.mid - f.thumb) <= 0.03).length;
   if (moving.length > 50) check(`G7 ${label}: the chat keeps up while the thumb moves`, near / moving.length >= 0.6, `${Math.round(100 * near / moving.length)} % of frames within 3 %`);
-  check(`G5 ${label}: never blank, no frame over 150 ms while dragging`, blanks === 0 && gap <= 150, `blank frames ${blanks}, longest frame ${Math.round(gap)} ms, chat rebuilt ${rec.swaps}×`);
+  let why = '';
+  if (gap > 150) {
+    // What ran in the slowest frame: the Long Animation Frame that covers it.
+    let at = 0; for (let i = 1; i < down.length; i++) if (down[i].t - down[i - 1].t === gap) { at = down[i - 1].t; break; }
+    const lf = await page.evaluate(([a, g]) => (window.__loaf || []).filter(e => e.start < a + g && e.start + e.dur > a).sort((x, y) => y.dur - x.dur).slice(0, 2), [at, gap]);
+    why = lf.length ? ' · in that frame: ' + lf.map(e => `${Math.round(e.dur)} ms (blocking ${Math.round(e.block)}, render ${Math.round(e.render)}): ` + (e.scripts.length ? e.scripts.sort((x, y) => y.dur - x.dur).slice(0, 4).map(x => `${x.fn || '(anon)'}@${x.at} via ${x.type}:${x.inv} ${x.dur} ms${x.forced ? ` (forced layout ${x.forced})` : ''}`).join('; ') : 'no script — the browser itself (style, layout, paint, GC)')).join(' | ') : ' · no long-animation-frame entry covers it (the frame was not busy: the machine was)';
+  }
+  check(`G5 ${label}: never blank, no frame over 150 ms while dragging`, blanks === 0 && gap <= 150, `blank frames ${blanks}, longest frame ${Math.round(gap)} ms, chat rebuilt ${rec.swaps}×${why}`);
   // G6
   await settle(page, 200);
   const w = await windowState(page);
