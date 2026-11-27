@@ -12,9 +12,10 @@
    full-screen list and Memories skip it.
 
    Finding: candidate pairs are photos from the same person at most
-   COPY_WINDOW_S seconds apart with at most COPY_LOOKAHEAD messages between
-   them — O(N). Each candidate picture is decoded once at 128 px wide and
-   averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
+   COPY_WINDOW_S seconds apart (the reader can widen it), with at most
+   COPY_WINDOWS[win] of that person's photos between them — other messages
+   don't count — O(N · photos per window). Each candidate picture is
+   decoded once at 128 px wide and averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
    size. Two pictures are compared:
      same   the files are byte for byte identical (sizes equal, then bytes)
      sure   mean difference < 3 and no cell differs by 30 or more
@@ -45,7 +46,31 @@
    ============================================================ */
 const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6, COPY_PARALLEL = 4;
 const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
-const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), ar } | null — for one chat
+/* The reader's rule (the copies panel, 2026-11-27: "more accurate, flexible,
+   advanced"). Balanced is the rule above — calibrated on Lai's export —
+   plus a colour guard; Strict keeps only identical files and the closest
+   pairs; Loose lets more through as look-alikes, never as sure.
+     mean/cell  grey 16×16 difference (out of 255), as before
+     chroma     4×4 colour difference (Cb/Cr, brightness left out): a photo
+                and its black-and-white or filtered version are not "the
+                same picture" — at most a look-alike to check
+   A look-alike may also match after exposure is evened out (below). */
+const COPY_RULES = {
+  strict:   { sure: { mean: 2, cell: 20, chroma: 8 },  maybe: null },
+  balanced: { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 6, cell: 60, chroma: 24 } },
+  loose:    { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 10, cell: 90, chroma: 36 } },
+};
+/* How far apart two photos may be: seconds, and how many photos of the
+   same person (any person, when "same person only" is off) may come in
+   between. Only those photos count — other people's messages in a busy
+   group, and an album of more than six sent again, used to push a copy out
+   of reach (test:copies P15, 2026-11-28). The time window is the real bound. */
+const COPY_WINDOWS = { 60: 40, 300: 60, 1800: 120, 86400: 400 };
+function copyRule() {
+  const r = (typeof settings !== 'undefined' && settings.copyRule) || {};
+  return { level: COPY_RULES[r.level] ? r.level : 'balanced', win: COPY_WINDOWS[r.win] ? r.win : COPY_WINDOW_S, same: r.same !== false };
+}
+const _copyThumbs = new Map();     // file name → { g: Uint8Array(256), c: Uint8Array(32), ar, size, w, h } | null — for one chat
 let _copyThumbsGen = -1;
 
 /* A picture someone sent (not a sticker), the kind that can be a copy. */
@@ -76,7 +101,8 @@ async function _copyThumb(name) {
       // Decoded small (128 px wide, height in proportion), then averaged
       // ('high', not sampled at 16×16 points: a fine-textured 3000 px photo
       // and its 1200 px copy then agree).
-      const mid = await createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' });
+      const info = await _copyImageInfo(blob);
+      const mid = await _copyDecodeSmall(blob, info);
       const small = await createImageBitmap(mid, { resizeWidth: 16, resizeHeight: 16, resizeQuality: 'high' });
       const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(16, 16) : Object.assign(document.createElement('canvas'), { width: 16, height: 16 });
       const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -84,9 +110,21 @@ async function _copyThumb(name) {
       const d = ctx.getImageData(0, 0, 16, 16).data;
       const g = new Uint8Array(256);
       for (let p = 0; p < 256; p++) g[p] = (d[p * 4] * 299 + d[p * 4 + 1] * 587 + d[p * 4 + 2] * 114) / 1000;
-      out = { g, ar: mid.width / Math.max(1, mid.height), size: blob.size };
+      // Colour, without brightness: 4×4 cells of Cb and Cr (averaged down
+      // from the same 128 px picture).
+      const tiny = await createImageBitmap(mid, { resizeWidth: 4, resizeHeight: 4, resizeQuality: 'high' });
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.drawImage(tiny, 0, 0);
+      const q = ctx.getImageData(0, 0, 4, 4).data, cc = new Uint8Array(32);
+      for (let p = 0; p < 16; p++) {
+        const R = q[p * 4], G = q[p * 4 + 1], B = q[p * 4 + 2];
+        cc[p * 2] = Math.max(0, Math.min(255, Math.round(128 - 0.1687 * R - 0.3313 * G + 0.5 * B)));
+        cc[p * 2 + 1] = Math.max(0, Math.min(255, Math.round(128 + 0.5 * R - 0.4187 * G - 0.0813 * B)));
+      }
+      out = { g, c: cc, ar: mid.width / Math.max(1, mid.height), size: blob.size, w: info ? info.w : 0, h: info ? info.h : 0 };
       if (mid.close) mid.close();
       if (small.close) small.close();
+      if (tiny.close) tiny.close();
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
@@ -103,21 +141,127 @@ async function _copyIdentical(nameA, nameB) {
   for (let k = 0; k < u.length; k++) if (u[k] !== v[k]) return false;
   return true;
 }
-/* How different two thumbnails are: mean and largest cell difference (out
-   of 255), and how far their shapes differ. O(256). */
+/* A picture's real size from the first bytes of its file — PNG, JPEG, GIF,
+   WebP, recognised by their bytes, not the name — without decoding it.
+   → [w, h] or null. O(header) (at most 256 KB read, usually a few hundred
+   bytes for JPEG's first frame marker). */
+async function _copyImageInfo(blob) {
+  try {
+    const u = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
+    const be16 = i => (u[i] << 8) | u[i + 1], le16 = i => u[i] | (u[i + 1] << 8);
+    const be32 = i => ((u[i] << 24) >>> 0) + (u[i + 1] << 16) + (u[i + 2] << 8) + u[i + 3];
+    if (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47) return { type: 'png', w: be32(16), h: be32(20), orient: 1 };
+    if (u[0] === 0x47 && u[1] === 0x49 && u[2] === 0x46) return { type: 'gif', w: le16(6), h: le16(8), orient: 1 };
+    if (u[0] === 0x52 && u[1] === 0x49 && u[8] === 0x57 && u[9] === 0x45) {           // RIFF … WEBP
+      const k = String.fromCharCode(u[12], u[13], u[14], u[15]);
+      if (k === 'VP8 ') return { type: 'webp', w: le16(26) & 0x3FFF, h: le16(28) & 0x3FFF, orient: 1 };
+      if (k === 'VP8L') { const b = u[21] | (u[22] << 8) | (u[23] << 16) | (u[24] << 24); return { type: 'webp', w: (b & 0x3FFF) + 1, h: ((b >> 14) & 0x3FFF) + 1, orient: 1 }; }
+      // VP8X may carry EXIF: not read here, so the careful path is taken.
+      if (k === 'VP8X') return { type: 'webp', w: 1 + (u[24] | (u[25] << 8) | (u[26] << 16)), h: 1 + (u[27] | (u[28] << 8) | (u[29] << 16)), orient: (u[20] & 0x08) ? 0 : 1 };
+      return null;
+    }
+    if (u[0] === 0xFF && u[1] === 0xD8) {                                               // JPEG: walk the markers
+      let i = 2, orient = 1;
+      while (i + 9 < u.length) {
+        if (u[i] !== 0xFF) { i++; continue; }
+        const m = u[i + 1];
+        if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7) || m === 0xFF) { i += m === 0xFF ? 1 : 2; continue; }
+        if (m === 0xE1 && u[i + 4] === 0x45 && u[i + 5] === 0x78 && u[i + 6] === 0x69 && u[i + 7] === 0x66) orient = _copyExifOrientation(u, i + 10);
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { type: 'jpeg', w: be16(i + 7), h: be16(i + 5), orient };
+        i += 2 + be16(i + 2);
+      }
+    }
+  } catch (_) { /* unreadable: no size shown */ }
+  return null;
+}
+/* EXIF orientation (tag 0x0112) from the TIFF block at t. 1 = upright,
+   0 = could not tell (treated as "not upright": the careful path). */
+function _copyExifOrientation(u, t) {
+  try {
+    const le = u[t] === 0x49;
+    const r16 = i => le ? u[i] | (u[i + 1] << 8) : (u[i] << 8) | u[i + 1];
+    const r32 = i => le ? (u[i] | (u[i + 1] << 8) | (u[i + 2] << 16)) + u[i + 3] * 16777216 : u[i] * 16777216 + ((u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]);
+    const ifd = t + r32(t + 4), n = r16(ifd);
+    for (let k = 0; k < n && ifd + 2 + k * 12 + 10 < u.length; k++) {
+      const e = ifd + 2 + k * 12;
+      if (r16(e) === 0x0112) { const v = r16(e + 8); return v >= 1 && v <= 8 ? v : 0; }
+    }
+    return 1;
+  } catch (_) { return 0; }
+}
+/* The picture at 128 px wide. Big upright JPEG / WebP photos are decoded
+   small by the browser's ImageDecoder (a 48 MP photo: 234 → 45 ms, and
+   ~1/64 of the memory — measured 2026-11-27); everything else, and small
+   photos (what the thresholds were calibrated on), through
+   createImageBitmap as before. A very large picture that can't be decoded
+   small (a huge PNG) waits for the one "big" slot, so four of them never
+   sit in memory at once. */
+const COPY_FAST_PIXELS = 2e6, COPY_BIG_PIXELS = 24e6;
+let _copyBigSlot = Promise.resolve();
+async function _copyDecodeSmall(blob, info) {
+  const px = info ? info.w * info.h : 0;
+  if (typeof ImageDecoder === 'function' && info && (info.type === 'jpeg' || info.type === 'webp') && info.orient === 1 && px > COPY_FAST_PIXELS) {
+    let dec = null, frame = null;
+    try {
+      dec = new ImageDecoder({ type: 'image/' + info.type, data: blob.stream(), desiredWidth: 128, desiredHeight: Math.max(1, Math.round(128 * info.h / info.w)) });
+      frame = (await dec.decode()).image;
+      return await createImageBitmap(frame, { resizeWidth: 128, resizeQuality: 'high' });
+    } catch (_) { /* fall back below */ }
+    finally { if (frame) frame.close(); if (dec) dec.close(); }
+  }
+  if (px > COPY_BIG_PIXELS) {
+    const turn = _copyBigSlot;
+    let done;
+    _copyBigSlot = new Promise(r => { done = r; });
+    await turn;
+    try { return await createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' }); }
+    finally { done(); }
+  }
+  return createImageBitmap(blob, { resizeWidth: 128, resizeQuality: 'high' });
+}
+/* How different two thumbnails are. O(256).
+     mean, cell    grey difference as stored (out of 255), mean and largest
+     meanN, cellN  the same after evening out exposure: b is fitted to a by
+                   least squares (a ≈ α·b + β, α kept within 0.5–2), so a copy
+                   re-exposed or auto-enhanced on the way still lines up,
+                   while a scene where something moved still differs in a
+                   few cells
+     chroma        4×4 colour difference (Cb/Cr), brightness left out
+     shape         how far the aspect ratios differ */
 function _copyDiff(a, b) {
   if (!a || !b) return null;
-  let sum = 0, cell = 0;
-  for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - b.g[p]); sum += d; if (d > cell) cell = d; }
-  return { mean: sum / 256, cell, shape: Math.abs(a.ar / b.ar - 1) };
+  let sum = 0, cell = 0, sa = 0, sb = 0, sbb = 0, sab = 0;
+  for (let p = 0; p < 256; p++) {
+    const x = a.g[p], y = b.g[p], d = Math.abs(x - y);
+    sum += d; if (d > cell) cell = d;
+    sa += x; sb += y; sbb += y * y; sab += x * y;
+  }
+  const n = 256, varB = sbb / n - (sb / n) ** 2;
+  let alpha = varB > 1 ? (sab / n - (sa / n) * (sb / n)) / varB : 1;
+  alpha = Math.max(0.5, Math.min(2, alpha));
+  const beta = sa / n - alpha * (sb / n);
+  let sumN = 0, cellN = 0;
+  for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - (alpha * b.g[p] + beta)); sumN += d; if (d > cellN) cellN = d; }
+  let chroma = 0;
+  if (a.c && b.c) { for (let p = 0; p < 32; p++) chroma += Math.abs(a.c[p] - b.c[p]); chroma /= 32; }
+  return { mean: sum / n, cell, meanN: sumN / n, cellN, chroma, shape: Math.abs(a.ar / b.ar - 1) };
 }
-/* → 'sure' | 'maybe' | null */
-function _copyMatch(a, b) {
+/* → 'sure' | 'maybe' | null, under the reader's rule (Balanced: the rule
+   calibrated on Lai's export, plus the colour guard). */
+function _copyMatch(a, b, rule = COPY_RULES[copyRule().level]) {
   const d = _copyDiff(a, b);
   if (!d || d.shape > 0.03) return null;
-  if (d.mean < COPY_SURE.mean && d.cell < COPY_SURE.cell) return 'sure';
-  if (d.mean < COPY_MAYBE.mean && d.cell < COPY_MAYBE.cell) return 'maybe';
+  const S = rule.sure, M = rule.maybe;
+  if (d.mean < S.mean && d.cell < S.cell && d.chroma < S.chroma) return 'sure';
+  if (M && d.chroma < M.chroma && ((d.mean < M.mean && d.cell < M.cell) || (d.meanN < M.mean && d.cellN < M.cell))) return 'maybe';
   return null;
+}
+/* "How alike", for people: 100 % the same pixels at a glance, down by one
+   point per third of a grey level (the exposure-evened difference when it
+   is smaller). */
+function _copyAlike(d) {
+  if (!d) return 0;
+  return Math.max(0, Math.min(100, Math.round(100 - Math.min(d.mean, d.meanN) * 100 / 32)));
 }
 /* The last search's numbers, for "Copy numbers for a report" (no picture,
    name or date in them). */
@@ -125,16 +269,21 @@ let _copyStats = null;
 
 /* → [{ keep, copy, sure, same }] message indices, by copy in chat order, or
    null when another chat was opened meanwhile. `onProgress(done, of)`. */
-async function findPhotoCopies(onProgress) {
+async function findPhotoCopies(onProgress, opts = copyRule(), stop = null) {
   const msgs = state.messages, gen = state.loadGen;
+  const rule = COPY_RULES[opts.level] || COPY_RULES.balanced;
+  const winMs = (opts.win || COPY_WINDOW_S) * 1000, ahead = COPY_WINDOWS[opts.win] || COPY_LOOKAHEAD;
   const pairs = [];
   for (let i = 0; i < msgs.length; i++) {
     if (!_copyCandidate(msgs[i])) continue;
     const ti = _copyTime(msgs[i]);
-    for (let j = i + 1; j < msgs.length && j <= i + COPY_LOOKAHEAD; j++) {
+    let seen = 0;
+    for (let j = i + 1; j < msgs.length; j++) {
       const n = msgs[j];
-      if (_copyTime(n) - ti > COPY_WINDOW_S * 1000) break;
-      if (_copyCandidate(n) && n.sender === msgs[i].sender) pairs.push([i, j]);
+      if (_copyTime(n) - ti > winMs) break;
+      if (!_copyCandidate(n) || (opts.same && n.sender !== msgs[i].sender)) continue;
+      if (++seen > ahead) break;
+      pairs.push([i, j]);
     }
   }
   // Decode every picture that takes part, COPY_PARALLEL at a time, each
@@ -144,23 +293,30 @@ async function findPhotoCopies(onProgress) {
   let next = 0, decoded = 0, last = performance.now();
   if (onProgress) onProgress(0, files.length);
   const worker = async () => {
-    while (next < files.length && gen === state.loadGen) {
+    while (next < files.length && gen === state.loadGen && !(stop && stop())) {
       await _copyThumb(files[next++]);
       decoded++;
       if (onProgress && performance.now() - last > 150) { onProgress(decoded, files.length); last = performance.now(); }
     }
   };
   await Promise.all(Array.from({ length: COPY_PARALLEL }, worker));
-  if (gen !== state.loadGen) return null;
+  if (gen !== state.loadGen || (stop && stop())) return null;
   if (onProgress) onProgress(files.length, files.length);
   const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [] };
   // Union–find over the matches; per group: are all links sure / identical?
-  const parent = new Map(), weak = new Set(), notSame = new Set();
-  const root = x => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
+  const parent = new Map(), weak = new Set(), notSame = new Set(), alike = new Map();
+  // Path compression: a long run of copies (an album sent again and again)
+  // stays near O(1) per lookup instead of walking the whole chain.
+  const root = x => {
+    let r = x;
+    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r);
+    while (x !== r && parent.has(x)) { const nx = parent.get(x); parent.set(x, r); x = nx; }
+    return r;
+  };
   for (const [i, j] of pairs) {
-    if (gen !== state.loadGen) return null;
+    if (gen !== state.loadGen || (stop && stop())) return null;
     const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
-    const match = _copyMatch(ti, tj), d = _copyDiff(ti, tj);
+    const match = _copyMatch(ti, tj, rule), d = _copyDiff(ti, tj);
     stats.rows.push({ dt: Math.round((_copyTime(msgs[j]) - _copyTime(msgs[i])) / 1000), dm: j - i,
       sa: ti ? ti.size : 0, sb: tj ? tj.size : 0, d, match: match || 'no' });
     if (match) {
@@ -170,6 +326,9 @@ async function findPhotoCopies(onProgress) {
       parent.set(a, r); parent.set(b, r);
       if ((weak.has(a) || weak.has(b)) || (match !== 'sure' && !same)) weak.add(r);
       if (notSame.has(a) || notSame.has(b) || !same) notSame.add(r);
+      // The group is as alike as its least alike link.
+      const al = same ? 100 : _copyAlike(d);
+      alike.set(r, Math.min(alike.has(a) ? alike.get(a) : 100, alike.has(b) ? alike.get(b) : 100, al));
     }
   }
   if (gen !== state.loadGen) return null;
@@ -177,15 +336,28 @@ async function findPhotoCopies(onProgress) {
   _copyStats = { gen, ...stats };
   const groups = new Map();
   for (const x of parent.keys()) { const r = root(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
-  const out = [];
+  const out = [], groupList = [];
   for (const [r, members] of groups) {
     members.sort((a, b) => a - b);
     // The sharpest copy stays: the largest file, the earlier one on a tie.
     let keep = members[0];
     for (const x of members) if (_copyThumbs.get(msgs[x].attachment.toLowerCase()).size > _copyThumbs.get(msgs[keep].attachment.toLowerCase()).size) keep = x;
-    for (const x of members) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure: !weak.has(r), same: !notSame.has(r) });
+    const sure = !weak.has(r), same = !notSame.has(r);
+    for (const x of members) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure, same });
+    groupList.push({ members, keep, kind: same ? 'same' : sure ? 'sure' : 'maybe', alike: same ? 100 : (alike.get(r) ?? 100),
+      dt: Math.round((_copyTime(msgs[members[members.length - 1]]) - _copyTime(msgs[members[0]])) / 1000) });
   }
+  _copyGroups = groupList.sort((a, b) => a.members[0] - b.members[0]);
+  _copyGroupsGen = gen;
   return out.sort((a, b) => a.copy - b.copy);
+}
+/* The last search's groups (the copies panel shows groups, not pairs):
+   [{ members: [msg idx], keep, kind: 'same'|'sure'|'maybe', alike: %, dt: s }]. */
+let _copyGroups = [], _copyGroupsGen = -1;
+/* A thumbnail's facts for the panel: file size, real pixel size. */
+function copyThumbFacts(name) {
+  const th = _copyThumbs.get(String(name).toLowerCase());
+  return th ? { size: th.size || 0, w: th.w || 0, h: th.h || 0 } : null;
 }
 
 function hidePhotoCopies(list) {
@@ -210,11 +382,8 @@ function setCopyHidden(idx, hide) {
     _pruneMsgRecord(c, fp);
   });
 }
-/* My corrections, scrolled to the list of hidden copies. */
-function openHiddenCopies() {
-  openCorrModal();
-  requestAnimationFrame(() => { const s = $('corr-copies-hidden') || $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); });
-}
+/* The hidden copies: the copies panel, on its Hidden list (35). */
+function openHiddenCopies() { openCopiesPanel('hidden'); }
 function hiddenCopyCount() {
   let n = 0;
   for (const m of state.messages) if (m.hiddenCopy) n++;
@@ -284,7 +453,7 @@ function showCopyNote(list) {
     note.appendChild(b);
   };
   if (sure.length) btn('copies.showOnce', () => hidePhotoCopies(sure));
-  btn('copies.review', () => { openCorrModal(); requestAnimationFrame(() => { const s = $('corr-copies'); if (s) s.scrollIntoView({ block: 'start' }); }); });
+  btn('copies.review', () => openCopiesPanel('all'));
   btn('copies.notNow', () => {});
   mainStage.appendChild(note);
 }
@@ -337,21 +506,11 @@ function renderCopiesSection(inner) {
     }).then(renderCorrModal));
     row.appendChild(all);
   }
-  const find = _corrEl('button', 'pm-btn', t('copies.find'));
-  find.type = 'button';
-  find.addEventListener('click', async () => {
-    find.disabled = true;
-    const status = _corrEl('span', 'corr-hint', t('copies.looking', { pct: 0 }));
-    row.appendChild(status);
-    const gen = state.loadGen;
-    const list = await findPhotoCopies((d, n) => { status.textContent = t('copies.looking', { pct: Math.round(100 * d / Math.max(1, n)) }); });
-    status.remove();
-    find.disabled = false;
-    if (!list || gen !== state.loadGen) return;        // another chat opened meanwhile
-    _copyFound = list; _copyFoundGen = gen;
-    if ($('corr-modal').classList.contains('open')) renderCorrModal();
-  });
-  row.appendChild(find);
+  // Looking, choosing and comparing happen in the copies panel (35).
+  const open = _corrEl('button', 'pm-btn', t('cp.open'));
+  open.type = 'button';
+  open.addEventListener('click', () => openCopiesPanel('all'));
+  row.appendChild(open);
   if (_copyStats && _copyStats.gen === state.loadGen) {
     const rep = _corrEl('button', 'pm-btn', t('copies.report'));
     rep.type = 'button';
@@ -360,29 +519,6 @@ function renderCopiesSection(inner) {
   }
   sec.appendChild(row);
   if (hidden) sec.appendChild(renderHiddenCopies());
-  const last = _copyFoundGen === state.loadGen ? _copyFound : null;
-  const found = (last || []).filter(p => state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
-  if (last && !found.length) sec.appendChild(_corrEl('div', 'corr-hint', t('copies.noneFound')));
-  if (found.length) {
-    const grid = _corrEl('div', 'copy-pairs');
-    const ticks = [];
-    for (const p of found) {
-      const item = _corrEl('label', 'copy-pair');
-      const cb = _corrEl('input');
-      cb.type = 'checkbox'; cb.checked = p.sure; cb.name = 'copy-pair';
-      cb.setAttribute('aria-label', t('copies.pairLabel', { date: formatDate(state.messages[p.copy].date), time: formatTime(state.messages[p.copy].time) }));
-      ticks.push([cb, p]);
-      item.appendChild(cb);
-      for (const k of [p.keep, p.copy]) item.appendChild(_copyPairImg(state.messages[k].attachment));
-      item.appendChild(_corrEl('span', 'corr-hint', `${formatDate(state.messages[p.copy].date)} ${formatTime(state.messages[p.keep].time)} · ${formatTime(state.messages[p.copy].time)}` + (p.same ? ' · ' + t('copies.identical') : p.sure ? '' : ' · ' + t('copies.lookAlike'))));
-      grid.appendChild(item);
-    }
-    sec.appendChild(grid);
-    const go = _corrEl('button', 'pm-btn primary', t('copies.hideTicked'));
-    go.type = 'button';
-    go.addEventListener('click', () => hidePhotoCopies(ticks.filter(([cb]) => cb.checked).map(([, p]) => p)).then(renderCorrModal));
-    sec.appendChild(go);
-  }
   inner.appendChild(sec);
 }
 
@@ -391,9 +527,10 @@ function renderCopiesSection(inner) {
    and pictures load only when they scroll into view. O(N) to list + O(rows). */
 let _copyHiddenShown = 30;
 const COPY_WHY = { same: 'copies.why.same', sure: 'copies.why.sure', maybe: 'copies.why.maybe', manual: 'copies.why.manual' };
-function renderHiddenCopies() {
+function renderHiddenCopies(opts = {}) {
   const box = _corrEl('div', 'copy-hidden');
-  box.id = 'corr-copies-hidden';
+  if (!opts.noId) box.id = 'corr-copies-hidden';
+  const after = opts.after || renderCorrModal;
   box.appendChild(_corrEl('div', 'corr-hint', t('copies.hiddenListHint')));
   const c = corrStore(false), msgs = state.messages;
   const idx = [];
@@ -426,7 +563,7 @@ function renderHiddenCopies() {
     const back = _corrEl('button', 'pm-btn', t('copies.showAgain'));
     back.type = 'button';
     back.setAttribute('aria-label', t('copies.showAgainLabel', { date: formatDate(msgs[i].date), time: formatTime(msgs[i].time) }));
-    back.addEventListener('click', () => setCopyHidden(i, false).then(renderCorrModal));
+    back.addEventListener('click', () => setCopyHidden(i, false).then(after));
     item.appendChild(back);
     list.appendChild(item);
   }
@@ -434,7 +571,7 @@ function renderHiddenCopies() {
   if (idx.length > _copyHiddenShown) {
     const more = _corrEl('button', 'pm-btn', t('copies.showMore', { n: Math.min(30, idx.length - _copyHiddenShown).toLocaleString() }));
     more.type = 'button';
-    more.addEventListener('click', () => { _copyHiddenShown += 30; renderCorrModal(); });
+    more.addEventListener('click', () => { _copyHiddenShown += 30; after(); });
     box.appendChild(more);
   }
   return box;
@@ -462,7 +599,7 @@ function copyCollectionsAction(what) {
   if (what === 'once') {
     const sure = (_copyFoundGen === state.loadGen && _copyFound ? _copyFound : []).filter(p => p.sure && state.messages[p.copy] && !state.messages[p.copy].hiddenCopy);
     hidePhotoCopies(sure).then(() => { if ($('analytics').classList.contains('open')) refreshAnalyticsBody(); });
-  } else openHiddenCopies();
+  } else openCopiesPanel(what === 'see' ? 'hidden' : 'all');
 }
 
 /* Numbers only, to calibrate the rule on real exports without sharing them:

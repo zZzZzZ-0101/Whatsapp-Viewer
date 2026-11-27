@@ -18,26 +18,33 @@
    ============================================================ */
 const TEXT_DB = 'wa-viewer-texts-v1';
 let _txDb = null;
+/* Version 2 (2026-11-27) adds `handles`: where the export is on this
+   computer (a folder or .zip the browser lets the viewer read again), so a
+   kept chat can reopen WITH its photos — see the end of this file. */
 function _txOpen() {
   if (_txDb) return _txDb;
   _txDb = new Promise(resolve => {
     try {
-      const req = indexedDB.open(TEXT_DB, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('texts', { keyPath: 'chatId' });
-      req.onsuccess = () => resolve(req.result);
+      const req = indexedDB.open(TEXT_DB, 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('texts')) db.createObjectStore('texts', { keyPath: 'chatId' });
+        if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles', { keyPath: 'chatId' });
+      };
+      req.onsuccess = () => { const db = req.result; db.onversionchange = () => { db.close(); _txDb = null; }; resolve(db); };
       req.onerror = () => resolve(null);
       req.onblocked = () => resolve(null);
     } catch (_) { resolve(null); }
   });
   return _txDb;
 }
-function _txRun(mode, fn) {
+function _txRun(mode, fn, store = 'texts') {
   return _txOpen().then(db => new Promise(resolve => {
     if (!db) { resolve(null); return; }
     try {
-      const tx = db.transaction('texts', mode);
+      const tx = db.transaction(store, mode);
       let out = null;
-      fn(tx.objectStore('texts'), v => { out = v; });
+      fn(tx.objectStore(store), v => { out = v; });
       tx.oncomplete = () => resolve(out);
       tx.onerror = tx.onabort = () => resolve(null);
     } catch (_) { resolve(null); }
@@ -50,6 +57,7 @@ async function getChatText(chatId) {
 async function forgetChatText(chatId) {
   if (!chatId) return;
   await _txRun('readwrite', st => st.delete(chatId));
+  await _txRun('readwrite', st => st.delete(chatId), 'handles');   // where it was goes too
 }
 /* All kept chat ids (for the list). O(records), keys only. */
 async function keptChatIds() {
@@ -72,6 +80,7 @@ async function savedTextStats() {
 /* The open chat's text(s), after it has been drawn. A chat opened from
    this copy is not written again (nothing changed). */
 async function keepOpenChatText() {
+  keepPendingHandle();          // where the export is (Chrome / Edge), if it came from a drop or a choice
   if (settings.keepChatText === false || !state.chatId || !state.messages.length) return;
   const srcs = currentSources();
   if (!srcs.length || srcs.some(s => s.stored)) return;
@@ -94,6 +103,10 @@ async function keepOpenChatText() {
 
 /* Open a chat from the list. → true when it opened from the kept text. */
 async function openKeptChat(chatId) {
+  // Where the export is, if the browser still lets the viewer read it
+  // without asking: the whole export opens, photos and all.
+  const h = await getExportHandle(chatId);
+  if (h && await _handleAllowed(h.handle, false) && await openFromHandle(h.handle)) return true;
   const rec = await getChatText(chatId);
   if (!rec || !rec.parts || !rec.parts.length) return false;
   markLoadStart();
@@ -120,7 +133,22 @@ function showKeptTextNote() {
   pick.type = 'button';
   pick.className = 'pm-btn primary';
   pick.textContent = t('kept.pick');
-  pick.addEventListener('click', () => (IS_IOS ? $('in-zip') : $('in-folder')).click());
+  pick.addEventListener('click', () => chooseExportAgain());
+  // The export's place is known: one click (the browser asks once).
+  const chatId = state.chatId;
+  getExportHandle(chatId).then(h => {
+    if (!h || state.chatId !== chatId || !note.isConnected) return;
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'pm-btn primary';
+    open.textContent = t('kept.openWithPhotos');
+    open.addEventListener('click', async () => {
+      if (await _handleAllowed(h.handle, true) && await openFromHandle(h.handle)) return;
+      showCorrToast(t('kept.handleGone'));
+    });
+    pick.classList.remove('primary');
+    note.insertBefore(open, pick);
+  });
   const ok = document.createElement('button');
   ok.type = 'button';
   ok.className = 'pm-btn';
@@ -137,4 +165,83 @@ async function refreshKeptLine() {
   el.textContent = settings.keepChatText === false
     ? t('kept.lineOff', { n: s.chats.toLocaleString() })
     : (s.chats ? t('kept.line', { n: s.chats.toLocaleString(), mb: (s.bytes / 1048576).toFixed(1) }) : t('kept.none'));
+}
+
+/* ---- Reopening a kept chat WITH its photos (2026-11-27, MARKET idea 2) ----
+   Chrome and Edge on a computer can keep a handle to the export — the
+   folder or .zip the reader dropped, or chose with "Choose the export" —
+   and read it again later (File System Access; "Allow on every visit"
+   makes the browser stop asking). Only a handle is kept, never a copy of
+   the files; reading only, never writing; on this device only; removing
+   the chat from the list (✕) forgets it. Other browsers: as before.
+   Cost: one handle per chat; reopening reads the export as a drop would. */
+let _pendingHandle = null;     // { p: Promise<handle|null>, at } from the last drop
+function captureDropHandle(dt) {
+  _pendingHandle = null;
+  try {
+    // One thing dropped (the export's folder or its .zip). Must be asked
+    // during the drop event itself, before any await.
+    if (!dt || !dt.items || dt.items.length !== 1 || typeof dt.items[0].getAsFileSystemHandle !== 'function') return;
+    _pendingHandle = { p: dt.items[0].getAsFileSystemHandle().catch(() => null), at: Date.now() };
+  } catch (_) { _pendingHandle = null; }
+}
+async function getExportHandle(chatId) {
+  if (!chatId) return null;
+  return _txRun('readonly', (st, done) => { st.get(chatId).onsuccess = e => done(e.target.result || null); }, 'handles');
+}
+async function saveExportHandle(chatId, handle) {
+  if (!chatId || !handle || settings.keepChatText === false) return;
+  await _txRun('readwrite', st => st.put({ chatId, handle, kind: handle.kind, savedAt: Date.now() }), 'handles');
+}
+/* The chat that opened from the last drop (or choice) keeps its handle.
+   Called once the chat is on screen (keepOpenChatText). */
+async function keepPendingHandle() {
+  const ph = _pendingHandle;
+  if (!ph || Date.now() - ph.at > 10 * 60 * 1000 || !state.chatId) return;
+  _pendingHandle = null;
+  const h = await ph.p;
+  if (h) await saveExportHandle(state.chatId, h);
+}
+/* May the viewer read it? `ask` only from a click (the browser shows its
+   own question then). */
+async function _handleAllowed(handle, ask) {
+  try {
+    const opt = { mode: 'read' };
+    if (await handle.queryPermission(opt) === 'granted') return true;
+    return ask ? (await handle.requestPermission(opt)) === 'granted' : false;
+  } catch (_) { return false; }
+}
+/* Read the export from its handle and open it as a drop would. A folder is
+   walked (O(files)); a .zip is one file. → false when it is gone or moved. */
+async function openFromHandle(handle) {
+  try {
+    const nodes = [];
+    if (handle.kind === 'file') {
+      const f = await handle.getFile();
+      nodes.push({ path: f.name, ref: f });
+    } else {
+      const walk = async (dir, prefix) => {
+        for await (const [name, h] of dir.entries()) {
+          if (h.kind === 'file') nodes.push({ path: prefix + name, ref: await h.getFile() });
+          else await walk(h, prefix + name + '/');
+        }
+      };
+      await walk(handle, handle.name + '/');
+    }
+    if (!nodes.length) return false;
+    _pendingHandle = { p: Promise.resolve(handle), at: Date.now() };    // still the same place
+    await openExportNodes(nodes);
+    return state.messages.length > 0;
+  } catch (_) { return false; }
+}
+/* "Choose the export": the browser's folder picker where there is one (so
+   its place is kept for next time), else the usual file input. */
+async function chooseExportAgain() {
+  if (typeof window.showDirectoryPicker === 'function' && !IS_IOS) {
+    try {
+      const dir = await window.showDirectoryPicker({ mode: 'read', id: 'wa-export' });
+      if (await openFromHandle(dir)) return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  (IS_IOS ? $('in-zip') : $('in-folder')).click();
 }

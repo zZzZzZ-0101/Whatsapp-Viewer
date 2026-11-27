@@ -138,3 +138,63 @@
   </div>
 </div>
 
+<!-- Photos sent twice: the copies panel (35-copies-panel.js) -->
+<div class="modal-backdrop" id="copies-modal" role="dialog" aria-modal="true" aria-labelledby="copies-title">
+  <div class="modal copies-modal">
+    <div class="cp-head">
+      <h3 id="copies-title" data-i18n="cp.title">Photos sent twice</h3>
+      <button type="button" class="icon-btn" id="copies-close" data-i18n-title="cp.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <p class="corr-hint" data-i18n="cp.hint">Some exports hold the same photo twice. Choose what to hide — nothing is deleted, and every hidden copy can be shown again.</p>
+    <div class="cp-rule">
+      <div class="cp-seg" role="radiogroup" aria-labelledby="cp-level-label">
+        <span id="cp-level-label" class="cp-label" data-i18n="cp.level">How strict</span>
+        <label><input type="radio" name="cp-level" value="strict"><span data-i18n="cp.strict">Strict</span></label>
+        <label><input type="radio" name="cp-level" value="balanced"><span data-i18n="cp.balanced">Balanced</span></label>
+        <label><input type="radio" name="cp-level" value="loose"><span data-i18n="cp.loose">Loose</span></label>
+      </div>
+      <label class="cp-field"><span class="cp-label" data-i18n="cp.window">Sent within</span>
+        <select id="cp-window">
+          <option value="60" data-i18n="cp.win60">1 minute</option>
+          <option value="300" data-i18n="cp.win300">5 minutes</option>
+          <option value="1800" data-i18n="cp.win1800">30 minutes</option>
+          <option value="86400" data-i18n="cp.win86400">a day</option>
+        </select>
+      </label>
+      <label class="cp-check"><input type="checkbox" id="cp-same"><span data-i18n="cp.same">From the same person only</span></label>
+      <label class="cp-field"><span class="cp-label" data-i18n="cp.sort">Order</span>
+        <select id="cp-sort">
+          <option value="chat" data-i18n="cp.sortChat">as in the chat</option>
+          <option value="newest" data-i18n="cp.sortNewest">newest first</option>
+          <option value="most" data-i18n="cp.sortMost">most copies first</option>
+          <option value="least" data-i18n="cp.sortLeast">least alike first</option>
+          <option value="biggest" data-i18n="cp.sortBiggest">most space first</option>
+        </select>
+      </label>
+    </div>
+    <div class="cp-filters" id="cp-filters" role="group" data-i18n-aria="cp.filters" aria-label="Show"></div>
+    <div class="cp-status" id="cp-status" role="status"></div>
+    <div class="cp-list" id="cp-list"></div>
+    <div class="cp-foot">
+      <button type="button" class="pm-btn" id="cp-sel-sure" data-i18n="cp.selSure">Select all sure</button>
+      <button type="button" class="pm-btn" id="cp-sel-none" data-i18n="cp.selNone">Select none</button>
+      <button type="button" class="pm-btn primary" id="cp-hide">Hide</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="cp-compare" role="dialog" aria-modal="true" aria-labelledby="cp-compare-title">
+  <div class="modal cp-compare-box">
+    <div class="cp-head">
+      <h3 id="cp-compare-title" data-i18n="cp.compare">Compare</h3>
+      <div class="cp-modes" role="group" data-i18n-aria="cp.view" aria-label="View">
+        <button type="button" class="cp-filter" data-cp-mode="side" aria-pressed="true" data-i18n="cp.mSide">Side by side</button>
+        <button type="button" class="cp-filter" data-cp-mode="wipe" aria-pressed="false" data-i18n="cp.mWipe">Slide</button>
+        <button type="button" class="cp-filter" data-cp-mode="diff" aria-pressed="false" data-i18n="cp.mDiff">Differences</button>
+      </div>
+      <button type="button" class="icon-btn" id="cp-compare-close" data-i18n-title="cp.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="cp-filters" id="cp-compare-chips"></div>
+    <div class="cp-stage" id="cp-stage"></div>
+    <p class="corr-hint" id="cp-compare-facts"></p>
+  </div>
+</div>

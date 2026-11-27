@@ -65,13 +65,29 @@ async function buildIndices(opts = {}) {
    O(k·log(n/k)) for lists of k ≤ n entries instead of O(k + n). Until the
    index is ready, searchCandidates() returns null and doSearch scans. */
 /* Search compares FOLDED text: lower case, direction marks ignored (a Hebrew
-   or Arabic writer's keyboard puts them inside words), Greek final ς as σ.
+   or Arabic writer's keyboard puts them inside words), Greek final ς as σ,
+   accents ignored (below).
    A highlight is found in the folded text and mapped back to the original —
    lower-casing can change the length (İ → i̇, two code units), so mapping by
    position marked the wrong letters and cut emoji in half (torture K3/K5).
    searchFold: O(length). foldedRanges: O(length), for the few texts shown. */
 const _SEARCH_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
-function searchFold(s) { return String(s || '').toLowerCase().replace(_SEARCH_MARKS, '').replace(/ς/g, 'σ'); }
+/* Accents are ignored too (2026-11-27, MARKET idea 1): "cafe" finds "café",
+   "sao paulo" "São Paulo" — what people type on a phone. NFD, drop the
+   combining accents U+0300–036F, then NFC again: plain NFD would leave
+   Korean split into jamo, and Japanese dakuten / Indic vowel signs are
+   outside that range, so they stay. Letters with no decomposition come
+   from a small table. ASCII text takes the old path. O(length). */
+const _SEARCH_ACCENTS = /[\u0300-\u036f]/g;
+const _SEARCH_LETTERS = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ħ': 'h', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
+const _SEARCH_LETTER_RE = /[łøđħßæœ]/g;
+function _foldAccents(low) {
+  return low.normalize('NFD').replace(_SEARCH_ACCENTS, '').normalize('NFC').replace(_SEARCH_LETTER_RE, c => _SEARCH_LETTERS[c]);
+}
+function searchFold(s) {
+  const low = String(s || '').toLowerCase().replace(_SEARCH_MARKS, '').replace(/ς/g, 'σ');
+  return /[^\x00-\x7f]/.test(low) ? _foldAccents(low) : low;
+}
 /* → [[start, end), …] in the ORIGINAL text, whole characters, at most `max`. */
 function foldedRanges(text, q, max = Infinity) {
   text = String(text || '');
@@ -82,7 +98,8 @@ function foldedRanges(text, q, max = Infinity) {
     const ch = String.fromCodePoint(text.codePointAt(i)), n = ch.length;
     _SEARCH_MARKS.lastIndex = 0;
     if (!_SEARCH_MARKS.test(ch)) {
-      const low = ch.toLowerCase().replace(/ς/g, 'σ');
+      let low = ch.toLowerCase().replace(/ς/g, 'σ');
+      if (low.charCodeAt(0) > 0x7f || low.length > 1) low = _foldAccents(low);
       for (let k = 0; k < low.length; k++) { starts.push(i); ends.push(i + n); }
       fs += low;
     }
@@ -95,6 +112,45 @@ function foldedRanges(text, q, max = Infinity) {
     from = at + q.length;
   }
   return out;
+}
+/* "Did you mean …?" (2026-11-27, MARKET idea 3): a one-word search that
+   finds nothing suggests the chat's own words within one typing slip
+   (two for words over five letters) — a letter more, less, changed, or two
+   swapped (optimal string alignment distance) — nearest first, then the
+   most used. Only Latin words (the index autocomplete builds); runs only
+   when nothing was found. O(V · L²) for V words, each row cut off as soon
+   as it can no longer be within the limit. */
+function searchSuggestions(query, max = 3) {
+  const q = searchFold(String(query || '')).trim();
+  if (!state.wordFreq || !/^[a-z][a-z'\u2019]{3,24}$/.test(q)) return [];
+  const lim = q.length <= 5 ? 1 : 2;
+  const out = [];
+  for (const [w, n] of state.wordFreq) {
+    if (w === q || Math.abs(w.length - q.length) > lim) continue;
+    const d = _osaDistance(q, w, lim);
+    if (d <= lim) out.push({ w, n, d });
+  }
+  out.sort((a, b) => a.d - b.d || b.n - a.n || (a.w < b.w ? -1 : 1));
+  return out.slice(0, max);
+}
+function _osaDistance(a, b, lim) {
+  const m = a.length, n = b.length;
+  let prev2 = null, prev = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    const cur = new Array(n + 1);
+    cur[0] = i;
+    let rowMin = i;
+    for (let j = 1; j <= n; j++) {
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > lim) return lim + 1;
+    prev2 = prev; prev = cur;
+  }
+  return prev[n];
 }
 function isSearchable(m) {
   // Calls, notices, pins and other events are not "said" — WhatsApp's own
@@ -534,10 +590,27 @@ function renderSearchPanel(query) {
   buildSearchPanelView();
   const total = state.searchPanelMatchesView.length;
 
+  const oldSuggest = empty.querySelector('.sp-suggest');
+  if (oldSuggest) oldSuggest.remove();
   if (total === 0) {
     countEl.textContent = t(total === 1 ? 'search.resultsCount' : 'search.resultsCountMany', { n: 0 });
     empty.hidden = false;
     empty.querySelector('span').textContent = t('search.panelNoResults');
+    const sug = searchSuggestions(query);
+    if (sug.length) {
+      const box = document.createElement('div');
+      box.className = 'sp-suggest';
+      box.append(t('search.didYouMean') + ' ');
+      for (const { w, n } of sug) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sp-suggest-btn';
+        b.textContent = `${w} · ${n.toLocaleString()}`;
+        b.addEventListener('click', () => { $('search-input').value = w; doSearch(w); });
+        box.appendChild(b);
+      }
+      empty.appendChild(box);
+    }
     return;
   }
   empty.hidden = true;

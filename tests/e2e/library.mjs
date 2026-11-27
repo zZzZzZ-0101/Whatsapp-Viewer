@@ -18,6 +18,8 @@
          floating over the chat
      L9  a phone: the start page leads with the list; ‹ and Back return to it
      L10 zero network requests, no page errors
+     L12 a kept place (Chrome / Edge): the chat reopens with its photos; ✕
+         forgets it
      L11 the list follows what you change: "Which one are you?" and a rename
          rename its row; it counts messages as the header does
 
@@ -199,6 +201,56 @@ console.log('\nL9  a phone');
   const viaBack = await p.evaluate(() => !document.body.classList.contains('chat-open') && document.querySelectorAll('#recent-chats .rc-card').length > 0);
   check('L9 phone: the Back gesture from a chat goes to the list too', viaBack);
   await ctx.close();
+}
+
+// ---------- L12 ----------
+// 2026-11-27 (MARKET idea 2): where the export is on this computer is kept
+// (Chrome / Edge: a folder or .zip handle), so a kept chat reopens WITH its
+// photos. Real handles need a secure page: the viewer is served from
+// localhost, and the export is put in the browser's own private storage
+// (OPFS), whose handles are real and need no picker. (The native picker and
+// the "Allow on every visit" question can't be driven here.)
+console.log('\nL12  reopening with photos (a kept place)');
+{
+  const http = await import('node:http');
+  const server = http.createServer((req, res) => {
+    if (req.url.split('?')[0] === '/viewer.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(VIEWER)); return; }
+    res.writeHead(404); res.end();
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://localhost:${server.address().port}/viewer.html`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', e => errs.push(String(e.message || e)));
+  await p.goto(url);
+  const files = fs.readdirSync(ONE).filter(n => n === '_chat.txt' || /PHOTO/.test(n)).slice(0, 8).map(n => [n, fs.readFileSync(path.join(ONE, n)).toString('base64')]);
+  const first = await p.evaluate(async files => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('WhatsApp Chat - Library', { create: true });
+    for (const [name, b64] of files) {
+      const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+      await w.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await w.close();
+    }
+    const ok = await openFromHandle(dir);                       // as "Choose the export" does
+    await new Promise(r => setTimeout(r, 1500));
+    const h = await getExportHandle(state.chatId);
+    return { ok, id: state.chatId, media: state.fileMap.size, kept: !!h, kind: h && h.kind };
+  }, files);
+  await p.reload();
+  await p.waitForSelector('#cl-list .rc-card', { timeout: 15000 });
+  await p.click(`#cl-list .rc-card[data-chat-id="${first.id}"]`);
+  await p.waitForFunction(() => document.body.classList.contains('chat-open') && state.messages.length > 0, null, { timeout: 30000 });
+  await p.waitForTimeout(800);
+  const again = await p.evaluate(() => ({ id: state.chatId, media: state.fileMap.size, note: !!document.getElementById('kept-note'), stored: currentSources().some(s => s.stored) }));
+  check('L12 a chat whose export place is kept reopens from the list WITH its photos (no "photos not kept" note)',
+    first.ok && first.kept && first.kind === 'directory' && first.media > 0 && again.id === first.id && again.media === first.media && !again.note && !again.stored, JSON.stringify({ first, again }));
+  await p.click(`#cl-list .rc-card[data-chat-id="${first.id}"] .rc-remove`);
+  await p.waitForTimeout(500);
+  const gone = await p.evaluate(async id => ({ handle: !!(await getExportHandle(id)), text: !!(await getChatText(id)) }), first.id);
+  check('L12 ✕ forgets the place with the text; no page errors', !gone.handle && !gone.text && errs.length === 0, JSON.stringify({ gone, errs: errs.slice(0, 2) }));
+  await ctx.close();
+  server.close();
 }
 
 // ---------- L10 ----------
