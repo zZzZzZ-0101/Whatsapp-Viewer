@@ -16,11 +16,11 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci
+      # Only what needs no browser (props drives Chromium: it is in a shard).
       - name: Every suite of npm test runs in a shard below
         run: node tests/ci-suites.mjs
       - run: npm run check
       - run: npm run lint
-      - run: npm run test:props
 
   suites:
     # Pinned: ubuntu-latest moved to 26.04 (Nov 2026), which Playwright 1.56.1
@@ -34,7 +34,7 @@ jobs:
           # Balanced by run time; the real-mouse glitch suite and the a11y
           # sweep (the two longest) are in different shards.
           - shard: 1
-            run: glitch personas parser chars emoji corpus
+            run: glitch personas parser chars emoji corpus props
           - shard: 2
             run: a11y smoke scrub corrections app
           - shard: 3
