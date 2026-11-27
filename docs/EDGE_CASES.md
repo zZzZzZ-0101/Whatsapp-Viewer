@@ -151,6 +151,18 @@ rules always decide English and Chinese.
 | security / encryption | `Your security code with X changed`, `Messages and calls are end-to-end encrypted…`, `您与 X 的安全代码已更改`, `消息和通话已进行端到端加密` | — |
 | disappearing | `X turned on disappearing messages`, `X updated the message timer` | — |
 
+### 4.2a Watch list — wording expected, no real line yet (2026-11-27)
+
+New WhatsApp features that may add lines to an export. Nothing is guessed in
+code: when a real (anonymised) line arrives, it goes into the corpus and the
+lexicon (§3), with a test.
+
+| Feature | Where it may show | Expected handling |
+|---|---|---|
+| Group **message history** for new members (WhatsApp 2026: recent messages shared with someone who joins) | a notice such as "… shared recent messages" / messages marked as history | a notice kind (`EVENT_KINDS`), never speech; shared messages kept with their original sender and time |
+| **Advanced Chat Privacy** (2025) | a notice that it was turned on/off in the chat; the export itself is refused by the app | notice kind; MANUAL §19 explains a chat that can't be exported |
+| Voice-message transcripts (in the app) | possibly a transcript line after a voice note | text attached to the voice note, if it ever appears |
+
 ### 4.2b Inside a message (2026-11-24, `test:fidelity`)
 
 | What | Export text | Shown as |

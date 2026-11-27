@@ -82,6 +82,7 @@ const CMDK_COMMANDS = [
   { id: 'immersive', key: 'cmd.immersive', icon: 'expand', chat: true, run: () => toggleImmersive() },
   { id: 'contact', key: 'cmd.contact', icon: 'contact', chat: true, run: () => openProfileModal() },
   { id: 'corrections', key: 'cmd.corrections', icon: 'edit', chat: true, run: () => openCorrModal() },
+  { id: 'copies', key: 'cmd.copies', icon: 'gallery', chat: true, run: () => openCopiesPanel('all') },
   { id: 'pdf', key: 'cmd.pdf', icon: 'print', chat: true, run: () => openChatPdfModal() },
   { id: 'archive', key: 'cmd.archive', icon: 'keepsake', chat: true, run: () => openArchiveModal() },
   { id: 'open', key: 'cmd.open', icon: 'plus', chat: false, run: () => (IS_IOS ? $('in-zip') : $('in-folder')).click() },

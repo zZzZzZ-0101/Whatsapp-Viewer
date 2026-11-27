@@ -150,12 +150,15 @@ async function _pvMake(name) {
 }
 
 /* ---- the photo-copies fingerprint ---- */
+/* A fingerprint kept from an earlier search. One from before the colour
+   cells (2026-11-27) is not used: the picture is read once more, and the
+   fuller one replaces it. */
 async function cachedCopyThumb(name) {
   const rec = await _pvGet(name);
-  return rec && rec.g ? { g: rec.g, ar: rec.ar, size: rec.size } : null;
+  return rec && rec.g && rec.c ? { g: rec.g, c: rec.c, ar: rec.ar, size: rec.size, w: rec.cw || 0, h: rec.ch || 0 } : null;
 }
 function storeCopyThumb(name, th) {
-  if (th) _pvMerge(name, { g: th.g, ar: th.ar, size: th.size });
+  if (th) _pvMerge(name, { g: th.g, c: th.c, ar: th.ar, size: th.size, cw: th.w, ch: th.h });
 }
 
 /* ---- photo shapes: remembered as the chat shows them, read on open ---- */

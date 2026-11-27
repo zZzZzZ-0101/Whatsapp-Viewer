@@ -90,6 +90,11 @@ for (const theme of ['light/panda/bamboo', 'dark/none/default']) {
   await page.evaluate(() => openChatPdfModal()); await page.waitForTimeout(300);
   await run(`${theme} · save as PDF`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await page.evaluate(() => openCopiesPanel('all'));
+  await page.waitForFunction(() => !_cp.busy && $('copies-modal').classList.contains('open'), null, { timeout: 60000 });
+  await settle(page, 300);
+  await run(`${theme} · photos sent twice`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 }
 
 // Group by rule.

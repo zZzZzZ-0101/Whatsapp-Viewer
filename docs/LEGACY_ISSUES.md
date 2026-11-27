@@ -1100,6 +1100,47 @@ of the new window (~45 %, inherent to its size; the render window is not
 touched without a scenario); the blurs (L-08); `checkPositionCaches` on scroll
 (< 2 ms a frame).
 
+## L-68 The duplicate-photo checker, refined (Lai: "more accurate, flexible and more advanced") — **DONE 2026-11-27**
+
+**Accuracy** (`25-photo-copies.js`): each picture's fingerprint also keeps 4×4
+colour cells (Cb/Cr, brightness left out) and its real pixel size (read from
+the file's first bytes, no decoding). Comparing also evens out exposure (least
+squares, gain 0.5–2). A black-and-white or filtered version is no longer "the
+same picture" (grey alone said so — it would have been hidden by "Show each
+once"); a copy re-exposed on the way is found as a look-alike (grey alone
+missed it). Balanced keeps the rule calibrated on Lai's export for "sure".
+**Flexible**: Strict / Balanced / Loose, sent within 1 min / 5 / 30 min / a
+day, same person only — remembered (`settings.copyRule`). **Advanced**: a
+panel of its own (`35-copies-panel.js`) — filters with counts, a card per photo
+with all its copies, "Stays" and "Keep this one instead", time / pixels / file
+size / % alike / seconds apart, Select all sure / none, Hide n selected, the
+Hidden list, and Compare (side by side, a slider, the differences lit up).
+Reachable from the note, My corrections, Memories and Ctrl/⌘K. Old cached
+fingerprints (no colour) are read again once. **Evidence:** `test:copies`
+30 checks (P5 now through the panel; P11 the panel; P12 accuracy, each case
+compared with the old rule), `test:a11y` (the panel, both themes),
+`test:features` F10.
+
+## L-69 The researched ideas 1, 2, 3, 5, 6 (Lai: "finish plan 12356") — **DONE 2026-11-28**
+
+- **1 Accents ignored in search** (`searchFold`): NFD → drop U+0300–036F →
+  NFC, plus ł ø đ ħ ß æ œ; Korean, dakuten, Hindi untouched; the highlight
+  folds the same way. `test:search` S1–S3.
+- **3 "Did you mean …?"**: optimal string alignment ≤ 1 (≤ 2 over five
+  letters) over the chat's own words, only when a one-word search finds
+  nothing. `test:search` S4.
+- **2 Reopen a kept chat with its photos** (Chrome / Edge): the export's
+  folder / .zip handle is kept (from a drop or "Choose the export", which uses
+  the browser's folder picker there); opening from the list reads it again
+  when allowed, else "Open with photos" asks once. Only the place is kept,
+  read-only, on this device; ✕ forgets it. `test:library` L12 (real OPFS
+  handles on localhost). **Not verified:** the browser's permission question
+  and a real drop / picker — needs a real Chrome.
+- **5** MANUAL §19: chats WhatsApp won't export (Advanced Chat Privacy).
+- **6** EDGE_CASES §4.2a watch list (group message history, Advanced Chat
+  Privacy notices, voice transcripts); the format-watch skill checks it.
+- Not done: 4 (Simplified ⇄ Traditional) — not in Lai's list.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

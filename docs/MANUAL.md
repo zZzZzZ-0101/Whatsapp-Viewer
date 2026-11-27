@@ -198,6 +198,13 @@ that is open is marked.
   opens at once, without picking any file. Its photos and videos are not
   kept: a note under the header says so, with **Choose the export** — pick
   the same `.zip` or folder and they are back, with everything you saved.
+  **In Chrome and Edge on a computer** the viewer can also remember *where*
+  the export is (the folder or `.zip` you dropped, or chose with **Choose
+  the export**) — only its place, never a copy of the files, and only to read
+  them. Such a chat opens **with its photos**; if the browser wants to ask
+  first, the note offers **Open with photos** (one click; answer "Allow on
+  every visit" and it won't ask again). If the export was moved or renamed,
+  choose it again. Removing the chat from the list (✕) forgets its place.
   A chat whose text is not kept (kept before this version, or with **Keep
   chat text** turned off) says "choose its export to open" and asks for it.
 - **Pin** keeps a chat at the top.
@@ -643,12 +650,34 @@ it is **sure** about and how many only **look alike**:
 
 - **Show each once** hides the copies it is sure about. The sharper copy
   (the larger file) stays.
-- **Let me check** shows the pairs side by side in My corrections — sure
-  pairs are ticked, look-alikes are not; tick what you want hidden.
+- **Let me check** opens **Photos sent twice** (also from My corrections,
+  Memories, and Ctrl/⌘K → "Photos sent twice"). There:
+  - **How strict**: *Strict* (identical files and the very closest only),
+    *Balanced* (the usual), *Loose* (more look-alikes to check — never more
+    that it is sure about). **Sent within**: 1 minute, 5 or 30 minutes, or a
+    day. **From the same person only** (on by default; off also finds a photo
+    one person sent back to the other). Your choice is remembered; changing
+    it looks again in a moment.
+  - Filters: **All · Identical files · The same picture · Look alike ·
+    Hidden**, each with its count.
+  - Each card is one photo with all its copies (a photo sent three times is
+    one card): how alike they are and how far apart, each photo's time, size
+    in pixels and file size. The one that stays is marked **Stays**; **Keep
+    this one instead** on any other. Copies the viewer is sure about are
+    ticked, look-alikes are not; **Select all sure**, **Select none**, then
+    **Hide n selected**.
+  - **Compare** shows the two big: **Side by side**, **Slide** (one over the
+    other, with a slider), or **Differences** (black where they agree, bright
+    where they differ).
 - **Not now** leaves everything as it is.
 
+How it decides: the pictures are compared at a glance (grey 16×16 and their
+colours, 4×4); a copy whose brightness changed on the way still lines up as a
+look-alike, while a black-and-white or filtered version is never taken for
+"the same picture" — at most a look-alike for you to check.
+
 **See exactly what was hidden.** After hiding, the confirmation has **See
-them**; any time later, My corrections → "Photos the export contains twice"
+them**; any time later, **Photos sent twice → Hidden** (and My corrections)
 shows the same list. Each hidden copy (right, faded) stands beside the photo
 that stays (left), with when it was sent and why it was taken for a copy
 ("identical file", "the same picture", "looked alike — you chose to hide it",
@@ -830,6 +859,12 @@ animation.
 | Tab / Shift+Tab | any dialog | Move between controls (focus stays in the dialog) |
 
 ## 19. When something goes wrong
+
+- **WhatsApp says the chat can't be exported, or "Export chat" is missing** —
+  since 2025 anyone in a chat can turn on WhatsApp's **Advanced Chat
+  Privacy**, and then nobody in that chat can export it (not you, not the
+  other person). This viewer only reads exports, so such a chat can't be
+  opened here; a chat exported before it was turned on still can.
 
 - **"There is no WhatsApp chat in what you dropped"** / **"This doesn't look
   like a WhatsApp chat"** — you dropped something without the chat text (a

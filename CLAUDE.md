@@ -194,6 +194,8 @@ npm run test:river   # option E steps 2–3: the time river (month bars, ★), T
 npm run test:review  # the final review (2026-11-27): refused saves said, search context is speech,
                      #   ✕ on the open chat stays, a wrong folder keeps the chat, restore keeps
                      #   newer bookmarks, river one Tab stop, a jump during the first draw (~1 min)
+npm run test:search  # accents ignored (cafe → café, Łódź, Vietnamese) but not Korean / dakuten / Hindi;
+                     #   exact highlight; "Did you mean …?" from the chat's own words (~1 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)
