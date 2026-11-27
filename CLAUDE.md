@@ -191,6 +191,9 @@ npm run test:library # option E step 1: the chat list beside the chat; a kept ch
                      #   with one click (no file chooser), ✕ forgets it, combined chats, phone ‹/Back (~2 min)
 npm run test:river   # option E steps 2–3: the time river (month bars, ★), This day, immersive (F / Esc),
                      #   Ctrl+K (dates, words, commands, chats), This day on a phone (~2 min)
+npm run test:review  # the final review (2026-11-27): refused saves said, search context is speech,
+                     #   ✕ on the open chat stays, a wrong folder keeps the chat, restore keeps
+                     #   newer bookmarks, river one Tab stop, a jump during the first draw (~1 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

@@ -79,7 +79,7 @@ function recentChatName(meta) {
   const senders = meta.senders || [];
   if (senders.length >= 3) return meta.groupName || t('group.defaultName');
   const myName = meta.myName || senders[senders.length - 1] || '';
-  const contactSender = senders.find(s => s !== myName) || senders[0] || 'Chat';
+  const contactSender = senders.find(s => s !== myName) || senders[0] || t('chooser.untitled');
   return (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
 }
 
@@ -101,7 +101,7 @@ function buildRecentChatCard(meta, kept) {
     avatarHTML = meta.groupPhoto ? `<img src="${safeImageSrc(meta.groupPhoto)}" alt="">` : `<div class="group-default">${GROUP_ICON_SVG}</div>`;
   } else {
     // 1-on-1: existing behaviour
-    const contactSender = senders.find(s => s !== myName) || senders[0] || 'Chat';
+    const contactSender = senders.find(s => s !== myName) || senders[0] || t('chooser.untitled');
     displayName = (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
     const avatar = (meta.avatars && meta.avatars[contactSender]) || null;
     if (avatar) {
@@ -170,6 +170,9 @@ function buildRecentChatCard(meta, kept) {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
     await dbUpdate(meta.chatId, r => { r.hiddenFromRecents = true; });
+    // The open chat's record in memory too: its next save (a bookmark) wrote
+    // the whole record back and the chat returned (test:review V3).
+    if (state.chatMeta && state.chatMeta.chatId === meta.chatId) state.chatMeta.hiddenFromRecents = true;
     await forgetChatText(meta.chatId);       // the viewer's copy of its text goes too (32); names and bookmarks stay
     refreshRecentChats();
   });
@@ -205,8 +208,8 @@ function timeAgo(ms) {
   if (d < 7) return t('time.dAgo', { n: d });
   const w = Math.floor(d / 7);
   if (w < 5) return t('time.wAgo', { n: w });
-  const mo = Math.floor(d / 30);
-  if (mo < 12) return t('time.moAgo', { n: mo });
+  // Under a year it is months (360–364 days read "0 years ago").
+  if (d < 365) return t('time.moAgo', { n: Math.max(1, Math.floor(d / 30)) });
   return t('time.yAgo', { n: Math.floor(d / 365) });
 }
 

@@ -287,7 +287,9 @@ shows on the left). Your answer is remembered. You can change it any time with
 - **The time river** above the slider: one bar per month, taller when more was
   said, the month you are reading in colour, a thin line where a year begins
   and a **★** for every bookmark. Hover a bar for the month and its numbers;
-  click a bar to open that month, or a ★ to open that message.
+  click a bar to open that month, or a ★ to open that message. By keyboard
+  it is one Tab stop: ← → move between months, Home / End go to the first or
+  last, Enter opens it.
 - **Ctrl+K** (⌘K on a Mac, or ⚙ → **Search or jump…**) opens one box for
   everything: type a date (`2024-09-27`, `2024年9月`, or `27/9/2024` in the
   chat's own day/month order) to go there, a word to search the chat, a chat's
@@ -762,7 +764,8 @@ and your settings. **It does not contain the chats or the photos.** Keep it
 somewhere private: it contains the text of your bookmarked messages.
 
 **Import backup** restores such a file (it asks first; a chat already here is
-replaced by the one in the file). Everything in the file is checked first;
+replaced by the one in the file — except bookmarks you made since the backup,
+which stay). Everything in the file is checked first;
 anything unsafe is skipped and you are told how much. If the chat you have
 open is in the backup, it opens again by itself with what you imported, at
 the message you were reading.
@@ -832,7 +835,8 @@ animation.
   like a WhatsApp chat"** — you dropped something without the chat text (a
   photo, a PDF, another .txt). The page shows the three steps to export a
   chat; the details of what was read are folded under **Details**. Drop the
-  export `.zip` itself, or the folder that contains the chat `.txt`.
+  export `.zip` itself, or the folder that contains the chat `.txt`. If a
+  chat is already open, it stays open and the message comes as a short notice.
 - **"This file is not a ZIP archive"**, **"This ZIP is damaged"** — the file
   was cut short or is not an export. Export or copy it again.
 - **"This ZIP uses encryption or a compression method the viewer cannot

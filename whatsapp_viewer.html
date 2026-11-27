@@ -6805,6 +6805,7 @@ const STRINGS = {
     'pill.back': 'Back',
     'pill.backToResults': 'Back to results',
     'bookmarks.removed': 'Bookmark removed.',
+    'bookmarks.saveFailed': 'Couldn\u2019t save this bookmark in the browser (is the disk full?) \u2014 it shows until you close the chat.',
     'bookmarks.removedNote': 'Bookmark and its note removed.',
     'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
     'menu.contactInfo': 'Contact or group info',
@@ -7253,7 +7254,7 @@ const STRINGS = {
     'media.failed': '(failed to display)',
     'media.openDownload': 'Click to open / download',
     'parse.firstBytes': 'First 64 bytes (hex)',
-    'confirm.restore': 'Restore {n} chat profile{s} and your settings?\n\nIf a chat already exists locally, the imported version will overwrite it.',
+    'confirm.restore': 'Restore {n} chat profile{s} and your settings?\n\nIf a chat already exists locally, the imported version replaces it \u2014 except bookmarks you made since, which stay.',
     'settings.language': 'Language',
     'settings.showSearchPanel': 'Show search results panel when typing',
     'lang.label': '中文',
@@ -7640,6 +7641,7 @@ const STRINGS = {
     'pill.back': '返回',
     'pill.backToResults': '返回搜索结果',
     'bookmarks.removed': '已移除书签。',
+    'bookmarks.saveFailed': '无法在浏览器里保存这个书签（磁盘满了吗？）——在关闭这个聊天之前它仍然显示。',
     'bookmarks.removedNote': '已移除书签和它的备注。',
     'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
     'menu.contactInfo': '联系人或群组信息',
@@ -8088,7 +8090,7 @@ const STRINGS = {
     'media.failed': '（无法显示）',
     'media.openDownload': '点击打开 / 下载',
     'parse.firstBytes': '前 64 字节（十六进制）',
-    'confirm.restore': '恢复 {n} 个聊天配置及你的设置？\n\n如果本地已存在某个聊天，导入的版本将覆盖它。',
+    'confirm.restore': '恢复 {n} 个聊天配置及你的设置？\n\n如果本地已存在某个聊天，导入的版本将覆盖它——但之后新加的书签会保留。',
     'settings.language': '语言',
     'settings.showSearchPanel': '输入时显示搜索结果面板',
     'lang.label': 'English',
@@ -8337,8 +8339,15 @@ function getDB() {
         db.createObjectStore(DB_STORE, { keyPath: 'chatId' });
       }
     };
-    req.onsuccess = e => resolve(e.target.result);
+    req.onsuccess = e => {
+      const db = e.target.result;
+      // A newer version of this file opened in another tab: let it upgrade
+      // (the next save here opens the database again).
+      db.onversionchange = () => { db.close(); _dbPromise = null; };
+      resolve(db);
+    };
     req.onerror = e => reject(e.target.error);
+    req.onblocked = () => console.warn('[db] another tab with an older version holds the database open');
   });
   return _dbPromise;
 }
@@ -8376,10 +8385,16 @@ async function dbPut(meta) {
   try {
     const rec = meta === state.chatMeta && meta && meta.bookmarks ? { ...meta, bookmarks: bookmarksToStore(meta.bookmarks) } : meta;
     const db = await getDB();
+    // Done when the transaction commits, not when the request succeeds: a
+    // full disk refuses the write at commit (QuotaExceededError aborts the
+    // transaction after the request's success), and a bookmark then looked
+    // saved until a reload (final review 2026-11-27, test:review V1).
     await new Promise((resolve, reject) => {
-      const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(rec);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put(rec);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('transaction aborted'));
     });
     if (meta && meta === state.chatMeta) _listAfterSave();
     return true;
@@ -9039,7 +9054,7 @@ function recentChatName(meta) {
   const senders = meta.senders || [];
   if (senders.length >= 3) return meta.groupName || t('group.defaultName');
   const myName = meta.myName || senders[senders.length - 1] || '';
-  const contactSender = senders.find(s => s !== myName) || senders[0] || 'Chat';
+  const contactSender = senders.find(s => s !== myName) || senders[0] || t('chooser.untitled');
   return (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
 }
 
@@ -9061,7 +9076,7 @@ function buildRecentChatCard(meta, kept) {
     avatarHTML = meta.groupPhoto ? `<img src="${safeImageSrc(meta.groupPhoto)}" alt="">` : `<div class="group-default">${GROUP_ICON_SVG}</div>`;
   } else {
     // 1-on-1: existing behaviour
-    const contactSender = senders.find(s => s !== myName) || senders[0] || 'Chat';
+    const contactSender = senders.find(s => s !== myName) || senders[0] || t('chooser.untitled');
     displayName = (meta.displayNames && meta.displayNames[contactSender]) || contactSender;
     const avatar = (meta.avatars && meta.avatars[contactSender]) || null;
     if (avatar) {
@@ -9130,6 +9145,9 @@ function buildRecentChatCard(meta, kept) {
     e.stopPropagation();
     meta.hiddenFromRecents = true;
     await dbUpdate(meta.chatId, r => { r.hiddenFromRecents = true; });
+    // The open chat's record in memory too: its next save (a bookmark) wrote
+    // the whole record back and the chat returned (test:review V3).
+    if (state.chatMeta && state.chatMeta.chatId === meta.chatId) state.chatMeta.hiddenFromRecents = true;
     await forgetChatText(meta.chatId);       // the viewer's copy of its text goes too (32); names and bookmarks stay
     refreshRecentChats();
   });
@@ -9165,8 +9183,8 @@ function timeAgo(ms) {
   if (d < 7) return t('time.dAgo', { n: d });
   const w = Math.floor(d / 7);
   if (w < 5) return t('time.wAgo', { n: w });
-  const mo = Math.floor(d / 30);
-  if (mo < 12) return t('time.moAgo', { n: mo });
+  // Under a year it is months (360–364 days read "0 years ago").
+  if (d < 365) return t('time.moAgo', { n: Math.max(1, Math.floor(d / 30)) });
   return t('time.yAgo', { n: Math.floor(d / 365) });
 }
 
@@ -11660,6 +11678,7 @@ $('data-export').addEventListener('click', async () => {
 $('data-import').addEventListener('click', () => $('data-import-file').click());
 $('data-import-file').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
+  e.target.value = '';           // every path: the same file can be chosen again
   if (!file) return;
   try {
     const text = await file.text();
@@ -11682,6 +11701,12 @@ $('data-import-file').addEventListener('change', async e => {
     let imported = 0, openChatImported = false;
     for (const raw of chats) {
       const meta = sanitizeChatMeta(raw, report);
+      // Bookmarks are memories (rule 3): ones made since the backup stay;
+      // where both have one, the newer stored one wins (test:review V5).
+      if (meta) {
+        const had = await dbGet(meta.chatId);
+        if (had && had.bookmarks && typeof had.bookmarks === 'object') meta.bookmarks = { ...(meta.bookmarks || {}), ...had.bookmarks };
+      }
       if (meta) { await dbPut(meta); imported++; if (state.messages.length && meta.chatId === state.chatId) openChatImported = true; }
     }
     await refreshRecentChats();
@@ -11693,7 +11718,6 @@ $('data-import-file').addEventListener('change', async e => {
   } catch (err) {
     showCorrToast(t('alert.importFailed', { msg: err.message }));
   }
-  e.target.value = '';
 });
 
 /* ============================================================
@@ -11720,6 +11744,15 @@ function _bookmarkRecord(msgIdx, added) {
   return bm;
 }
 
+/* Every bookmark save: a save the browser refused (a full disk) is said,
+   not taken for done — the bookmark then lasts until the chat is closed.
+   → true when it is stored (test:review V1). */
+async function _bmSave() {
+  const ok = await dbPut(state.chatMeta);
+  if (ok === false) showCorrToast(t('bookmarks.saveFailed'));
+  return ok !== false;
+}
+
 async function toggleBookmark(msgIdx) {
   if (msgIdx == null || isNaN(msgIdx)) return;
   if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
@@ -11732,12 +11765,12 @@ async function toggleBookmark(msgIdx) {
     state.chatMeta.bookmarks[msgIdx] = _bookmarkRecord(msgIdx, Date.now());
   }
   state.chatMeta.lastOpenedAt = Date.now();
-  await dbPut(state.chatMeta);
+  const saved = await _bmSave();
   // Update the rendered row class
   const el = state.messageEls[msgIdx];
   if (el) el.classList.toggle('bookmarked', !wasSet);
   // Un-starring a bookmark that has a note: the note can be put back.
-  if (wasSet && was && was.note) _offerBookmarkUndo(msgIdx, was);
+  if (saved && wasSet && was && was.note) _offerBookmarkUndo(msgIdx, was);
 }
 
 /* A removed bookmark — and its note, the most precious thing here — can be
@@ -11750,7 +11783,7 @@ function _offerBookmarkUndo(idx, record) {
     if (state.loadGen !== gen || !state.chatMeta) return;
     if (!state.chatMeta.bookmarks) state.chatMeta.bookmarks = {};
     state.chatMeta.bookmarks[idx] = record;
-    await dbPut(state.chatMeta);
+    await _bmSave();
     const row = state.messageEls[idx];
     if (row) row.classList.add('bookmarked');
     if ($('bookmarks').classList.contains('open')) openBookmarks();
@@ -11898,7 +11931,7 @@ function openBookmarks() {
       e.stopPropagation();
       const was = state.chatMeta.bookmarks[idx];
       delete state.chatMeta.bookmarks[idx];
-      await dbPut(state.chatMeta);
+      await _bmSave();
       const el = state.messageEls[idx];
       if (el) el.classList.remove('bookmarked');
       openBookmarks();
@@ -11950,7 +11983,7 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
     if (note) bookmark.note = note;
     else delete bookmark.note;
     state.chatMeta.bookmarks[msgIdx] = bookmark;
-    await dbPut(state.chatMeta);
+    await _bmSave();
     openBookmarks();
   };
   saveBtn.addEventListener('click', e => { e.stopPropagation(); save(); });
@@ -11971,7 +12004,7 @@ $('bookmarks-btn').addEventListener('click', openBookmarks);
 $('bm-sort').addEventListener('change', async e => {
   if (!state.chatMeta) return;
   state.chatMeta.bookmarkSort = e.target.value;
-  await dbPut(state.chatMeta);
+  await _bmSave();
   openBookmarks();
 });
 
@@ -11993,8 +12026,8 @@ $('bm-export').addEventListener('click', async () => {
     exportedAt: new Date().toISOString(),
     chatName: getResolvedGroupName ? (
       isGroupChat() ? getResolvedGroupName() :
-        (getResolvedDisplayName(state.theirName) || state.theirName || 'Chat')
-    ) : (state.theirName || 'Chat'),
+        (getResolvedDisplayName(state.theirName) || state.theirName || t('chooser.untitled'))
+    ) : (state.theirName || t('chooser.untitled')),
     bookmarks: ids.map(idx => {
       const m = state.messages[idx];
       const b = bookmarks[idx] || {};
@@ -12062,7 +12095,7 @@ $('bm-import-input').addEventListener('change', async (e) => {
       }
       matched++;
     }
-    await dbPut(state.chatMeta);
+    await _bmSave();
     // Re-render visible bookmarked classes
     for (const idx of Object.keys(state.chatMeta.bookmarks).map(Number)) {
       const el = state.messageEls[idx];
@@ -14592,7 +14625,8 @@ document.addEventListener('drop', async e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   e.preventDefault();
   dropZone.classList.remove('dragover');
-  if (state.messages.length) resetState();
+  // No reset here: openChatSource resets once a chat has been found, so a
+  // drop with no chat in it leaves the open chat as it is (test:review V4).
   await handleDataTransfer(e.dataTransfer);
 });
 
@@ -14618,8 +14652,7 @@ $('in-folder').addEventListener('change', e => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   if (!files.length) return;
-  if (state.messages.length) resetState();
-  handleFileList(files);
+  handleFileList(files);          // resets only once a chat is found (V4)
 });
 
 /* ZIP picker */
@@ -14628,8 +14661,7 @@ $('in-zip').addEventListener('change', e => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   if (!files.length) return;
-  if (state.messages.length) resetState();
-  openExportNodes(files.map(f => ({ path: f.name, ref: f })));
+  openExportNodes(files.map(f => ({ path: f.name, ref: f })));   // resets only once a chat is found (V4)
 });
 
 /* Reset all state for loading a different chat. */
@@ -14643,6 +14675,11 @@ function resetState() {
     try { URL.revokeObjectURL(url); } catch (_) { /* some browsers throw on already-detached blobs — safe to ignore */ }
   }
   if (state.observer) state.observer.disconnect();
+  // Photos inflated from a .zip stay on its entries, and the entries stay in
+  // the "Which chat?" list: let them go, or each chat viewed kept every photo
+  // looked at (final review 2026-11-27). Opening it again reads them again.
+  for (const v of state.fileMap.values()) if (v && !(v instanceof Blob) && v._blob) v._blob = null;
+  if (typeof _pvReset === 'function') _pvReset();   // cached previews' URLs (27), now rather than on the next preview
   // Wipe state
   state.messages = [];
   state.fileMap = new Map();
@@ -14871,22 +14908,29 @@ const chatSources = { list: [], current: null };
 async function openExportNodes(nodes) {
   if (!nodes.length) return;
   markLoadStart();
-  showLoading(t('load.indexing'));
+  // A chat is open: it stays on screen while the files are looked through,
+  // and stays if there is no chat in them — the reason comes as a notice.
+  // (Every picker and drop used to reset first: a folder of photos replaced
+  // the open chat with an error page whose only button reloaded.)
+  const keep = state.messages.length > 0;
+  const fail = msg => { if (keep) showCorrToast(msg); else showError(msg); };
+  if (keep) showCorrToast(t('load.indexing')); else showLoading(t('load.indexing'));
   let sources;
   try {
     sources = await discoverChatSources(nodes);
   } catch (e) {
     // A damaged or unsupported zip is the user's file, not a bug: warn.
     (e instanceof ZipError ? console.warn : console.error)(e);
-    showError(zipErrorMessage(e));
+    fail(zipErrorMessage(e));
     return;
   }
   if (!sources.length) {
-    showError(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
+    fail(t(nodes.length === 1 ? 'load.noChatOne' : 'load.noChat', { n: nodes.length.toLocaleString() }));
     return;
   }
+  if (keep) $('corr-toast').classList.remove('open');
   chatSources.list = sources;
-  chatSources.current = null;
+  if (!keep) chatSources.current = null;     // the open chat stays current until another is chosen
   if (sources.length === 1) await openChatSource(sources[0]);
   else openChatChooser();
 }
@@ -18765,8 +18809,10 @@ function buildResultCard(matchIdx, query) {
   let contextHTML = '';
   for (let k = matchIdx - 1; k >= 0 && k >= matchIdx - 3; k--) {
     const pm = state.messages[k];
-    if (!pm || pm.isSystem) continue;
-    const pText = pm.text || (pm.attachment ? '[Media]' : '');
+    // Something someone said: not a call or notice (event kinds are not
+    // speech), a reaction record or a hidden photo copy (test:review V2).
+    if (!pm || pm.isSystem || isEventKind(pm) || pm._isReactionRecord || pm.hiddenCopy) continue;
+    const pText = pm.text || (pm.attachment ? t('analytics.rewindMediaOnly') : '');
     if (!pText) continue;
     const pSender = getResolvedDisplayName(pm.sender) || pm.sender || '';
     const trimmed = truncateText(pText, 70);
@@ -20107,7 +20153,15 @@ async function renderAllMessages() {
   // whole range first, and a frame in between showed up to 561 rows "in the
   // window" without an element (CI, personas U5, 2026-11-25).
   state.renderEndIdx   = state.renderStartIdx;
-  await renderForward(state.renderStartIdx, state.messages.length);
+  // The first draw is a DOM op like every other (single mutator): a jump
+  // asked for while it is drawing (⌘K, the list, a bookmark) queues behind
+  // it instead of interleaving — it used to leave the window broken and the
+  // reader at the bottom (final review 2026-11-27, test:review V8). It ends
+  // at the newest message; mustRun, so a jump queued meanwhile can't skip it.
+  await enqueueDomOp(async () => {
+    await renderForward(state.renderStartIdx, state.messages.length);
+    if (state.chatArea === chatArea) chatArea.scrollTop = chatArea.scrollHeight;
+  }, { mustRun: true });
 
   // IntersectionObserver to lazy-mount media in rendered area
   setupMediaObserver(chatArea);
@@ -20168,10 +20222,8 @@ async function renderAllMessages() {
   });
   jumpBtn.onclick = () => chatArea.scrollTop = chatArea.scrollHeight;
 
-  // Initial scroll: bottom (most recent)
+  // (Scrolled to the newest message inside the first draw's op, above.)
   requestAnimationFrame(() => {
-    chatArea.scrollTop = chatArea.scrollHeight;
-    
     // Add staggered entrance animations to the initially visible bubbles —
     // not when the device asks for reduced motion.
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20184,7 +20236,9 @@ async function renderAllMessages() {
       row.addEventListener('animationend', () => { row.style.animation = ''; row.style.animationDelay = ''; }, { once: true });
     });
 
-    $('tl-slider').value = '10000';
+    // The thumb at the end — unless a jump has already moved the reader
+    // (its op set the thumb itself).
+    if (!domOpInflight && chatArea.scrollTop + chatArea.clientHeight >= chatArea.scrollHeight - 2) $('tl-slider').value = '10000';
     paintTimelineFill();
     updateScrollDateIndicator();
     // Now that the chat is on screen and scrolled into position, kick off
@@ -24688,15 +24742,20 @@ async function keepOpenChatText() {
   if (settings.keepChatText === false || !state.chatId || !state.messages.length) return;
   const srcs = currentSources();
   if (!srcs.length || srcs.some(s => s.stored)) return;
+  // This chat, as it is now: another may open while the text is read.
+  const chatId = state.chatId, gen = state.loadGen, linkedFrom = state.chatLinkedFrom;
   const parts = [];
   for (const s of srcs) {
     let blob = s.text;
     try { if (!(blob instanceof Blob)) blob = await zipEntryBlob(s.text); } catch (_) { return; }
     parts.push({ name: s.textName || '_chat.txt', blob });
   }
-  const rec = { chatId: state.chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
-  await _txRun('readwrite', st => st.put(rec));
-  if (state.chatLinkedFrom) forgetChatText(state.chatLinkedFrom);     // the linked export's own copy is not needed
+  if (state.loadGen !== gen) return;
+  const rec = { chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
+  const stored = await _txRun('readwrite', (st, done) => { st.put(rec); done(true); });   // null when refused (a full disk)
+  // The linked export's own copy goes only once this one is really kept —
+  // both used to be gone after a refused write (test:review V6).
+  if (stored && linkedFrom) forgetChatText(linkedFrom);
   refreshRecentChats();
 }
 
@@ -24809,6 +24868,7 @@ function buildRiver() {
     const bar = document.createElement('button');
     bar.type = 'button';
     bar.className = 'tl-bar';
+    bar.tabIndex = -1;            // one Tab stop for the river: the month being read (riverFollow)
     bar.style.left = (a * 100).toFixed(3) + '%';
     bar.style.width = (Math.max(0.0005, b - a) * 100).toFixed(3) + '%';
     const h = mo.said ? Math.max(0.14, Math.sqrt(mo.said / max)) : 0.06;
@@ -24829,7 +24889,7 @@ function buildRiver() {
   marks.className = 'tl-marks';
   frag.append(yearRow, marks);
   host.appendChild(frag);
-  _river = { first, bars, years, yearRow, cur: -1, gen: state.loadGen, marks };
+  _river = { first, bars, years, yearRow, cur: -1, stop: -1, gen: state.loadGen, marks };
   riverMarks();
   layoutRiverYears();
   const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
@@ -24865,6 +24925,8 @@ function riverFollow(idx) {
   _river.cur = at;
   _river.bars[at].classList.add('on');
   _river.bars[at].setAttribute('aria-current', 'date');
+  // The one Tab stop follows the reading, unless the keys are in the river.
+  if (!$('tl-river').contains(document.activeElement)) _riverStop(at);
 }
 /* ★ for every bookmark. O(B). */
 function riverMarks() {
@@ -24877,6 +24939,7 @@ function riverMarks() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tl-mark';
+    b.tabIndex = -1;              // by keyboard, bookmarks are in Bookmarks (B); not a Tab stop each
     b.style.left = (_riverPct(i) * 100).toFixed(3) + '%';
     b.dataset.idx = i;
     const m = state.messages[i];
@@ -24894,6 +24957,29 @@ $('tl-river').addEventListener('click', e => {
   const i = +el.dataset.idx;
   if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
 });
+/* The keyboard: the river is one Tab stop (a roving tabindex — a ten-year
+   chat had 120 stops in the timeline); ← → Home End move between months,
+   Enter or Space opens one (a button's own click). test:review V7. */
+$('tl-river').addEventListener('keydown', e => {
+  if (!_river || !e.target.classList.contains('tl-bar')) return;
+  const bars = _river.bars, i = bars.indexOf(e.target);
+  let j = -1;
+  if (e.key === 'ArrowLeft') j = Math.max(0, i - 1);
+  else if (e.key === 'ArrowRight') j = Math.min(bars.length - 1, i + 1);
+  else if (e.key === 'Home') j = 0;
+  else if (e.key === 'End') j = bars.length - 1;
+  if (j < 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  _riverStop(j);
+  bars[j].focus();
+});
+function _riverStop(j) {
+  const b = _river.bars;
+  if (_river.stop >= 0 && b[_river.stop]) b[_river.stop].tabIndex = -1;
+  _river.stop = j;
+  b[j].tabIndex = 0;
+}
 if (window.ResizeObserver) new ResizeObserver(() => layoutRiverYears()).observe($('tl-river'));
 /* Bookmarks change in several places; all of them save the chat's record —
    one cheap re-draw of the ★ after any save (dbPut calls this). */
@@ -25165,6 +25251,7 @@ function cmdkDate(q) {
     if (state.dateFieldOrder === 'mdy') { m = +x[1]; d = +x[2]; } else { d = +x[1]; m = +x[2]; }
   } else return null;
   if (!(y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  if (d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return null;    // 31 Feb is not a day (it rolled into March)
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 function _cmdkBuild(q) {

@@ -166,11 +166,12 @@ dialog kept showing the old theme. Removed `.wp-tile` CSS, unused
 `body.wp-pattern`, `wp.default`; import now calls `syncSettingsUI()`.
 **Evidence:** smoke R-L12 (theme + accent tiles reflect the import).
 
-## L-13 Phones — **NEEDS-LAI (Phase 5 decision)**
+## L-13 Phones — **DONE (Phase 5, 2026-10-14; status corrected 2026-11-27)**
 
-There is no tested way to open the viewer on a phone. iOS opens local HTML in a
-preview that does not run JavaScript; Android behaviour varies by browser. See
-ROADMAP Phase 5 for the options (offline PWA vs file-only).
+There was no tested way to open the viewer on a phone. Phase 5 shipped the
+installable offline app (`app/`, `test:app`) and the phone layout (`test:phone`,
+`test:walk`). Still open: a real iPhone has not been tried, and the app needs
+GitHub Pages turned on (see `.github/workflows/pages.yml`).
 
 ## L-14 Fast-flick lazy loading lags — **FIXED 2026-10-11**
 
@@ -1001,6 +1002,38 @@ words, chats and commands. **Found on the way (fixed, each with a test):**
 **Evidence:** `test:river` 27 checks (new); `test:walk` W5, `test:truth` T10,
 `test:spacing` P7 / P2 updated. README rewritten (screenshots of the new UI from
 made-up chats, `npm run screenshots`); old review screenshots removed.
+
+## L-65 The final review (ROADMAP 总审查) — **DONE 2026-11-27**
+
+An independent reviewer read `src/` from the first commit to v2.0.0 against
+CLAUDE.md, MARKET.md and EDGE_CASES.md. Each finding that held up was reproduced
+in `test:review` first (every check failed before its fix), then fixed:
+- **a refused save looked done**: `dbPut` resolved when the request succeeded,
+  but a full disk refuses the write when the transaction commits. Bookmarks
+  vanished on reload with no word. Now it resolves on `oncomplete`, and every
+  bookmark save says when it could not be kept (V1);
+- **search results**: the line above a match could be a call ("Missed voice
+  call") and said "[Media]" in Chinese (V2);
+- **✕ on the open chat** came back with its next save: the record in memory
+  still said "shown" (V3);
+- **a folder or .zip with no chat**, dropped or picked while a chat was open,
+  replaced the chat with an error page whose only button reloaded; every way
+  in reset first. Now nothing is reset until a chat is found (V4);
+- **restoring a backup** deleted the bookmarks made since (rule 3): they stay (V5);
+- a linked export's kept text was forgotten even when the new copy could not
+  be stored (V6);
+- **the time river** was one Tab stop per month (120 for ten years): now one,
+  with ← → Home End (V7);
+- **a jump during the first draw** (⌘K, the list) interleaved with it: the
+  window broke and the reader landed at the bottom. The first draw is now a
+  DOM op like every other (single mutator) (V8);
+- small: 31 February in ⌘K, "0 years ago" at 360–364 days, the backup picker
+  holding its file, the app manifest's "lost conversation", "Chat" untranslated;
+  inflated zip photos and preview URLs of the previous chat are let go.
+Not taken: the `'Me'` / `'Unknown'` placeholders are identity keys compared with
+sender names, not display text; the O(days) count in This day runs once per
+change of day. Open for Lai: the two corpus sets still marked "UNVERIFIED",
+the PDF date range (MARKET "behind"), L-17 (group plan), L-02 (old repro).
 
 ## Retracted — do not redo without new evidence
 

@@ -473,7 +473,15 @@ async function renderAllMessages() {
   // whole range first, and a frame in between showed up to 561 rows "in the
   // window" without an element (CI, personas U5, 2026-11-25).
   state.renderEndIdx   = state.renderStartIdx;
-  await renderForward(state.renderStartIdx, state.messages.length);
+  // The first draw is a DOM op like every other (single mutator): a jump
+  // asked for while it is drawing (⌘K, the list, a bookmark) queues behind
+  // it instead of interleaving — it used to leave the window broken and the
+  // reader at the bottom (final review 2026-11-27, test:review V8). It ends
+  // at the newest message; mustRun, so a jump queued meanwhile can't skip it.
+  await enqueueDomOp(async () => {
+    await renderForward(state.renderStartIdx, state.messages.length);
+    if (state.chatArea === chatArea) chatArea.scrollTop = chatArea.scrollHeight;
+  }, { mustRun: true });
 
   // IntersectionObserver to lazy-mount media in rendered area
   setupMediaObserver(chatArea);
@@ -534,10 +542,8 @@ async function renderAllMessages() {
   });
   jumpBtn.onclick = () => chatArea.scrollTop = chatArea.scrollHeight;
 
-  // Initial scroll: bottom (most recent)
+  // (Scrolled to the newest message inside the first draw's op, above.)
   requestAnimationFrame(() => {
-    chatArea.scrollTop = chatArea.scrollHeight;
-    
     // Add staggered entrance animations to the initially visible bubbles —
     // not when the device asks for reduced motion.
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -550,7 +556,9 @@ async function renderAllMessages() {
       row.addEventListener('animationend', () => { row.style.animation = ''; row.style.animationDelay = ''; }, { once: true });
     });
 
-    $('tl-slider').value = '10000';
+    // The thumb at the end — unless a jump has already moved the reader
+    // (its op set the thumb itself).
+    if (!domOpInflight && chatArea.scrollTop + chatArea.clientHeight >= chatArea.scrollHeight - 2) $('tl-slider').value = '10000';
     paintTimelineFill();
     updateScrollDateIndicator();
     // Now that the chat is on screen and scrolled into position, kick off

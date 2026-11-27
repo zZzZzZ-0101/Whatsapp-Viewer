@@ -451,8 +451,10 @@ function buildResultCard(matchIdx, query) {
   let contextHTML = '';
   for (let k = matchIdx - 1; k >= 0 && k >= matchIdx - 3; k--) {
     const pm = state.messages[k];
-    if (!pm || pm.isSystem) continue;
-    const pText = pm.text || (pm.attachment ? '[Media]' : '');
+    // Something someone said: not a call or notice (event kinds are not
+    // speech), a reaction record or a hidden photo copy (test:review V2).
+    if (!pm || pm.isSystem || isEventKind(pm) || pm._isReactionRecord || pm.hiddenCopy) continue;
+    const pText = pm.text || (pm.attachment ? t('analytics.rewindMediaOnly') : '');
     if (!pText) continue;
     const pSender = getResolvedDisplayName(pm.sender) || pm.sender || '';
     const trimmed = truncateText(pText, 70);

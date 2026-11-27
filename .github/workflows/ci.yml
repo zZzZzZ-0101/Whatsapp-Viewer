@@ -53,4 +53,5 @@ jobs:
       - run: npm run test:archive
       - run: npm run test:library
       - run: npm run test:river
+      - run: npm run test:review
       - run: npm run test:corpus -- --strict

@@ -61,6 +61,7 @@ function buildRiver() {
     const bar = document.createElement('button');
     bar.type = 'button';
     bar.className = 'tl-bar';
+    bar.tabIndex = -1;            // one Tab stop for the river: the month being read (riverFollow)
     bar.style.left = (a * 100).toFixed(3) + '%';
     bar.style.width = (Math.max(0.0005, b - a) * 100).toFixed(3) + '%';
     const h = mo.said ? Math.max(0.14, Math.sqrt(mo.said / max)) : 0.06;
@@ -81,7 +82,7 @@ function buildRiver() {
   marks.className = 'tl-marks';
   frag.append(yearRow, marks);
   host.appendChild(frag);
-  _river = { first, bars, years, yearRow, cur: -1, gen: state.loadGen, marks };
+  _river = { first, bars, years, yearRow, cur: -1, stop: -1, gen: state.loadGen, marks };
   riverMarks();
   layoutRiverYears();
   const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
@@ -117,6 +118,8 @@ function riverFollow(idx) {
   _river.cur = at;
   _river.bars[at].classList.add('on');
   _river.bars[at].setAttribute('aria-current', 'date');
+  // The one Tab stop follows the reading, unless the keys are in the river.
+  if (!$('tl-river').contains(document.activeElement)) _riverStop(at);
 }
 /* ★ for every bookmark. O(B). */
 function riverMarks() {
@@ -129,6 +132,7 @@ function riverMarks() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tl-mark';
+    b.tabIndex = -1;              // by keyboard, bookmarks are in Bookmarks (B); not a Tab stop each
     b.style.left = (_riverPct(i) * 100).toFixed(3) + '%';
     b.dataset.idx = i;
     const m = state.messages[i];
@@ -146,6 +150,29 @@ $('tl-river').addEventListener('click', e => {
   const i = +el.dataset.idx;
   if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
 });
+/* The keyboard: the river is one Tab stop (a roving tabindex — a ten-year
+   chat had 120 stops in the timeline); ← → Home End move between months,
+   Enter or Space opens one (a button's own click). test:review V7. */
+$('tl-river').addEventListener('keydown', e => {
+  if (!_river || !e.target.classList.contains('tl-bar')) return;
+  const bars = _river.bars, i = bars.indexOf(e.target);
+  let j = -1;
+  if (e.key === 'ArrowLeft') j = Math.max(0, i - 1);
+  else if (e.key === 'ArrowRight') j = Math.min(bars.length - 1, i + 1);
+  else if (e.key === 'Home') j = 0;
+  else if (e.key === 'End') j = bars.length - 1;
+  if (j < 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  _riverStop(j);
+  bars[j].focus();
+});
+function _riverStop(j) {
+  const b = _river.bars;
+  if (_river.stop >= 0 && b[_river.stop]) b[_river.stop].tabIndex = -1;
+  _river.stop = j;
+  b[j].tabIndex = 0;
+}
 if (window.ResizeObserver) new ResizeObserver(() => layoutRiverYears()).observe($('tl-river'));
 /* Bookmarks change in several places; all of them save the chat's record —
    one cheap re-draw of the ★ after any save (dbPut calls this). */
