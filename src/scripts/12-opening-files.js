@@ -10,6 +10,7 @@ document.addEventListener('drop', async e => {
   // Only handle drops outside any text input
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   e.preventDefault();
+  captureDropHandle(e.dataTransfer);     // the export's place, for reopening with photos (32) — before any await
   dropZone.classList.remove('dragover');
   // No reset here: openChatSource resets once a chat has been found, so a
   // drop with no chat in it leaves the open chat as it is (test:review V4).

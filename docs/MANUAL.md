@@ -198,6 +198,13 @@ that is open is marked.
   opens at once, without picking any file. Its photos and videos are not
   kept: a note under the header says so, with **Choose the export** — pick
   the same `.zip` or folder and they are back, with everything you saved.
+  **In Chrome and Edge on a computer** the viewer can also remember *where*
+  the export is (the folder or `.zip` you dropped, or chose with **Choose
+  the export**) — only its place, never a copy of the files, and only to read
+  them. Such a chat opens **with its photos**; if the browser wants to ask
+  first, the note offers **Open with photos** (one click; answer "Allow on
+  every visit" and it won't ask again). If the export was moved or renamed,
+  choose it again. Removing the chat from the list (✕) forgets its place.
   A chat whose text is not kept (kept before this version, or with **Keep
   chat text** turned off) says "choose its export to open" and asks for it.
 - **Pin** keeps a chat at the top.

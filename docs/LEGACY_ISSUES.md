@@ -1121,6 +1121,26 @@ fingerprints (no colour) are read again once. **Evidence:** `test:copies`
 compared with the old rule), `test:a11y` (the panel, both themes),
 `test:features` F10.
 
+## L-69 The researched ideas 1, 2, 3, 5, 6 (Lai: "finish plan 12356") — **DONE 2026-11-28**
+
+- **1 Accents ignored in search** (`searchFold`): NFD → drop U+0300–036F →
+  NFC, plus ł ø đ ħ ß æ œ; Korean, dakuten, Hindi untouched; the highlight
+  folds the same way. `test:search` S1–S3.
+- **3 "Did you mean …?"**: optimal string alignment ≤ 1 (≤ 2 over five
+  letters) over the chat's own words, only when a one-word search finds
+  nothing. `test:search` S4.
+- **2 Reopen a kept chat with its photos** (Chrome / Edge): the export's
+  folder / .zip handle is kept (from a drop or "Choose the export", which uses
+  the browser's folder picker there); opening from the list reads it again
+  when allowed, else "Open with photos" asks once. Only the place is kept,
+  read-only, on this device; ✕ forgets it. `test:library` L12 (real OPFS
+  handles on localhost). **Not verified:** the browser's permission question
+  and a real drop / picker — needs a real Chrome.
+- **5** MANUAL §19: chats WhatsApp won't export (Advanced Chat Privacy).
+- **6** EDGE_CASES §4.2a watch list (group message history, Advanced Chat
+  Privacy notices, voice transcripts); the format-watch skill checks it.
+- Not done: 4 (Simplified ⇄ Traditional) — not in Lai's list.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
