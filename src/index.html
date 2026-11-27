@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- Offline, enforced by the browser itself (rule 1; final-review scan
+     2026-11-27): nothing may be fetched from anywhere. Pictures, sound, video
+     and the built-in emoji font are data: / blob: from the export or this
+     file; the installed app may load only its own manifest and service
+     worker. tests/static-checks.mjs keeps this list from growing. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WhatsApp Viewer-Zzz</title>
 <style>

@@ -23,6 +23,7 @@
      V8  a jump asked for while the chat is still being drawn lands there
      V9  small ones: "2024-02-31" is not a date; 362 days is "12 months ago",
          not "0 years ago"; choosing the same backup file twice works
+     V11 the browser itself refuses any request (Content-Security-Policy)
      V10 zero network requests, no page errors
 
    Usage: node tests/e2e/review.mjs     (exit 1 on any failure)
@@ -245,6 +246,25 @@ console.log('\nV9  small ones');
   check('V9 362 days ago reads as months, not "0 years ago"', !/^0/.test(r.ago) && /mo/i.test(r.ago), JSON.stringify(r));
   const manifest = fs.readFileSync('app/manifest.webmanifest', 'utf8');
   check('V9 the app\'s own description is what it does, not "lost"', !/lost/i.test(manifest), manifest.match(/"description":[^\n]*/)[0]);
+}
+
+// ---------- V11 ----------
+// The browser itself refuses any request (Content-Security-Policy, the
+// 2026-11-27 repository scan): what a mistake in a future change would try.
+console.log('\nV11  the browser enforces the offline rule');
+{
+  const before = net.length;
+  const r = await page.evaluate(async () => {
+    const out = { csp: !!document.querySelector('meta[http-equiv="Content-Security-Policy"]') };
+    out.fetch = await fetch('https://csp-probe.invalid/x').then(() => 'sent', () => 'refused');
+    out.img = await new Promise(res => { const i = new Image(); i.onload = () => res('loaded'); i.onerror = () => res('refused'); i.src = 'https://csp-probe.invalid/p.png'; });
+    out.violations = 0;
+    return out;
+  });
+  const reached = net.slice(before).filter(u => u.includes('csp-probe')).length;
+  // The browser logs each refusal as a console error: those two are expected.
+  for (let k = errors.length - 1; k >= 0; k--) if (errors[k].includes('csp-probe')) errors.splice(k, 1);
+  check('V11 a request the page tries is refused by the browser before it leaves (fetch, image)', r.csp && r.fetch === 'refused' && r.img === 'refused' && reached === 0, JSON.stringify({ ...r, reached }));
 }
 
 // ---------- V10 ----------

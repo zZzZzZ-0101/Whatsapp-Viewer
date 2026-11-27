@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- Offline, enforced by the browser itself (rule 1; final-review scan
+     2026-11-27): nothing may be fetched from anywhere. Pictures, sound, video
+     and the built-in emoji font are data: / blob: from the export or this
+     file; the installed app may load only its own manifest and service
+     worker. tests/static-checks.mjs keeps this list from growing. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WhatsApp Viewer-Zzz</title>
 <style>
@@ -7165,7 +7171,6 @@ const STRINGS = {
     'parse.parsing': 'Parsing messages…',
     'parse.postprocess': 'Cleaning up messages…',
     'parse.indexing': 'Building search index…',
-    'parse.error': 'Parsed 0 messages from {file}',
     'parse.tryAgain': 'Try again',
     'parse.diagRead': 'The file was read ({n} characters), but none of its lines looks like WhatsApp\'s “date, time - name: message”. If it is a WhatsApp export, here are its first 20 lines as read, to compare with the file. Nothing here is sent anywhere.',
     'parse.fileEmpty': '(file is empty)',
@@ -7190,7 +7195,6 @@ const STRINGS = {
     'media.notKept': '(photos and videos are not kept on this device)',
     'list.title': 'Chats',
     'river.label': 'Months of this chat — open a month',
-    'imm.enter': 'Immersive reading (F)',
     'imm.exit': 'Back to the full view (F)',
     'imm.dock': 'Reading tools',
     'imm.cmdk': 'Search or jump…',
@@ -8001,7 +8005,6 @@ const STRINGS = {
     'parse.parsing': '正在解析消息…',
     'parse.postprocess': '正在整理消息…',
     'parse.indexing': '正在建立搜索索引…',
-    'parse.error': '未能从 {file} 解析出任何消息',
     'parse.tryAgain': '重试',
     'parse.diagRead': '文件已读取（{n} 个字符），但没有一行像 WhatsApp 那样以日期和时间开头、接着是名字和内容。如果它确实是 WhatsApp 导出的文件，下面是读到的前 20 行，可以和文件对照。这里的任何内容都不会发送到任何地方。',
     'parse.fileEmpty': '（文件为空）',
@@ -8026,7 +8029,6 @@ const STRINGS = {
     'media.notKept': '（照片和视频没有保存在这台设备上）',
     'list.title': '聊天',
     'river.label': '这个聊天的每个月——点一个月就打开它',
-    'imm.enter': '沉浸阅读（F）',
     'imm.exit': '回到完整视图（F）',
     'imm.dock': '阅读工具',
     'imm.cmdk': '搜索或跳转…',

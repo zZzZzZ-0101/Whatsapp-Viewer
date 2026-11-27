@@ -18,9 +18,9 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: The tag is on main and matches package.json
         run: |
@@ -28,6 +28,8 @@ jobs:
           VER="$(node -p 'require("./package.json").version')"
           test "$TAG" = "v$VER" || { echo "tag $TAG ≠ package.json v$VER"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
+          grep -q "'info.version': 'Version $VER " src/scripts/01-i18n.js || { echo "the ⓘ window does not say Version $VER"; exit 1; }
+          grep -q "'info.version': '版本 $VER " src/scripts/01-i18n.js || { echo "the ⓘ window (中文) does not say 版本 $VER"; exit 1; }
       - name: Built file = src/, static checks (offline, i18n, no personal data)
         run: npm run check
       - name: Release notes for this version (EN + 中文)

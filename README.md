@@ -103,7 +103,7 @@ that works offline.
 **Can it show messages I didn't export?** No — it's a viewer, not a psychic. If
 WhatsApp left something out of the export (older media, for example), it says so.
 
-**iPhone? Android? Windows? Mac?** Yes. Chrome, Edge, Safari and Firefox.
+**iPhone? Android? Windows? Mac?** Yes. Every automatic test runs in Chrome's engine (so Chrome and Edge are the safe bets); Safari and Firefox should be fine, but nobody has made them swear to it yet.
 
 **Do I need to install anything?** A browser. You have one.
 
