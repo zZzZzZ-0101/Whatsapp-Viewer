@@ -13444,7 +13444,15 @@ function _memSegmenter() {
 function memTokens(text) {
   const out = [];
   const seg = _memSegmenter();
-  for (const part of text.replace(_MEM_URL, ' ').toLowerCase().replace(/’/g, "'").split(_MEM_CLAUSE)) {
+  // The two replaces only when there is something to replace: most messages
+  // have no link and no ’, and the replaces were a good part of the 231 ms
+  // tokenising takes at 123k (profile, 2026-11-27). Same tokens either way.
+  // (Lower-cased first: the link pattern ignores case, so the result is the
+  // same, and the check below needs no case of its own.)
+  let s = text.toLowerCase();
+  if (s.indexOf('http') >= 0 || s.indexOf('www.') >= 0) s = s.replace(_MEM_URL, ' ');
+  if (s.indexOf('’') >= 0) s = s.replace(/’/g, "'");
+  for (const part of s.split(_MEM_CLAUSE)) {
     if (!part.trim()) continue;
     const toks = [];
     if (seg && _MEM_HAN.test(part)) { for (const g of seg.segment(part)) if (g.isWordLike) toks.push(g.segment); }
@@ -13492,7 +13500,7 @@ async function _memBuildWords(gen) {
     _mem.pct = Math.round(i / N * 80);
     const el = document.getElementById('mem-progress');
     if (el) el.textContent = t('mem.words.reading', { pct: _mem.pct });
-    await new Promise(r => setTimeout(r, 0));
+    await yieldToUI();
     return gen === dataGen();
   };
   // Pass 1 — tokenise into one id stream; −1 ends a clause, −2 a message.
@@ -17874,7 +17882,7 @@ async function parseChatText(text) {
     // Yield + repaint about every YIELD_MS so the reader sees real progress.
     if (li > 0 && li % 2000 === 0 && performance.now() - lastYield > YIELD_MS) {
       showLoadingProgress(t('parse.parsing'), li, totalLines);
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
       lastYield = performance.now();
     }
   }
@@ -17886,7 +17894,7 @@ async function parseChatText(text) {
   _formatDateCache.clear();
   // Final progress tick to 100% before moving on to post-processing.
   showLoadingProgress(t('parse.parsing'), totalLines, totalLines);
-  await new Promise(r => setTimeout(r, 0));
+  await yieldToUI();
 
   // Post-parse pass: trim leading/trailing newlines, detect deleted-message
   // text (rendered as a muted/italic bubble with a 🚫 icon), and strip the
@@ -17918,7 +17926,7 @@ async function parseChatText(text) {
     }
     if (mi % CHUNK_MSGS === 0 && mi > 0) {
       showLoadingProgress(t('parse.postprocess'), mi, messages.length);
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
     }
   }
 
@@ -18401,7 +18409,7 @@ async function buildIndices(opts = {}) {
     }
     if (i > 0 && i % CHUNK === 0 && !opts.keepRows) {
       showLoadingProgress(t('parse.indexing'), i, total);
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
     }
   }
   if (total) {
@@ -18504,7 +18512,7 @@ async function buildSearchIndex(gen) {
     }
     msgEnd[i] = len;
     if (i % SLICE === SLICE - 1) {
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
       if (gen !== dataGen()) return null;
     }
   }
@@ -18520,7 +18528,7 @@ async function buildSearchIndex(gen) {
     for (let k = start; k < end; k++) post[cursor[stream[k]]++] = i;
     start = end;
     if (i % (SLICE * 4) === SLICE * 4 - 1) {
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
       if (gen !== dataGen()) return null;
     }
   }
@@ -18582,7 +18590,7 @@ async function buildWordIndex() {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m)) {
       if (i > 0 && i % CHUNK === 0) {
-        await new Promise(r => setTimeout(r, 0));
+        await yieldToUI();
       }
       continue;
     }
@@ -18612,7 +18620,7 @@ async function buildWordIndex() {
     if (i > 0 && i % CHUNK === 0) {
       // No progress UI here — the index builds silently in the background
       // after the chat is already rendered. Yielding keeps interaction smooth.
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
     }
   }
   // Final guard before commit. The loop completed without a swap, but the
@@ -18622,7 +18630,7 @@ async function buildWordIndex() {
   state.wordFreq = freq;
   // Yield before the (potentially) big sort, then again after. For 100k
   // tokens this finishes in <100ms.
-  await new Promise(r => setTimeout(r, 0));
+  await yieldToUI();
   if (dataGen() !== startGen) return;
   state.wordList = [...freq.keys()].sort((a, b) =>
     (freq.get(b) - freq.get(a)) || (a < b ? -1 : 1)
@@ -22130,6 +22138,25 @@ const URL_DETECT_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/g;
    cut at n, independent of the text length. Without Segmenter it at least
    never splits a surrogate pair or ends on a joiner. */
 const _graphemeSeg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+/* Let the browser breathe during long work (parsing, indexes, Our words).
+   A nested setTimeout(0) waits at least 4 ms each time (the HTML spec clamps
+   nested timers), and those waits were ~200 ms of a 123k-message load and of
+   "Our words" (CPU profile, 2026-11-27). scheduler.yield() — or, where the
+   browser lacks it, a MessageChannel message — gives input and painting
+   their turn without the 4 ms. O(1) per call. */
+const _yieldQueue = [];
+let _yieldPort = null;
+function yieldToUI() {
+  if (window.scheduler && typeof scheduler.yield === 'function') return scheduler.yield();
+  if (!_yieldPort) {
+    if (typeof MessageChannel !== 'function') return new Promise(r => setTimeout(r, 0));
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => { const r = _yieldQueue.shift(); if (r) r(); };
+    _yieldPort = ch.port2;
+  }
+  return new Promise(r => { _yieldQueue.push(r); _yieldPort.postMessage(0); });
+}
+
 function graphemeCut(s, max) {
   s = String(s || '');
   if (s.length <= max) return s;
@@ -22153,12 +22180,22 @@ function graphemeCut(s, max) {
    an emoji or of a rare Han character like 𠮷 (charAt(0) cut them — the
    torture test found a lone surrogate in avatars); WhatsApp's direction marks
    around phone numbers are skipped. O(1) graphemes. */
+/* Every row's avatar asks for its sender's letter, and a chat has a handful
+   of names: remembered per name (two regexes and a grapheme segmenter were
+   ~4 % of a far jump at 123k — profile 2026-11-27). The Map holds one entry
+   per distinct name. */
+const _initialCache = new Map();
 function initialOf(name) {
+  const key = String(name || '');
+  let v = _initialCache.get(key);
+  if (v !== undefined) return v;
   // "~ Name" (not in the exporter's contacts) and "@username" show the name's letter.
-  const s = String(name || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/^[~@\s\u202f]+/, '').trim();
-  if (!s) return '?';
-  const first = _graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0));
-  return first.toUpperCase();
+  const s = key.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/^[~@\s\u202f]+/, '').trim();
+  if (!s) v = '?';
+  else v = (_graphemeSeg ? _graphemeSeg.segment(s)[Symbol.iterator]().next().value.segment : String.fromCodePoint(s.codePointAt(0))).toUpperCase();
+  if (_initialCache.size > 5000) _initialCache.clear();     // a bound, never reached by a real chat
+  _initialCache.set(key, v);
+  return v;
 }
 function truncateText(s, max) {
   s = String(s || '');

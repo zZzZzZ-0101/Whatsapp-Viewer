@@ -37,7 +37,7 @@ async function buildIndices(opts = {}) {
     }
     if (i > 0 && i % CHUNK === 0 && !opts.keepRows) {
       showLoadingProgress(t('parse.indexing'), i, total);
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
     }
   }
   if (total) {
@@ -140,7 +140,7 @@ async function buildSearchIndex(gen) {
     }
     msgEnd[i] = len;
     if (i % SLICE === SLICE - 1) {
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
       if (gen !== dataGen()) return null;
     }
   }
@@ -156,7 +156,7 @@ async function buildSearchIndex(gen) {
     for (let k = start; k < end; k++) post[cursor[stream[k]]++] = i;
     start = end;
     if (i % (SLICE * 4) === SLICE * 4 - 1) {
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
       if (gen !== dataGen()) return null;
     }
   }
@@ -218,7 +218,7 @@ async function buildWordIndex() {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m)) {
       if (i > 0 && i % CHUNK === 0) {
-        await new Promise(r => setTimeout(r, 0));
+        await yieldToUI();
       }
       continue;
     }
@@ -248,7 +248,7 @@ async function buildWordIndex() {
     if (i > 0 && i % CHUNK === 0) {
       // No progress UI here — the index builds silently in the background
       // after the chat is already rendered. Yielding keeps interaction smooth.
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
     }
   }
   // Final guard before commit. The loop completed without a swap, but the
@@ -258,7 +258,7 @@ async function buildWordIndex() {
   state.wordFreq = freq;
   // Yield before the (potentially) big sort, then again after. For 100k
   // tokens this finishes in <100ms.
-  await new Promise(r => setTimeout(r, 0));
+  await yieldToUI();
   if (dataGen() !== startGen) return;
   state.wordList = [...freq.keys()].sort((a, b) =>
     (freq.get(b) - freq.get(a)) || (a < b ? -1 : 1)

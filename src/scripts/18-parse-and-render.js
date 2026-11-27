@@ -104,7 +104,7 @@ async function parseChatText(text) {
     // Yield + repaint about every YIELD_MS so the reader sees real progress.
     if (li > 0 && li % 2000 === 0 && performance.now() - lastYield > YIELD_MS) {
       showLoadingProgress(t('parse.parsing'), li, totalLines);
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
       lastYield = performance.now();
     }
   }
@@ -116,7 +116,7 @@ async function parseChatText(text) {
   _formatDateCache.clear();
   // Final progress tick to 100% before moving on to post-processing.
   showLoadingProgress(t('parse.parsing'), totalLines, totalLines);
-  await new Promise(r => setTimeout(r, 0));
+  await yieldToUI();
 
   // Post-parse pass: trim leading/trailing newlines, detect deleted-message
   // text (rendered as a muted/italic bubble with a 🚫 icon), and strip the
@@ -148,7 +148,7 @@ async function parseChatText(text) {
     }
     if (mi % CHUNK_MSGS === 0 && mi > 0) {
       showLoadingProgress(t('parse.postprocess'), mi, messages.length);
-      await new Promise(r => setTimeout(r, 0));
+      await yieldToUI();
     }
   }
 

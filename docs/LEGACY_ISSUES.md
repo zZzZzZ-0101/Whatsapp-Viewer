@@ -117,7 +117,7 @@ Now `humaniseDuration` ("2h 5m"). The old formatter was only used by the
 activity logs, which are gone (L-10). **Evidence:** smoke R-L07 (replies exactly
 2 h 5 min 3 s apart → "2h 5m"; failed on the old file with "125m 3s").
 
-## L-08 Paint cost — **OPEN (Phase 5)**
+## L-08 Paint cost — **CLOSED 2026-11-27 (measured: no difference)**
 
 15 `transition: all`, 41 `backdrop-filter` declarations (stacked blurred bars),
 `refreshMessageTopCache` re-reads up to ~4,500 `offsetTop`s per invalidation.
@@ -125,6 +125,12 @@ Flagged June 2, never done.
 **2026-11-23 scan:** `transition: all` is down to **0** (`npm run check` counts
 them as `transition:all`); the 41 `backdrop-filter`s and the `offsetTop`
 re-reads remain. No measured slowdown has been reported; leave it until one is.
+**2026-11-27, measured** (390 px phone, CPU slowed 4×, real wheel through a
+3,000-message chat, 3 runs × light/dark): frames over 50 ms — 21 on average
+with the blurs, 22 without; same medians. The blurs stay. The slow frames on a
+slowed phone are the browser drawing new rows (software raster in this
+emulation exaggerates it); our script is < 2 ms a frame. A real phone's GPU
+could still differ — re-measure there if a reader reports a stutter.
 
 ## L-09 Strings that bypass i18n — **FIXED 2026-10-11**
 
@@ -1059,6 +1065,30 @@ broken doc link, nothing generated or personal tracked.
 **Open (for Lai):** CI runs ~30 suites one after another (~30 min) — could
 be split into parallel jobs; Safari / Firefox / a real iPhone are not tested;
 `backdrop-filter` ×47 on phones (L-08); the PDF date range (MARKET); L-17.
+
+## L-67 Performance (Lai: "improve the overall performance") — **DONE 2026-11-27**
+
+Profiled first (CPU profiles and a timeline trace at 123k; the phone with a
+slowed CPU), changed only what the profiles showed, measured before → after
+on a quiet machine:
+- **`yieldToUI()`** instead of `setTimeout(0)` in parsing, the indexes and Our
+  words (`scheduler.yield()`, else a MessageChannel). A nested timer waits ≥ 4
+  ms each time; it was ~200 ms idle in a load and in Our words. **Our words
+  1,356–1,368 → 380–555 ms** (5 runs, ~3× faster); the search index ready
+  sooner (888–941 → 668–917 ms). Load within this VM's noise (1.3–1.9 s
+  either way) — no claim. The gallery's and PDF's yields stay (they wait for
+  a frame on purpose).
+- **Our words' tokeniser** skips the link and ’ replaces when there is none
+  (identical tokens: 129,294 lines compared).
+- **`initialOf`** remembered per name (≈ 4 % of a far jump).
+- `heapMB` right after load is now often higher: the indexes are built
+  sooner, so the snapshot holds them. Once they are done the heap is the same
+  (52.8–53.0 MB old and new, measured).
+Measured and **left alone**: opening the page (≈ 210 ms to DOMContentLoaded
+with the 2.6 MB emoji font inside — not worth moving); the far jump's layout
+of the new window (~45 %, inherent to its size; the render window is not
+touched without a scenario); the blurs (L-08); `checkPositionCaches` on scroll
+(< 2 ms a frame).
 
 ## Retracted — do not redo without new evidence
 
