@@ -267,15 +267,29 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    (--float-h, 25-photo-copies.js), "Back to …" (--pill-h, 24), "Undo";
    ↓ at the right, above the notes. */
 function _bottomChrome() {
-  const tl = $('timeline-bar'), dock = $('imm-dock');
+  const tl = $('timeline-bar'), dock = $('imm-dock'), root = document.documentElement.style;
   let h = tl.offsetParent !== null || getComputedStyle(tl).position === 'fixed' ? tl.getBoundingClientRect().height : 0;
   if (dock && !dock.hidden) { const r = dock.getBoundingClientRect(); if (r.height) h = Math.max(h, innerHeight - r.top); }
-  document.documentElement.style.setProperty('--tl-h', Math.round(h) + 'px');
+  root.setProperty('--tl-h', Math.round(h) + 'px');
+  // The chat column: with the search panel or This day open beside it, the
+  // stack is centred over the chat and ↓ keeps to its right edge (2026-11-29:
+  // ↓ sat on This day, "Back to results" across the search panel).
+  // What is left of the chat once the search panel and This day, which can
+  // lie over it, are taken away.
+  const ca = $('chat-area'), r = ca && ca.getBoundingClientRect();
+  if (r && r.width) {
+    let left = r.left, right = r.right;
+    const sp = $('search-panel'), dp = $('day-panel');
+    if (sp && document.body.classList.contains('search-open')) { const q = sp.getBoundingClientRect(); if (q.width && q.right > left && q.left <= left + 1) left = Math.max(left, q.right); }
+    if (dp && !dp.hidden) { const q = dp.getBoundingClientRect(); if (q.width && q.left < right && q.right >= right - 1) right = Math.min(right, q.left); }
+    if (right - left < 160) { left = r.left; right = r.right; }      // a phone: the panel covers the chat; leave it be
+    root.setProperty('--chat-mid', Math.round((left + right) / 2) + 'px');
+    root.setProperty('--chat-rgap', Math.max(0, Math.round(innerWidth - right)) + 'px');
+  } else { root.removeProperty('--chat-mid'); root.removeProperty('--chat-rgap'); }
 }
 if (window.ResizeObserver) {
   const ro = new ResizeObserver(() => _bottomChrome());
-  ro.observe($('timeline-bar'));
-  if ($('imm-dock')) ro.observe($('imm-dock'));
+  for (const id of ['timeline-bar', 'imm-dock', 'chat-area', 'search-panel', 'day-panel']) if ($(id)) ro.observe($(id));
 }
 addEventListener('resize', _bottomChrome);
 /* Bookmarks change in several places; all of them save the chat's record —

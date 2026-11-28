@@ -407,7 +407,44 @@ async function scanPhotoCopiesOnce() {
   // can take a while, and writing back any earlier read would undo what was
   // saved meanwhile (a backup import, a new name or photo).
   await dbUpdate(meta.chatId, stored => { stored.copyScan = meta.copyScan; });   // false: asked again next time
-  if (list.length) showCopyNote(list);
+  if (!list.length) return;
+  // (2026-11-29, Lai: "hundreds of copies — must people tick them one by
+  // one? When they are this alike it is the export's doing: remove them
+  // safely.") The same file, or the same picture at the "sure" level (sent
+  // by the same person seconds apart), is hidden at once; only look-alikes
+  // are asked about. Still a correction — listed, undoable, the export
+  // untouched — and said plainly in a note that stays until it is read.
+  const sure = settings.autoHideCopies !== false ? list.filter(p => p.sure) : [];
+  const rest = list.filter(p => !sure.includes(p));
+  if (sure.length) await autoHidePhotoCopies(sure, gen);
+  if (rest.length && gen === state.loadGen) showCopyNote(rest);
+}
+/* Hide the sure copies and say so: how many, See them, Undo. */
+async function autoHidePhotoCopies(list, gen) {
+  const undo = await changeCorrections(c => {
+    for (const { keep, copy, same } of list) {
+      const fp = fpOf(copy);
+      const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
+      r.copy = 'hidden'; r.at = Date.now(); r.keep = fpOf(keep); r.why = same ? 'same' : 'sure'; r.auto = true;
+    }
+  }, null, null, true);
+  if (gen !== state.loadGen) return;
+  const old = document.getElementById('copy-auto-note');
+  if (old) old.remove();
+  const note = _corrEl('div', 'media-note copy-note');
+  note.id = 'copy-auto-note';
+  note.setAttribute('role', 'status');
+  note.appendChild(_corrEl('span', 'who-q', t(list.length === 1 ? 'copies.autoOne' : 'copies.auto', { n: list.length.toLocaleString() })));
+  const btn = (k, run, cls) => {
+    const b = _corrEl('button', 'pm-btn' + (cls ? ' ' + cls : ''), t(k));
+    b.type = 'button';
+    b.addEventListener('click', async () => { note.remove(); if (state.loadGen === gen) await run(); });
+    note.appendChild(b);
+  };
+  btn('copies.seeThem', openHiddenCopies);
+  if (undo) btn('copies.autoUndo', async () => { await undo(); showCorrToast(t('copies.autoUndone')); });
+  btn('copies.autoOk', () => {}, 'primary');
+  floatNote(note);
 }
 /* While the background search runs, a quiet line says so (it floats, so the
    chat doesn't move) — and Memories → Collections shows the same. */
@@ -472,7 +509,10 @@ function floatNote(note) {
     mainStage.appendChild(host);
     if (window.ResizeObserver) new ResizeObserver(() => {
       const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
+      // At the very bottom the newest message stays in sight, above the notes.
+      const atEnd = ca && state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
       if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
+      if (atEnd) ca.scrollTop = ca.scrollHeight;
       // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
       document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
     }).observe(host);

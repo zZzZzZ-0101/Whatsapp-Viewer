@@ -97,7 +97,11 @@ function keepReaderPlace(el, change) {
   const r = ca.getBoundingClientRect();
   const line = r.top + ca.clientHeight / 2;
   const before = el.getBoundingClientRect();
+  // At the very end of the chat the newest message is what is read: it stays
+  // at the bottom while a photo above it takes its size (2026-11-29).
+  const atEnd = state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
   change();
+  if (atEnd && !_scrubbingActive) { ca.scrollTop = ca.scrollHeight; return; }
   if (!el.isConnected || before.bottom > line) return;   // at or below the middle: what the reader looks at does not move
   const delta = el.getBoundingClientRect().height - before.height;
   if (delta) ca.scrollTop += delta;

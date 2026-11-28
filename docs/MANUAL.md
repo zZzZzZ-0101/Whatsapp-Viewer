@@ -653,8 +653,17 @@ their pixels, on your device. While it looks, a small line at the bottom says
 "Looking for photos this export holds twice… 40%" (it can take a few minutes
 for thousands of photos; you can keep reading).
 
-If it finds some, a note at the bottom asks once per chat. It says how many
-it is **sure** about and how many only **look alike**:
+**The ones it is sure about are tidied away by themselves** (since
+2026-11-29): the same file, or the same picture sent again by the same person
+seconds later, is shown once — the sharper copy (the larger file) stays — and a
+note at the bottom says how many, with **See them**, **Show them again** (puts
+every one back) and **Good**. Hundreds of copies need no ticking. It is still a
+correction: listed under Hidden, undoable one by one, the export untouched.
+Settings → Behaviour → **Hide photos the export holds twice** turns this off;
+then the note asks instead, as below.
+
+For photos that only **look alike** (or everything, with the setting off), a
+note asks once per chat:
 
 - **Show each once** hides the copies it is sure about. The sharper copy
   (the larger file) stays.
@@ -750,10 +759,14 @@ them: [Twemoji](https://github.com/jdecked/twemoji),
 - **Skin** — the decoration: **None**, **Panda** or **Pig** (a pattern behind
   the chat and the mascot). The skin never changes colours. With a skin, the
   **Pattern** row sets its density, line weight and strength.
-- **Accent** — the colour of the header, your bubbles and buttons: green,
-  cyan, blue, indigo, violet, pink, rose, orange, amber, teal, and **Bamboo**,
-  **Ink**, **Sakura**, **Peach**, which also tint the background on Light and
-  Dark.
+- **Accent** — the colour of the header, your bubbles and buttons, as a
+  palette of round swatches: green, cyan, blue, indigo, violet, pink, rose,
+  orange, amber, teal, and **Bamboo**, **Ink**, **Sakura**, **Peach**, which
+  also tint the background on Light and Dark. The last swatch, **Your own
+  colour**, opens the browser's colour picker: any colour, kept readable (text
+  on it is darkened or lightened until it passes WCAG AA). The chosen colour's
+  name is written under the palette. **Pattern** shows its strength; density
+  and line weight are under **Pattern details**.
 
 Everyone starts on **Light + Panda + Bamboo** — the green one with the panda —
 whatever the device says. Every combination keeps text readable (WCAG AA
@@ -764,9 +777,12 @@ contrast). Theme, Skin, Accent and Wallpaper are on the **Look** page.
 you are told. **Clear wallpaper** removes it. A chat's own background (§11)
 wins over this one.
 
-**Behaviour:** **Jump to the photo in the chat when I close it**, **Show
-search results panel when typing**, and **Story shows different moments each
-day** (on by default; see §10).
+**Behaviour:** **Reopen a chat where I left off** (on: a chat opens at the
+message that was at the top of the screen last time — at the newest messages
+if that is where you stopped — with a short notice and **Newest ↓**), **Hide
+photos the export holds twice** (on; §13), **Jump to the photo in the chat when
+I close it**, **Show search results panel when typing**, and **Story shows
+different moments each day** (on by default; see §10).
 
 **Your data:** **Export backup** and **Import backup** (§16), **Keep chat
 text on this device**, and the cached photo previews with **Forget cached

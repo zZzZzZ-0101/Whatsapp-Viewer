@@ -24,6 +24,9 @@
      X8  the timeline preview while dragging: at most 48 rows, ≤ 8 above the
          message (the screen below it just as full as before)
      X9  zero network requests, no page errors
+     X11 a chat reopens where it was last read; "Newest ↓"; the setting off
+     X12 the accent palette: 15 round swatches, any colour of your own, kept,
+         a stored non-colour refused
      X10 ↓, "Back to …", the floating notes, "Undo" and the timeline (or the
          immersive dock) all at once: stacked from the bottom, none over another
 
@@ -277,17 +280,18 @@ console.log('\nX7  a new reader, and an old one');
 
 // ---------- X10 ----------
 console.log('\nX10  everything that floats at the bottom, at once');
-for (const [vp, tag] of [[{ width: 1280, height: 860 }, 'computer'], [{ width: 360, height: 740 }, 'phone 360 px']]) {
+for (const [vp, tag, panels] of [[{ width: 1280, height: 860 }, 'computer'], [{ width: 1440, height: 900 }, 'computer with the search panel and This day open', true], [{ width: 360, height: 740 }, 'phone 360 px']]) {
   const { ctx, page } = await newPage(vp, vp.width < 600);
   await open(page, ONE);
+  if (panels) { await page.evaluate(() => { $('search-input').value = 'you'; doSearch('you'); openDayPanel(); }); await settle(page, 500); }
   const stack = async () => {
     await page.evaluate(() => { state.chatArea.scrollTop = state.chatArea.scrollHeight / 3; state.chatArea.dispatchEvent(new Event('scroll')); });
     await settle(page, 400);
     await page.evaluate(() => { showChatBackPill('memories'); showCopyNote([{ sure: true }]); showCorrToast('Undo test', () => {}); });
     await page.waitForTimeout(500);
     return page.evaluate(() => {
-      const ids = ['jump-btn', 'chat-back-pill', 'float-notes', 'corr-toast', 'timeline-bar', 'imm-dock'];
-      const vis = ids.map(id => [id, $(id)]).filter(([, e]) => e && !e.hidden && getComputedStyle(e).display !== 'none' && (e.id !== 'corr-toast' || e.classList.contains('open'))).map(([id, e]) => [id, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+      const ids = ['jump-btn', 'chat-back-pill', 'float-notes', 'corr-toast', 'timeline-bar', 'imm-dock', 'search-panel', 'day-panel'];
+      const vis = ids.map(id => [id, $(id)]).filter(([, e]) => e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && (e.id !== 'corr-toast' || e.classList.contains('open')) && (e.id !== 'search-panel' || document.body.classList.contains('search-open'))).map(([id, e]) => [id, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
       const hits = [];
       for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
         const [a, ra] = vis[i], [b, rb] = vis[j];
@@ -302,6 +306,61 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, 'computer'], [{ width: 3
   await settle(page, 400);
   const b = await stack();
   check(`X10 ${tag} · immersive reading: the same over the dock`, b.hits.length === 0 && b.shown.includes('imm-dock') && b.shown.includes('jump-btn'), JSON.stringify(b));
+  await ctx.close();
+}
+
+// ---------- X11 ----------
+console.log('\nX11  continue where you left off');
+{
+  const { ctx, page } = await newPage({ width: 1280, height: 860 });
+  await open(page, ONE);
+  const reopen = async () => {
+    await page.reload();
+    await page.waitForSelector('#cl-list .rc-card', { timeout: 15000 });
+    await page.click('#cl-list .rc-card');
+    await page.waitForFunction(() => state.messages.length > 0 && !document.getElementById('loading'), null, { timeout: 30000 });
+    await settle(page, 1200);
+    return page.evaluate(() => ({ top: getTopVisibleMsgIdx(), n: state.messages.length, toast: $('corr-toast').classList.contains('open') ? $('corr-toast').textContent : '' }));
+  };
+  const target = await page.evaluate(async () => { const i = Math.floor(state.messages.length * 0.35); await navigateTo(i, { block: 'start' }); return getTopVisibleMsgIdx(); });
+  await page.mouse.move(700, 400); await page.mouse.wheel(0, 30); await settle(page, 2200);
+  const saved = await page.evaluate(async () => ((await dbGet(state.chatId)) || {}).lastRead);
+  const a = await reopen();
+  check('X11 reopened from the list, the chat is back at the message read last time, and says so', !!saved && Math.abs(a.top - target) <= 4 && /left off/.test(a.toast), JSON.stringify({ saved: !!saved, target, a }));
+  await page.click(`#corr-toast .corr-toast-undo >> text=${await page.evaluate(() => t('resume.newest'))}`);
+  await settle(page, 2400);
+  const b = await reopen();
+  check('X11 "Newest ↓" goes to the end; stopping there, it reopens at the newest messages', b.top >= b.n - 40 && !b.toast, JSON.stringify(b));
+  await page.evaluate(async () => { settings.resumeReading = false; saveSettings(settings); const i = Math.floor(state.messages.length * 0.2); await navigateTo(i, { block: 'start' }); });
+  await page.mouse.wheel(0, 30); await settle(page, 2200);
+  const c = await reopen();
+  check('X11 with the setting off, a chat opens at the newest messages', c.top >= c.n - 40, JSON.stringify(c));
+  await ctx.close();
+}
+
+// ---------- X12 ----------
+console.log('\nX12  the accent palette');
+{
+  const { ctx, page } = await newPage({ width: 1280, height: 860 });
+  await page.evaluate(() => openSettings('look'));
+  await settle(page, 200);
+  const sw = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('#accent-grid .accent-tile')].map(e => e.getBoundingClientRect());
+    return { n: tiles.length, round: tiles.every(r => Math.round(r.width) === 36 && Math.round(r.height) === 36), h: Math.round($('accent-grid').getBoundingClientRect().height), name: $('accent-now').textContent };
+  });
+  check('X12 fifteen round swatches (14 + your own) in at most two rows, the chosen one named', sw.n === 15 && sw.round && sw.h <= 90 && sw.name === 'Bamboo', JSON.stringify(sw));
+  await page.click('#accent-grid [data-accent="violet"]');
+  const v = await page.evaluate(() => ({ accent: settings.accent, name: $('accent-now').textContent }));
+  await page.$eval('#set-accent-custom', el => { el.value = '#7a3cff'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await settle(page, 200);
+  const c = await page.evaluate(() => ({ accent: settings.accent, hex: settings.accentHex, css: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), on: $('accent-custom-tile').classList.contains('active'), name: $('accent-now').textContent }));
+  await page.reload();
+  const kept = await page.evaluate(() => ({ accent: settings.accent, hex: settings.accentHex }));
+  check('X12 a swatch picks its colour; "your own colour" applies any colour and is kept', v.accent === 'violet' && v.name === 'Violet' && c.accent === 'custom' && c.hex === '#7a3cff' && c.css === '#7a3cff' && c.on && /#7a3cff/.test(c.name) && kept.accent === 'custom' && kept.hex === '#7a3cff', JSON.stringify({ v, c, kept }));
+  const bad = await page.evaluate(k => { localStorage.setItem(k, JSON.stringify({ accent: 'custom', accentHex: 'url(x)' })); return true; }, await page.evaluate(() => SETTINGS_KEY));
+  await page.reload();
+  const safe = await page.evaluate(() => ({ accent: settings.accent, hex: settings.accentHex || null }));
+  check('X12 a stored colour that is not a colour is refused', bad && safe.accent !== 'custom' && safe.hex === null, JSON.stringify(safe));
   await ctx.close();
 }
 

@@ -42,6 +42,8 @@ LINES.push(
   at(2026, 3, 28, '18:41', A, '‎<attached: 00000001-PHOTO-2026-03-28-18-41-10.jpg>'),
   at(2026, 3, 28, '18:41', A, '‎<attached: 00000002-PHOTO-2026-03-28-18-41-11.jpg>'),
   at(2026, 3, 28, '18:41', A, '‎<attached: 00000003-PHOTO-2026-03-28-18-41-12.jpg>'),
+  at(2026, 3, 28, '18:41', A, '‎<attached: 00000004-PHOTO-2026-03-28-18-41-13.jpg>'),
+  at(2026, 3, 28, '18:41', A, '‎<attached: 00000005-PHOTO-2026-03-28-18-41-14.jpg>'),
   at(2026, 3, 28, '18:45', M, 'Wow!! Save me a seat next time'),
   at(2026, 3, 28, '18:46', M, '🥹'),
   at(2026, 3, 28, '19:20', A, '‎Missed voice call'),
@@ -62,20 +64,33 @@ const GROUP = [
 ];
 
 const photosIn = page => page.evaluate(() => {
-  const palettes = [['#ff9a8b', '#ff6a88', '#2b2d6e'], ['#fbd786', '#f7797d', '#3a1c71'], ['#a1c4fd', '#c2e9fb', '#1e3c72']];
-  return palettes.map(([a, b, c]) => {
+  // Three clearly different scenes (a sunset, a night sky, a green hill), so
+  // only the real copies below are "photos sent twice".
+  const scene = k => {
     const cv = document.createElement('canvas'); cv.width = 800; cv.height = 600;
     const g = cv.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 600); gr.addColorStop(0, a); gr.addColorStop(0.55, b); gr.addColorStop(1, c);
+    const sky = [['#ff9a8b', '#ff6a88', '#2b2d6e'], ['#0b1026', '#1b2a5a', '#3a4f8f'], ['#7fc8f8', '#bfe6ff', '#e8f6ff']][k];
+    const gr = g.createLinearGradient(0, 0, 0, 600); gr.addColorStop(0, sky[0]); gr.addColorStop(0.55, sky[1]); gr.addColorStop(1, sky[2]);
     g.fillStyle = gr; g.fillRect(0, 0, 800, 600);
-    g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(560, 330, 70, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 420, 800, 180);
-    return cv.toDataURL('image/png').split(',')[1];
-  });
+    if (k === 0) { g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(560, 330, 70, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, 420, 800, 180); }
+    if (k === 1) { g.fillStyle = '#fff'; for (let i = 0; i < 90; i++) g.fillRect((i * 97) % 800, (i * 53) % 380, 3, 3); g.fillStyle = '#f5f3ce'; g.beginPath(); g.arc(180, 140, 50, 0, Math.PI * 2); g.fill(); g.fillStyle = '#05070f'; g.fillRect(0, 470, 800, 130); }
+    if (k === 2) { g.fillStyle = '#4caf50'; g.beginPath(); g.moveTo(0, 600); g.quadraticCurveTo(300, 280, 800, 520); g.lineTo(800, 600); g.fill(); g.fillStyle = '#ffd54f'; g.beginPath(); g.arc(650, 120, 60, 0, Math.PI * 2); g.fill(); }
+    return cv;
+  };
+  window.__scene = scene;
+  return [0, 1, 2].map(k => scene(k).toDataURL('image/png').split(',')[1]);
 });
-async function setup(viewport) {
+// "Photos sent twice": the first photo sent again (the same file), and the
+// second one as a slightly darker copy (a look-alike the viewer only asks about).
+const copiesIn = page => page.evaluate(() => {
+  // The hill again, saved once more as a JPEG (what forwarding does): the same picture, not the same file.
+  return [window.__scene(2).toDataURL('image/jpeg', 0.92).split(',')[1]];
+});
+async function setup(viewport, lang = 'en') {
   const v = await openViewer({ viewport });
   const { page } = v;
+  if (lang !== 'en') await page.evaluate(l => setLanguage(l), lang);
+  await page.evaluate(() => { settings.autoHideCopies = true; saveSettings(settings); });
   await dropFiles(page, [{ name: '_chat.txt', data: Buffer.from(GROUP.join('\n') + '\n') }]);
   await waitForChat(page, { timeout: 60000 });
   await page.evaluate(() => { const b = document.querySelector('.who-note .who-btn'); if (b) b.click(); });
@@ -83,6 +98,8 @@ async function setup(viewport) {
   await dropFiles(page, [
     { name: '_chat.txt', data: Buffer.from(LINES.join('\n') + '\n') },
     ...photos.map((b64, i) => ({ name: `0000000${i + 1}-PHOTO-2026-03-28-18-41-1${i}.jpg`, data: Buffer.from(b64, 'base64') })),
+    { name: '00000004-PHOTO-2026-03-28-18-41-13.jpg', data: Buffer.from(photos[1], 'base64') },
+    { name: '00000005-PHOTO-2026-03-28-18-41-14.jpg', data: Buffer.from((await copiesIn(page))[0], 'base64') },
   ]);
   await waitForChat(page, { timeout: 60000 });
   await page.evaluate(async A => {
@@ -94,10 +111,15 @@ async function setup(viewport) {
     await dbPut(state.chatMeta);
   }, A);
   await page.waitForFunction(() => document.querySelectorAll('#tl-river .tl-bar').length > 0, null, { timeout: 15000 });
+  // Let the photo-copies scan finish (it hides the sure copy and leaves a note).
+  await page.waitForFunction(() => !!(state.chatMeta && state.chatMeta.copyScan), null, { timeout: 30000 }).catch(() => {});
   await settle(page, 600);
+  await quiet(page);
   return v;
 }
-const shoot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
+const shoot = (page, name, clip) => page.screenshot({ path: path.join(OUT, name), ...(clip ? { clip } : {}) });
+// Notes and notices that would sit over the picture.
+const quiet = page => page.evaluate(() => { for (const id of ['copy-note', 'copy-auto-note', 'link-note', 'kept-note']) document.getElementById(id)?.remove(); document.querySelector('.who-note')?.remove(); $('corr-toast').classList.remove('open'); });
 const goTo = (page, text) => page.evaluate(async t => { const i = state.messages.findIndex(m => (m.text || '').startsWith(t)); await navigateTo(i, { block: 'start' }); }, text);
 
 // Computer: the list, the chat, the river, This day.
@@ -127,6 +149,44 @@ const goTo = (page, text) => page.evaluate(async t => { const i = state.messages
   await page.evaluate(() => openAnalytics('today'));
   await page.waitForSelector('.an-card', { timeout: 60000 }); await settle(page, 900);
   await shoot(page, 'memories.png');
+  await page.keyboard.press('Escape'); await settle(page, 400);
+  // The river: several bookmarks in one month become one ★ with a number.
+  await page.evaluate(async () => {
+    const n = state.messages.length;
+    for (const f of [0.62, 0.625, 0.63, 0.635, 0.64, 0.3]) await toggleBookmark(Math.floor(n * f));
+    riverMarks();
+  });
+  await settle(page, 500);
+  const tl = await page.$eval('#timeline-bar', e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top - 40, width: r.width, height: r.height + 40 }; });
+  await shoot(page, 'river.png', tl);
+  // Photos sent twice.
+  await page.evaluate(() => openCopiesPanel('hidden'));
+  await page.waitForFunction(() => !_cp.busy && $('copies-modal').classList.contains('open'), null, { timeout: 60000 }); await settle(page, 900);
+  await shoot(page, 'copies.png');
+  await page.keyboard.press('Escape'); await settle(page, 300);
+  // Settings → Look, and the manual.
+  await page.evaluate(() => { openSettings('look'); const p = document.querySelector('#settings-book .book-pages'); p.scrollTop = $('skin-grid').offsetTop - p.offsetTop - 60; }); await settle(page, 500);
+  await shoot(page, 'settings.png');
+  await page.evaluate(() => { closeSettings(); openInfoModal('welcome'); }); await settle(page, 500);
+  await shoot(page, 'manual.png');
+  await browser.close();
+}
+// The same in Chinese, for README.zh-CN.md.
+{
+  const { browser, page } = await setup({ width: 1440, height: 900 }, 'zh');
+  await goTo(page, 'Made it to the coast'); await settle(page, 900);
+  await page.click('#contact-info'); await settle(page, 900);
+  await shoot(page, 'hero-zh.png');
+  await page.evaluate(() => closeDayPanel(true));
+  await page.evaluate(() => { openSettings('look'); const p = document.querySelector('#settings-book .book-pages'); p.scrollTop = $('skin-grid').offsetTop - p.offsetTop - 60; }); await settle(page, 500);
+  await shoot(page, 'settings-zh.png');
+  await page.evaluate(() => { closeSettings(); openInfoModal('welcome'); }); await settle(page, 500);
+  await shoot(page, 'manual-zh.png');
+  await page.evaluate(() => closeInfoModal());
+  await page.clock.setFixedTime(new Date(2027, 2, 29, 10, 0, 0));
+  await page.evaluate(() => openAnalytics('today'));
+  await page.waitForSelector('.an-card', { timeout: 60000 }); await settle(page, 900);
+  await shoot(page, 'memories-zh.png');
   await browser.close();
 }
 // Phone: the list first, then the chat.
@@ -137,7 +197,18 @@ const goTo = (page, text) => page.evaluate(async t => { const i = state.messages
   await goTo(page, 'Made it to the coast'); await settle(page, 900);
   await shoot(page, 'phone-chat.png');
   await page.reload(); await page.waitForSelector('#recent-chats .rc-card'); await settle(page, 600);
+  await quiet(page);
   await shoot(page, 'phone-list.png');
+  await browser.close();
+}
+{
+  const { browser, page } = await setup({ width: 390, height: 844 }, 'zh');
+  await goTo(page, 'Made it to the coast'); await settle(page, 900);
+  await quiet(page);
+  await shoot(page, 'phone-chat-zh.png');
+  await page.reload(); await page.waitForSelector('#recent-chats .rc-card'); await settle(page, 600);
+  await quiet(page);
+  await shoot(page, 'phone-list-zh.png');
   await browser.close();
 }
 console.log('screenshots →', OUT, fs.readdirSync(OUT).join(', '));

@@ -118,6 +118,7 @@ console.log('\nV3  ✕ on the open chat stays');
 {
   await page.waitForSelector('#cl-list .rc-card');
   const id = await page.evaluate(() => state.chatId);
+  await page.hover(`#cl-list .rc-card[data-chat-id="${id}"]`);        // ✕ shows on hover (a hidden ✕ takes no clicks, 2026-11-29)
   await page.click(`#cl-list .rc-card[data-chat-id="${id}"] .rc-remove`);
   await settle(page, 400);
   await page.evaluate(async () => { const i = state.messages.findIndex(m => (m.text || '').startsWith('reply 5-2')); await toggleBookmark(i); });

@@ -1202,6 +1202,45 @@ everyone starts on Light + Panda + Bamboo; **Follow this device's dark mode**
 is a switch under Settings → Look → Theme. Someone who was following the device
 in 2.0.0 (stored `themePicked: false`) still is. `test:walk` W4, `test:extremes` X7.
 
+## L-73 "What should be added, what cut?" — a reflection, then done — **DONE 2026-11-29**
+
+Lai, before sleeping: "look at every setting, tool and possible extension: what
+to add, what to cut (too many wallpapers — a colour palette may be better);
+hundreds of duplicate photos must not be ticked one by one; the GitHub page
+complete, one language per page, natural and friendly. Don't wait for my
+approval." The reflection (what the product is for: reading a chat again,
+faithfully, calmly, for years) gave:
+
+- **Added — reopen where you left off** (the biggest gap): a chat opened at its
+  newest message every time. Now it opens at the message read last time
+  (`37-resume-reading.js`: the fingerprint, saved 1.5 s after the reading stops,
+  one field via `dbUpdate`), with a notice and **Newest ↓**; Settings →
+  Behaviour turns it off. `test:extremes` X11.
+- **Added — photos sent twice tidied by themselves**: the same file, or the
+  same picture from the same person seconds later ("sure"), is hidden on the
+  first scan with a note that stays (**See them · Show them again · Good**);
+  look-alikes are still only asked about. A correction like any other
+  (listed, undoable); Settings → Behaviour turns it off. `test:copies` P16.
+- **Cut — the accent's 14 big tiles → a palette** of 14 round swatches, the
+  chosen colour's name under it, and a 15th swatch for **any colour of your
+  own** (`accentPal`, `settings.accentHex`, validated as `#rrggbb`; readable by
+  the existing nudging). **Folded — pattern**: strength shown, density and
+  line weight under "Pattern details". `test:extremes` X12.
+- **Kept, on purpose**: the four themes (each is a different surface, and all
+  168 shipped mixes are tested for contrast), Panda / Pig, the per-chat and the
+  global wallpaper (one is for one chat, the other for all), every Behaviour
+  switch (each answers a real request in this file's history).
+- **The GitHub page**: `README.md` in English only, `README.zh-CN.md` in
+  Chinese only (linked to each other), more screenshots (the river, photos sent
+  twice, Settings, the manual; Chinese ones for the Chinese page), written to
+  invite rather than list.
+- Found while doing it: the bottom stack was centred on the window, so with
+  the search panel and This day open "Back to …" lay across the search panel
+  and ↓ on This day — now centred on what is left of the chat
+  (`--chat-mid`, `--chat-rgap`); a reader at the very bottom was pushed off it
+  when the floating notes or a photo near the end grew — now stays at the
+  bottom (`test:scrub` S1, which caught it).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

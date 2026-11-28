@@ -83,45 +83,52 @@
             <div class="theme-tile mascot-tile theme-light-tile" data-skin="panda" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.panda">Panda</span></div>
             <div class="theme-tile mascot-tile theme-light-tile" data-skin="pig" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.pig">Pig</span></div>
           </div>
-          <div class="setting-row doodle-row" id="doodle-row">
-            <label for="set-doodle-density" data-i18n="settings.doodle">Pattern</label>
-            <span class="doodle-ctl">
-              <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
-                <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
-                <option value="medium" data-i18n="settings.doodleMedium">Medium</option>
-                <option value="dense" data-i18n="settings.doodleDense">Dense</option>
-              </select>
-              <select id="set-doodle-line" data-i18n-aria="settings.doodleLine" aria-label="Line weight">
-                <option value="thin" data-i18n="settings.doodleThin">Thin lines</option>
-                <option value="medium" data-i18n="settings.doodleMediumLine">Medium lines</option>
-                <option value="thick" data-i18n="settings.doodleThick">Thick lines</option>
-              </select>
+          <div class="doodle-row" id="doodle-row">
+            <div class="setting-row">
+              <label for="set-doodle-strength" data-i18n="settings.doodle">Pattern</label>
               <select id="set-doodle-strength" data-i18n-aria="settings.doodleStrength" aria-label="Pattern strength">
                 <option value="light" data-i18n="settings.doodleLight">Faint</option>
                 <option value="medium" data-i18n="settings.doodleMediumStrength">Medium</option>
                 <option value="strong" data-i18n="settings.doodleStrong">Strong</option>
               </select>
-            </span>
+            </div>
+            <details class="doodle-more">
+              <summary data-i18n="settings.doodleMore">Pattern details</summary>
+              <div class="doodle-ctl">
+                <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
+                <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
+                <option value="medium" data-i18n="settings.doodleMedium">Medium</option>
+                <option value="dense" data-i18n="settings.doodleDense">Dense</option>
+              </select>
+                <select id="set-doodle-line" data-i18n-aria="settings.doodleLine" aria-label="Line weight">
+                <option value="thin" data-i18n="settings.doodleThin">Thin lines</option>
+                <option value="medium" data-i18n="settings.doodleMediumLine">Medium lines</option>
+                <option value="thick" data-i18n="settings.doodleThick">Thick lines</option>
+              </select>
+              </div>
+            </details>
           </div>
 
           <h4 data-i18n="settings.accent">Accent colour</h4>
           <p class="setting-hint" data-i18n="settings.accentHint">The colour: header, your bubbles, buttons and the pattern. Bamboo, ink, sakura and peach also tint the background on Light and Dark.</p>
-          <div class="wp-grid" id="accent-grid">
-            <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
-            <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
-            <div class="theme-tile accent-tile" data-accent="blue"    style="background:#2196F3"><span class="theme-tile-label" data-i18n="accent.blue">Blue</span></div>
-            <div class="theme-tile accent-tile" data-accent="indigo"  style="background:#5C6BC0"><span class="theme-tile-label" data-i18n="accent.indigo">Indigo</span></div>
-            <div class="theme-tile accent-tile" data-accent="violet"  style="background:#9575CD"><span class="theme-tile-label" data-i18n="accent.violet">Violet</span></div>
-            <div class="theme-tile accent-tile" data-accent="pink"    style="background:#EC407A"><span class="theme-tile-label" data-i18n="accent.pink">Pink</span></div>
-            <div class="theme-tile accent-tile" data-accent="rose"    style="background:#EF5350"><span class="theme-tile-label" data-i18n="accent.rose">Rose</span></div>
-            <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
-            <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
-            <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
-            <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
-            <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
-            <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
-            <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
+          <div class="wp-grid accent-palette" id="accent-grid">
+            <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366" tabindex="0" data-i18n-title="accent.green"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
+            <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4" tabindex="0" data-i18n-title="accent.cyan"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
+            <div class="theme-tile accent-tile" data-accent="blue"    style="background:#2196F3" tabindex="0" data-i18n-title="accent.blue"><span class="theme-tile-label" data-i18n="accent.blue">Blue</span></div>
+            <div class="theme-tile accent-tile" data-accent="indigo"  style="background:#5C6BC0" tabindex="0" data-i18n-title="accent.indigo"><span class="theme-tile-label" data-i18n="accent.indigo">Indigo</span></div>
+            <div class="theme-tile accent-tile" data-accent="violet"  style="background:#9575CD" tabindex="0" data-i18n-title="accent.violet"><span class="theme-tile-label" data-i18n="accent.violet">Violet</span></div>
+            <div class="theme-tile accent-tile" data-accent="pink"    style="background:#EC407A" tabindex="0" data-i18n-title="accent.pink"><span class="theme-tile-label" data-i18n="accent.pink">Pink</span></div>
+            <div class="theme-tile accent-tile" data-accent="rose"    style="background:#EF5350" tabindex="0" data-i18n-title="accent.rose"><span class="theme-tile-label" data-i18n="accent.rose">Rose</span></div>
+            <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00" tabindex="0" data-i18n-title="accent.orange"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
+            <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825" tabindex="0" data-i18n-title="accent.amber"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
+            <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A" tabindex="0" data-i18n-title="accent.teal"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
+            <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)" tabindex="0" data-i18n-title="accent.bamboo"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
+            <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)" tabindex="0" data-i18n-title="accent.ink"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
+            <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)" tabindex="0" data-i18n-title="accent.sakura"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
+            <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)" tabindex="0" data-i18n-title="accent.peach"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
+            <label class="theme-tile accent-tile accent-custom" id="accent-custom-tile" data-i18n-title="accent.customPick" title="Pick your own colour"><input type="color" id="set-accent-custom" data-i18n-aria="accent.customPick" aria-label="Pick your own colour" /><span class="theme-tile-label" data-i18n="accent.custom">Your own</span></label>
           </div>
+          <p class="accent-now" id="accent-now" aria-live="polite"></p>
           <h4 data-i18n="settings.wallpaperOverride">Wallpaper</h4>
           <div class="setting-row" style="margin-top: 10px;">
             <button class="pm-btn" id="set-global-wp" data-i18n="settings.uploadImage">Upload image</button>
@@ -133,6 +140,11 @@
         <section class="book-page" role="tabpanel" id="st-habits" aria-labelledby="st-tab-habits" tabindex="-1">
           <h3 class="book-h" data-i18n="set.p.habits">Behaviour</h3>
           <p class="book-lede" data-i18n="set.l.habits">Small habits of the viewer.</p>
+          <div class="setting-row">
+            <label for="set-resume" data-i18n="set.resume">Reopen a chat where I left off</label>
+            <input type="checkbox" id="set-resume" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.resume">Hint</p>
           <div class="setting-row">
             <label for="set-lightbox-locate" data-i18n="settings.autoLocate">Jump to the photo in the chat when I close it</label>
             <input type="checkbox" id="set-lightbox-locate" />
@@ -148,6 +160,11 @@
             <input type="checkbox" id="set-story-changes" />
           </div>
           <p class="setting-hint" data-i18n="set.h.story">On: Memories → Story picks other real moments every day. Off: the same wall, always.</p>
+          <div class="setting-row">
+            <label for="set-auto-copies" data-i18n="set.autoCopies">Hide photos the export holds twice</label>
+            <input type="checkbox" id="set-auto-copies" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.autoCopies">Hint</p>
         </section>
         <section class="book-page" role="tabpanel" id="st-data" aria-labelledby="st-tab-data" tabindex="-1">
           <h3 class="book-h" data-i18n="set.p.data">Your data</h3>
