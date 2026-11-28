@@ -267,7 +267,7 @@ function wireToolbar() {
   async function jumpToTimelinePct(pct, isCurrent, size) {
     const total = state.messages.length;
     if (!total || !state.chatArea) return;
-    const opts = size ? { size } : undefined;
+    const opts = size ? { size, before: PREVIEW_BEFORE } : undefined;
     if (pct >= 0.999) {
       await ensureRendered(total - 1, isCurrent, opts);
       if (isCurrent && !isCurrent()) return;
@@ -308,7 +308,8 @@ function wireToolbar() {
          only overwrite `scrubWant`; the loop then renders the latest one
          (no 120 ms debounce that kept the chat still during a long drag,
          no backlog of stale positions).
-       - Renders build a small preview window (PREVIEW_WINDOW rows).
+       - Renders build a small preview window (PREVIEW_WINDOW rows, most of
+         them below the message: it goes to the top of the chat).
        - The session ends when the release's render has landed — not on
          pointerup, which used to let an older render finish afterwards
          and snap the thumb back for a moment.

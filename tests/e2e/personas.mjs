@@ -241,6 +241,7 @@ async function runPersona(P) {
     },
     async settings() {
       if (!(await viaMenu('settings-btn'))) return null;
+      await press('#st-tab-look');                    // Settings in pages: the tiles are on Look
       const tiles = await page.$$('#settings-modal .theme-tile, #settings-modal .accent-tile');
       for (let k = 0; k < 1 + Math.floor(R() * 3) && tiles.length; k++) { const h = tiles[Math.floor(R() * tiles.length)]; await h.scrollIntoViewIfNeeded().catch(() => {}); await h.click().catch(() => {}); }
       if (P.bigText) await page.evaluate(() => { const s = $('set-fontsize'); s.value = s.max; s.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -251,6 +252,7 @@ async function runPersona(P) {
       if (await press('#lang-btn')) return 'language (header)';
       // The header button is hidden (L-43): Settings → Language, as a person would.
       if (!(await viaMenu('settings-btn'))) return null;
+      await press('#st-tab-reading');                 // Language is on Reading
       const sel = await page.$('#set-language');
       if (!sel) { await A.close(); return null; }
       await sel.scrollIntoViewIfNeeded().catch(() => {});

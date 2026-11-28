@@ -57,9 +57,21 @@ const OLD_COMBINED_THEMES = {
   bamboo: ['light', 'panda', 'bamboo'], ink: ['light', 'panda', 'ink'], nightbamboo: ['dark', 'panda', 'bamboo'],
   sakura: ['light', 'pig', 'sakura'], peach: ['light', 'pig', 'peach'], strawberrynight: ['dark', 'pig', 'sakura'],
 };
+/* An accent's palette: one of the fourteen, or "custom" — the reader's own
+   colour from the palette's last swatch (2026-11-29), its darker partner
+   derived (22 % toward black). Readability is still applyReadableColors'. */
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+function accentPal(s) {
+  if (s.accent === 'custom' && HEX_RE.test(s.accentHex || '')) {
+    const n = parseInt(s.accentHex.slice(1), 16), k = 0.78;
+    const dark = '#' + [16, 8, 0].map(sh => Math.round(((n >> sh) & 255) * k).toString(16).padStart(2, '0')).join('');
+    return { a: s.accentHex.toLowerCase(), b: dark };
+  }
+  return ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+}
 /* The accent's two colours as shown on this theme. */
 function accentColours(s) {
-  const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+  const pal = accentPal(s);
   // Clean's default accent is WhatsApp's current teal (the green would be
   // loud on its white header); any accent the reader picks still applies.
   if (s.theme === 'clean' && s.accent === 'default') return { a: '#00a884', b: '#008069' };
@@ -153,7 +165,7 @@ function mascotSVG(look, size, zzz) {
 function applySkin(s) {
   const root = document.documentElement.style;
   if (s.skin === 'panda' || s.skin === 'pig') {
-    const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default, dark = s.theme === 'dark';
+    const pal = accentPal(s), dark = s.theme === 'dark';
     const acc = accentColours(s);
     const doodle = dark ? (pal.ddoodle || acc.a) : (pal.doodle || acc.b);
     // On a coloured header (Bright's, a colour family's) the hero pattern is
@@ -176,7 +188,7 @@ const DEFAULT_SETTINGS = {
   density: 'normal',
   fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
   theme: 'light',           // surfaces: bright | light | clean | dark
-  themePicked: false,       // false: the theme follows the device's light / dark setting (2026-11-23)
+  themePicked: true,        // a new reader opens on Light + Panda + Bamboo (Lai, 2026-11-29); false = follow the device's dark mode (Settings → Look)
   skin: 'panda',            // decoration: none | panda | pig
   accent: 'bamboo',         // colour (ACCENT_PALETTES) — light + panda + bamboo = 竹林, Lai's default since Phase 5
   doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
@@ -188,6 +200,8 @@ const DEFAULT_SETTINGS = {
   storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
   keepChatText: true,       // the list opens a chat with one click: its text kept on this device (32; Lai, 2026-11-25)
   copyRule: { level: 'balanced', win: 60, same: true },   // photos sent twice: how strict, how far apart, same person (25)
+  resumeReading: true,      // a chat reopens where it was last read (37, 2026-11-29)
+  autoHideCopies: true,     // photos the export holds twice, when sure, are hidden by themselves (2026-11-29)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -262,9 +276,12 @@ function sanitizeSettings(raw, report) {
   oneOf('theme', THEME_KEYS);
   // A theme other than the default was chosen by the reader in an older
   // version (there was no device-following then): it stays theirs.
+  // (2026-11-29) Settings from before the device-following switch existed
+  // never followed the device: they keep their theme. Someone who has been
+  // following it (themePicked: false stored by 2.0.0) still does.
   if (typeof raw.themePicked === 'boolean') out.themePicked = raw.themePicked;
   else if (raw.themePicked !== undefined) bad();
-  else out.themePicked = out.theme !== DEFAULT_SETTINGS.theme;
+  else out.themePicked = true;
   // Following the device only ever gives the default or Dark: any other
   // stored theme was the reader's choice.
   if (!out.themePicked && out.theme !== DEFAULT_SETTINGS.theme && out.theme !== 'dark') out.themePicked = true;
@@ -273,7 +290,9 @@ function sanitizeSettings(raw, report) {
   oneOf('doodleLine', Object.keys(DOODLE_LINE));
   oneOf('doodleStrength', Object.keys(DOODLE_STRENGTH));
   if (raw.settingsVersion !== undefined) { if (Number.isInteger(raw.settingsVersion) && raw.settingsVersion > 0 && raw.settingsVersion < 100) out.settingsVersion = raw.settingsVersion; else bad(); }
-  oneOf('accent', ACCENT_KEYS);
+  if (raw.accent === 'custom' && HEX_RE.test(raw.accentHex || '')) { out.accent = 'custom'; out.accentHex = raw.accentHex.toLowerCase(); }
+  else oneOf('accent', ACCENT_KEYS);
+  if (raw.accentHex !== undefined && HEX_RE.test(raw.accentHex) && !out.accentHex) out.accentHex = raw.accentHex.toLowerCase();
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
   if (raw.copyRule !== undefined) {
@@ -281,7 +300,7 @@ function sanitizeSettings(raw, report) {
     if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && [60, 300, 1800, 86400].includes(r.win) && typeof r.same === 'boolean') out.copyRule = { level: r.level, win: r.win, same: r.same };
     else bad();
   }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel', 'autoHideCopies', 'resumeReading']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -524,7 +543,7 @@ function applySettings(s) {
   // Accent: the colour. A colour family on Light or Dark tints the surfaces
   // as its old combined theme did (body.theme-light.tint-bamboo …); any
   // other accent tints the header and your bubbles from its own colour.
-  const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+  const pal = accentPal(s);
   const tint = pal.tint && (dark ? pal.tint.dark : s.theme === 'light' && pal.tint.light) ? s.accent : null;
   for (const k of ACCENT_KEYS) if (ACCENT_PALETTES[k].tint) b.classList.toggle('tint-' + k, k === tint);
   const acc = accentColours(s);
@@ -581,7 +600,10 @@ if (_darkScheme && _darkScheme.addEventListener) _darkScheme.addEventListener('c
    Idempotent — a no-op once the key is gone. */
 try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* storage blocked — nothing stored either */ }
 
-function openSettings() {
+/* Settings in pages (36): opens on the page it was left on in this visit,
+   or on `page` ('reading', 'look', 'habits', 'data', 'about'). */
+function openSettings(page) {
+  showSettingsPage(page);
   syncSettingsUI();
   refreshPreviewLine();
   refreshKeptLine();
@@ -607,6 +629,8 @@ function syncSettingsUI() {
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
   $('set-story-changes').checked = settings.storyChanges !== false;
+  $('set-auto-copies').checked = settings.autoHideCopies !== false;
+  $('set-resume').checked = settings.resumeReading !== false;
   $('set-keep-text').checked = settings.keepChatText !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
@@ -664,9 +688,19 @@ for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-l
    accent; the pattern controls appear only with a skin. */
 /* Says, under Theme, that it follows the device until one is picked. */
 function syncThemeHint() {
-  const h = $('theme-follow-hint');
-  if (h) h.hidden = !!settings.themePicked;
+  $('set-theme-follow').checked = !settings.themePicked;
 }
+/* "Follow this device's dark mode" (2026-11-29): off for a new reader — the
+   viewer opens on Light + Panda + Bamboo (Lai: "a new person lands on the
+   panda green page") — and on for anyone who chooses it. On: Dark while the
+   device is dark, Light while it is not. */
+$('set-theme-follow').addEventListener('change', e => {
+  settings.themePicked = !e.target.checked;
+  if (!settings.themePicked) settings.theme = deviceTheme(settings);
+  applySettings(settings);
+  saveSettings(settings);
+  syncAppearanceUI();
+});
 function syncAppearanceUI() {
   syncThemeHint();
   for (const [grid, key] of [['wp-grid', 'theme'], ['skin-grid', 'skin'], ['accent-grid', 'accent']]) {
@@ -682,6 +716,10 @@ function syncAppearanceUI() {
   $('set-doodle-line').value = settings.doodleLine || 'medium';
   $('set-doodle-strength').value = settings.doodleStrength || 'medium';
   $('doodle-row').hidden = settings.skin === 'none';
+  const on = settings.accent === 'custom' ? null : $('accent-grid').querySelector(`[data-accent="${settings.accent}"]`);
+  $('accent-now').textContent = on ? on.querySelector('.theme-tile-label').textContent : t('accent.custom') + ' ' + (settings.accentHex || '');
+  $('set-accent-custom').value = settings.accentHex || '#3e7d5a';
+  $('accent-custom-tile').classList.toggle('active', settings.accent === 'custom');
 }
 for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid', 'skin', SKIN_KEYS], ['accent-grid', 'accent', ACCENT_KEYS]]) {
   $(grid).addEventListener('click', e => {
@@ -908,4 +946,28 @@ $('data-import-file').addEventListener('change', async e => {
     showCorrToast(t('alert.importFailed', { msg: err.message }));
   }
 });
-
+/* Photos sent twice, hidden by themselves when sure (25-photo-copies.js). */
+$('set-auto-copies').addEventListener('change', e => {
+  settings.autoHideCopies = e.target.checked;
+  saveSettings(settings);
+});
+/* Reopen a chat where it was last read (37). */
+$('set-resume').addEventListener('change', e => {
+  settings.resumeReading = e.target.checked;
+  saveSettings(settings);
+});
+/* The palette's last swatch: any colour (the browser's own colour picker). */
+$('set-accent-custom').addEventListener('input', e => {
+  if (!HEX_RE.test(e.target.value)) return;
+  settings.accent = 'custom';
+  settings.accentHex = e.target.value.toLowerCase();
+  applySettings(settings);
+  saveSettings(settings);
+  syncAppearanceUI();
+});
+$('accent-grid').addEventListener('keydown', e => {
+  const tile = e.target.closest('.accent-tile[data-accent]');
+  if (!tile || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault();
+  tile.click();
+});

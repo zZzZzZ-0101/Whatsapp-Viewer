@@ -434,8 +434,9 @@
   /* ---------- Jump button ---------- */
   #jump-btn {
     position: fixed;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    right: 24px;
+    /* Above the timeline and the floating notes (the bottom stack, 33). */
+    bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + env(safe-area-inset-bottom, 0px));
+    right: calc(var(--chat-rgap, 0px) + 24px);       /* the chat's right edge, not This day's */
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--border-2);
@@ -665,8 +666,8 @@
      them a one-click way back to that overlay. */
   .chat-back-pill {
     position: fixed;
-    left: 50%;
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    left: var(--chat-mid, 50%);                      /* over the chat, not the search panel beside it */
+    bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + env(safe-area-inset-bottom, 0px));   /* the bottom stack (33) */
     transform: translateX(-50%);
     display: flex;
     align-items: center;

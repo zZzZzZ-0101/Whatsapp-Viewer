@@ -1141,6 +1141,106 @@ compared with the old rule), `test:a11y` (the panel, both themes),
   Privacy notices, voice transcripts); the format-watch skill checks it.
 - Not done: 4 (Simplified ⇄ Traditional) — not in Lai's list.
 
+## L-70 "The pin covers things"; "do several bookmarks in one month fight?" — scan for every collision — **FIXED 2026-11-29**
+
+Lai: "the chat's pin covers things and looks abrupt"; "if one month has
+several bookmarks, will they fight? scan the whole repository; think about
+what happens at every extreme". Reproduced first (screenshots, synthetic
+chats), then fixed; `test:extremes` (new, 25 checks) holds every one.
+
+- **The chat list:** 📌 and ✕ were laid over the name and the line under it
+  (absolute, `right: 46px`; the list's own padding override removed the room
+  the landing card had left). Now their own column after the text; hidden ones
+  take no width and **no clicks** — before, a tap near a row's right edge on a
+  phone hit the invisible ✕ and removed the chat from the list (pre-existing).
+  On touch screens both show, 40 px. "Opened …" moved to the name's line,
+  where WhatsApp shows a chat's time. X1.
+- **The time river:** every bookmark was its own ★ — eight in one month were
+  eight stars on top of one another, and 3,000 bookmarks were 3,000 buttons.
+  Now ★ within 14 px join into one "★7" (greedy in time order, then a stack
+  that merges a group whose wider button would touch the one before; O(B log B),
+  at most width / 14 buttons — 3,000 bookmarks on a 25-year chat: 9). A
+  group's ★ opens a short list of its bookmarks (first 8, then "All n in
+  Bookmarks…"). Years moved **under the slider** as an axis, their own row: with
+  many bookmarks every year label used to give way to a star. X2, X3.
+- **The bottom of the screen** (pre-existing, since the timeline moved to the
+  bottom in option E): the **↓ newest-message button was hidden under the
+  timeline** (fixed at 24 px, z-index below it); "Back to Memories", "Undo" and
+  the floating notes lay on one another; "Photos sent twice" and "a newer
+  export of …" used the same place and covered each other exactly. Now one
+  stack from the bottom: timeline (or the immersive dock) → floating notes
+  (`#float-notes`, one above the other; the chat gets that much room at its
+  bottom) → "Back to …" → "Undo"; ↓ at the right above the notes. CSS
+  variables `--tl-h`, `--float-h`, `--pill-h`. X4, X5, X10.
+- **Timeline drag (performance):** profiled with the real mouse on 123k at 4×
+  CPU slowdown: the cost is laying out the preview window after each move.
+  The window is now lopsided — 8 rows above the message, 40 below (it goes to
+  the top of the chat, so rows above are never seen while dragging): 48 rows
+  instead of 80, the screen just as full. Long frames during a drag ~226 → ~100,
+  their total 15 s → 5–7 s. X8, `test:scrub`, `test:glitch`.
+
+## L-71 Settings and the manual: "lumped together, thin, not categorised" — **DONE 2026-11-29**
+
+Lai: "split them into several pages like many manuals; complete, humorous,
+easy to understand, comprehensive". Settings: five pages (Reading · Look ·
+Behaviour · Your data · About), each with a one-line lede and a hint under
+every control. The ⓘ manual: twelve chapters (Welcome, Opening a chat,
+Reading & moving around, Finding things, Bookmarks & notes, Memories, Photos &
+files, People & corrections, Look & settings, Your data & privacy, Keyboard
+shortcuts, When something goes wrong), ‹ › under every page named after the
+chapter they lead to. Both: a tab list beside the pages (a row on top on a
+phone), ↑ ↓ Home End, they open where they were left. `36-book-pages.js`. EN +
+ZH. While writing it: Memories → "Collections" and the bookmarks were both
+"收藏" in Chinese; Collections is now "合集". `test:extremes` X6, every page in
+`test:a11y` and `test:spacing`.
+
+## L-72 A new reader lands on the panda — **DONE 2026-11-29**
+
+Lai: "by default a new person should land on the panda default page — the
+panda green one". Since 2026-11-23 a dark device opened the viewer dark. Now
+everyone starts on Light + Panda + Bamboo; **Follow this device's dark mode**
+is a switch under Settings → Look → Theme. Someone who was following the device
+in 2.0.0 (stored `themePicked: false`) still is. `test:walk` W4, `test:extremes` X7.
+
+## L-73 "What should be added, what cut?" — a reflection, then done — **DONE 2026-11-29**
+
+Lai, before sleeping: "look at every setting, tool and possible extension: what
+to add, what to cut (too many wallpapers — a colour palette may be better);
+hundreds of duplicate photos must not be ticked one by one; the GitHub page
+complete, one language per page, natural and friendly. Don't wait for my
+approval." The reflection (what the product is for: reading a chat again,
+faithfully, calmly, for years) gave:
+
+- **Added — reopen where you left off** (the biggest gap): a chat opened at its
+  newest message every time. Now it opens at the message read last time
+  (`37-resume-reading.js`: the fingerprint, saved 1.5 s after the reading stops,
+  one field via `dbUpdate`), with a notice and **Newest ↓**; Settings →
+  Behaviour turns it off. `test:extremes` X11.
+- **Added — photos sent twice tidied by themselves**: the same file, or the
+  same picture from the same person seconds later ("sure"), is hidden on the
+  first scan with a note that stays (**See them · Show them again · Good**);
+  look-alikes are still only asked about. A correction like any other
+  (listed, undoable); Settings → Behaviour turns it off. `test:copies` P16.
+- **Cut — the accent's 14 big tiles → a palette** of 14 round swatches, the
+  chosen colour's name under it, and a 15th swatch for **any colour of your
+  own** (`accentPal`, `settings.accentHex`, validated as `#rrggbb`; readable by
+  the existing nudging). **Folded — pattern**: strength shown, density and
+  line weight under "Pattern details". `test:extremes` X12.
+- **Kept, on purpose**: the four themes (each is a different surface, and all
+  168 shipped mixes are tested for contrast), Panda / Pig, the per-chat and the
+  global wallpaper (one is for one chat, the other for all), every Behaviour
+  switch (each answers a real request in this file's history).
+- **The GitHub page**: `README.md` in English only, `README.zh-CN.md` in
+  Chinese only (linked to each other), more screenshots (the river, photos sent
+  twice, Settings, the manual; Chinese ones for the Chinese page), written to
+  invite rather than list.
+- Found while doing it: the bottom stack was centred on the window, so with
+  the search panel and This day open "Back to …" lay across the search panel
+  and ↓ on This day — now centred on what is left of the chat
+  (`--chat-mid`, `--chat-rgap`); a reader at the very bottom was pushed off it
+  when the floating notes or a photo near the end grew — now stays at the
+  bottom (`test:scrub` S1, which caught it).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

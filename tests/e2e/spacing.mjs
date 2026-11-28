@@ -136,7 +136,16 @@ const SCREENS = [
   ['start page', null, null, 'body'],
   ['header', ONE, null, '#topbar'],
   ['toolbar', ONE, null, '#toolbar'],
-  ['Settings', ONE, () => openSettings(), '#settings-modal'],
+  ['Settings', ONE, () => openSettings('reading'), '#settings-modal'],
+  // Settings and the manual in pages (2026-11-29): each page on its own.
+  ['Settings · Look', ONE, () => openSettings('look'), '#settings-modal'],
+  ['Settings · Behaviour', ONE, () => openSettings('habits'), '#settings-modal'],
+  ['Settings · Your data', ONE, () => openSettings('data'), '#settings-modal'],
+  ['Settings · About', ONE, () => openSettings('about'), '#settings-modal'],
+  ['Manual · Welcome', ONE, () => openInfoModal('welcome'), '#info-modal'],
+  ['Manual · Opening a chat', ONE, () => openInfoModal('open'), '#info-modal'],
+  ['Manual · Keyboard shortcuts', ONE, () => openInfoModal('keys'), '#info-modal'],
+  ['Manual · When something goes wrong', ONE, () => openInfoModal('help'), '#info-modal'],
   ['Contact info', ONE, () => openProfileModal(), '#profile-modal'],
   ['Group info', GRP, () => openProfileModal(), '#profile-modal'],
   ['Bookmarks', ONE, async () => { await toggleBookmark(40); openBookmarks(); }, '#bookmarks'],
@@ -160,7 +169,7 @@ for (const [w, h, tag] of [[1440, 900, 'computer'], [390, 844, 'phone']]) {
     check(`P2 ${tag} · ${name}: nothing overlaps or touches`, found.length === 0, found.slice(0, 4).join(' | '));
     if (open) {
       await page.keyboard.press('Escape'); await settle(page, 250);
-      await page.evaluate(() => { for (const f of [closeProfileModal, closeSettings, closeCorrModal, closeChatPdfModal, closeBookmarks, closeGallery, closeAnalytics]) try { f(); } catch (_) { /* not open */ } });
+      await page.evaluate(() => { for (const f of [closeProfileModal, closeSettings, closeInfoModal, closeCorrModal, closeChatPdfModal, closeBookmarks, closeGallery, closeAnalytics]) try { f(); } catch (_) { /* not open */ } });
     }
   }
   await ctx.close();
@@ -179,7 +188,7 @@ console.log('\nP3–P5  avatars, Settings, long names');
   const p3 = await page.evaluate(() => ({ letter: getComputedStyle($('pm-avatar-letter')).opacity, overlay: getComputedStyle(document.querySelector('#pm-avatar .pm-avatar-overlay')).opacity }));
   check('P3 hovering an avatar shows "Change photo" and hides the letter under it', +p3.letter === 0 && +p3.overlay === 1, JSON.stringify(p3));
   await page.evaluate(() => closeProfileModal());
-  await page.evaluate(() => openSettings());
+  await page.evaluate(() => openSettings('reading'));
   await page.waitForSelector('#settings-modal.open');
   const p4 = await page.evaluate(() => ({
     sliders: ['set-fontsize', 'set-bubble-width', 'set-chat-width'].map(id => Math.round($(id).getBoundingClientRect().left)),

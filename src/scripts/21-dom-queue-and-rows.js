@@ -995,7 +995,13 @@ const JUMP_WINDOW = 1000;          // rows materialised on a jump (≈500 each s
 // While the timeline is being dragged: a small window, ~15× cheaper to build
 // and lay out (a 1,000-row jump took 165–300 ms to paint on 123k, so a live
 // drag froze the page in steps). Lazy loading grows it after the release.
-const PREVIEW_WINDOW = 80;
+// 2026-11-29: lopsided — the dragged-to message goes to the TOP of the chat,
+// so rows above it are never seen while dragging: 8 above, 40 below (the
+// same 40 below as the old centred 80, so the screen is just as full) —
+// 48 rows to lay out instead of 80. Measured on 123k at 4× CPU slowdown:
+// layout and paint during a drag ≈ 0.6×. At the chat's end the window
+// slides back so it still holds 48 rows.
+const PREVIEW_WINDOW = 48, PREVIEW_BEFORE = 8;
 async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
   const chatArea = state.chatArea;
   if (!chatArea || !state.messages.length) return;
@@ -1004,6 +1010,15 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
   const half = Math.floor((opts.size || JUMP_WINDOW) / 2);
   let start = Math.max(0, centreIdx - half);
   let end   = Math.min(state.messages.length, centreIdx + half);
+  if (opts.before != null && opts.size) {
+    // A lopsided window (the timeline's preview): `before` rows above the
+    // message, the rest below; at either end of the chat it slides to keep
+    // its size.
+    start = centreIdx - opts.before;
+    end = start + opts.size;
+    if (end > state.messages.length) { end = state.messages.length; start = end - opts.size; }
+    if (start < 0) { start = 0; end = Math.min(state.messages.length, opts.size); }
+  }
   start = getDisplayableIdx(start);
 
   // Build the whole window into a detached fragment. Reuses cached element
@@ -1070,7 +1085,11 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
    edge, so jumps now always take the clean atomic rebuild. */
 async function ensureRendered(targetIdx, isCurrent, opts) {
   targetIdx = getDisplayableIdx(targetIdx);
-  if (targetIdx >= state.renderStartIdx && targetIdx < state.renderEndIdx) return;
+  const inside = targetIdx >= state.renderStartIdx && targetIdx < state.renderEndIdx;
+  // The timeline's preview puts the message at the top: it needs rows under
+  // it too, or a slow drag reached the window's last row with nothing below.
+  const short = inside && opts && opts.before != null && state.renderEndIdx < state.messages.length && state.renderEndIdx - targetIdx < 24;
+  if (inside && !short) return;
   await renderWindowAround(targetIdx, isCurrent, opts);
 }
 

@@ -36,6 +36,37 @@ function loadPlaywright() {
 }
 export const { chromium } = loadPlaywright();
 
+/* Test fixtures often use one placeholder picture for several photos — the
+   same bytes, seconds apart — which the viewer now (2026-11-29) hides by
+   itself as "photos sent twice". Every page a suite opens starts with that
+   switched off, unless the stored settings already say otherwise; the suites
+   about copies switch it on themselves (test:copies P16). */
+const NO_AUTO_COPIES = () => {
+  // Read-only: the settings the page reads say "off" when they don't say
+  // anything; nothing is written (writing here, before the page runs, once
+  // replaced settings a reload had just saved — test:walk W4).
+  const k = 'wa-viewer-settings-v1', get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (key) {
+    const v = get.call(this, key);
+    if (key !== k) return v;
+    try {
+      const s = v ? JSON.parse(v) : {};
+      if (s && typeof s === 'object' && !Array.isArray(s) && s.autoHideCopies === undefined) { s.autoHideCopies = false; return JSON.stringify(s); }
+    } catch (_) { /* not JSON: the page deals with it */ }
+    return v;
+  };
+};
+{
+  const launch0 = chromium.launch.bind(chromium);
+  chromium.launch = async (...a) => {
+    const browser = await launch0(...a);
+    const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
+    browser.newPage = async (...x) => { const page = await np(...x); await page.addInitScript(NO_AUTO_COPIES); return page; };
+    browser.newContext = async (...x) => { const ctx = await nc(...x); await ctx.addInitScript(NO_AUTO_COPIES); return ctx; };
+    return browser;
+  };
+}
+
 /* Optional: record which functions run (npm run coverage). Off by default.
    Every page of every browser a suite launches is recorded — openViewer's,
    and the pages the app / phone / personas / scroll-steady suites open

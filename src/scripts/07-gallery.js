@@ -516,7 +516,7 @@ function updateScrollDateIndicator() {
     }
   }
   // The time river and This day follow the reader (33).
-  if (topMsgIdx >= 0) riverFollow(topMsgIdx);
+  if (topMsgIdx >= 0) { riverFollow(topMsgIdx); noteReadingPlace(topMsgIdx); }
   dayFollow();
 }
 

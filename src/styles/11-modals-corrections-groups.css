@@ -102,9 +102,13 @@
   .copy-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
   .copy-pair { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--panel-2); cursor: pointer; }
   .copy-pair .corr-hint { grid-column: 1 / -1; margin: 0; }
+  /* A hidden copy has no tick box: the photo that stays and the copy share the row (2026-11-29: the
+     first column, sized for a tick box, took the photo's full width and squeezed the copy to a dot). */
+  .copy-pair.copy-pair-hidden { grid-template-columns: 1fr 1fr; }
+  .copy-pair.copy-pair-hidden .pm-btn { grid-column: 1 / -1; }
   .copy-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--border); }
   .corr-toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    position: fixed; left: var(--chat-mid, 50%); bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + var(--pill-h, 0px)); transform: translateX(-50%) translateY(20px);
     z-index: calc(var(--z-media-player) + 1); display: flex; align-items: center; gap: 14px;   /* above a photo or video too: it carries download errors */
     background: #1f2c33; color: #e9edef; border-radius: 10px; padding: 10px 14px;
     font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);

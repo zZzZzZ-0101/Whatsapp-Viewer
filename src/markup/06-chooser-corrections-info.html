@@ -88,51 +88,89 @@
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 
 <div class="modal-backdrop" id="info-modal">
-  <div class="info-modal-inner">
-    <h2>
+  <!-- The manual (2026-11-29, Lai: "complete, humorous, easy to understand,
+       in pages like a real manual"): twelve chapters, a list of them beside
+       the page (tabs on top on a phone), Previous / Next under each page.
+       36-book-pages.js. -->
+  <div class="info-modal-inner book" id="info-book" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <h2 class="book-title">
       <span class="info-i">i</span>
-      <span data-i18n="info.title">How this viewer works</span>
+      <span id="info-title" data-i18n="info.title">How this viewer works</span>
     </h2>
-    <p class="info-lede" data-i18n="info.lede">A quick tour of what's here and how to get the most out of it. Nothing is uploaded — everything happens locally in your browser.</p>
-
-    <h3 data-i18n="info.section.start">Getting started</h3>
-    <p data-i18n-html="info.start"><strong>Drop in your export.</strong> In WhatsApp, open any chat → tap the contact's name → <strong>Export chat</strong>. Drop the resulting <code>.zip</code> (or the unzipped folder) into the box. <strong>Group chats work too</strong> — all participants are detected automatically and each gets their own colour and avatar.</p>
-
-    <h3 data-i18n="info.section.who">Who's "me" in the chat?</h3>
-    <p data-i18n-html="info.who"><strong>For 1-on-1 chats</strong>, tap the <strong>⇄ swap</strong> button in the topbar to flip which side is you. <strong>For group chats</strong>, the same button opens a participant picker — switch perspective to anyone in the group with a single click. The choice is remembered next time you open the chat.</p>
-
-    <h3 data-i18n="info.section.profile">Customise contacts &amp; group</h3>
-    <p data-i18n-html="info.profile"><strong>Tap the avatar or name</strong> at the top-left of any open chat. For 1-on-1 chats you can set a photo and display name. For groups, you get a participant list — edit anyone's name, give them a photo, change the group name, and mark which one is you.</p>
-
-    <h3 data-i18n="info.section.find">Finding things</h3>
-    <p data-i18n-html="info.find"><strong>Search</strong> the chat instantly from the toolbar. Open the side panel to filter by <strong>sender</strong>, <strong>media type</strong>, or <strong>length</strong>, or sort by date. The <strong>date picker</strong> jumps to any day, and the <strong>timeline slider</strong> below the toolbar lets you scrub through the whole chat at a glance.</p>
-
-    <h3 data-i18n="info.section.save">Bookmarks &amp; notes</h3>
-    <p data-i18n-html="info.save"><strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you've saved across all chats.</p>
-    <p data-i18n-html="info.correct"><strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.</p>
-
-    <h3 data-i18n="info.section.memories">Memories</h3>
-    <p data-i18n-html="info.memories">The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
-
-    <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
-    <p data-i18n-html="info.recent">Every chat you open appears in the <strong>chat list</strong> — on the left on a computer, first on the start page on a phone. Its text is kept on this device, so one click opens it again (never its photos, never in a backup). Hover a chat to <strong>pin</strong> it or <strong>remove</strong> it (✕ also removes the kept text).</p>
-
-    <h3 data-i18n="info.section.backup">Your data, your machine</h3>
-    <p data-i18n-html="info.backup">Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.</p>
-
-    <h3 data-i18n="info.section.network">Does it ever touch the internet?</h3>
-    <p data-i18n-html="info.network">Your chats never leave this file — no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system’s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.</p>
-
-    <h3 data-i18n="info.section.keys">Keyboard shortcuts</h3>
-    <p data-i18n-html="info.keys"><strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser's built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.</p>
-
-    <h3 data-i18n="info.section.manual">The full manual</h3>
-    <p data-i18n-html="info.manual">Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).</p>
-
-    <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
-    <p class="info-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
-
-    <div class="pm-actions" style="margin-top:18px">
+    <div class="book-body">
+      <div class="book-tabs" role="tablist" aria-orientation="vertical" data-i18n-aria="book.chapters" aria-label="Chapters">
+        <button type="button" class="book-tab" role="tab" id="man-tab-welcome" aria-controls="man-welcome" data-page="welcome"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="man.welcome.t">Welcome</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-open" aria-controls="man-open" data-page="open"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="man.open.t">Opening a chat</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-read" aria-controls="man-read" data-page="read"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="man.read.t">Reading &amp; moving around</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-find" aria-controls="man-find" data-page="find"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="man.find.t">Finding things</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-marks" aria-controls="man-marks" data-page="marks"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span data-i18n="man.marks.t">Bookmarks &amp; notes</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-memories" aria-controls="man-memories" data-page="memories"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg><span data-i18n="man.memories.t">Memories</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-media" aria-controls="man-media" data-page="media"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg><span data-i18n="man.media.t">Photos & files</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-people" aria-controls="man-people" data-page="people"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span data-i18n="man.people.t">People &amp; corrections</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-look" aria-controls="man-look" data-page="look"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="man.look.t">Look &amp; settings</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-data" aria-controls="man-data" data-page="data"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg><span data-i18n="man.data.t">Your data &amp; privacy</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-keys" aria-controls="man-keys" data-page="keys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-expand"/></svg><span data-i18n="man.keys.t">Keyboard shortcuts</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-help" aria-controls="man-help" data-page="help"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-warning"/></svg><span data-i18n="man.help.t">When something goes wrong</span></button>
+      </div>
+      <div class="book-pages">
+        <section class="book-page" role="tabpanel" id="man-welcome" aria-labelledby="man-tab-welcome" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.welcome.t">Welcome</h3>
+          <div class="man-body" data-i18n-html="man.welcome"></div>
+          <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
+          <p class="info-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-open" aria-labelledby="man-tab-open" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.open.t">Opening a chat</h3>
+          <div class="man-body" data-i18n-html="man.open"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-read" aria-labelledby="man-tab-read" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.read.t">Reading &amp; moving around</h3>
+          <div class="man-body" data-i18n-html="man.read"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-find" aria-labelledby="man-tab-find" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.find.t">Finding things</h3>
+          <div class="man-body" data-i18n-html="man.find"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-marks" aria-labelledby="man-tab-marks" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.marks.t">Bookmarks &amp; notes</h3>
+          <div class="man-body" data-i18n-html="man.marks"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-memories" aria-labelledby="man-tab-memories" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.memories.t">Memories</h3>
+          <div class="man-body" data-i18n-html="man.memories"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-media" aria-labelledby="man-tab-media" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.media.t">Photos & files</h3>
+          <div class="man-body" data-i18n-html="man.media"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-people" aria-labelledby="man-tab-people" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.people.t">People &amp; corrections</h3>
+          <div class="man-body" data-i18n-html="man.people"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-look" aria-labelledby="man-tab-look" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.look.t">Look &amp; settings</h3>
+          <div class="man-body" data-i18n-html="man.look"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-data" aria-labelledby="man-tab-data" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.data.t">Your data &amp; privacy</h3>
+          <div class="man-body" data-i18n-html="man.data"></div>
+          <h4 data-i18n="man.netH">Does it ever touch the internet?</h4>
+          <p data-i18n-html="info.network">The viewer makes <strong>zero</strong> outside requests.</p>
+          <div class="man-body" data-i18n-html="man.data2"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-keys" aria-labelledby="man-tab-keys" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.keys.t">Keyboard shortcuts</h3>
+          <div class="man-body" data-i18n-html="man.keys"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-help" aria-labelledby="man-tab-help" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.help.t">When something goes wrong</h3>
+          <div class="man-body" data-i18n-html="man.help"></div>
+        </section>
+      </div>
+    </div>
+    <div class="pm-actions book-foot">
+      <button class="pm-btn" id="man-prev" type="button"></button>
+      <button class="pm-btn" id="man-next" type="button"></button>
       <button class="pm-btn primary" id="info-close" data-i18n="btn.done">Done</button>
     </div>
   </div>

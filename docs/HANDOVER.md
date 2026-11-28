@@ -6,6 +6,67 @@ years from now with a different model.
 
 ---
 
+## 2026-11-29 · Nothing fights at the extremes; Settings and the manual in pages; reopen where you left off; photos sent twice tidied by themselves; a colour palette; the GitHub page in two languages
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. Lai (in Chinese): "the main page
+UI/UX still isn't right — the chat's pin covers things"; "the timeline is OK now, can it be faster? the river is a
+good idea — but if one month has several bookmarks, do they fight? scan the whole repository, think about every
+extreme"; "a new person should land on the panda green page"; "don't lump the settings and the manual together —
+pages, like many manuals; complete, humorous, easy, comprehensive"; "scan the whole repository and refine everything".
+
+**Done (this PR):**
+- **Chat list (L-70):** 📌 / ✕ were absolutely positioned over the name and the line under it. Now their own column
+  after the text; hidden ones take no width and no clicks (before: a tap near a row's edge on a phone hit the
+  invisible ✕ and removed the chat — pre-existing); touch screens show both at 40 px. "Opened …" sits on the name's
+  line, where WhatsApp shows a chat's time.
+- **Time river (L-70):** ★ within 14 px join into one "★n" (greedy + a stack merge so wider buttons never touch;
+  ≤ width/14 buttons whatever the count — 3,000 bookmarks on 25 years: 9); a group opens a short list of its
+  bookmarks. Years moved under the slider as an axis (their own row, clear of the start / end dates).
+- **The bottom stack (L-70, pre-existing bugs):** the ↓ newest button was hidden under the timeline since option E;
+  "Back to …", "Undo" and the floating notes lay on each other; "Photos sent twice" and "a newer export of …" covered
+  each other exactly. Now one order from the bottom (timeline or immersive dock → `#float-notes` → Back → Undo; ↓
+  right, above the notes) via `--tl-h` / `--float-h` / `--pill-h`; the chat gets room at its bottom under the notes.
+- **Timeline drag (L-70):** profiled (real mouse, 123k, 4× CPU slowdown): the preview window's layout is the cost.
+  Lopsided window — 8 rows above the message, 40 below (48, was a centred 80): long frames ~226 → ~100, their total
+  15 s → 5–7 s. `ensureRendered` re-renders when fewer than 24 rows remain below during a preview.
+- **Settings in five pages, the manual in twelve chapters (L-71):** `36-book-pages.js` (ARIA tabs, ↑ ↓ Home End,
+  opens where left, ‹ › named after chapters, relabelled on a language switch). New EN + ZH text throughout (a hint
+  under every setting). Chinese "Collections" was "收藏" like the bookmarks: now "合集".
+- **The panda for everyone (L-72):** `themePicked` defaults to true (Light + Panda + Bamboo on any device);
+  **Follow this device's dark mode** is a switch on Settings → Look; a 2.0.0 reader already following keeps it.
+- **Overnight (Lai: "what to add, what to cut — don't wait for my approval"), L-73:** reopen a chat where it
+  was last read (`37-resume-reading.js`, Newest ↓, setting on); sure photo copies hidden by themselves with a note
+  that stays (See them · Show them again · Good), look-alikes still asked (`autoHideCopies`, setting on); the
+  accent as a palette of 14 round swatches + any colour of your own (`accentPal`, `accentHex` validated); pattern
+  density / line folded under "Pattern details". Kept on purpose: four themes, Panda / Pig, both wallpapers,
+  every Behaviour switch (reasons in L-73). The bottom stack is centred on the visible chat (search panel / This
+  day taken away); a reader at the very bottom stays there when something grows (`test:scrub` S1 caught it).
+- **GitHub page:** `README.md` English only, `README.zh-CN.md` Chinese only, more screenshots (river, photos sent
+  twice, Settings, the manual; Chinese ones for the Chinese page), friendlier wording.
+- A 06:45 (UTC+8) scheduled task resumes this session when Lai's usage limit resets.
+- New suite **`test:extremes`** (X1–X12, 33 checks), `test:copies` P16 (43); `test:spacing` and `test:a11y` cover every Settings page and
+  manual chapter; `test:walk` W4 and `test:appearance` A5 / `test:personas` updated for the pages and the default.
+- Docs: MANUAL / 使用手册 (§5 list and ⓘ chapters, §6 river, §15 Settings pages and theme), README, DECISIONS (8 rows),
+  LEGACY L-70–L-73, ARCHITECTURE (+ a stale "bright is the default" line fixed), src/README, CLAUDE.md suite list.
+
+**Measured:** local gate, two runs (two parallel streams): every suite green on the final build after the
+fixes below — zip 57, parser 35, chars 7, glitch 47, media 21, app 11, phone 36, props 9, steady 5, copies 43,
+torture 18, appearance 21, scrub 42, truth 23, ai 15, smoke 43, corrections 49, story 15, cache 11, combine 44, audit
+28, emoji 11, newer 23, features 22, walk 36, spacing 53, fidelity 38, archive 9, library 20, river 27, review 24,
+search 7, extremes 33, memories 60, a11y 0 critical/serious, personas 13, corpus 102/102; lint 0. Failures met on
+the way and what they were: torture / cache / review clicked controls now on another Settings page or a ✕ that
+no longer takes clicks while hidden (tests updated to act as a person); scrub S1 — a reader at the very bottom was
+pushed off it (fixed in the product); zip / media / walk — fixtures reuse one placeholder picture, which the new
+auto-tidying hid, and a first harness fix that wrote settings clobbered a reload (now read-only). Timeline drag at
+4× CPU on 123k: long frames ~226 → ~100.
+
+**Not verified:** a real iPhone / Safari for the new pages; the browser's "Allow on every visit" for kept places
+(unchanged from 2026-11-28).
+
+**Next:** CI and merge; then v2.1.0 (bump package.json + ⓘ, a RELEASE_NOTES section, Actions → release → Run workflow).
+
+---
+
 ## 2026-11-28 · v2.0.0 released; Photos sent twice rebuilt; search ignores accents; kept chats reopen with photos
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. PR #10 (final review,

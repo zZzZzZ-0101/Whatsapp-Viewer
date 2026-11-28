@@ -198,16 +198,25 @@ console.log('\nW4  the device\'s dark / light setting');
   await p2.goto(pathToFileURL(VIEWER).href);
   const theme = () => p2.evaluate(() => ({ s: settings.theme, dark: document.body.classList.contains('theme-dark') }));
   const a = await theme();
-  check('W4 a dark phone opens the viewer dark the first time', a.s === 'dark' && a.dark, JSON.stringify(a));
+  // 2026-11-29 (Lai): a new reader lands on the panda green page whatever the
+  // device says; following the device's dark mode is a switch in Settings → Look.
+  const look = () => p2.evaluate(() => ({ s: settings.theme, skin: settings.skin, accent: settings.accent, dark: document.body.classList.contains('theme-dark'), follow: $('set-theme-follow').checked }));
+  const a1 = await look();
+  check('W4 a dark phone opens the viewer on Light + Panda + Bamboo the first time', a.s === 'light' && !a.dark && a1.skin === 'panda' && a1.accent === 'bamboo' && !a1.follow, JSON.stringify(a1));
+  await p2.evaluate(() => openSettings('look'));
+  await p2.tap('#set-theme-follow');
+  await p2.waitForTimeout(200);
+  const a2 = await look();
+  check('W4 the switch "Follow this device’s dark mode" turns it dark on a dark device', a2.follow && a2.s === 'dark' && a2.dark, JSON.stringify(a2));
   await p2.emulateMedia({ colorScheme: 'light' });
   await p2.waitForTimeout(300);
   const b = await theme();
-  check('W4 it follows the device when it switches to light', b.s === 'light' && !b.dark, JSON.stringify(b));
-  await p2.evaluate(() => { openSettings(); document.querySelector('#wp-grid .theme-tile[data-theme="clean"]').click(); closeSettings(); });
+  check('W4 following, it changes to light with the device', b.s === 'light' && !b.dark, JSON.stringify(b));
+  await p2.evaluate(() => { document.querySelector('#wp-grid .theme-tile[data-theme="clean"]').click(); closeSettings(); });
   await p2.emulateMedia({ colorScheme: 'dark' });
   await p2.reload();
   const c = await theme();
-  check('W4 a theme the reader picked stays, whatever the device says', c.s === 'clean' && !c.dark, JSON.stringify(c));
+  check('W4 tapping a theme stops following: it stays, whatever the device says', c.s === 'clean' && !c.dark, JSON.stringify(c));
   await ctx2.close();
 }
 

@@ -1692,9 +1692,6 @@
   .cl-list .rc-info { flex: 1; min-width: 0; }
   .cl-list .rc-name { font-size: 15.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cl-list .rc-meta { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-  .cl-list .rc-pin, .cl-list .rc-remove { opacity: 0; }
-  .cl-list .rc-card:hover .rc-pin, .cl-list .rc-card:hover .rc-remove, .cl-list .rc-card.pinned .rc-pin,
-  .cl-list .rc-card:focus-within .rc-pin, .cl-list .rc-card:focus-within .rc-remove { opacity: 1; }
   .cl-list .rc-empty { padding: 18px 12px; color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
 
   /* ---------- Option E step 2: the time river (33-river-day.js) ----------
@@ -1711,12 +1708,20 @@
   .tl-bar.on::before { opacity: 1; }
   .tl-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
   .tl-years { position: absolute; inset: 0; pointer-events: none; }
-  .tl-year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); padding-left: 3px;
-    font-size: 10px; line-height: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  /* A year: a line through the bars, its number under the slider (an axis
+     of its own, so it never meets a ★). */
+  .tl-year { position: absolute; top: 12px; bottom: 0; border-left: 1px solid var(--border); }
+  .tl-year-n { position: absolute; top: calc(100% + 15px); left: 2px; font-size: 10px; line-height: 11px;
+    color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tl-year-n.left { left: auto; right: 2px; }
+  @media (max-height: 500px) { .tl-year-n { display: none; } }
   .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 12px; pointer-events: none; }
   .tl-mark { position: absolute; top: -1px; transform: translateX(-50%); pointer-events: auto; padding: 0 2px; margin: 0; border: 0;
     background: transparent; color: #d79a00; font-size: 11px; line-height: 12px; cursor: pointer; }
   .tl-mark:hover, .tl-mark:focus-visible { transform: translateX(-50%) scale(1.3); outline: none; }
+  /* Several bookmarks in one place: one ★ and how many (33-river-day.js). */
+  .tl-mark.many { display: inline-flex; align-items: flex-start; gap: 1px; }
+  .tl-mark-n { font-size: 8.5px; line-height: 9px; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   @media (max-width: 600px) {
     #timeline-bar .tl-wrap { height: 42px; }
     .tl-bar { top: 10px; }
@@ -2061,7 +2066,7 @@
   }
 
   /* A phone's chat is the screen's width: a column width means nothing there. */
-  @media (max-width: 600px) { #set-chat-width-row { display: none; } }
+  @media (max-width: 600px) { #set-chat-width-row, #set-chat-width-hint { display: none; } }
   .wp-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -2845,6 +2850,100 @@
   :root { --msg-font-size: 14.5px; }
   .bubble { font-size: var(--msg-font-size); }
 
+
+  /* ---------- Settings and the manual in pages (36-book-pages.js, 2026-11-29) ----------
+     The tabs beside the pages on a computer, a row of tabs on top on a
+     phone; only the pages scroll, so the tabs and Done stay in reach. */
+  .settings-modal-inner.book, .info-modal-inner.book {
+    display: flex; flex-direction: column; overflow: hidden;
+    width: 100%; max-width: 780px; height: min(88vh, 720px); max-height: none;
+    padding: 20px 22px 16px; line-height: 1.5;
+  }
+  .book .book-title { margin: 0 0 12px; flex: none; }
+  .book-body { flex: 1; min-height: 0; display: flex; gap: 18px; }
+  .book-tabs {
+    flex: none; width: 196px; display: flex; flex-direction: column; gap: 4px;
+    overflow-y: auto; padding: 0 10px 0 0; border-right: 1px solid var(--border);
+  }
+  .book-tab {
+    display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--text-dim);
+    font: inherit; font-size: 14px; line-height: 1.3; text-align: left; cursor: pointer;
+    transition: background-color .15s, color .15s;
+  }
+  .book-tab svg.ic { width: 18px; height: 18px; flex: none; }
+  .book-tab:hover { background: var(--panel-2); color: var(--text); }
+  .book-tab.on { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--text); font-weight: 600; }
+  .book-tab.on svg.ic { color: var(--accent-ink, var(--accent)); }
+  .book-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .book-pages { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 8px 0; }
+  .book-page[hidden] { display: none; }
+  .book-page:focus { outline: none; }
+  .book .book-h { font-size: 19px; font-weight: 700; color: var(--text); margin: 0 0 4px; padding: 0; border: 0;
+    text-transform: none; letter-spacing: 0; }
+  .book-lede { color: var(--text-dim); font-size: 13.5px; line-height: 1.55; margin: 0 0 14px; }
+  .book-page h4 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--accent-ink, var(--accent)); margin: 20px 0 6px; }
+  .book-page .setting-hint { margin: -6px 0 10px; line-height: 1.45; }
+  .book-page .setting-row input[type="range"] { min-width: 0; }
+  .book-page .setting-value { flex: none; }
+  .setting-check { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: 14px; color: var(--text); cursor: pointer; }
+  .setting-check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; flex: none; }
+  .book-version { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; margin: 0 0 10px; }
+  .book-list { margin: 8px 0 14px; padding-left: 1.2em; color: var(--text-dim); font-size: 13.5px; }
+  .book-list li { margin: 4px 0; }
+  .book-list strong, .book-page p strong { color: var(--text); font-weight: 600; }
+  .book-foot { flex: none; margin-top: 14px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .book-foot #man-prev { margin-right: auto; }
+  .book-foot #man-prev, .book-foot #man-next { max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .book-foot [hidden] { display: none; }
+  /* The manual's pages */
+  .man-body { color: var(--text-dim); font-size: 14px; line-height: 1.65; }
+  .man-body p { margin: 0 0 10px; }
+  .man-body ul, .man-body ol { margin: 0 0 12px; padding-left: 1.3em; }
+  .man-body li { margin: 4px 0; }
+  .man-body strong { color: var(--text); font-weight: 600; }
+  .man-body em { color: var(--text); }
+  .man-body .man-big { font-size: 16.5px; line-height: 1.5; color: var(--text); margin-bottom: 12px; }
+  .man-body code, .man-body kbd { background: var(--bg-2); color: var(--text); border-radius: 4px; padding: 1px 6px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .man-body kbd { border: 1px solid var(--border-2); border-bottom-width: 2px; white-space: nowrap; }
+  .man-keys { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 12px; }
+  .man-keys th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-dim);
+    padding: 6px 8px; border-bottom: 1px solid var(--border-2); }
+  .man-keys td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+  .man-keys td:first-child { white-space: nowrap; }
+  .man-faq { margin: 0 0 12px; }
+  .man-faq dt { color: var(--text); font-weight: 600; margin: 14px 0 3px; }
+  .man-faq dt:first-child { margin-top: 0; }
+  .man-faq dd { margin: 0; }
+  @media (max-width: 640px) {
+    .settings-modal-inner.book, .info-modal-inner.book { height: min(92vh, 92dvh); padding: 16px 14px 12px; border-radius: 16px; }
+    .book-body { flex-direction: column; gap: 10px; }
+    .book-tabs { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; padding: 0 0 8px;
+      border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+    .book-tabs::-webkit-scrollbar { display: none; }
+    .book-tab { flex: none; white-space: nowrap; padding: 8px 12px; }
+    .man-keys td:first-child { white-space: normal; }
+  }
+
+  /* The accent as a palette (2026-11-29, Lai: "too many wallpapers — a
+     colour palette is better"): fourteen round swatches and one for any
+     colour, the chosen one's name under them. */
+  #accent-grid.accent-palette { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  #accent-grid .accent-tile { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid var(--panel);
+    box-shadow: 0 0 0 1px var(--border-2); }
+  #accent-grid .accent-tile:hover { transform: scale(1.1); }
+  #accent-grid .accent-tile.active { box-shadow: 0 0 0 2px var(--accent-ink, var(--accent)); }
+  #accent-grid .accent-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #accent-grid .accent-tile .theme-tile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #accent-grid .accent-custom { background: conic-gradient(#ef5350, #fb8c00, #f9a825, #26a69a, #2196f3, #9575cd, #ec407a, #ef5350); }
+  #accent-grid .accent-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+  .accent-now { margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); min-height: 1.4em; }
+  .doodle-more { margin: -4px 0 8px; font-size: 13px; color: var(--text-dim); }
+  .doodle-more summary { cursor: pointer; padding: 4px 0; width: max-content; }
+  .doodle-more .doodle-ctl { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px; }
+  .doodle-more:not([open]) .doodle-ctl { display: none; }
   /* ---------- Mobile ---------- */
   .system .bubble {
     background: var(--bg-2);
@@ -3281,8 +3380,9 @@
   /* ---------- Jump button ---------- */
   #jump-btn {
     position: fixed;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    right: 24px;
+    /* Above the timeline and the floating notes (the bottom stack, 33). */
+    bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + env(safe-area-inset-bottom, 0px));
+    right: calc(var(--chat-rgap, 0px) + 24px);       /* the chat's right edge, not This day's */
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--border-2);
@@ -3512,8 +3612,8 @@
      them a one-click way back to that overlay. */
   .chat-back-pill {
     position: fixed;
-    left: 50%;
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    left: var(--chat-mid, 50%);                      /* over the chat, not the search panel beside it */
+    bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + env(safe-area-inset-bottom, 0px));   /* the bottom stack (33) */
     transform: translateX(-50%);
     display: flex;
     align-items: center;
@@ -3690,11 +3790,15 @@
   }
   .media-note span { flex: 1; min-width: 200px; }
   /* Floats over the bottom of the chat: appearing late, it moves nothing. */
-  .media-note.copy-note {
+  #float-notes {
     position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-    width: max-content; max-width: min(620px, calc(100% - 24px)); margin: 0;
-    z-index: var(--z-chat-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    width: max-content; max-width: min(620px, calc(100% - 24px));
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: var(--z-chat-panel); pointer-events: none;
   }
+  #float-notes:empty { display: none; }
+  #float-notes > .media-note { pointer-events: auto; }
+  .media-note.copy-note { margin: 0; max-width: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
   code.wa-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; white-space: pre-wrap; }
   /* WhatsApp's 2024 formatting: `inline code`, bullet / numbered lists and
      quotes, as WhatsApp draws them (2026-11-24). */
@@ -4091,47 +4195,34 @@
   }
   .lib-search:focus { border-color: var(--accent); }
   .lib-search::placeholder { color: var(--text-faint); }
-  .rc-pin {
-    width: 28px; height: 28px;
-    background: transparent;
-    border: none;
-    color: var(--text-faint);
-    font-size: 14px;
-    cursor: pointer;
-    border-radius: 50%;
-    position: absolute;
-    right: 46px;
-    top: 50%;
-    transform: translateY(-50%);
-    opacity: 0;
-    transition: opacity 0.15s, color 0.15s, background 0.15s;
+  /* 📌 and ✕ sit after the name in their own column — never over the text
+     (2026-11-29). Hidden ones take no width and no clicks, so a tap near a
+     row's edge can't hit an invisible ✕; a keyboard still reaches them (the
+     row's focus shows them). Touch screens have no hover: shown, 40 px. */
+  .rc-acts { flex: none; display: flex; align-items: center; gap: 4px; margin-right: -4px; }
+  .rc-pin, .rc-remove {
+    flex: none; width: 0; height: 32px; padding: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; border: none; border-radius: 50%;
+    color: var(--text-faint); font-size: 14px; cursor: pointer;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.15s, color 0.15s, background-color 0.15s;
   }
-  .rc-card:hover .rc-pin { opacity: 1; }
-  .rc-pin:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-  .rc-card.pinned .rc-pin { opacity: 1; color: var(--accent-ink, var(--accent)); }
+  .rc-remove svg.ic { width: 16px; height: 16px; }
+  .rc-card:hover .rc-pin, .rc-card:hover .rc-remove,
+  .rc-card:focus-within .rc-pin, .rc-card:focus-within .rc-remove,
+  .rc-card.pinned .rc-pin { width: 32px; opacity: 1; pointer-events: auto; }
+  .rc-card.pinned:not(:hover):not(:focus-within) .rc-pin { width: 22px; font-size: 12px; }
+  .rc-pin:hover, .rc-remove:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+  .rc-pin:focus-visible, .rc-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .rc-card.pinned .rc-pin { color: var(--accent-ink, var(--accent)); }
   .rc-card.pinned { border-color: rgba(0, 168, 132, 0.4); }
   .rc-pin-icon::before { content: '📌'; }
-
-  .rc-card:hover .rc-remove { opacity: 1; }
-  .rc-remove {
-    width: 28px; height: 28px;
-    background: transparent;
-    border: none;
-    color: var(--text-faint);
-    font-size: 14px;
-    cursor: pointer;
-    border-radius: 50%;
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    opacity: 0;
-    transition: opacity 0.15s, color 0.15s, background 0.15s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .rc-remove:hover { color: #e06666; }
+  @media (hover: none) {
+    .rc-pin, .rc-remove { width: 40px; height: 40px; opacity: 1; pointer-events: auto; }
+    .rc-card.pinned:not(:hover):not(:focus-within) .rc-pin { width: 40px; font-size: 14px; }
   }
-  .rc-remove:hover { background: rgba(255,255,255,0.05); color: #f9a8a8; }
 
   /* Notes on bookmarks */
   .bm-note {
@@ -4222,7 +4313,6 @@
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    padding-right: 80px; /* Space for absolute buttons */
     background: var(--panel);
     backdrop-filter: blur(8px);
     border: 1px solid var(--border);
@@ -4255,6 +4345,9 @@
     width: 100%; height: 100%; object-fit: cover;
   }
   .rc-info { flex: 1; min-width: 0; }
+  .rc-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .rc-top .rc-name { flex: 1; min-width: 0; }
+  .rc-when { flex: none; font-size: 12px; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .rc-name {
     color: var(--text);
     font-size: 15px;
@@ -4401,9 +4494,13 @@
   .copy-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
   .copy-pair { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--panel-2); cursor: pointer; }
   .copy-pair .corr-hint { grid-column: 1 / -1; margin: 0; }
+  /* A hidden copy has no tick box: the photo that stays and the copy share the row (2026-11-29: the
+     first column, sized for a tick box, took the photo's full width and squeezed the copy to a dot). */
+  .copy-pair.copy-pair-hidden { grid-template-columns: 1fr 1fr; }
+  .copy-pair.copy-pair-hidden .pm-btn { grid-column: 1 / -1; }
   .copy-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--border); }
   .corr-toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    position: fixed; left: var(--chat-mid, 50%); bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + var(--pill-h, 0px)); transform: translateX(-50%) translateY(20px);
     z-index: calc(var(--z-media-player) + 1); display: flex; align-items: center; gap: 14px;   /* above a photo or video too: it carries download errors */
     background: #1f2c33; color: #e9edef; border-radius: 10px; padding: 10px 14px;
     font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
@@ -6197,51 +6294,89 @@
 <div id="corr-toast" class="corr-toast" role="status" aria-live="polite"></div>
 
 <div class="modal-backdrop" id="info-modal">
-  <div class="info-modal-inner">
-    <h2>
+  <!-- The manual (2026-11-29, Lai: "complete, humorous, easy to understand,
+       in pages like a real manual"): twelve chapters, a list of them beside
+       the page (tabs on top on a phone), Previous / Next under each page.
+       36-book-pages.js. -->
+  <div class="info-modal-inner book" id="info-book" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <h2 class="book-title">
       <span class="info-i">i</span>
-      <span data-i18n="info.title">How this viewer works</span>
+      <span id="info-title" data-i18n="info.title">How this viewer works</span>
     </h2>
-    <p class="info-lede" data-i18n="info.lede">A quick tour of what's here and how to get the most out of it. Nothing is uploaded — everything happens locally in your browser.</p>
-
-    <h3 data-i18n="info.section.start">Getting started</h3>
-    <p data-i18n-html="info.start"><strong>Drop in your export.</strong> In WhatsApp, open any chat → tap the contact's name → <strong>Export chat</strong>. Drop the resulting <code>.zip</code> (or the unzipped folder) into the box. <strong>Group chats work too</strong> — all participants are detected automatically and each gets their own colour and avatar.</p>
-
-    <h3 data-i18n="info.section.who">Who's "me" in the chat?</h3>
-    <p data-i18n-html="info.who"><strong>For 1-on-1 chats</strong>, tap the <strong>⇄ swap</strong> button in the topbar to flip which side is you. <strong>For group chats</strong>, the same button opens a participant picker — switch perspective to anyone in the group with a single click. The choice is remembered next time you open the chat.</p>
-
-    <h3 data-i18n="info.section.profile">Customise contacts &amp; group</h3>
-    <p data-i18n-html="info.profile"><strong>Tap the avatar or name</strong> at the top-left of any open chat. For 1-on-1 chats you can set a photo and display name. For groups, you get a participant list — edit anyone's name, give them a photo, change the group name, and mark which one is you.</p>
-
-    <h3 data-i18n="info.section.find">Finding things</h3>
-    <p data-i18n-html="info.find"><strong>Search</strong> the chat instantly from the toolbar. Open the side panel to filter by <strong>sender</strong>, <strong>media type</strong>, or <strong>length</strong>, or sort by date. The <strong>date picker</strong> jumps to any day, and the <strong>timeline slider</strong> below the toolbar lets you scrub through the whole chat at a glance.</p>
-
-    <h3 data-i18n="info.section.save">Bookmarks &amp; notes</h3>
-    <p data-i18n-html="info.save"><strong>Hover any message</strong> and tap the ☆ to save it. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the topbar shows everything you've saved across all chats.</p>
-    <p data-i18n-html="info.correct"><strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.</p>
-
-    <h3 data-i18n="info.section.memories">Memories</h3>
-    <p data-i18n-html="info.memories">The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.</p>
-
-    <h3 data-i18n="info.section.recent">Recent chats &amp; library</h3>
-    <p data-i18n-html="info.recent">Every chat you open appears in the <strong>chat list</strong> — on the left on a computer, first on the start page on a phone. Its text is kept on this device, so one click opens it again (never its photos, never in a backup). Hover a chat to <strong>pin</strong> it or <strong>remove</strong> it (✕ also removes the kept text).</p>
-
-    <h3 data-i18n="info.section.backup">Your data, your machine</h3>
-    <p data-i18n-html="info.backup">Chat files themselves are <strong>never stored</strong> — only your customisations (names, photos, bookmarks, notes, "me" choices). Open <strong>Settings → Your data</strong> to export a JSON backup of all your profiles, then import it on another device or after clearing browser data.</p>
-
-    <h3 data-i18n="info.section.network">Does it ever touch the internet?</h3>
-    <p data-i18n-html="info.network">Your chats never leave this file — no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system’s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device.</p>
-
-    <h3 data-i18n="info.section.keys">Keyboard shortcuts</h3>
-    <p data-i18n-html="info.keys"><strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser's built-in Find only sees the rendered scroll window; the in-chat search covers everything). <strong><code>Esc</code></strong> closes whichever overlay is on top (lightbox, gallery, analytics, info). In the gallery, <strong><code>← → ↑ ↓</code></strong> navigate between tiles and <strong><code>Enter</code></strong> opens the focused one. In the lightbox, <strong><code>← →</code></strong> step between images.</p>
-
-    <h3 data-i18n="info.section.manual">The full manual</h3>
-    <p data-i18n-html="info.manual">Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).</p>
-
-    <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
-    <p class="info-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
-
-    <div class="pm-actions" style="margin-top:18px">
+    <div class="book-body">
+      <div class="book-tabs" role="tablist" aria-orientation="vertical" data-i18n-aria="book.chapters" aria-label="Chapters">
+        <button type="button" class="book-tab" role="tab" id="man-tab-welcome" aria-controls="man-welcome" data-page="welcome"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="man.welcome.t">Welcome</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-open" aria-controls="man-open" data-page="open"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="man.open.t">Opening a chat</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-read" aria-controls="man-read" data-page="read"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="man.read.t">Reading &amp; moving around</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-find" aria-controls="man-find" data-page="find"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="man.find.t">Finding things</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-marks" aria-controls="man-marks" data-page="marks"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span data-i18n="man.marks.t">Bookmarks &amp; notes</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-memories" aria-controls="man-memories" data-page="memories"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg><span data-i18n="man.memories.t">Memories</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-media" aria-controls="man-media" data-page="media"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg><span data-i18n="man.media.t">Photos & files</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-people" aria-controls="man-people" data-page="people"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span data-i18n="man.people.t">People &amp; corrections</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-look" aria-controls="man-look" data-page="look"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span data-i18n="man.look.t">Look &amp; settings</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-data" aria-controls="man-data" data-page="data"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg><span data-i18n="man.data.t">Your data &amp; privacy</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-keys" aria-controls="man-keys" data-page="keys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-expand"/></svg><span data-i18n="man.keys.t">Keyboard shortcuts</span></button>
+        <button type="button" class="book-tab" role="tab" id="man-tab-help" aria-controls="man-help" data-page="help"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-warning"/></svg><span data-i18n="man.help.t">When something goes wrong</span></button>
+      </div>
+      <div class="book-pages">
+        <section class="book-page" role="tabpanel" id="man-welcome" aria-labelledby="man-tab-welcome" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.welcome.t">Welcome</h3>
+          <div class="man-body" data-i18n-html="man.welcome"></div>
+          <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
+          <p class="info-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-open" aria-labelledby="man-tab-open" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.open.t">Opening a chat</h3>
+          <div class="man-body" data-i18n-html="man.open"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-read" aria-labelledby="man-tab-read" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.read.t">Reading &amp; moving around</h3>
+          <div class="man-body" data-i18n-html="man.read"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-find" aria-labelledby="man-tab-find" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.find.t">Finding things</h3>
+          <div class="man-body" data-i18n-html="man.find"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-marks" aria-labelledby="man-tab-marks" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.marks.t">Bookmarks &amp; notes</h3>
+          <div class="man-body" data-i18n-html="man.marks"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-memories" aria-labelledby="man-tab-memories" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.memories.t">Memories</h3>
+          <div class="man-body" data-i18n-html="man.memories"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-media" aria-labelledby="man-tab-media" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.media.t">Photos & files</h3>
+          <div class="man-body" data-i18n-html="man.media"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-people" aria-labelledby="man-tab-people" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.people.t">People &amp; corrections</h3>
+          <div class="man-body" data-i18n-html="man.people"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-look" aria-labelledby="man-tab-look" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.look.t">Look &amp; settings</h3>
+          <div class="man-body" data-i18n-html="man.look"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-data" aria-labelledby="man-tab-data" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.data.t">Your data &amp; privacy</h3>
+          <div class="man-body" data-i18n-html="man.data"></div>
+          <h4 data-i18n="man.netH">Does it ever touch the internet?</h4>
+          <p data-i18n-html="info.network">The viewer makes <strong>zero</strong> outside requests.</p>
+          <div class="man-body" data-i18n-html="man.data2"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-keys" aria-labelledby="man-tab-keys" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.keys.t">Keyboard shortcuts</h3>
+          <div class="man-body" data-i18n-html="man.keys"></div>
+        </section>
+        <section class="book-page" role="tabpanel" id="man-help" aria-labelledby="man-tab-help" tabindex="-1">
+          <h3 class="book-h" data-i18n="man.help.t">When something goes wrong</h3>
+          <div class="man-body" data-i18n-html="man.help"></div>
+        </section>
+      </div>
+    </div>
+    <div class="pm-actions book-foot">
+      <button class="pm-btn" id="man-prev" type="button"></button>
+      <button class="pm-btn" id="man-next" type="button"></button>
       <button class="pm-btn primary" id="info-close" data-i18n="btn.done">Done</button>
     </div>
   </div>
@@ -6348,148 +6483,209 @@
 
 <!-- ============ Settings modal ============ -->
 <div class="modal-backdrop" id="settings-modal">
-  <div class="settings-modal-inner">
-    <div class="pm-title" data-i18n="settings.title">Settings</div>
+  <div class="settings-modal-inner book" id="settings-book" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <!-- Settings in pages (2026-11-29, Lai: "not lumped together — several
+         pages, like a manual"): the tabs beside the pages on a computer, a
+         row of tabs on top on a phone. 36-book-pages.js runs both this and
+         the manual (ⓘ). -->
+    <div class="pm-title book-title" id="settings-title" data-i18n="settings.title">Settings</div>
+    <div class="book-body">
+      <div class="book-tabs" role="tablist" aria-orientation="vertical" data-i18n-aria="book.settingsPages" aria-label="Settings pages">
+        <button type="button" class="book-tab" role="tab" id="st-tab-reading" aria-controls="st-reading" data-page="reading"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="set.p.reading">Reading</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-look" aria-controls="st-look" data-page="look"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="set.p.look">Look</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-habits" aria-controls="st-habits" data-page="habits"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="set.p.habits">Behaviour</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-data" aria-controls="st-data" data-page="data"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg><span data-i18n="set.p.data">Your data</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-about" aria-controls="st-about" data-page="about"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="set.p.about">About</span></button>
+      </div>
+      <div class="book-pages">
+        <section class="book-page" role="tabpanel" id="st-reading" aria-labelledby="st-tab-reading" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.reading">Reading</h3>
+          <p class="book-lede" data-i18n="set.l.reading">How the words sit on the page.</p>
+          <div class="setting-row">
+            <label for="set-language" data-i18n="settings.language">Language</label>
+            <select id="set-language">
+              <option value="en">English</option>
+              <option value="zh">中文</option>
+            </select>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.language">The viewer's own words. Your chat stays in whatever language you typed it in.</p>
+          <div class="setting-row">
+            <label for="set-fontsize" data-i18n="settings.fontSize">Message text size</label>
+            <input type="range" id="set-fontsize" min="11" max="22" step="0.5" />
+            <span class="setting-value" id="set-fontsize-val"></span>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.fontSize">Only the messages grow, not the buttons.</p>
+          <div class="setting-row">
+            <label for="set-font-family" data-i18n="settings.fontFamily">Font Family</label>
+            <select id="set-font-family">
+              <option value="system" data-i18n="settings.fontSystem">System</option>
+              <option value="serif" data-i18n="settings.fontSerif">Serif (book-like)</option>
+            </select>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.font">Serif reads like a paperback.</p>
+          <div class="setting-row">
+            <label for="set-bubble-width" data-i18n="settings.bubbleWidth">Bubble max width</label>
+            <input type="range" id="set-bubble-width" min="45" max="90" step="5" />
+            <span class="setting-value" id="set-bubble-width-val"></span>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.bubble">How far a long message may stretch before it wraps.</p>
+          <div class="setting-row" id="set-chat-width-row">
+            <label for="set-chat-width" data-i18n="settings.chatWidth">Chat column width</label>
+            <input type="range" id="set-chat-width" min="600" max="1600" step="20" />
+            <span class="setting-value" id="set-chat-width-val"></span>
+          </div>
+          <p class="setting-hint" id="set-chat-width-hint" data-i18n="set.h.chatWidth">On a wide screen, how wide the conversation gets.</p>
+          <div class="setting-row">
+            <label for="set-density" data-i18n="settings.density">Density (messages per screen)</label>
+            <select id="set-density">
+              <option value="compact" data-i18n="settings.densityCompact">Compact — fit more</option>
+              <option value="normal" data-i18n="settings.densityNormal">Normal</option>
+              <option value="spacious" data-i18n="settings.densitySpacious">Spacious</option>
+            </select>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.density">Compact fits more; Spacious lets each message breathe.</p>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-look" aria-labelledby="st-tab-look" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.look">Look</h3>
+          <p class="book-lede" data-i18n="set.l.look">Three separate choices.</p>
+          <h4 data-i18n="settings.wallpaper">Theme</h4>
+          <p class="setting-hint" data-i18n="settings.themeHint">The surfaces: light or dark, and how the header and panels look.</p>
+          <label class="setting-check" for="set-theme-follow"><input type="checkbox" id="set-theme-follow" /> <span data-i18n="set.themeFollow">Follow this device's dark mode</span></label>
+          <p class="setting-hint" id="theme-follow-hint" data-i18n="set.h.themeFollow">On: Dark when your device is dark, Light otherwise. Off: the theme you tap stays.</p>
+          <div class="wp-grid" id="wp-grid">
+            <div class="theme-tile theme-bright-tile" data-theme="bright" style="background:linear-gradient(180deg,#25D366 50%,#F2EFE5 50%)"><span class="theme-tile-label" data-i18n="theme.bright">Bright</span></div>
+            <div class="theme-tile theme-light-tile" data-theme="light" style="background:#efeae2"><span class="theme-tile-label" data-i18n="theme.light">Light</span></div>
+            <div class="theme-tile theme-light-tile" data-theme="clean" style="background:linear-gradient(180deg,#ffffff 34%,#e3e8eb 34%,#e3e8eb 36%,#f5f7f9 36%)"><span class="theme-tile-label" data-i18n="theme.clean">Clean</span></div>
+            <div class="theme-tile" data-theme="dark" style="background:#0b141a"><span class="theme-tile-label" data-i18n="theme.dark">Dark</span></div>
+          </div>
 
-    <h3 data-i18n="settings.appearance">Appearance</h3>
-    <div class="setting-row">
-      <label for="set-fontsize" data-i18n="settings.fontSize">Message text size</label>
-      <input type="range" id="set-fontsize" min="11" max="22" step="0.5" />
-      <span class="setting-value" id="set-fontsize-val"></span>
-    </div>
-    <div class="setting-row">
-      <label for="set-bubble-width" data-i18n="settings.bubbleWidth">Bubble max width</label>
-      <input type="range" id="set-bubble-width" min="45" max="90" step="5" />
-      <span class="setting-value" id="set-bubble-width-val"></span>
-    </div>
-    <div class="setting-row" id="set-chat-width-row">
-      <label for="set-chat-width" data-i18n="settings.chatWidth">Chat column width</label>
-      <input type="range" id="set-chat-width" min="600" max="1600" step="20" />
-      <span class="setting-value" id="set-chat-width-val"></span>
-    </div>
-    <div class="setting-row">
-      <label for="set-density" data-i18n="settings.density">Density (messages per screen)</label>
-      <select id="set-density">
-        <option value="compact" data-i18n="settings.densityCompact">Compact — fit more</option>
-        <option value="normal" data-i18n="settings.densityNormal">Normal</option>
-        <option value="spacious" data-i18n="settings.densitySpacious">Spacious</option>
-      </select>
-    </div>
-    <div class="setting-row">
-      <label for="set-font-family" data-i18n="settings.fontFamily">Font Family</label>
-      <select id="set-font-family">
-        <option value="system" data-i18n="settings.fontSystem">System</option>
-        <option value="serif" data-i18n="settings.fontSerif">Serif (book-like)</option>
-      </select>
-    </div>
-    <div class="setting-row">
-      <label for="set-language" data-i18n="settings.language">Language</label>
-      <select id="set-language">
-        <option value="en">English</option>
-        <option value="zh">中文</option>
-      </select>
-    </div>
+          <h4 data-i18n="settings.skin">Skin</h4>
+          <p class="setting-hint" data-i18n="settings.skinHint">The decoration: a pattern behind the chat and the mascot. It never changes colours.</p>
+          <div class="wp-grid" id="skin-grid">
+            <div class="theme-tile mascot-tile theme-light-tile" data-skin="none" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.none">None</span></div>
+            <div class="theme-tile mascot-tile theme-light-tile" data-skin="panda" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.panda">Panda</span></div>
+            <div class="theme-tile mascot-tile theme-light-tile" data-skin="pig" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.pig">Pig</span></div>
+          </div>
+          <div class="doodle-row" id="doodle-row">
+            <div class="setting-row">
+              <label for="set-doodle-strength" data-i18n="settings.doodle">Pattern</label>
+              <select id="set-doodle-strength" data-i18n-aria="settings.doodleStrength" aria-label="Pattern strength">
+                <option value="light" data-i18n="settings.doodleLight">Faint</option>
+                <option value="medium" data-i18n="settings.doodleMediumStrength">Medium</option>
+                <option value="strong" data-i18n="settings.doodleStrong">Strong</option>
+              </select>
+            </div>
+            <details class="doodle-more">
+              <summary data-i18n="settings.doodleMore">Pattern details</summary>
+              <div class="doodle-ctl">
+                <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
+                <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
+                <option value="medium" data-i18n="settings.doodleMedium">Medium</option>
+                <option value="dense" data-i18n="settings.doodleDense">Dense</option>
+              </select>
+                <select id="set-doodle-line" data-i18n-aria="settings.doodleLine" aria-label="Line weight">
+                <option value="thin" data-i18n="settings.doodleThin">Thin lines</option>
+                <option value="medium" data-i18n="settings.doodleMediumLine">Medium lines</option>
+                <option value="thick" data-i18n="settings.doodleThick">Thick lines</option>
+              </select>
+              </div>
+            </details>
+          </div>
 
-    <!-- Appearance = three separate choices: Theme (surfaces) · Skin (decoration) · Accent (colour) -->
-    <h3 data-i18n="settings.wallpaper">Theme</h3>
-    <p class="setting-hint" data-i18n="settings.themeHint">The surfaces: light or dark, and how the header and panels look.</p>
-    <p class="setting-hint" id="theme-follow-hint" data-i18n="settings.themeFollows">Following this device's light or dark setting until you pick one.</p>
-    <div class="wp-grid" id="wp-grid">
-      <div class="theme-tile theme-bright-tile" data-theme="bright" style="background:linear-gradient(180deg,#25D366 50%,#F2EFE5 50%)"><span class="theme-tile-label" data-i18n="theme.bright">Bright</span></div>
-      <div class="theme-tile theme-light-tile" data-theme="light" style="background:#efeae2"><span class="theme-tile-label" data-i18n="theme.light">Light</span></div>
-      <div class="theme-tile theme-light-tile" data-theme="clean" style="background:linear-gradient(180deg,#ffffff 34%,#e3e8eb 34%,#e3e8eb 36%,#f5f7f9 36%)"><span class="theme-tile-label" data-i18n="theme.clean">Clean</span></div>
-      <div class="theme-tile" data-theme="dark" style="background:#0b141a"><span class="theme-tile-label" data-i18n="theme.dark">Dark</span></div>
+          <h4 data-i18n="settings.accent">Accent colour</h4>
+          <p class="setting-hint" data-i18n="settings.accentHint">The colour: header, your bubbles, buttons and the pattern. Bamboo, ink, sakura and peach also tint the background on Light and Dark.</p>
+          <div class="wp-grid accent-palette" id="accent-grid">
+            <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366" tabindex="0" data-i18n-title="accent.green"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
+            <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4" tabindex="0" data-i18n-title="accent.cyan"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
+            <div class="theme-tile accent-tile" data-accent="blue"    style="background:#2196F3" tabindex="0" data-i18n-title="accent.blue"><span class="theme-tile-label" data-i18n="accent.blue">Blue</span></div>
+            <div class="theme-tile accent-tile" data-accent="indigo"  style="background:#5C6BC0" tabindex="0" data-i18n-title="accent.indigo"><span class="theme-tile-label" data-i18n="accent.indigo">Indigo</span></div>
+            <div class="theme-tile accent-tile" data-accent="violet"  style="background:#9575CD" tabindex="0" data-i18n-title="accent.violet"><span class="theme-tile-label" data-i18n="accent.violet">Violet</span></div>
+            <div class="theme-tile accent-tile" data-accent="pink"    style="background:#EC407A" tabindex="0" data-i18n-title="accent.pink"><span class="theme-tile-label" data-i18n="accent.pink">Pink</span></div>
+            <div class="theme-tile accent-tile" data-accent="rose"    style="background:#EF5350" tabindex="0" data-i18n-title="accent.rose"><span class="theme-tile-label" data-i18n="accent.rose">Rose</span></div>
+            <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00" tabindex="0" data-i18n-title="accent.orange"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
+            <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825" tabindex="0" data-i18n-title="accent.amber"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
+            <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A" tabindex="0" data-i18n-title="accent.teal"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
+            <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)" tabindex="0" data-i18n-title="accent.bamboo"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
+            <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)" tabindex="0" data-i18n-title="accent.ink"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
+            <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)" tabindex="0" data-i18n-title="accent.sakura"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
+            <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)" tabindex="0" data-i18n-title="accent.peach"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
+            <label class="theme-tile accent-tile accent-custom" id="accent-custom-tile" data-i18n-title="accent.customPick" title="Pick your own colour"><input type="color" id="set-accent-custom" data-i18n-aria="accent.customPick" aria-label="Pick your own colour" /><span class="theme-tile-label" data-i18n="accent.custom">Your own</span></label>
+          </div>
+          <p class="accent-now" id="accent-now" aria-live="polite"></p>
+          <h4 data-i18n="settings.wallpaperOverride">Wallpaper</h4>
+          <div class="setting-row" style="margin-top: 10px;">
+            <button class="pm-btn" id="set-global-wp" data-i18n="settings.uploadImage">Upload image</button>
+            <input type="file" id="global-wp-file" accept="image/*" style="display:none" />
+            <button class="pm-btn" id="clear-global-wp" data-i18n="settings.clearWallpaper" style="display:none; margin-left: 10px;">Clear wallpaper</button>
+          </div>
+          <div class="data-hint" data-i18n="settings.customHint" style="margin-top:6px">Want a custom background image? Open a chat → tap the contact's name in the top bar → "Chat background". Backgrounds are stored per chat, unless you set a global wallpaper here.</div>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-habits" aria-labelledby="st-tab-habits" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.habits">Behaviour</h3>
+          <p class="book-lede" data-i18n="set.l.habits">Small habits of the viewer.</p>
+          <div class="setting-row">
+            <label for="set-resume" data-i18n="set.resume">Reopen a chat where I left off</label>
+            <input type="checkbox" id="set-resume" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.resume">Hint</p>
+          <div class="setting-row">
+            <label for="set-lightbox-locate" data-i18n="settings.autoLocate">Jump to the photo in the chat when I close it</label>
+            <input type="checkbox" id="set-lightbox-locate" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.autoLocate">Close a photo and the chat is waiting at the spot it was sent.</p>
+          <div class="setting-row">
+            <label for="set-show-search-panel" data-i18n="settings.showSearchPanel">Show search results panel when typing</label>
+            <input type="checkbox" id="set-show-search-panel" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.searchPanel">A list of every match with a little context, beside the chat.</p>
+          <div class="setting-row">
+            <label for="set-story-changes" data-i18n="settings.storyChanges">Story shows different moments each day</label>
+            <input type="checkbox" id="set-story-changes" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.story">On: Memories → Story picks other real moments every day. Off: the same wall, always.</p>
+          <div class="setting-row">
+            <label for="set-auto-copies" data-i18n="set.autoCopies">Hide photos the export holds twice</label>
+            <input type="checkbox" id="set-auto-copies" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.autoCopies">Hint</p>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-data" aria-labelledby="st-tab-data" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.data">Your data</h3>
+          <p class="book-lede" data-i18n="set.l.data">Everything here stays in this browser.</p>
+          <h4 data-i18n="set.backupH">Backup</h4>
+          <div class="data-row">
+            <button id="data-export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.exportBackup">Export backup</span></button>
+            <button id="data-import"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.importBackup">Import backup</span></button>
+          </div>
+          <input type="file" id="data-import-file" accept=".json,application/json" style="display:none" />
+          <div class="data-hint" data-i18n="settings.dataHint">
+            Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
+          </div>
+          <h4 data-i18n="set.keptH">Kept on this device</h4>
+          <div class="setting-row">
+            <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
+            <input type="checkbox" id="set-keep-text" />
+          </div>
+          <div class="data-hint" id="kept-line" aria-live="polite"></div>
+          <div class="data-hint" id="preview-line" aria-live="polite"></div>
+          <div class="data-row">
+            <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
+          </div>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-about" aria-labelledby="st-tab-about" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.about">About</h3>
+          <p class="book-lede" data-i18n="set.l.about">What this is, and what it promises.</p>
+          <p class="book-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
+          <p data-i18n-html="set.aboutWhat">One file that turns a WhatsApp export back into a chat you can read.</p>
+          <ul class="book-list" data-i18n-html="set.aboutPromises"><li>Nothing leaves this device.</li></ul>
+          <div class="data-row">
+            <button type="button" id="set-open-manual"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="set.openManual">Open the manual</span></button>
+          </div>
+          <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
+        </section>
+      </div>
     </div>
-
-    <h3 data-i18n="settings.skin">Skin</h3>
-    <p class="setting-hint" data-i18n="settings.skinHint">The decoration: a pattern behind the chat and the mascot. It never changes colours.</p>
-    <div class="wp-grid" id="skin-grid">
-      <div class="theme-tile mascot-tile theme-light-tile" data-skin="none" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.none">None</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-skin="panda" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.panda">Panda</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-skin="pig" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.pig">Pig</span></div>
-    </div>
-    <div class="setting-row doodle-row" id="doodle-row">
-      <label for="set-doodle-density" data-i18n="settings.doodle">Pattern</label>
-      <span class="doodle-ctl">
-        <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
-          <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
-          <option value="medium" data-i18n="settings.doodleMedium">Medium</option>
-          <option value="dense" data-i18n="settings.doodleDense">Dense</option>
-        </select>
-        <select id="set-doodle-line" data-i18n-aria="settings.doodleLine" aria-label="Line weight">
-          <option value="thin" data-i18n="settings.doodleThin">Thin lines</option>
-          <option value="medium" data-i18n="settings.doodleMediumLine">Medium lines</option>
-          <option value="thick" data-i18n="settings.doodleThick">Thick lines</option>
-        </select>
-        <select id="set-doodle-strength" data-i18n-aria="settings.doodleStrength" aria-label="Pattern strength">
-          <option value="light" data-i18n="settings.doodleLight">Faint</option>
-          <option value="medium" data-i18n="settings.doodleMediumStrength">Medium</option>
-          <option value="strong" data-i18n="settings.doodleStrong">Strong</option>
-        </select>
-      </span>
-    </div>
-
-    <h3 data-i18n="settings.accent">Accent colour</h3>
-    <p class="setting-hint" data-i18n="settings.accentHint">The colour: header, your bubbles, buttons and the pattern. Bamboo, ink, sakura and peach also tint the background on Light and Dark.</p>
-    <div class="wp-grid" id="accent-grid">
-      <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
-      <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
-      <div class="theme-tile accent-tile" data-accent="blue"    style="background:#2196F3"><span class="theme-tile-label" data-i18n="accent.blue">Blue</span></div>
-      <div class="theme-tile accent-tile" data-accent="indigo"  style="background:#5C6BC0"><span class="theme-tile-label" data-i18n="accent.indigo">Indigo</span></div>
-      <div class="theme-tile accent-tile" data-accent="violet"  style="background:#9575CD"><span class="theme-tile-label" data-i18n="accent.violet">Violet</span></div>
-      <div class="theme-tile accent-tile" data-accent="pink"    style="background:#EC407A"><span class="theme-tile-label" data-i18n="accent.pink">Pink</span></div>
-      <div class="theme-tile accent-tile" data-accent="rose"    style="background:#EF5350"><span class="theme-tile-label" data-i18n="accent.rose">Rose</span></div>
-      <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
-      <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
-      <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
-      <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
-      <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
-      <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
-      <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
-    </div>
-
-    <h3 data-i18n="settings.wallpaperOverride">Wallpaper</h3>
-    <div class="setting-row" style="margin-top: 10px;">
-      <button class="pm-btn" id="set-global-wp" data-i18n="settings.uploadImage">Upload image</button>
-      <input type="file" id="global-wp-file" accept="image/*" style="display:none" />
-      <button class="pm-btn" id="clear-global-wp" data-i18n="settings.clearWallpaper" style="display:none; margin-left: 10px;">Clear wallpaper</button>
-    </div>
-    <div class="data-hint" data-i18n="settings.customHint" style="margin-top:6px">Want a custom background image? Open a chat → tap the contact's name in the top bar → "Chat background". Backgrounds are stored per chat, unless you set a global wallpaper here.</div>
-
-    <h3 data-i18n="settings.behaviour">Behaviour</h3>
-    <div class="setting-row">
-      <label for="set-lightbox-locate" data-i18n="settings.autoLocate">Auto-locate image in chat when opened</label>
-      <input type="checkbox" id="set-lightbox-locate" />
-    </div>
-    <div class="setting-row">
-      <label for="set-show-search-panel" data-i18n="settings.showSearchPanel">Show search results panel when typing</label>
-      <input type="checkbox" id="set-show-search-panel" />
-    </div>
-    <div class="setting-row">
-      <label for="set-story-changes" data-i18n="settings.storyChanges">Story shows different moments each day</label>
-      <input type="checkbox" id="set-story-changes" />
-    </div>
-
-    <h3 data-i18n="settings.yourData">Your data</h3>
-    <div class="data-row">
-      <button id="data-export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.exportBackup">Export backup</span></button>
-      <button id="data-import"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.importBackup">Import backup</span></button>
-    </div>
-    <input type="file" id="data-import-file" accept=".json,application/json" style="display:none" />
-    <div class="data-hint" data-i18n="settings.dataHint">
-      Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
-    </div>
-    <div class="setting-row">
-      <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
-      <input type="checkbox" id="set-keep-text" />
-    </div>
-    <div class="data-hint" id="kept-line" aria-live="polite"></div>
-    <div class="data-hint" id="preview-line" aria-live="polite"></div>
-    <div class="data-row">
-      <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
-    </div>
-
-    <div class="pm-actions" style="margin-top:20px">
+    <div class="pm-actions book-foot">
       <button class="pm-btn primary" id="set-close" data-i18n="btn.done">Done</button>
     </div>
   </div>
@@ -6706,6 +6902,13 @@ const STRINGS = {
     'copies.scanning': 'Looking for photos this export holds twice… {pct}%',
     'copies.plusAlike': '{m} more only look alike — they stay until you check them.',
     'copies.seeThem': 'See them',
+    'copies.auto': "Hid {n} photos that were in the export twice — the same picture, sent again seconds later. Nothing is deleted.",
+    'copies.autoOne': "Hid one photo that was in the export twice — the same picture, sent again seconds later. Nothing is deleted.",
+    'copies.autoUndo': "Show them again",
+    'copies.autoUndone': "Every copy is back in the chat.",
+    'copies.autoOk': "Good",
+    'set.autoCopies': "Hide photos the export holds twice",
+    'set.h.autoCopies': "When it’s certain — the same file, or the same picture sent again by the same person seconds later — the second copy simply isn’t shown. Look-alikes are only ever asked about. See or undo it any time in Photos sent twice.",
     'copies.hiddenListHint': 'Each hidden copy (right, faded) beside the photo that stays (left). Nothing is deleted — "Show again" brings one back.',
     'copies.why.same': 'identical file',
     'copies.why.sure': 'the same picture',
@@ -6863,30 +7066,69 @@ const STRINGS = {
     'drop.pickZip': 'Pick ZIP',
     'drop.privacy': 'Everything stays in your browser – no upload, no server. Display names, avatars and bookmarks are saved locally in browser storage.',
     'info.title': 'How this viewer works',
-    'info.lede': 'A quick tour of what\'s here and how to get the most out of it. Nothing is uploaded — everything happens locally in your browser.',
-    'info.section.start': 'Getting started',
-    'info.start': '<strong>Drop in your export.</strong> In WhatsApp, open any chat → tap the contact\'s name → <strong>Export chat</strong>. Drop the resulting <code>.zip</code> (or the unzipped folder) into the box. <strong>Group chats work too</strong> — all participants are detected automatically and each gets their own colour and avatar.',
-    'info.section.who': 'Who\'s "me" in the chat?',
-    'info.who': '<strong>For 1-on-1 chats</strong>, <strong>⚙ → Which side is me</strong> flips which side is you. <strong>For group chats</strong>, the same item opens a participant picker — switch perspective to anyone in the group with a single click. The choice is remembered next time you open the chat.',
-    'info.section.profile': 'Customise contacts & group',
-    'info.profile': '<strong>Tap the avatar or name</strong> at the top-left of any open chat. For 1-on-1 chats you can set a photo and display name. For groups, you get a participant list — edit anyone\'s name, give them a photo, change the group name, and mark which one is you.',
-    'info.section.find': 'Finding things',
-    'info.find': '<strong>Search</strong> the chat instantly from the toolbar. Open the side panel to filter by <strong>sender</strong>, <strong>media type</strong>, or <strong>length</strong>, or sort by date. The <strong>date picker</strong> jumps to any day, and the <strong>timeline slider</strong> below the toolbar lets you scrub through the whole chat at a glance.',
-    'info.section.save': 'Bookmarks & notes',
-    'info.save': '<strong>Hover any message</strong> and tap the ☆ (on a phone: long-press the message → Bookmark), or press <strong><code>B</code></strong>. You can attach a personal note to each bookmark — useful for marking memories, important decisions, or anything you want to come back to. The ★ button in the top bar shows the bookmarks of the chat that is open.',
-    'info.correct': '<strong>Not right?</strong> Right-click a message (long-press on a phone) to bookmark it, copy it, or correct what the viewer guessed — a call that was really a message, the wrong sender, two names for one person, the wrong reply, an album, day/month order. Your corrections are notes on top of the export (which is never changed), each can be undone in <strong>My corrections</strong>, and they are part of your backup. You can also hide a hard time from analytics and Rewind.',
-    'info.section.memories': 'Memories',
-    'info.memories': 'The <strong>Memories</strong> button (the heart at the top) looks back on the whole chat: <strong>Today</strong> (what you said on this date in earlier years, firsts, milestones, a few random moments), <strong>Story</strong> (the chat as chapters, month by month), <strong>Our words</strong> (phrases that are yours), <strong>Days</strong> (every day, and the days that mattered), <strong>Collections</strong> (photos, voice messages, places, links), <strong>People</strong> in groups, the <strong>Numbers</strong>, and a <strong>Keepsake</strong> book made from your bookmarks that you can print or save as a PDF. Nothing there opens by itself; <strong>✕</strong> hides any memory (undo it in My corrections) and <strong>♡</strong> keeps one as a bookmark.',
-    'info.section.recent': 'Recent chats & library',
-    'info.recent': 'Every chat you open appears in the <strong>chat list</strong> — on the left on a computer, first on the start page on a phone. Its text is kept on this device, so one click opens it again (never its photos, never in a backup). Hover a chat to <strong>pin</strong> it or <strong>remove</strong> it (✕ also removes the kept text).',
-    'info.section.backup': 'Your data, your machine',
-    'info.backup': 'The chat files themselves (the text and the full photos) are <strong>never stored</strong> — only small previews of photos you looked through, for speed (never in a backup, forgotten after 30 days unopened). What is kept in this browser: your names, photos, "me" choices, corrections, and your bookmarks <strong>with the text of each bookmarked message</strong> and your notes, so they can be shown and printed. Open <strong>Settings → Your data</strong> to export all of it as a JSON backup, then import it on another device or after clearing browser data.',
-    'info.section.network': 'Does it ever touch the internet?',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
-    'info.section.keys': 'Keyboard shortcuts',
-    'info.keys': '<strong><code>Ctrl/Cmd+F</code></strong> in a chat — focus the in-chat search box (the browser\'s built-in Find only sees the rendered scroll window; the in-chat search covers everything). In the search box, <strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> go to the next / previous match and <strong><code>Esc</code></strong> clears it. <strong><code>B</code></strong> bookmarks the message in the middle of the screen (or removes its bookmark). <strong><code>Esc</code></strong> (or the phone\'s Back) closes whichever overlay is on top. In the gallery, <strong><code>← → ↑ ↓</code></strong> move between tiles and <strong><code>Enter</code></strong> opens one; in the full-screen photo view, <strong><code>← →</code></strong> step between photos. In a bookmark\'s note, <strong><code>Enter</code></strong> saves and <strong><code>Esc</code></strong> cancels. In Memories, <strong><code>Enter</code></strong> or <strong><code>Space</code></strong> opens the focused memory. <strong><code>Tab</code></strong> moves through every button. <strong><code>Ctrl/Cmd+K</code></strong> — one box to jump to a date, search, open another chat or anything else. <strong><code>F</code></strong> — immersive reading: only the chat stays (F or <strong><code>Esc</code></strong> brings everything back). The chat\'s name opens <strong>This day</strong>; the bars in the timeline are the months — click one to go there.',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': 'Version 2.0.0 · November 2026',
+    'book.settingsPages': "Settings pages",
+    'book.chapters': "Chapters",
+    'man.prev': "‹ {t}",
+    'man.next': "{t} ›",
+    'set.p.reading': "Reading",
+    'set.p.look': "Look",
+    'set.p.habits': "Behaviour",
+    'set.p.data': "Your data",
+    'set.p.about': "About",
+    'set.l.reading': "How the words sit on the page. Bigger, smaller, bookish or roomy — your eyes, your rules.",
+    'set.l.look': "Three choices that never step on each other’s toes: Theme (the surfaces), Skin (the decoration) and Accent (the colour). All 168 mixes keep text readable — we checked every one.",
+    'set.l.habits': "Small habits of the viewer. Flip them until it reads the way you do.",
+    'set.l.data': "Everything on this page lives in this browser, on this device. Nothing is uploaded — there is nowhere to upload it to.",
+    'set.l.about': "What this is, what it promises, and where the manual is.",
+    'set.h.language': "The viewer’s own words. Your chat stays in whatever language you typed it in — nobody translates your “ok lah”.",
+    'set.h.fontSize': "Only the messages grow, not the buttons. Up to 22 px: reading glasses optional.",
+    'set.h.font': "Serif reads like a paperback. Both use fonts already on your device — nothing is downloaded.",
+    'set.h.bubble': "How far a long message may stretch across the chat before it wraps.",
+    'set.h.chatWidth': "On a wide screen, how wide the conversation gets. The wallpaper fills the rest.",
+    'set.h.density': "Compact fits more messages on a screen; Spacious lets each one breathe.",
+    'set.themeFollow': "Follow this device’s dark mode",
+    'set.h.themeFollow': "On: Dark while your device is in dark mode, Light while it isn’t — changing along with it. Off (how you start): the theme you tap stays yours.",
+    'set.h.autoLocate': "Close a photo and the chat is waiting at the spot where it was sent.",
+    'set.h.searchPanel': "While you type a search, a panel beside the chat lists every match with a little context.",
+    'set.h.story': "On: Memories → Story shows other real moments each day. Off: the same wall, always.",
+    'set.backupH': "Backup",
+    'set.keptH': "Kept on this device",
+    'set.aboutWhat': "<strong>WhatsApp Viewer-Zzz</strong> is one file that turns a WhatsApp “Export chat” back into a chat you can read — on a big screen, searchable, privately, for years.",
+    'set.aboutPromises': "<li><strong>Nothing leaves this device.</strong> Zero outside requests, no account, no tracking.</li><li><strong>Your export is never changed.</strong> Names, bookmarks and corrections are your notes on top of it.</li><li><strong>Nothing is deleted behind your back.</strong> There is no “forget everything” button, on purpose.</li><li><strong>It will still open in 2050.</strong> One file, no server to shut down.</li>",
+    'set.openManual': "Open the manual",
+    'resume.here': "Back where you left off — {date}",
+    'resume.newest': "Newest ↓",
+    'set.resume': "Reopen a chat where I left off",
+    'set.h.resume': "Like a bookmark you never have to set: a chat opens at the message you were reading last time (at the newest, if that’s where you stopped).",
+    'man.welcome.t': "Welcome",
+    'man.open.t': "Opening a chat",
+    'man.read.t': "Reading & moving around",
+    'man.find.t': "Finding things",
+    'man.marks.t': "Bookmarks & notes",
+    'man.memories.t': "Memories",
+    'man.media.t': "Photos & files",
+    'man.people.t': "People & corrections",
+    'man.look.t': "Look & settings",
+    'man.data.t': "Your data & privacy",
+    'man.keys.t': "Keyboard shortcuts",
+    'man.help.t': "When something goes wrong",
+    'man.netH': "Does it ever touch the internet?",
+    'man.welcome': "<p class=\"man-big\">Your chats, back on a big screen — searchable, private, and drawn the way WhatsApp draws them.</p><p>This viewer is <strong>one file</strong>. It reads the “Export chat” file WhatsApp gives you and turns it back into a conversation you can scroll, search and come back to for years. Everything happens in your browser: <strong>nothing is uploaded</strong>, there is no account and no cloud — and no “we value your privacy” banner, because there is nobody on the other end to value it.</p><h4>The 30-second version</h4><ol><li>In WhatsApp, export a chat (<em>Opening a chat</em> shows where the button hides).</li><li>Drop the <code>.zip</code>, or its folder, anywhere on this page.</li><li>Read. Scroll, search, bookmark, wander.</li></ol><h4>How to use this manual</h4><p>Pick a chapter from the list (on a phone, the tabs on top), or follow the arrow at the bottom of each page. Every chapter is short. Some are funny. None of it will be on the test.</p>",
+    'man.open': "<h4>1 · Get the export out of WhatsApp</h4><p><strong>iPhone:</strong> open the chat → tap the name at the top → <strong>Export Chat</strong> → <strong>Attach Media</strong> → save it to Files, or send it to yourself.<br><strong>Android:</strong> open the chat → <strong>⋮</strong> → <strong>More</strong> → <strong>Export chat</strong> → <strong>Include media</strong>.</p><p>“Include media” brings the photos, videos and voice messages along. WhatsApp only includes media for roughly the latest 10,000 messages; older photos show as “not included in this export”. That is WhatsApp being thrifty, not us.</p><h4>2 · Give it to the viewer</h4><p><strong>Drop</strong> the <code>.zip</code> (or the folder you unzipped it into) anywhere on the page, or use <strong>Choose folder</strong> / <strong>Pick ZIP</strong>. On an iPhone or iPad use <strong>Pick ZIP</strong> — Safari can’t pick folders. Several ZIPs at once are fine.</p><h4>3 · “Which one are you?”</h4><p>Often the other person made the export, so the viewer can’t know which side is you. It asks once, with a button per person — or <strong>None of these — I’m just reading</strong>. Change it any time: ⚙ → <strong>Which one is me</strong>.</p><h4>Groups, two exports, a newer export</h4><ul><li><strong>Group chats</strong> just work: everyone gets their own colour and name.</li><li><strong>Two exports of one chat</strong> (yours and a friend’s, with different gaps): pick both and choose <strong>These are the same chat — combine all</strong>. One timeline, no doubles.</li><li><strong>A newer export</strong> of a chat you opened before is recognised by the messages they share; the viewer asks whether to bring back your names, bookmarks and corrections.</li></ul><h4>The chat list</h4><p>Every chat you open joins the list — on the left on a computer, first on a phone. Its <strong>text</strong> is kept on this device, so one click opens it again, no file picking. Photos are not kept: choose the export again and they’re back. (Chrome and Edge can also remember <em>where</em> the export is and reopen it with its photos.) Hover a chat for <strong>📌</strong> to pin it to the top and <strong>✕</strong> to remove it — ✕ also forgets its kept text, while your bookmarks and names stay for next time.</p>",
+    'man.read': "<h4>The layout</h4><p>Like WhatsApp on a computer: the <strong>chat list</strong> on the left, the conversation in the middle, the <strong>header</strong> on top and the <strong>timeline</strong> at the bottom, where the typing box would be. (You can’t type here. It’s a museum, not a chat room.)</p><h4>The header</h4><p>Click the <strong>photo or name</strong> to open <strong>This day</strong>: how much was said that day, its photos, the same day in earlier years, and your bookmarks of that day. It follows you as you read. The buttons: <strong>Gallery</strong>, <strong>Memories</strong> (♡), <strong>Bookmarks</strong> (★) and <strong>⚙</strong>, which holds everything else.</p><h4>The timeline and the time river</h4><p>Drag the slider and the chat follows, with the date beside your finger. Above it runs the <strong>time river</strong>: one bar per month, taller when more was said, the month you’re reading in colour. A <strong>★</strong> marks a bookmark; several close together become one ★ with a number — click it to choose. Years are written under the slider, like an axis.</p><h4>Other ways to move</h4><ul><li><strong>Jump to a date</strong> — the date box beside the timeline (on a phone: ⚙ → Jump to a date…).</li><li><strong>Ctrl+K</strong> (⌘K) — one box for dates, words, chats and commands.</li><li><strong>↓</strong> at the bottom right — back to the newest message.</li><li>The little strip at the top always tells you which day you’re on.</li><li><strong>Where you left off</strong> — a chat reopens at the message you were reading last time; <strong>Newest ↓</strong> in the little notice takes you to the end.</li></ul><h4>Immersive reading</h4><p>Press <strong>F</strong> (or ⚙ → Immersive reading): everything steps aside and only the chat stays. <strong>F</strong> or <strong>Esc</strong> brings it all back. Best enjoyed with tea.</p><h4>What you’ll see</h4><p>Your messages on the right, everyone else’s on the left. WhatsApp’s formatting (<code>*bold*</code>, <code>_italic_</code>, <code>~strike~</code>, <code>`code`</code>, lists and quotes), @mentions, replies, reactions, polls, places, contact cards, calls and notices — each drawn the way WhatsApp draws it. Calls and notices are <em>events</em>: they never count as anyone talking. A very long message folds behind <strong>Read more</strong>.</p>",
+    'man.find': "<h4>Search</h4><p>Type in the search box in the header (<strong>Ctrl+F</strong> / ⌘F gets you there). It searches the <em>whole</em> chat, not just what’s on screen. <strong>Enter</strong> and <strong>Shift+Enter</strong> step through the matches; the results panel lists them all, each with a little context.</p><ul><li><strong>Accents don’t matter:</strong> <code>cafe</code> finds “café”, <code>sao paulo</code> finds “São Paulo”, <code>lodz</code> finds “Łódź”. (Korean, Japanese kana and Hindi are matched as typed — there the marks change the word.)</li><li><strong>Typos are forgiven:</strong> find nothing and it suggests close words from your own chat — “Did you mean <em>restaurant</em>?”</li><li><strong>Chinese, Japanese and Korean</strong> work from two characters.</li><li>The panel filters by <strong>who</strong>, <strong>what kind</strong> (photos, links…) and <strong>length</strong>, and sorts by date.</li></ul><h4>Ctrl+K — one box for everything</h4><p>Type a date (<code>2024-09-27</code>, <code>2024年9月</code>, or <code>27/9/2024</code> in the chat’s own order) to go there, a word to search for it, a chat’s name to open it, or a wish — “photos”, “settings”, “PDF”. ↑ ↓ to choose, Enter to go, Esc to change your mind.</p><h4>Days, words and people</h4><p><strong>Memories → Days</strong> lists every day and how much was said. <strong>Memories → Our words</strong> finds the phrases that are yours. In a group, <strong>Memories → People</strong> shows who said what. Right-click (long-press) a word there to search for it everywhere.</p>",
+    'man.marks': "<h4>Bookmark a message</h4><p>Hover a message and tap <strong>☆</strong>, press <strong>B</strong> for the message in the middle of the screen, or right-click it (long-press on a phone) → <strong>Bookmark</strong>. That’s all. No folders, no tags, no productivity guilt.</p><h4>Notes</h4><p>Every bookmark can carry a note — why it matters, what happened next, the joke only the two of you get. <strong>Enter</strong> saves, <strong>Esc</strong> cancels.</p><h4>Finding them again</h4><ul><li>The <strong>★</strong> button in the header opens Bookmarks — this chat’s, or every chat’s.</li><li>The <strong>★</strong> on the time river show where they are; several close together are one ★ with a number.</li><li><strong>This day</strong> lists that day’s bookmarks with their notes.</li></ul><p>Removing a bookmark is one ✕ (and an Undo, in case your finger slipped). There is deliberately no “delete all”.</p><h4>The Keepsake</h4><p><strong>Memories → Keepsake</strong> turns your bookmarks and notes into a small book you can print or save as a PDF. For birthdays, anniversaries, or a Tuesday.</p><h4>Save a stretch as PDF</h4><p>⚙ → <strong>Save chat as PDF…</strong> prints the whole chat, or just the days from … to … you choose.</p>",
+    'man.memories': "<p>The <strong>♡ Memories</strong> button looks back on the whole chat. Nothing in there opens by itself or pops up uninvited — it waits until you ask.</p><ul><li><strong>Today</strong> — what you said on this date in earlier years, firsts, milestones, a few moments picked at random.</li><li><strong>Story</strong> — the chat as chapters, month by month. It shows other moments each day (Settings → Behaviour switches that off); 📌 keeps one for its month, ✕ hides one for good.</li><li><strong>Our words</strong> — phrases that are yours: the nicknames, the inside jokes, “hahaha” in seven spellings.</li><li><strong>Days</strong> — every day, and the ones that mattered.</li><li><strong>Collections</strong> — photos, voice messages, places and links.</li><li><strong>People</strong> (in groups) and <strong>Numbers</strong> — who talked, when and how much. Calls and notices never count.</li><li><strong>Keepsake</strong> — your bookmarks as a printable book.</li></ul><p>✕ hides any memory (undo it in My corrections); ♡ keeps one as a bookmark. A hard stretch can stay out of Memories altogether: right-click a message → <strong>Hide from Memories</strong>.</p>",
+    'man.media': "<h4>Photos and videos</h4><p>They sit in the chat as they did in WhatsApp, albums grouped. Click one to open it: <strong>← →</strong> step through, <strong>Esc</strong> closes. The <strong>Gallery</strong> button shows every photo, video, sticker, voice message and document, to filter and sort.</p><p>Photos load as they come near the screen and keep their place while they do, so the chat never jumps under your eyes.</p><h4>“Media not included in this export”</h4><p>WhatsApp left that file out — usually because it is older than the last ~10,000 messages, or the export was made without media. The viewer can’t conjure it back, but it says so plainly instead of leaving a hole.</p><h4>Photos sent twice</h4><p>Exports often hold the same picture twice (sent again, forwarded back). The viewer compares pictures by their pixels — on your device, nobody else looks. When it is certain (the same file, or the same picture sent again by the same person seconds later) it simply shows it once and says how many it tidied away, with <strong>See them</strong> and <strong>Show them again</strong>; look-alikes it is less sure about, it only asks about (<strong>Let me check</strong>). Settings → Behaviour turns the tidying off. The panel shows each group side by side, with <strong>Compare</strong> (side by side, a slider, or just the differences), <strong>Strict / Balanced / Loose</strong>, and <strong>Stop</strong> for very big chats. A hidden copy is a correction: undo it any time; the export is never changed.</p><h4>Keeping a file</h4><p>Right-click (long-press) a photo or file → <strong>Save file</strong>.</p>",
+    'man.people': "<h4>Names and photos</h4><p>Click the chat’s name: <strong>This day</strong> opens, and at its bottom <strong>Contact info…</strong> (or <strong>Group info…</strong>) — also in the ⚙ menu. Give anyone a display name and a photo, rename the group, set a background for this chat. These are your notes on top of the export; the export itself is never touched.</p><h4>Which one is me</h4><p>⚙ → <strong>Which one is me</strong> flips sides in a chat of two, or lets you pick anyone in a group — read it from their side, if you like.</p><h4>When the viewer guesses wrong</h4><p>Right-click a message (long-press on a phone) → <strong>Not right?</strong> Tell it that a “call” was really a message, a message has the wrong sender, two names are one person, a reply points to the wrong message, an album isn’t one, or the day and month are swapped. Every correction:</p><ul><li>is kept as your note — the export is <strong>never changed</strong>;</li><li>can be undone in <strong>My corrections</strong> (⚙ menu);</li><li>travels in your backup, and to a newer export of the same chat.</li></ul><p>The same menu also has <strong>Copy text</strong>, <strong>Save file</strong>, <strong>Copy for AI</strong> (a version without names or numbers, for pasting into an AI — you see exactly what is copied first) and <strong>Copy line for a report</strong>.</p>",
+    'man.look': "<p>⚙ → <strong>Settings</strong>. Every change applies at once; nothing needs saving. Its pages:</p><ul><li><strong>Reading</strong> — language, text size, font (System, or a bookish Serif), bubble width, chat column width, density.</li><li><strong>Look</strong> — <strong>Theme</strong> (the surfaces: Bright, Light, Clean, Dark), <strong>Skin</strong> (the decoration: None, Panda, Pig — with its pattern), <strong>Accent</strong> (a palette of fourteen colours — or any colour of your own from its last swatch), and a <strong>wallpaper</strong> behind every chat.</li><li><strong>Behaviour</strong> — small habits: reopen a chat where you left off, hide photos the export holds twice, find a photo’s place when you close it, the search panel, a new Story every day.</li><li><strong>Your data</strong> — backups, kept chat text, cached previews.</li><li><strong>About</strong> — the version, the promises, this manual.</li></ul><h4>The panda</h4><p>You start on <strong>Light + Panda + Bamboo</strong> — the green one, with the panda. Prefer the viewer to go dark when your device does? Tick <strong>Follow this device’s dark mode</strong> under Theme. Every one of the 168 mixes keeps text readable (we checked; the panda insisted).</p><h4>Emoji</h4><p>Emoji are drawn in Noto Color Emoji, built into the file, so they look the same on every computer and Android phone. Safari shows Apple’s own.</p>",
+    'man.data': "<h4>Where things live</h4><p>In this browser, on this device: the names, photos, bookmarks, notes and corrections you added; the text of chats you opened (so the list can reopen them); small photo previews (forgotten after 30 days unused); your settings. <strong>Never</strong> the photos and videos themselves, and never anywhere else.</p>",
+    'man.data2': "<h4>Backups</h4><p>Settings → Your data → <strong>Export backup</strong> saves one <code>.json</code> with everything you added. It does <em>not</em> contain the chats or photos — but it does hold the text of your bookmarked messages, so keep it private. <strong>Import backup</strong> on another device, open your export, and it all reappears.</p><h4>An archive copy, for decades</h4><p>⚙ → <strong>Save an archive copy…</strong>: one <code>.zip</code> with the export byte for byte, a <code>chat.html</code> that needs no script, a plain <code>chat.txt</code> and your notes. Readable in 2050, with or without this viewer.</p><h4>What it will never do</h4><p>Upload anything. Change or delete your export. Offer a “forget all memories” button. Track you. Show ads. Ask you to rate it five stars.</p>",
+    'man.keys': "<table class=\"man-keys\"><thead><tr><th>Key</th><th>Where</th><th>What it does</th></tr></thead><tbody><tr><td><kbd>Ctrl/⌘ F</kbd></td><td>a chat</td><td>Go to the search box</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Shift Enter</kbd></td><td>search box</td><td>Next / previous match</td></tr><tr><td><kbd>Ctrl/⌘ K</kbd></td><td>anywhere</td><td>Search or jump: a date, a word, a chat, a command</td></tr><tr><td><kbd>F</kbd></td><td>a chat</td><td>Immersive reading on / off</td></tr><tr><td><kbd>B</kbd></td><td>a chat</td><td>Bookmark the message in the middle of the screen</td></tr><tr><td><kbd>Esc</kbd></td><td>anywhere</td><td>Close whatever is on top (one thing at a time)</td></tr><tr><td>Back</td><td>phone / browser</td><td>The same as Esc</td></tr><tr><td><kbd>← →</kbd></td><td>a photo</td><td>Previous / next picture</td></tr><tr><td>Arrows, <kbd>Enter</kbd></td><td>Gallery</td><td>Move between tiles, open one</td></tr><tr><td><kbd>← →</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>timeline · river</td><td>Move through the chat · between months</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>a bookmark note</td><td>Save / cancel</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>the header</td><td>Open This day from the chat’s name</td></tr><tr><td><kbd>↑ ↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>Settings · this manual</td><td>Move between pages</td></tr></tbody></table><p>Shortcuts never fire while you’re typing in a box, so “B” in a search is just a B.</p>",
+    'man.help': "<dl class=\"man-faq\"><dt>WhatsApp has no “Export chat” for this chat</dt><dd>Someone in it turned on <strong>Advanced Chat Privacy</strong>; then nobody can export it. An export made before that still opens here.</dd><dt>“This doesn’t look like a WhatsApp chat”</dt><dd>What you dropped has no chat text in it (a photo, a PDF). Drop the export <code>.zip</code> itself, or the folder that holds the chat <code>.txt</code>.</dd><dt>“This ZIP is damaged” / “not a ZIP”</dt><dd>The file was cut short on its way. Export or copy it again. An encrypted ZIP: unpack it first and drop the folder.</dd><dt>Photos say “not included”</dt><dd>WhatsApp left them out (older than ~10,000 messages, or exported without media).</dd><dt>Dates look swapped (3 May shows as 5 March)</dt><dd>Right-click any message → <strong>Not right?</strong> → day and month order.</dd><dt>My bookmarks are gone</dt><dd>Another browser, a private window or cleared site data starts empty. Import your backup and open the export again.</dd><dt>Something looks stuck</dt><dd>⚙ → <strong>Refresh chat view</strong> rebuilds what’s on screen. Still odd? ⚙ → <strong>Load a different chat</strong>.</dd><dt>It feels slow</dt><dd>A 123,000-message chat opens in two to three seconds on an ordinary computer; half a million works too. Give it a moment — and a cup of tea.</dd><dt>Found a bug?</dt><dd>Right-click the line → <strong>Copy line for a report</strong>: your words are replaced, only the shape is kept, so you can send it to anyone.</dd></dl><p>The full manual, with every detail, comes with the viewer: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).</p>",
     'userSwitcher.title': 'Which one is me?',
     'userSwitcher.msgCount': '{n} messages',
     'profile.titleGroup': 'Group info',
@@ -6960,8 +7202,6 @@ const STRINGS = {
     'ai.ph.deleted': '<deleted message>',
     'ai.ph.location': '<location>',
     'ai.ph.contact': '<contact card>',
-    'info.section.manual': 'The full manual',
-    'info.manual': 'Everything in more detail — what the viewer will never do, how it works, every function, and what to do when something goes wrong — is in the user manual that comes with it: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).',
     'profile.uploadContact': 'Click to upload a profile picture',
     'profile.uploadYou': 'Click to upload your own profile picture',
     'profile.contactNamePh': 'Contact name',
@@ -7002,7 +7242,6 @@ const STRINGS = {
     'bookmarks.removed': 'Bookmark removed.',
     'bookmarks.saveFailed': 'Couldn\u2019t save this bookmark in the browser (is the disk full?) \u2014 it shows until you close the chat.',
     'bookmarks.removedNote': 'Bookmark and its note removed.',
-    'settings.themeFollows': 'Following this device\'s light or dark setting until you pick one.',
     'menu.contactInfo': 'Contact or group info',
     'menu.jumpDate': 'Jump to a date…',
     'archive.menu': 'Save an archive copy…',
@@ -7124,7 +7363,6 @@ const STRINGS = {
     'album.title': 'Album',
     'album.photos': '{n} photos',
     'settings.title': 'Settings',
-    'settings.appearance': 'Appearance',
     'settings.fontFamily': 'Font Family',
     'settings.fontSystem': 'System',
     'settings.fontSerif': 'Serif (book-like)',
@@ -7141,6 +7379,9 @@ const STRINGS = {
     'settings.uploadImage': 'Upload image',
     'settings.clearWallpaper': 'Clear wallpaper',
     'accent.green':  'Green',
+    'accent.custom': "Your own colour",
+    'accent.customPick': "Pick your own colour",
+    'settings.doodleMore': "Pattern details (density, lines)",
     'accent.cyan':   'Cyan',
     'accent.blue':   'Blue',
     'accent.indigo': 'Indigo',
@@ -7185,9 +7426,7 @@ const STRINGS = {
     'profile.bgHint': 'A custom image just for this chat. Saved per contact in your browser.',
     'profile.bgUpload': 'Upload image',
     'profile.bgClear': 'Remove',
-    'settings.behaviour': 'Behaviour',
     'settings.autoLocate': 'Jump to the photo in the chat when I close it',
-    'settings.yourData': 'Your data',
     'settings.exportBackup': 'Export backup',
     'settings.importBackup': 'Import backup',
     'settings.dataHint': 'Exports everything kept in this browser — names, photos, "me" choices, corrections, bookmarks with the text of each bookmarked message, notes — and your settings as a JSON file. Import it on another device or after clearing browser data to restore everything. The chat files themselves (all the other messages, the photos) are not in it.',
@@ -7414,6 +7653,8 @@ const STRINGS = {
     'river.month': '{month} · {n} messages',
     'river.monthPhotos': '{month} · {n} messages · {p} photos',
     'river.bookmark': '★ {date} — {what}',
+    'river.bookmarks': '★ {n} bookmarks here ({dates}) — click to choose',
+    'river.allBookmarks': 'All {n} in Bookmarks…',
     'day.title': 'This day',
     'day.photo1': '1 photo',
     'day.photos': '{n} photos',
@@ -7599,6 +7840,13 @@ const STRINGS = {
     'copies.scanning': '正在查找这份导出里出现两次的照片… {pct}%',
     'copies.plusAlike': '另有 {m} 张只是看起来很像——在你确认之前会保留。',
     'copies.seeThem': '查看',
+    'copies.auto': "已隐藏 {n} 张在导出里出现了两次的照片——同一张图，几秒后又发了一次。什么都没有删除。",
+    'copies.autoOne': "已隐藏 1 张在导出里出现了两次的照片——同一张图，几秒后又发了一次。什么都没有删除。",
+    'copies.autoUndo': "重新显示",
+    'copies.autoUndone': "所有重复的照片都回到聊天里了。",
+    'copies.autoOk': "好的",
+    'set.autoCopies': "隐藏导出里重复的照片",
+    'set.h.autoCopies': "在确定的时候——同一个文件，或者同一个人几秒后又发了一次的同一张图——第二份就不显示了。只是看起来像的照片，永远只会先问你。随时可以在“发了两次的照片”里查看或撤销。",
     'copies.hiddenListHint': '每份被隐藏的副本（右，变淡）旁边是保留的那张照片（左）。什么都没有删除——点"重新显示"就能恢复。',
     'copies.why.same': '完全相同的文件',
     'copies.why.sure': '同一张照片',
@@ -7756,30 +8004,69 @@ const STRINGS = {
     'drop.pickZip': '选择 ZIP',
     'drop.privacy': '所有内容都保留在您的浏览器中 — 不上传、无服务器。显示名称、头像和书签保存在浏览器本地存储中。',
     'info.title': '这个查看器怎么用？',
-    'info.lede': '快速了解所有功能和最佳实践。所有内容都在浏览器本地处理 — 不上传任何文件。',
-    'info.section.start': '快速上手',
-    'info.start': '<strong>导入聊天记录：</strong>在 WhatsApp 中打开任意聊天 → 点击对方姓名 → <strong>导出聊天</strong>。将生成的 <code>.zip</code> 文件或解压后的文件夹拖到方框中。<strong>群聊同样支持</strong> — 自动识别所有参与者，并为每人分配独特的颜色和头像。',
-    'info.section.who': '谁是聊天中的"我"？',
-    'info.who': '<strong>一对一聊天：</strong><strong>⚙ → 哪一方是我</strong> 可以翻转"我"的一方。<strong>群聊：</strong>同一项会打开参与者选择器 — 一键切换到群内任意成员的视角。下次打开聊天时会记住你的选择。',
-    'info.section.profile': '自定义联系人和群组',
-    'info.profile': '<strong>点击聊天左上角的头像或姓名</strong>。一对一聊天可设置头像和显示名称。群聊则显示参与者列表 — 可编辑任意成员的姓名、头像，修改群名，并标记自己。',
-    'info.section.find': '查找内容',
-    'info.find': '工具栏的<strong>搜索</strong>可即时查找消息。打开侧栏可按<strong>发送者</strong>、<strong>媒体类型</strong>或<strong>长度</strong>筛选，也可按日期排序。<strong>日期选择器</strong>可跳转到任意一天，工具栏下方的<strong>时间轴滑块</strong>可纵览整个聊天。',
-    'info.section.save': '收藏和笔记',
-    'info.save': '<strong>悬停任意消息</strong>并点击 ☆（手机上：长按消息 → 收藏），或按 <strong><code>B</code></strong>。每条收藏都可以添加个人笔记 — 适合标记重要回忆、决定或随时想回顾的内容。顶部的 ★ 按钮显示当前打开的聊天中的收藏。',
-    'info.correct': '<strong>显示不对？</strong>右键点一条消息（手机上长按）可以加书签、复制，或更正查看器猜错的地方——其实是消息却显示成通话、发送者不对、同一个人有两个名字、引用错了、相册、日/月顺序。更正是你在导出之上的批注（导出文件不会被修改），每一条都能在<strong>我的更正</strong>里撤销，并且会随备份一起导出。你也可以把一段难过的时间从统计和回顾中隐藏。',
-    'info.section.memories': '回忆',
-    'info.memories': '<strong>回忆</strong>按钮（顶部的爱心）可以回看整个聊天：<strong>今天</strong>（往年的这一天你们说了什么、第一次、里程碑、几个随机的瞬间）、<strong>故事</strong>（按月份把聊天分成一章一章）、<strong>我们的话</strong>（属于你们的话）、<strong>每一天</strong>（每一天，以及重要的日子）、<strong>收藏</strong>（照片、语音、地点、链接）、群聊里的<strong>成员</strong>、<strong>数据</strong>，以及用你的收藏做成、可以打印或保存为 PDF 的<strong>纪念册</strong>。这里的内容不会自己弹出；<strong>✕</strong> 隐藏一条回忆（可在“我的更正”里撤销），<strong>♡</strong> 把一条留作收藏。',
-    'info.section.recent': '最近聊天和资料库',
-    'info.recent': '打开过的每个聊天都会出现在<strong>聊天列表</strong>里——电脑上在左边，手机上在首页最前面。它的文字保存在这台设备上，所以点一下就能再次打开（照片不保存，也不进备份）。鼠标悬停在聊天上可以<strong>置顶</strong>或<strong>移除</strong>（✕ 也会删除保存的文字）。',
-    'info.section.backup': '你的数据，你的电脑',
-    'info.backup': '聊天文件本身（文字和完整的照片）<strong>从不保存</strong>——只保存你浏览过的照片的小预览，为了速度（从不进入备份，30 天没有打开就自动忘记）。保存在这个浏览器里的是：你设置的名字、头像、"我"的选择、更正，以及你的收藏<strong>连同被收藏消息的文字</strong>和你的笔记（以便显示和打印）。打开<strong>设置 → 你的数据</strong>可把这些全部导出为 JSON 备份，在其他设备上或清除浏览器数据后导入即可恢复。',
-    'info.section.network': '\u5b83\u4f1a\u8054\u7f51\u5417\uff1f',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>：字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置（名字、照片、书签）只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
-    'info.section.keys': '键盘快捷键',
-    'info.keys': '在聊天中按 <strong><code>Ctrl/Cmd+F</code></strong> — 聚焦聊天内搜索框（浏览器自带的查找只能看到当前渲染的滚动窗口，而聊天内搜索覆盖全部消息）。在搜索框里，<strong><code>Enter</code></strong> / <strong><code>Shift+Enter</code></strong> 跳到下一个 / 上一个结果，<strong><code>Esc</code></strong> 清除搜索。<strong><code>B</code></strong> 收藏屏幕中间的消息（或取消收藏）。<strong><code>Esc</code></strong>（或手机的返回键）关闭最上层的浮层。在画廊中，<strong><code>← → ↑ ↓</code></strong> 在缩略图之间移动，<strong><code>Enter</code></strong> 打开；在全屏照片中，<strong><code>← →</code></strong> 切换照片。在收藏的笔记里，<strong><code>Enter</code></strong> 保存，<strong><code>Esc</code></strong> 取消。在回忆中，<strong><code>Enter</code></strong> 或 <strong><code>空格</code></strong> 打开选中的回忆。<strong><code>Tab</code></strong> 可依次到达每个按钮。<strong><code>Ctrl/Cmd+K</code></strong>——一个框就能跳到某一天、搜索、打开另一个聊天或做别的事。<strong><code>F</code></strong>——沉浸阅读：只留下聊天（再按 F 或 <strong><code>Esc</code></strong> 恢复）。点聊天的名字打开<strong>这一天</strong>；时间轴里的竖条是每个月，点一下就跳过去。',
     'info.signoff': '<strong>~ Lai</strong>',
     'info.version': '版本 2.0.0 · 2026 年 11 月',
+    'book.settingsPages': "设置的各页",
+    'book.chapters': "章节",
+    'man.prev': "‹ {t}",
+    'man.next': "{t} ›",
+    'set.p.reading': "阅读",
+    'set.p.look': "外观",
+    'set.p.habits': "习惯",
+    'set.p.data': "你的数据",
+    'set.p.about': "关于",
+    'set.l.reading': "字在页面上怎么摆：大一点、小一点、像书一样，或者松一点——你的眼睛你做主。",
+    'set.l.look': "三个互不干扰的选择：主题（底色）、皮肤（装饰）、强调色（颜色）。168 种搭配都保证文字清楚可读——我们一个一个查过。",
+    'set.l.habits': "查看器的一些小习惯。调到它跟你的阅读方式合拍为止。",
+    'set.l.data': "这一页的一切都只在这个浏览器、这台设备上。什么都不上传——本来也没有地方可传。",
+    'set.l.about': "这是什么、它承诺什么，以及说明书在哪里。",
+    'set.h.language': "查看器自己的文字。你的聊天还是你当初打字的语言——没人会去翻译你的“好啦好啦”。",
+    'set.h.fontSize': "只放大消息，不放大按钮。最大 22 px，老花镜可以先收起来。",
+    'set.h.font': "衬线字体读起来像一本纸质书。两种都用你设备上已有的字体，不下载任何东西。",
+    'set.h.bubble': "一条长消息最多能横跨多宽才换行。",
+    'set.h.chatWidth': "在宽屏上，对话这一列最宽多少。其余的地方由壁纸填满。",
+    'set.h.density': "紧凑：一屏放下更多消息；宽松：每条消息都能喘口气。",
+    'set.themeFollow': "跟随这台设备的深色模式",
+    'set.h.themeFollow': "打开：设备是深色模式时用深色，不是时用浅色，并跟着设备一起变。关闭（一开始就是关闭）：你点的主题就一直是它。",
+    'set.h.autoLocate': "关掉一张照片时，聊天已经停在它被发出的地方等你。",
+    'set.h.searchPanel': "输入搜索时，聊天旁边的面板列出每一处结果，并带一点上下文。",
+    'set.h.story': "打开：回忆 → 故事每天展示别的真实瞬间。关闭：永远是同一面墙。",
+    'set.backupH': "备份",
+    'set.keptH': "保存在这台设备上的",
+    'set.aboutWhat': "<strong>WhatsApp Viewer-Zzz</strong> 是一个文件：把 WhatsApp 的“导出聊天”变回一段可以读的对话——大屏幕上、可搜索、私密，读很多年。",
+    'set.aboutPromises': "<li><strong>什么都不会离开这台设备。</strong>零外部请求，不需要账号，没有任何追踪。</li><li><strong>你的导出文件永远不会被改动。</strong>名字、收藏、更正都是你写在它上面的笔记。</li><li><strong>不会背着你删除任何东西。</strong>故意没有“全部忘掉”这个按钮。</li><li><strong>2050 年它照样打得开。</strong>一个文件，没有服务器可以关停。</li>",
+    'set.openManual': "打开说明书",
+    'resume.here': "回到你上次读到的地方——{date}",
+    'resume.newest': "最新 ↓",
+    'set.resume': "重新打开聊天时，回到上次读到的地方",
+    'set.h.resume': "像一个不用自己夹的书签：聊天会停在你上次读到的那条消息（上次停在最新处，就还是最新处）。",
+    'man.welcome.t': "欢迎",
+    'man.open.t': "打开聊天",
+    'man.read.t': "阅读与移动",
+    'man.find.t': "查找",
+    'man.marks.t': "收藏与笔记",
+    'man.memories.t': "回忆",
+    'man.media.t': "照片与文件",
+    'man.people.t': "人物与更正",
+    'man.look.t': "外观与设置",
+    'man.data.t': "你的数据与隐私",
+    'man.keys.t': "快捷键",
+    'man.help.t': "出问题时",
+    'man.netH': "它会连网吗？",
+    'man.welcome': "<p class=\"man-big\">你的聊天，回到大屏幕上——可以搜索，完全私密，样子跟 WhatsApp 里一模一样。</p><p>这个查看器就是<strong>一个文件</strong>。它读取 WhatsApp 给你的“导出聊天”文件，把它变回一段可以滚动、可以搜索、很多年后还能回来看的对话。一切都在你的浏览器里完成：<strong>什么都不上传</strong>，没有账号，没有云——也没有“我们重视您的隐私”的横幅，因为另一头根本没有人来重视它。</p><h4>30 秒版本</h4><ol><li>在 WhatsApp 里导出一个聊天（“打开聊天”一章告诉你按钮藏在哪）。</li><li>把 <code>.zip</code> 或它的文件夹拖到这个页面任意位置。</li><li>开始读。滚动、搜索、收藏、随便逛。</li></ol><h4>怎么用这本说明书</h4><p>从列表里选一章（手机上是顶部的标签），或者点每页底部的箭头往下翻。每一章都很短，有几章还挺好笑。不会考试。</p>",
+    'man.open': "<h4>1 · 从 WhatsApp 导出</h4><p><strong>iPhone：</strong>打开聊天 → 点顶部的名字 → <strong>导出聊天</strong> → <strong>附加媒体</strong> → 存到“文件”，或者发给自己。<br><strong>Android：</strong>打开聊天 → <strong>⋮</strong> → <strong>更多</strong> → <strong>导出聊天</strong> → <strong>包含媒体</strong>。</p><p>选“包含媒体”，照片、视频和语音才会一起带出来。WhatsApp 只给最近大约 10,000 条消息附带媒体，更早的照片会显示“此次导出未包含该媒体”。这是 WhatsApp 小气，不是我们。</p><h4>2 · 交给查看器</h4><p>把 <code>.zip</code>（或解压出来的文件夹）<strong>拖到</strong>页面任意位置，或者用<strong>选择文件夹</strong> / <strong>选择 ZIP</strong>。iPhone 和 iPad 上请用<strong>选择 ZIP</strong>——Safari 选不了文件夹。一次选好几个 ZIP 也可以。</p><h4>3 · “你是哪一位？”</h4><p>很多时候导出的是对方，查看器没法知道哪边是你。它只问一次，每个人一个按钮——或者选<strong>都不是——我只是在看</strong>。随时可以改：⚙ → <strong>哪一个是我</strong>。</p><h4>群聊、两份导出、更新的导出</h4><ul><li><strong>群聊</strong>直接就能用：每个人有自己的颜色和名字。</li><li><strong>同一个聊天的两份导出</strong>（你的和朋友的，缺的地方不一样）：两份一起选，然后点<strong>这是同一个聊天——把这几份合并</strong>。一条时间线，没有重复。</li><li>你以前打开过的聊天出了<strong>更新的导出</strong>：查看器会通过两份里相同的消息认出它，并问你要不要把名字、收藏和更正带过来。</li></ul><h4>聊天列表</h4><p>你打开过的每个聊天都会进入列表——电脑上在左边，手机上排在最前面。它的<strong>文字</strong>保存在这台设备上，点一下就能再打开，不用再选文件。照片不保存：再选一次导出文件，照片就回来了。（Chrome 和 Edge 还能记住导出文件<em>在哪里</em>，直接带着照片打开。）鼠标移到一个聊天上：<strong>📌</strong> 把它置顶，<strong>✕</strong> 把它移出列表——✕ 也会忘掉保存的文字，但你的收藏和名字会留着，下次还在。</p>",
+    'man.read': "<h4>布局</h4><p>跟电脑版 WhatsApp 一样：左边是<strong>聊天列表</strong>，中间是对话，上面是<strong>顶栏</strong>，下面是<strong>时间线</strong>——就在本来是输入框的位置。（这里不能打字。这是博物馆，不是聊天室。）</p><h4>顶栏</h4><p>点<strong>头像或名字</strong>打开<strong>这一天</strong>：那天说了多少话、那天的照片、往年的同一天，还有你那天的收藏。你读到哪，它跟到哪。按钮有：<strong>画廊</strong>、<strong>回忆</strong>（♡）、<strong>收藏</strong>（★）和 <strong>⚙</strong>——其余的都在 ⚙ 里。</p><h4>时间线与时间河</h4><p>拖动滑块，聊天跟着走，手指旁边显示日期。滑块上面流着<strong>时间河</strong>：每个月一根柱子，话越多越高，你正在读的那个月是彩色的。<strong>★</strong> 表示收藏；离得很近的几个会合成一个带数字的 ★——点它再选。年份写在滑块下面，像坐标轴一样。</p><h4>其他移动方式</h4><ul><li><strong>跳到日期</strong>——时间线旁边的日期框（手机上：⚙ → 跳转到日期…）。</li><li><strong>Ctrl+K</strong>（⌘K）——一个框搞定日期、词语、聊天和命令。</li><li>右下角的 <strong>↓</strong>——回到最新的消息。</li><li>顶部的小条永远告诉你正在读哪一天。</li><li><strong>上次读到的地方</strong>——重新打开聊天时，会停在你上次读的那条消息；小提示里的<strong>最新 ↓</strong> 带你到最后。</li></ul><h4>沉浸阅读</h4><p>按 <strong>F</strong>（或 ⚙ → 沉浸阅读）：其他东西都让开，只留下聊天。再按 <strong>F</strong> 或 <strong>Esc</strong> 全部回来。建议配茶。</p><h4>你会看到什么</h4><p>你的消息在右边，其他人的在左边。WhatsApp 的格式（<code>*粗体*</code>、<code>_斜体_</code>、<code>~删除线~</code>、<code>`代码`</code>、列表和引用）、@提及、回复、表情回应、投票、位置、联系人名片、通话和通知——都照 WhatsApp 的样子画出来。通话和通知是<em>事件</em>：永远不算谁在说话。特别长的消息会折起来，点<strong>阅读更多</strong>再看。</p>",
+    'man.find': "<h4>搜索</h4><p>在顶栏的搜索框里输入（<strong>Ctrl+F</strong> / ⌘F 直接跳过去）。它搜的是<em>整个</em>聊天，不只是屏幕上的部分。<strong>Enter</strong> 和 <strong>Shift+Enter</strong> 在结果之间前后移动；结果面板把它们全列出来，每条带一点上下文。</p><ul><li><strong>不用管重音符号：</strong><code>cafe</code> 能找到 “café”，<code>sao paulo</code> 能找到 “São Paulo”，<code>lodz</code> 能找到 “Łódź”。（韩文、日文假名和印地文按原样匹配——在那些语言里，符号会改变词义。）</li><li><strong>打错字也没关系：</strong>什么都没找到时，它会从你自己的聊天里推荐相近的词——“你是不是要找 <em>restaurant</em>？”</li><li><strong>中文、日文、韩文</strong>两个字起就能搜。</li><li>面板可以按<strong>谁说的</strong>、<strong>什么类型</strong>（照片、链接…）和<strong>长短</strong>筛选，按日期排序。</li></ul><h4>Ctrl+K——一个框搞定一切</h4><p>输入日期（<code>2024-09-27</code>、<code>2024年9月</code>，或按这个聊天自己的顺序写 <code>27/9/2024</code>）就跳过去；输入词语就搜索；输入聊天名就打开它；或者直接说你想要什么——“照片”、“设置”、“PDF”。↑ ↓ 选择，Enter 前往，Esc 反悔。</p><h4>日子、词语和人</h4><p><strong>回忆 → 每一天</strong>列出每一天和那天说了多少。<strong>回忆 → 我们的话</strong>找出只属于你们的说法。群聊里，<strong>回忆 → 成员</strong>看谁说了什么。在那里右键（长按）一个词，就能在整个聊天里搜它。</p>",
+    'man.marks': "<h4>收藏一条消息</h4><p>鼠标移到消息上点 <strong>☆</strong>，或者按 <strong>B</strong> 收藏屏幕中间那条，或者右键（手机上长按）→ <strong>加书签</strong>。就这样。没有文件夹，没有标签，也没有效率焦虑。</p><h4>笔记</h4><p>每条收藏都可以带一段笔记——它为什么重要、后来发生了什么、只有你们俩才懂的梗。<strong>Enter</strong> 保存，<strong>Esc</strong> 取消。</p><h4>再找到它们</h4><ul><li>顶栏的 <strong>★</strong> 按钮打开收藏——这个聊天的，或者所有聊天的。</li><li>时间河上的 <strong>★</strong> 告诉你它们在哪；离得近的几个合成一个带数字的 ★。</li><li><strong>这一天</strong>会列出那天的收藏和笔记。</li></ul><p>删掉一条收藏只要点一下 ✕（还有“撤销”，万一手滑）。故意没有“全部删除”。</p><h4>纪念册</h4><p><strong>回忆 → 纪念册</strong>把你的收藏和笔记做成一本小书，可以打印或存成 PDF。生日、纪念日，或者随便一个星期二都行。</p><h4>把一段存成 PDF</h4><p>⚙ → <strong>保存聊天为 PDF…</strong>：整个聊天，或者你选的某天到某天。</p>",
+    'man.memories': "<p><strong>♡ 回忆</strong>按钮回顾整个聊天。里面的东西不会自己打开，也不会不请自来地弹出——它等你来找它。</p><ul><li><strong>今天</strong>——往年的今天你们说了什么、各种“第一次”、里程碑，还有几个随机挑出的瞬间。</li><li><strong>故事</strong>——按月把聊天写成一章一章。每天展示别的瞬间（设置 → 习惯里可以关掉）；📌 为那个月留住一个，✕ 永久隐藏一个。</li><li><strong>我们的话</strong>——只属于你们的说法：昵称、梗、七种拼法的“哈哈哈”。</li><li><strong>每一天</strong>——每一天，以及那些重要的日子。</li><li><strong>合集</strong>——照片、语音、地点和链接。</li><li><strong>成员</strong>（群聊）和<strong>数据</strong>——谁在说、什么时候、说了多少。通话和通知永远不算。</li><li><strong>纪念册</strong>——把收藏做成可以打印的书。</li></ul><p>✕ 隐藏任何一段回忆（在“我的更正”里可以撤销）；♡ 把它存成收藏。一段难过的日子可以整个不出现在回忆里：右键一条消息 → <strong>不在回忆中显示</strong>。</p>",
+    'man.media': "<h4>照片和视频</h4><p>它们在聊天里的样子跟 WhatsApp 一样，相册会归在一起。点一张打开：<strong>← →</strong> 前后翻，<strong>Esc</strong> 关闭。<strong>画廊</strong>按钮列出所有照片、视频、贴纸、语音和文件，可以筛选和排序。</p><p>照片快到屏幕上时才加载，加载时先占好位置，所以聊天永远不会在你眼皮底下跳。</p><h4>“此次导出未包含该媒体”</h4><p>WhatsApp 没有把那个文件放进导出——通常是因为它早于最近约 10,000 条消息，或者导出时没选媒体。查看器变不出来，但它会老实告诉你，而不是留一个洞。</p><h4>发了两次的照片</h4><p>导出里常常有同一张照片出现两次（又发了一遍、被转发回来）。查看器按像素比较图片——就在你的设备上，没有别人看。确定的时候（同一个文件，或者同一个人几秒后又发了一次的同一张图），它就只显示一次，并告诉你整理掉了多少张，附上<strong>查看</strong>和<strong>重新显示</strong>；只是看起来像、它拿不准的，才会先问你（<strong>让我看看</strong>）。在设置 → 习惯里可以关掉自动整理。面板把每组并排放好，有<strong>对比</strong>（并排、滑块、或只看差异）、<strong>严格 / 平衡 / 宽松</strong>，聊天特别大时还有<strong>停止</strong>。隐藏的重复照片是一条更正：随时可以撤销，导出文件永远不变。</p><h4>保存文件</h4><p>右键（长按）照片或文件 → <strong>保存文件</strong>。</p>",
+    'man.people': "<h4>名字和头像</h4><p>点聊天的名字：<strong>这一天</strong>会打开，最下面有<strong>联系人信息…</strong>（或<strong>群组信息…</strong>）——⚙ 菜单里也有。给任何人起一个显示名、配一张头像，给群改名，给这个聊天设背景。这些都是你写在导出上面的笔记，导出本身永远不会被动。</p><h4>哪一个是我</h4><p>⚙ → <strong>哪一个是我</strong>：两人聊天里左右互换，群聊里可以选任何一个人——想的话，就从他们那一边读一遍。</p><h4>查看器猜错的时候</h4><p>右键一条消息（手机上长按）→ <strong>显示不对？</strong>告诉它：一个“通话”其实是消息、某条消息的发送人不对、两个名字是同一个人、回复指错了消息、一组照片其实不是相册，或者日和月颠倒了。每一条更正：</p><ul><li>都存成你的笔记——导出文件<strong>永远不会被改</strong>；</li><li>都可以在<strong>我的更正</strong>（⚙ 菜单）里撤销；</li><li>都会跟着备份走，也会跟到同一个聊天的更新导出里。</li></ul><p>同一个菜单里还有<strong>复制文字</strong>、<strong>保存文件</strong>、<strong>复制给 AI</strong>（去掉名字和号码的版本，方便粘贴给 AI——复制前你能先看到具体内容）和<strong>复制这一行用于反馈</strong>。</p>",
+    'man.look': "<p>⚙ → <strong>设置</strong>。每个改动立刻生效，不用保存。它分成几页：</p><ul><li><strong>阅读</strong>——语言、文字大小、字体（系统字体，或像书一样的衬线）、气泡宽度、聊天列宽、密度。</li><li><strong>外观</strong>——<strong>主题</strong>（底色：明亮、浅色、简洁、深色）、<strong>皮肤</strong>（装饰：无、熊猫、小猪，以及它的图案）、<strong>强调色</strong>（十四种颜色的调色盘——最后一格可以选你自己的任何颜色），还有每个聊天背后的<strong>壁纸</strong>。</li><li><strong>习惯</strong>——一些小习惯：重新打开时回到上次读到的地方、隐藏导出里重复的照片、关掉照片时找到它的位置、搜索面板、每天一个新故事。</li><li><strong>你的数据</strong>——备份、保存的聊天文字、缓存的预览图。</li><li><strong>关于</strong>——版本、承诺，以及这本说明书。</li></ul><h4>熊猫</h4><p>一开始是<strong>浅色 + 熊猫 + 竹林</strong>——绿色的，有熊猫的那个。希望设备变深色时查看器也跟着变？在“主题”下勾选<strong>跟随这台设备的深色模式</strong>。168 种搭配全都保证文字清楚（我们查过，熊猫坚持的）。</p><h4>表情</h4><p>表情用内置在文件里的 Noto Color Emoji 来画，所以在每台电脑和安卓手机上都长得一样。Safari 会显示苹果自己的表情。</p>",
+    'man.data': "<h4>东西都放在哪</h4><p>在这个浏览器、这台设备上：你加的名字、头像、收藏、笔记和更正；你打开过的聊天的文字（列表才能再打开它们）；小的照片预览（30 天不用就自动忘掉）；你的设置。照片和视频本身<strong>从不</strong>保存，也从不存到别的地方。</p>",
+    'man.data2': "<h4>备份</h4><p>设置 → 你的数据 → <strong>导出备份</strong>，存成一个 <code>.json</code>，里面是你加过的所有东西。它<em>不</em>包含聊天和照片——但包含被收藏消息的文字，所以请放在私密的地方。在另一台设备上<strong>导入备份</strong>，再打开你的导出，一切都回来了。</p><h4>存档副本，放几十年</h4><p>⚙ → <strong>保存存档副本…</strong>：一个 <code>.zip</code>，里面有一字不差的导出、不需要脚本的 <code>chat.html</code>、纯文本的 <code>chat.txt</code> 和你的笔记。2050 年照样能读，有没有这个查看器都行。</p><h4>它永远不会做的事</h4><p>上传任何东西。改动或删除你的导出。提供“忘掉全部回忆”的按钮。追踪你。放广告。求你打五星好评。</p>",
+    'man.keys': "<table class=\"man-keys\"><thead><tr><th>按键</th><th>在哪里</th><th>作用</th></tr></thead><tbody><tr><td><kbd>Ctrl/⌘ F</kbd></td><td>聊天中</td><td>跳到搜索框</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Shift Enter</kbd></td><td>搜索框</td><td>下一个 / 上一个结果</td></tr><tr><td><kbd>Ctrl/⌘ K</kbd></td><td>任何地方</td><td>搜索或跳转：日期、词语、聊天、命令</td></tr><tr><td><kbd>F</kbd></td><td>聊天中</td><td>打开 / 关闭沉浸阅读</td></tr><tr><td><kbd>B</kbd></td><td>聊天中</td><td>收藏屏幕中间那条消息</td></tr><tr><td><kbd>Esc</kbd></td><td>任何地方</td><td>关掉最上面的东西（一次一个）</td></tr><tr><td>返回</td><td>手机 / 浏览器</td><td>跟 Esc 一样</td></tr><tr><td><kbd>← →</kbd></td><td>照片</td><td>上一张 / 下一张</td></tr><tr><td>方向键、<kbd>Enter</kbd></td><td>画廊</td><td>在缩略图之间移动、打开</td></tr><tr><td><kbd>← →</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>时间线 · 时间河</td><td>在聊天中移动 · 在月份之间移动</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>收藏的笔记</td><td>保存 / 取消</td></tr><tr><td><kbd>Tab</kbd>、<kbd>Enter</kbd></td><td>顶栏</td><td>从聊天名字打开“这一天”</td></tr><tr><td><kbd>↑ ↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>设置 · 这本说明书</td><td>在各页之间移动</td></tr></tbody></table><p>在输入框里打字时快捷键不会触发，所以搜索框里的 “B” 就只是一个 B。</p>",
+    'man.help': "<dl class=\"man-faq\"><dt>WhatsApp 里这个聊天没有“导出聊天”</dt><dd>聊天里有人打开了<strong>高级聊天隐私</strong>，这样谁都导出不了。在那之前导出的文件这里照样能打开。</dd><dt>“这看起来不像 WhatsApp 聊天”</dt><dd>你拖进来的东西里没有聊天文字（一张照片、一个 PDF）。请拖导出的 <code>.zip</code> 本身，或者装着聊天 <code>.txt</code> 的那个文件夹。</dd><dt>“这个 ZIP 已损坏” / “不是 ZIP”</dt><dd>文件在路上被截断了。重新导出或重新复制一次。加密的 ZIP：先解压，再拖文件夹进来。</dd><dt>照片显示“未包含”</dt><dd>WhatsApp 没放进去（早于最近约 10,000 条消息，或导出时没选媒体）。</dd><dt>日期好像反了（5 月 3 日显示成 3 月 5 日）</dt><dd>右键任意一条消息 → <strong>显示不对？</strong> → 日和月的顺序。</dd><dt>我的收藏不见了</dt><dd>换了浏览器、用了隐私窗口或清除了网站数据，都会从空白开始。导入你的备份，再打开导出文件。</dd><dt>好像卡住了</dt><dd>⚙ → <strong>刷新聊天视图</strong>会重建屏幕上的内容。还是怪怪的？⚙ → <strong>加载其他聊天</strong>。</dd><dt>感觉有点慢</dt><dd>一个 123,000 条消息的聊天，在普通电脑上两三秒就能打开；五十万条也行。给它一点时间——再泡杯茶。</dd><dt>发现了 bug？</dt><dd>右键那一行 → <strong>复制这一行用于反馈</strong>：你的文字会被替换掉，只保留格式，发给谁都没关系。</dd></dl><p>更详细的完整说明书随查看器一起提供：<code>docs/MANUAL.md</code>（英文）和 <code>docs/使用手册.md</code>（中文）。</p>",
     'userSwitcher.title': '哪一个是我？',
     'userSwitcher.msgCount': '{n} 条消息',
     'profile.titleGroup': '群组信息',
@@ -7853,8 +8140,6 @@ const STRINGS = {
     'ai.ph.deleted': '<已删除的消息>',
     'ai.ph.location': '<位置>',
     'ai.ph.contact': '<联系人名片>',
-    'info.section.manual': '完整手册',
-    'info.manual': '更详细的说明——查看器绝不会做的事、它是怎么工作的、每一个功能，以及出问题时怎么办——都在随附的使用手册里：<code>docs/使用手册.md</code>（中文）和 <code>docs/MANUAL.md</code>（English）。',
     'profile.uploadContact': '点击上传头像',
     'profile.uploadYou': '点击上传你的头像',
     'profile.contactNamePh': '联系人名称',
@@ -7895,7 +8180,6 @@ const STRINGS = {
     'bookmarks.removed': '已移除书签。',
     'bookmarks.saveFailed': '无法在浏览器里保存这个书签（磁盘满了吗？）——在关闭这个聊天之前它仍然显示。',
     'bookmarks.removedNote': '已移除书签和它的备注。',
-    'settings.themeFollows': '在你选择之前，跟随这台设备的浅色或深色设置。',
     'menu.contactInfo': '联系人或群组信息',
     'menu.jumpDate': '跳转到日期…',
     'archive.menu': '保存存档副本…',
@@ -8024,7 +8308,6 @@ const STRINGS = {
     'album.title': '相册',
     'album.photos': '{n} 张照片',
     'settings.title': '设置',
-    'settings.appearance': '外观',
     'settings.fontFamily': '字体',
     'settings.fontSystem': '系统字体',
     'settings.fontSerif': '衬线（书本风格）',
@@ -8041,6 +8324,9 @@ const STRINGS = {
     'settings.uploadImage': '上传图片',
     'settings.clearWallpaper': '清除壁纸',
     'accent.green':  '绿色',
+    'accent.custom': "你自己的颜色",
+    'accent.customPick': "选择你自己的颜色",
+    'settings.doodleMore': "图案细节（密度、线条）",
     'accent.cyan':   '青色',
     'accent.blue':   '蓝色',
     'accent.indigo': '靛蓝',
@@ -8085,9 +8371,7 @@ const STRINGS = {
     'profile.bgHint': '仅用于此聊天的自定义图片，按联系人保存在浏览器中。',
     'profile.bgUpload': '上传图片',
     'profile.bgClear': '移除',
-    'settings.behaviour': '行为',
     'settings.autoLocate': '关闭照片时跳到它在聊天中的位置',
-    'settings.yourData': '你的数据',
     'settings.exportBackup': '导出备份',
     'settings.importBackup': '导入备份',
     'settings.dataHint': '导出保存在这个浏览器里的全部内容——名字、头像、"我"的选择、更正、收藏（连同被收藏消息的文字）、笔记——以及你的设置，存成一个 JSON 文件。在其他设备上或清除浏览器数据后导入即可恢复。聊天文件本身（其余的消息、照片）不在其中。',
@@ -8138,7 +8422,7 @@ const STRINGS = {
     'mem.nav.story': '故事',
     'mem.nav.words': '我们的话',
     'mem.nav.days': '每一天',
-    'mem.nav.collections': '收藏',
+    'mem.nav.collections': '合集',
     'mem.nav.people': '成员',
     'mem.nav.numbers': '数据',
     'mem.nav.keepsake': '纪念册',
@@ -8214,7 +8498,7 @@ const STRINGS = {
     'mem.days.more': '多',
     'mem.days.noBursts': '暂时没有特别突出的日子。',
     'mem.days.note': '重要的日子是指比那段时间平常聊得多得多的日子 — 在本机找出。✕ 让某一天不再作为回忆显示；它仍然计入数据。',
-    'mem.col.title': '收藏',
+    'mem.col.title': '合集',
     'mem.col.photos': '照片 · {n}',
     'mem.col.voice': '语音 · {n}',
     'mem.col.places': '地点 · {n}',
@@ -8307,6 +8591,8 @@ const STRINGS = {
     'river.month': '{month} · {n} 条消息',
     'river.monthPhotos': '{month} · {n} 条消息 · {p} 张照片',
     'river.bookmark': '★ {date}——{what}',
+    'river.bookmarks': '★ 这里有 {n} 条收藏（{dates}）——点一下来选',
+    'river.allBookmarks': '在收藏里看全部 {n} 条…',
     'day.title': '这一天',
     'day.photo1': '1 张照片',
     'day.photos': '{n} 张照片',
@@ -8443,6 +8729,7 @@ function setLanguage(lang) {
   }
   // Recent-chats list contains a translated empty-state — refresh it.
   if (typeof refreshRecentChats === 'function') refreshRecentChats();
+  if (typeof refreshBookLabels === 'function') refreshBookLabels();
 }
 
 function toggleLanguage() {
@@ -9363,7 +9650,19 @@ function buildRecentChatCard(meta, kept) {
   const nameEl = document.createElement('div');
   nameEl.className = 'rc-name';
   nameEl.textContent = displayName;
-  info.appendChild(nameEl);
+  // When it was last opened sits at the name's right, where WhatsApp shows a
+  // chat's time, so the line under it keeps room for the counts.
+  const top = document.createElement('div');
+  top.className = 'rc-top';
+  top.appendChild(nameEl);
+  if (meta.lastOpenedAt) {
+    const when = document.createElement('span');
+    when.className = 'rc-when';
+    when.textContent = timeAgo(meta.lastOpenedAt);
+    when.title = t('library.openedAgo', { ago: when.textContent });
+    top.appendChild(when);
+  }
+  info.appendChild(top);
   const metaEl = document.createElement('div');
   metaEl.className = 'rc-meta';
   const parts = [];
@@ -9372,7 +9671,6 @@ function buildRecentChatCard(meta, kept) {
   }
   if (meta.messageCount) parts.push(t('library.msgCount', { n: meta.messageCount.toLocaleString() }));
   if (bookmarkCount) parts.push(`★ ${bookmarkCount}`);
-  if (meta.lastOpenedAt) parts.push(t('library.openedAgo', { ago: timeAgo(meta.lastOpenedAt) }));
   if (kept === false) parts.push(t('list.needsFile'));      // not kept on this device: its export is chosen again
   metaEl.textContent = parts.join(' · ') || t('library.savedChat');
   info.appendChild(metaEl);
@@ -9382,6 +9680,7 @@ function buildRecentChatCard(meta, kept) {
   pinBtn.className = 'rc-pin';
   pinBtn.innerHTML = '<span class="rc-pin-icon"></span>';
   pinBtn.title = meta.pinned ? t('library.unpin') : t('library.pin');
+  pinBtn.setAttribute('aria-pressed', meta.pinned ? 'true' : 'false');
   pinBtn.addEventListener('click', async e => {
     e.stopPropagation();
     // Only this field, on what is stored now (the card may be older than
@@ -9408,10 +9707,15 @@ function buildRecentChatCard(meta, kept) {
     refreshRecentChats();
   });
 
+  // 📌 and ✕ take their own place after the text (2026-11-29, Lai: "the pin
+  // covers things"): they were laid over the name and the line under it.
+  const acts = document.createElement('div');
+  acts.className = 'rc-acts';
+  acts.appendChild(pinBtn);
+  acts.appendChild(rmBtn);
   card.appendChild(av);
   card.appendChild(info);
-  card.appendChild(pinBtn);
-  card.appendChild(rmBtn);
+  card.appendChild(acts);
 
   card.tabIndex = 0;
   card.setAttribute('role', 'listitem');
@@ -10222,7 +10526,10 @@ function releaseAllFocusTraps() {
   } catch (_) { /* nothing to give focus back to */ }
 }
 
-function openInfoModal() {
+/* The manual (36): opens on the chapter it was left on in this visit, or
+   on `chapter` when one is named. */
+function openInfoModal(chapter) {
+  showManualPage(chapter);
   $('info-modal').classList.add('open');
   trapFocus($('info-modal'));
 }
@@ -10955,7 +11262,7 @@ function updateScrollDateIndicator() {
     }
   }
   // The time river and This day follow the reader (33).
-  if (topMsgIdx >= 0) riverFollow(topMsgIdx);
+  if (topMsgIdx >= 0) { riverFollow(topMsgIdx); noteReadingPlace(topMsgIdx); }
   dayFollow();
 }
 
@@ -11132,9 +11439,21 @@ const OLD_COMBINED_THEMES = {
   bamboo: ['light', 'panda', 'bamboo'], ink: ['light', 'panda', 'ink'], nightbamboo: ['dark', 'panda', 'bamboo'],
   sakura: ['light', 'pig', 'sakura'], peach: ['light', 'pig', 'peach'], strawberrynight: ['dark', 'pig', 'sakura'],
 };
+/* An accent's palette: one of the fourteen, or "custom" — the reader's own
+   colour from the palette's last swatch (2026-11-29), its darker partner
+   derived (22 % toward black). Readability is still applyReadableColors'. */
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+function accentPal(s) {
+  if (s.accent === 'custom' && HEX_RE.test(s.accentHex || '')) {
+    const n = parseInt(s.accentHex.slice(1), 16), k = 0.78;
+    const dark = '#' + [16, 8, 0].map(sh => Math.round(((n >> sh) & 255) * k).toString(16).padStart(2, '0')).join('');
+    return { a: s.accentHex.toLowerCase(), b: dark };
+  }
+  return ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+}
 /* The accent's two colours as shown on this theme. */
 function accentColours(s) {
-  const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+  const pal = accentPal(s);
   // Clean's default accent is WhatsApp's current teal (the green would be
   // loud on its white header); any accent the reader picks still applies.
   if (s.theme === 'clean' && s.accent === 'default') return { a: '#00a884', b: '#008069' };
@@ -11228,7 +11547,7 @@ function mascotSVG(look, size, zzz) {
 function applySkin(s) {
   const root = document.documentElement.style;
   if (s.skin === 'panda' || s.skin === 'pig') {
-    const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default, dark = s.theme === 'dark';
+    const pal = accentPal(s), dark = s.theme === 'dark';
     const acc = accentColours(s);
     const doodle = dark ? (pal.ddoodle || acc.a) : (pal.doodle || acc.b);
     // On a coloured header (Bright's, a colour family's) the hero pattern is
@@ -11251,7 +11570,7 @@ const DEFAULT_SETTINGS = {
   density: 'normal',
   fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
   theme: 'light',           // surfaces: bright | light | clean | dark
-  themePicked: false,       // false: the theme follows the device's light / dark setting (2026-11-23)
+  themePicked: true,        // a new reader opens on Light + Panda + Bamboo (Lai, 2026-11-29); false = follow the device's dark mode (Settings → Look)
   skin: 'panda',            // decoration: none | panda | pig
   accent: 'bamboo',         // colour (ACCENT_PALETTES) — light + panda + bamboo = 竹林, Lai's default since Phase 5
   doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
@@ -11263,6 +11582,8 @@ const DEFAULT_SETTINGS = {
   storyChanges: true,       // Memories → Story shows other real moments each day (Lai, 2026-10-15)
   keepChatText: true,       // the list opens a chat with one click: its text kept on this device (32; Lai, 2026-11-25)
   copyRule: { level: 'balanced', win: 60, same: true },   // photos sent twice: how strict, how far apart, same person (25)
+  resumeReading: true,      // a chat reopens where it was last read (37, 2026-11-29)
+  autoHideCopies: true,     // photos the export holds twice, when sure, are hidden by themselves (2026-11-29)
   showSearchPanel: true,    // When true, typing in search auto-opens the
                             // results panel. Off-switch lives here only —
                             // no toolbar toggle, no × on the panel itself.
@@ -11337,9 +11658,12 @@ function sanitizeSettings(raw, report) {
   oneOf('theme', THEME_KEYS);
   // A theme other than the default was chosen by the reader in an older
   // version (there was no device-following then): it stays theirs.
+  // (2026-11-29) Settings from before the device-following switch existed
+  // never followed the device: they keep their theme. Someone who has been
+  // following it (themePicked: false stored by 2.0.0) still does.
   if (typeof raw.themePicked === 'boolean') out.themePicked = raw.themePicked;
   else if (raw.themePicked !== undefined) bad();
-  else out.themePicked = out.theme !== DEFAULT_SETTINGS.theme;
+  else out.themePicked = true;
   // Following the device only ever gives the default or Dark: any other
   // stored theme was the reader's choice.
   if (!out.themePicked && out.theme !== DEFAULT_SETTINGS.theme && out.theme !== 'dark') out.themePicked = true;
@@ -11348,7 +11672,9 @@ function sanitizeSettings(raw, report) {
   oneOf('doodleLine', Object.keys(DOODLE_LINE));
   oneOf('doodleStrength', Object.keys(DOODLE_STRENGTH));
   if (raw.settingsVersion !== undefined) { if (Number.isInteger(raw.settingsVersion) && raw.settingsVersion > 0 && raw.settingsVersion < 100) out.settingsVersion = raw.settingsVersion; else bad(); }
-  oneOf('accent', ACCENT_KEYS);
+  if (raw.accent === 'custom' && HEX_RE.test(raw.accentHex || '')) { out.accent = 'custom'; out.accentHex = raw.accentHex.toLowerCase(); }
+  else oneOf('accent', ACCENT_KEYS);
+  if (raw.accentHex !== undefined && HEX_RE.test(raw.accentHex) && !out.accentHex) out.accentHex = raw.accentHex.toLowerCase();
   if (raw.fontFamily !== undefined) out.fontFamily = FONT_STACKS[raw.fontFamily] ? raw.fontFamily : 'system';
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
   if (raw.copyRule !== undefined) {
@@ -11356,7 +11682,7 @@ function sanitizeSettings(raw, report) {
     if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && [60, 300, 1800, 86400].includes(r.win) && typeof r.same === 'boolean') out.copyRule = { level: r.level, win: r.win, same: r.same };
     else bad();
   }
-  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel']) {
+  for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel', 'autoHideCopies', 'resumeReading']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] === 'boolean') out[k] = raw[k]; else bad();
   }
@@ -11599,7 +11925,7 @@ function applySettings(s) {
   // Accent: the colour. A colour family on Light or Dark tints the surfaces
   // as its old combined theme did (body.theme-light.tint-bamboo …); any
   // other accent tints the header and your bubbles from its own colour.
-  const pal = ACCENT_PALETTES[s.accent] || ACCENT_PALETTES.default;
+  const pal = accentPal(s);
   const tint = pal.tint && (dark ? pal.tint.dark : s.theme === 'light' && pal.tint.light) ? s.accent : null;
   for (const k of ACCENT_KEYS) if (ACCENT_PALETTES[k].tint) b.classList.toggle('tint-' + k, k === tint);
   const acc = accentColours(s);
@@ -11656,7 +11982,10 @@ if (_darkScheme && _darkScheme.addEventListener) _darkScheme.addEventListener('c
    Idempotent — a no-op once the key is gone. */
 try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* storage blocked — nothing stored either */ }
 
-function openSettings() {
+/* Settings in pages (36): opens on the page it was left on in this visit,
+   or on `page` ('reading', 'look', 'habits', 'data', 'about'). */
+function openSettings(page) {
+  showSettingsPage(page);
   syncSettingsUI();
   refreshPreviewLine();
   refreshKeptLine();
@@ -11682,6 +12011,8 @@ function syncSettingsUI() {
   if ($('set-language')) $('set-language').value = CURRENT_LANG;
   if ($('set-show-search-panel')) $('set-show-search-panel').checked = settings.showSearchPanel !== false;
   $('set-story-changes').checked = settings.storyChanges !== false;
+  $('set-auto-copies').checked = settings.autoHideCopies !== false;
+  $('set-resume').checked = settings.resumeReading !== false;
   $('set-keep-text').checked = settings.keepChatText !== false;
   // The three appearance choices, each marked in its own grid.
   syncAppearanceUI();
@@ -11739,9 +12070,19 @@ for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-l
    accent; the pattern controls appear only with a skin. */
 /* Says, under Theme, that it follows the device until one is picked. */
 function syncThemeHint() {
-  const h = $('theme-follow-hint');
-  if (h) h.hidden = !!settings.themePicked;
+  $('set-theme-follow').checked = !settings.themePicked;
 }
+/* "Follow this device's dark mode" (2026-11-29): off for a new reader — the
+   viewer opens on Light + Panda + Bamboo (Lai: "a new person lands on the
+   panda green page") — and on for anyone who chooses it. On: Dark while the
+   device is dark, Light while it is not. */
+$('set-theme-follow').addEventListener('change', e => {
+  settings.themePicked = !e.target.checked;
+  if (!settings.themePicked) settings.theme = deviceTheme(settings);
+  applySettings(settings);
+  saveSettings(settings);
+  syncAppearanceUI();
+});
 function syncAppearanceUI() {
   syncThemeHint();
   for (const [grid, key] of [['wp-grid', 'theme'], ['skin-grid', 'skin'], ['accent-grid', 'accent']]) {
@@ -11757,6 +12098,10 @@ function syncAppearanceUI() {
   $('set-doodle-line').value = settings.doodleLine || 'medium';
   $('set-doodle-strength').value = settings.doodleStrength || 'medium';
   $('doodle-row').hidden = settings.skin === 'none';
+  const on = settings.accent === 'custom' ? null : $('accent-grid').querySelector(`[data-accent="${settings.accent}"]`);
+  $('accent-now').textContent = on ? on.querySelector('.theme-tile-label').textContent : t('accent.custom') + ' ' + (settings.accentHex || '');
+  $('set-accent-custom').value = settings.accentHex || '#3e7d5a';
+  $('accent-custom-tile').classList.toggle('active', settings.accent === 'custom');
 }
 for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid', 'skin', SKIN_KEYS], ['accent-grid', 'accent', ACCENT_KEYS]]) {
   $(grid).addEventListener('click', e => {
@@ -11983,7 +12328,31 @@ $('data-import-file').addEventListener('change', async e => {
     showCorrToast(t('alert.importFailed', { msg: err.message }));
   }
 });
-
+/* Photos sent twice, hidden by themselves when sure (25-photo-copies.js). */
+$('set-auto-copies').addEventListener('change', e => {
+  settings.autoHideCopies = e.target.checked;
+  saveSettings(settings);
+});
+/* Reopen a chat where it was last read (37). */
+$('set-resume').addEventListener('change', e => {
+  settings.resumeReading = e.target.checked;
+  saveSettings(settings);
+});
+/* The palette's last swatch: any colour (the browser's own colour picker). */
+$('set-accent-custom').addEventListener('input', e => {
+  if (!HEX_RE.test(e.target.value)) return;
+  settings.accent = 'custom';
+  settings.accentHex = e.target.value.toLowerCase();
+  applySettings(settings);
+  saveSettings(settings);
+  syncAppearanceUI();
+});
+$('accent-grid').addEventListener('keydown', e => {
+  const tile = e.target.closest('.accent-tile[data-accent]');
+  if (!tile || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault();
+  tile.click();
+});
 /* ============================================================
    BOOKMARKS — star/unstar messages, view the saved list
    ============================================================ */
@@ -16910,21 +17279,25 @@ function showCorrToast(text, undoFn, extra) {
   _corrToastTimer = setTimeout(() => el.classList.remove('open'), 6000);
 }
 /* Run a change to the corrections, persist + re-apply, offer Undo. */
-async function changeCorrections(mutate, savedText, extra) {
+async function changeCorrections(mutate, savedText, extra, quiet) {
   const c = corrStore(true);
   const before = JSON.stringify(c);
   mutate(c);
-  if (JSON.stringify(c) === before) return;
+  if (JSON.stringify(c) === before) return null;
   const meta = state.chatMeta, gen = state.loadGen;
   const saved = await commitCorrections();
   // Undo belongs to THIS chat: if another chat has been opened since, it
   // does nothing (the notice is also closed when a chat is reset).
-  showCorrToast(saved === false ? t('corr.saveFailed') : (savedText || t('corr.saved')), async () => {
+  const undo = async () => {
     if (state.loadGen !== gen || state.chatMeta !== meta) return;
     state.chatMeta.corrections = sanitizeCorrections(JSON.parse(before), () => {});
     await commitCorrections();
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
-  }, extra);
+  };
+  // `quiet`: the caller says it in its own words (and offers this Undo itself).
+  if (quiet && saved !== false) return undo;
+  showCorrToast(saved === false ? t('corr.saveFailed') : (savedText || t('corr.saved')), undo, extra);
+  return undo;
 }
 
 async function copyToClipboard(text) {
@@ -18621,6 +18994,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   keepOpenChatText();                        // the list opens it with one click next time (32)
   showKeptTextNote();
   markOpenChatInList();                      // the list beside the chat shows which one is open (04)
+  resumeReading();                           // back where it was last read (37)
   dayAfterOpen();                            // This day (33)
   // Is this another export of a chat opened before? Asked, never assumed (L-26).
   if (!opts.combined && !state.chatLinkedFrom) offerEarlierChat();
@@ -19675,7 +20049,7 @@ function wireToolbar() {
   async function jumpToTimelinePct(pct, isCurrent, size) {
     const total = state.messages.length;
     if (!total || !state.chatArea) return;
-    const opts = size ? { size } : undefined;
+    const opts = size ? { size, before: PREVIEW_BEFORE } : undefined;
     if (pct >= 0.999) {
       await ensureRendered(total - 1, isCurrent, opts);
       if (isCurrent && !isCurrent()) return;
@@ -19716,7 +20090,8 @@ function wireToolbar() {
          only overwrite `scrubWant`; the loop then renders the latest one
          (no 120 ms debounce that kept the chat still during a long drag,
          no backlog of stale positions).
-       - Renders build a small preview window (PREVIEW_WINDOW rows).
+       - Renders build a small preview window (PREVIEW_WINDOW rows, most of
+         them below the message: it goes to the top of the chat).
        - The session ends when the release's render has landed — not on
          pointerup, which used to let an older render finish afterwards
          and snap the thumb back for a moment.
@@ -21021,7 +21396,13 @@ const JUMP_WINDOW = 1000;          // rows materialised on a jump (≈500 each s
 // While the timeline is being dragged: a small window, ~15× cheaper to build
 // and lay out (a 1,000-row jump took 165–300 ms to paint on 123k, so a live
 // drag froze the page in steps). Lazy loading grows it after the release.
-const PREVIEW_WINDOW = 80;
+// 2026-11-29: lopsided — the dragged-to message goes to the TOP of the chat,
+// so rows above it are never seen while dragging: 8 above, 40 below (the
+// same 40 below as the old centred 80, so the screen is just as full) —
+// 48 rows to lay out instead of 80. Measured on 123k at 4× CPU slowdown:
+// layout and paint during a drag ≈ 0.6×. At the chat's end the window
+// slides back so it still holds 48 rows.
+const PREVIEW_WINDOW = 48, PREVIEW_BEFORE = 8;
 async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
   const chatArea = state.chatArea;
   if (!chatArea || !state.messages.length) return;
@@ -21030,6 +21411,15 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
   const half = Math.floor((opts.size || JUMP_WINDOW) / 2);
   let start = Math.max(0, centreIdx - half);
   let end   = Math.min(state.messages.length, centreIdx + half);
+  if (opts.before != null && opts.size) {
+    // A lopsided window (the timeline's preview): `before` rows above the
+    // message, the rest below; at either end of the chat it slides to keep
+    // its size.
+    start = centreIdx - opts.before;
+    end = start + opts.size;
+    if (end > state.messages.length) { end = state.messages.length; start = end - opts.size; }
+    if (start < 0) { start = 0; end = Math.min(state.messages.length, opts.size); }
+  }
   start = getDisplayableIdx(start);
 
   // Build the whole window into a detached fragment. Reuses cached element
@@ -21096,7 +21486,11 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
    edge, so jumps now always take the clean atomic rebuild. */
 async function ensureRendered(targetIdx, isCurrent, opts) {
   targetIdx = getDisplayableIdx(targetIdx);
-  if (targetIdx >= state.renderStartIdx && targetIdx < state.renderEndIdx) return;
+  const inside = targetIdx >= state.renderStartIdx && targetIdx < state.renderEndIdx;
+  // The timeline's preview puts the message at the top: it needs rows under
+  // it too, or a slow drag reached the window's last row with nothing below.
+  const short = inside && opts && opts.before != null && state.renderEndIdx < state.messages.length && state.renderEndIdx - targetIdx < 24;
+  if (inside && !short) return;
   await renderWindowAround(targetIdx, isCurrent, opts);
 }
 
@@ -21921,7 +22315,11 @@ function keepReaderPlace(el, change) {
   const r = ca.getBoundingClientRect();
   const line = r.top + ca.clientHeight / 2;
   const before = el.getBoundingClientRect();
+  // At the very end of the chat the newest message is what is read: it stays
+  // at the bottom while a photo above it takes its size (2026-11-29).
+  const atEnd = state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
   change();
+  if (atEnd && !_scrubbingActive) { ca.scrollTop = ca.scrollHeight; return; }
   if (!el.isConnected || before.bottom > line) return;   // at or below the middle: what the reader looks at does not move
   const delta = el.getBoundingClientRect().height - before.height;
   if (delta) ca.scrollTop += delta;
@@ -22410,12 +22808,15 @@ function showChatBackPill(context) {
     label.textContent = t('pill.back');
   }
   pill.hidden = false;
+  // "Undo" floats above it (33-river-day.js: the bottom stack).
+  document.documentElement.style.setProperty('--pill-h', (pill.offsetHeight + 8) + 'px');
 }
 
 function hideChatBackPill() {
   _backPillContext = null;
   const pill = $('chat-back-pill');
   if (pill) pill.hidden = true;
+  document.documentElement.style.setProperty('--pill-h', '0px');
 }
 
 (function wireChatBackPill() {
@@ -23279,7 +23680,44 @@ async function scanPhotoCopiesOnce() {
   // can take a while, and writing back any earlier read would undo what was
   // saved meanwhile (a backup import, a new name or photo).
   await dbUpdate(meta.chatId, stored => { stored.copyScan = meta.copyScan; });   // false: asked again next time
-  if (list.length) showCopyNote(list);
+  if (!list.length) return;
+  // (2026-11-29, Lai: "hundreds of copies — must people tick them one by
+  // one? When they are this alike it is the export's doing: remove them
+  // safely.") The same file, or the same picture at the "sure" level (sent
+  // by the same person seconds apart), is hidden at once; only look-alikes
+  // are asked about. Still a correction — listed, undoable, the export
+  // untouched — and said plainly in a note that stays until it is read.
+  const sure = settings.autoHideCopies !== false ? list.filter(p => p.sure) : [];
+  const rest = list.filter(p => !sure.includes(p));
+  if (sure.length) await autoHidePhotoCopies(sure, gen);
+  if (rest.length && gen === state.loadGen) showCopyNote(rest);
+}
+/* Hide the sure copies and say so: how many, See them, Undo. */
+async function autoHidePhotoCopies(list, gen) {
+  const undo = await changeCorrections(c => {
+    for (const { keep, copy, same } of list) {
+      const fp = fpOf(copy);
+      const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
+      r.copy = 'hidden'; r.at = Date.now(); r.keep = fpOf(keep); r.why = same ? 'same' : 'sure'; r.auto = true;
+    }
+  }, null, null, true);
+  if (gen !== state.loadGen) return;
+  const old = document.getElementById('copy-auto-note');
+  if (old) old.remove();
+  const note = _corrEl('div', 'media-note copy-note');
+  note.id = 'copy-auto-note';
+  note.setAttribute('role', 'status');
+  note.appendChild(_corrEl('span', 'who-q', t(list.length === 1 ? 'copies.autoOne' : 'copies.auto', { n: list.length.toLocaleString() })));
+  const btn = (k, run, cls) => {
+    const b = _corrEl('button', 'pm-btn' + (cls ? ' ' + cls : ''), t(k));
+    b.type = 'button';
+    b.addEventListener('click', async () => { note.remove(); if (state.loadGen === gen) await run(); });
+    note.appendChild(b);
+  };
+  btn('copies.seeThem', openHiddenCopies);
+  if (undo) btn('copies.autoUndo', async () => { await undo(); showCorrToast(t('copies.autoUndone')); });
+  btn('copies.autoOk', () => {}, 'primary');
+  floatNote(note);
 }
 /* While the background search runs, a quiet line says so (it floats, so the
    chat doesn't move) — and Memories → Collections shows the same. */
@@ -23327,7 +23765,32 @@ function showCopyNote(list) {
   if (sure.length) btn('copies.showOnce', () => hidePhotoCopies(sure));
   btn('copies.review', () => openCopiesPanel('all'));
   btn('copies.notNow', () => {});
-  mainStage.appendChild(note);
+  floatNote(note);
+}
+
+/* Notes that float over the bottom of the chat ("photos sent twice", "a
+   newer export of …") go into one stack, one above the other — two of them
+   at once used to lie exactly on top of each other (2026-11-29 scan). The
+   chat gets that much room at its bottom while they show, so the last
+   message can still be scrolled out from under them (padding at the bottom:
+   nothing being read moves). */
+function floatNote(note) {
+  let host = document.getElementById('float-notes');
+  if (!host || host.parentNode !== mainStage) {
+    host = document.createElement('div');
+    host.id = 'float-notes';
+    mainStage.appendChild(host);
+    if (window.ResizeObserver) new ResizeObserver(() => {
+      const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
+      // At the very bottom the newest message stays in sight, above the notes.
+      const atEnd = ca && state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
+      if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
+      if (atEnd) ca.scrollTop = ca.scrollHeight;
+      // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
+      document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
+    }).observe(host);
+  }
+  host.appendChild(note);
 }
 
 /* A pair's two pictures, loaded only when they scroll into view and never
@@ -24926,7 +25389,7 @@ async function offerEarlierChat() {
   btn('link.use', () => linkToEarlierChat(r.chatId), 'primary');
   btn('link.different', () => refuseEarlierChat(r.chatId));
   btn('copies.notNow', () => {});
-  mainStage.appendChild(note);
+  floatNote(note);
 }
 
 /* "Use it": this export's record points at the saved chat; bookmarks made
@@ -25512,18 +25975,29 @@ function buildRiver() {
   frag.append(yearRow, marks);
   host.appendChild(frag);
   _river = { first, bars, years, yearRow, cur: -1, stop: -1, gen: state.loadGen, marks };
-  riverMarks();
-  layoutRiverYears();
+  riverMarks();                  // lays the years out too, after the ★
   const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
   riverFollow(top >= 0 ? top : state.messages.length - 1);
 }
-/* A line and a label where each year starts, where there is room
-   (≥ 44 px apart; the first year is the start date beside the river). O(years). */
+/* A line where each year starts (≥ 44 px apart; the first year is the start
+   date beside the river) and its number under the slider, like an axis —
+   its own row, so a year never fights a ★ (2026-11-29). The number sits
+   right of its line, or left of it at the river's end; none where the
+   start / end dates share that row (a phone) or where it would touch the
+   year before. O(years). */
+const YEAR_LABEL_W = 30;
 function layoutRiverYears() {
   if (!_river) return;
-  const w = $('tl-river').getBoundingClientRect().width;
+  const rr = $('tl-river').getBoundingClientRect(), w = rr.width;
+  const rowTop = rr.bottom + 15, rowBottom = rowTop + 11;
+  const blocked = [];
+  for (const id of ['tl-start', 'tl-end']) {
+    const r = $(id) && $(id).getBoundingClientRect();
+    if (r && r.width && r.top < rowBottom && r.bottom > rowTop) blocked.push([r.left - rr.left - 6, r.right - rr.left + 6]);
+  }
+  const free = (from, to) => from >= 0 && to <= w && blocked.every(([a, b]) => to <= a || from >= b);
   const frag = document.createDocumentFragment();
-  let lastX = -Infinity;
+  let lastX = -Infinity, lastEnd = -Infinity;
   _river.years.forEach((yr, j) => {
     const x = yr.pct * w;
     if (j === 0 || x - lastX < 44) return;
@@ -25531,7 +26005,12 @@ function layoutRiverYears() {
     const s = document.createElement('span');
     s.className = 'tl-year';
     s.style.left = (yr.pct * 100).toFixed(3) + '%';
-    s.textContent = yr.y;
+    const n = document.createElement('span');
+    n.className = 'tl-year-n';
+    n.textContent = yr.y;
+    if (free(x, x + YEAR_LABEL_W) && x > lastEnd + 4) { s.appendChild(n); lastEnd = x + YEAR_LABEL_W; }
+    else if (free(x - YEAR_LABEL_W, x) && x - YEAR_LABEL_W > lastEnd + 4) { n.classList.add('left'); s.appendChild(n); lastEnd = x; }
+    s.dataset.year = yr.y;
     frag.appendChild(s);
   });
   _river.yearRow.replaceChildren(frag);
@@ -25550,32 +26029,98 @@ function riverFollow(idx) {
   // The one Tab stop follows the reading, unless the keys are in the river.
   if (!$('tl-river').contains(document.activeElement)) _riverStop(at);
 }
-/* ★ for every bookmark. O(B). */
+/* ★ for the bookmarks. Several in one place (one busy month, a long chat on
+   a narrow screen, a reader who stars hundreds) are one ★ with how many —
+   "★3" — instead of stars stacked on one another (2026-11-29, Lai: "will
+   they fight?"). Greedy in time order: a bookmark less than MARK_GAP px from
+   its group's first one joins it. O(B log B) for the sort (bookmarks are
+   kept by index, not in order); at most width / MARK_GAP buttons whatever B
+   is (5,000 bookmarks on 520 px: ~40 buttons, not 5,000). Re-laid when the
+   river's width changes. A group's ★ opens a short list of its bookmarks. */
+const MARK_GAP = 14;
 function riverMarks() {
   if (!_river || !_river.marks) return;
   const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const w = $('tl-river').getBoundingClientRect().width || 1;
+  const idxs = [];
+  for (const k of Object.keys(bm)) { const i = +k; if (i >= 0 && i < state.messages.length) idxs.push(i); }
+  idxs.sort((x, y) => x - y);
+  const groups = [];
+  for (const i of idxs) {
+    const x = _riverPct(i) * w, g = groups[groups.length - 1];
+    if (g && x - g.x0 < MARK_GAP) { g.items.push(i); g.x1 = x; } else groups.push({ x0: x, x1: x, items: [i] });
+  }
+  // "★12" is wider than "★": a group whose button would touch the one
+  // before it joins it (a stack, so a join that widens a group is checked
+  // against the one before again). O(groups) amortised.
+  const wid = g => g.items.length === 1 ? 13 : 15 + 5.5 * (g.items.length > 99 ? 3 : String(g.items.length).length);
+  const mid = g => (g.x0 + g.x1) / 2;
+  const merged = [];
+  for (const g of groups) {
+    let cur = g;
+    while (merged.length) {
+      const p = merged[merged.length - 1];
+      if (mid(p) + wid(p) / 2 + 2 <= mid(cur) - wid(cur) / 2) break;
+      merged.pop();
+      cur = { x0: p.x0, x1: cur.x1, items: p.items.concat(cur.items) };
+    }
+    merged.push(cur);
+  }
+  groups.length = 0;
+  groups.push(...merged);
   const frag = document.createDocumentFragment();
-  for (const k of Object.keys(bm)) {
-    const i = +k;
-    if (!(i >= 0 && i < state.messages.length)) continue;
+  _river.markGroups = groups;
+  groups.forEach((g, j) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tl-mark';
+    b.className = 'tl-mark' + (g.items.length > 1 ? ' many' : '');
     b.tabIndex = -1;              // by keyboard, bookmarks are in Bookmarks (B); not a Tab stop each
-    b.style.left = (_riverPct(i) * 100).toFixed(3) + '%';
-    b.dataset.idx = i;
-    const m = state.messages[i];
-    const what = truncateText(String(bm[k].note || bm[k].preview || positionPreview(m) || ''), 60);
-    b.title = t('river.bookmark', { date: formatDate(m.date), what });
+    b.style.left = (((g.x0 + g.x1) / 2) / w * 100).toFixed(3) + '%';
+    b.dataset.idx = g.items[0];
+    b.dataset.group = j;
+    if (g.items.length === 1) {
+      b.title = _riverMarkLabel(g.items[0], bm);
+      b.textContent = '★';
+    } else {
+      const d0 = state.messages[g.items[0]].date, d1 = state.messages[g.items[g.items.length - 1]].date;
+      const days = formatDate(d0) === formatDate(d1) ? formatDate(d0) : formatDate(d0) + ' – ' + formatDate(d1);
+      b.title = t('river.bookmarks', { n: g.items.length.toLocaleString(), dates: days });
+      b.textContent = '★';
+      const n = document.createElement('span');
+      n.className = 'tl-mark-n';
+      n.textContent = g.items.length > 99 ? '99+' : String(g.items.length);
+      b.appendChild(n);
+    }
     b.setAttribute('aria-label', b.title);
-    b.textContent = '★';
     frag.appendChild(b);
-  }
+  });
   _river.marks.replaceChildren(frag);
+  _river.markW = w;
+  layoutRiverYears();
+}
+function _riverMarkLabel(i, bm) {
+  const m = state.messages[i];
+  const what = truncateText(String(bm[i].note || bm[i].preview || positionPreview(m) || ''), 60);
+  return t('river.bookmark', { date: formatDate(m.date), what });
+}
+/* A group's ★: its bookmarks in a short list (the first 8, then "All …"
+   opens Bookmarks). One bookmark opens at once. */
+function _riverOpenGroup(btn) {
+  const g = _river && _river.markGroups && _river.markGroups[+btn.dataset.group];
+  if (!g) return;
+  if (g.items.length === 1) { navigateTo(g.items[0], { block: 'start', flashMs: 700 }); return; }
+  const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const items = g.items.slice(0, 8).filter(i => bm[i]).map(i => ({ label: _riverMarkLabel(i, bm), run: () => navigateTo(i, { block: 'start', flashMs: 700 }) }));
+  if (g.items.length > 8) items.push({ label: t('river.allBookmarks', { n: g.items.length.toLocaleString() }), run: () => openBookmarks() });
+  const r = btn.getBoundingClientRect();
+  openMiniMenu(items, r.left, r.top);
+  const menu = $('msg-menu');
+  menu.style.top = Math.max(8, r.top - menu.offsetHeight - 6) + 'px';
 }
 $('tl-river').addEventListener('click', e => {
   const el = e.target.closest('.tl-bar, .tl-mark');
   if (!el || !state.messages.length) return;
+  if (el.classList.contains('tl-mark')) { e.stopPropagation(); _riverOpenGroup(el); return; }
   const i = +el.dataset.idx;
   if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
 });
@@ -25602,7 +26147,43 @@ function _riverStop(j) {
   _river.stop = j;
   b[j].tabIndex = 0;
 }
-if (window.ResizeObserver) new ResizeObserver(() => layoutRiverYears()).observe($('tl-river'));
+if (window.ResizeObserver) new ResizeObserver(() => {
+  // The ★ groups depend on the width in pixels; the years are laid after them.
+  if (_river && Math.abs(($('tl-river').getBoundingClientRect().width || 0) - (_river.markW || 0)) >= 1) riverMarks(); else layoutRiverYears();
+}).observe($('tl-river'));
+/* What sits at the very bottom of the screen — the timeline, or in
+   immersive reading the dock — as --tl-h, so everything that floats there
+   stacks above it instead of under or over it (2026-11-29 scan: the ↓
+   button was hidden under the timeline since it moved to the bottom; the
+   "Undo" message lay on the river). From the bottom up: the floating notes
+   (--float-h, 25-photo-copies.js), "Back to …" (--pill-h, 24), "Undo";
+   ↓ at the right, above the notes. */
+function _bottomChrome() {
+  const tl = $('timeline-bar'), dock = $('imm-dock'), root = document.documentElement.style;
+  let h = tl.offsetParent !== null || getComputedStyle(tl).position === 'fixed' ? tl.getBoundingClientRect().height : 0;
+  if (dock && !dock.hidden) { const r = dock.getBoundingClientRect(); if (r.height) h = Math.max(h, innerHeight - r.top); }
+  root.setProperty('--tl-h', Math.round(h) + 'px');
+  // The chat column: with the search panel or This day open beside it, the
+  // stack is centred over the chat and ↓ keeps to its right edge (2026-11-29:
+  // ↓ sat on This day, "Back to results" across the search panel).
+  // What is left of the chat once the search panel and This day, which can
+  // lie over it, are taken away.
+  const ca = $('chat-area'), r = ca && ca.getBoundingClientRect();
+  if (r && r.width) {
+    let left = r.left, right = r.right;
+    const sp = $('search-panel'), dp = $('day-panel');
+    if (sp && document.body.classList.contains('search-open')) { const q = sp.getBoundingClientRect(); if (q.width && q.right > left && q.left <= left + 1) left = Math.max(left, q.right); }
+    if (dp && !dp.hidden) { const q = dp.getBoundingClientRect(); if (q.width && q.left < right && q.right >= right - 1) right = Math.min(right, q.left); }
+    if (right - left < 160) { left = r.left; right = r.right; }      // a phone: the panel covers the chat; leave it be
+    root.setProperty('--chat-mid', Math.round((left + right) / 2) + 'px');
+    root.setProperty('--chat-rgap', Math.max(0, Math.round(innerWidth - right)) + 'px');
+  } else { root.removeProperty('--chat-mid'); root.removeProperty('--chat-rgap'); }
+}
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => _bottomChrome());
+  for (const id of ['timeline-bar', 'imm-dock', 'chat-area', 'search-panel', 'day-panel']) if ($(id)) ro.observe($(id));
+}
+addEventListener('resize', _bottomChrome);
 /* Bookmarks change in several places; all of them save the chat's record —
    one cheap re-draw of the ★ after any save (dbPut calls this). */
 let _riverMarkTimer = 0;
@@ -26329,6 +26910,162 @@ function closeCopyCompare() {
 for (const b of document.querySelectorAll('#cp-compare [data-cp-mode]')) b.addEventListener('click', () => _cmpShow(b.dataset.cpMode));
 $('cp-compare-close').addEventListener('click', closeCopyCompare);
 $('cp-compare').addEventListener('click', e => { if (e.target === $('cp-compare')) closeCopyCompare(); });
+/* ============================================================
+   PAGES FOR SETTINGS AND THE MANUAL (2026-11-29, Lai: "don't lump the
+   settings and the manual together — split them into pages like many
+   manuals do; complete, humorous, easy to understand, systematic").
+
+   One small "book" for both dialogs: a list of tabs (beside the pages on a
+   computer, a row on top on a phone — CSS only) and one page shown at a
+   time. ARIA tabs: the tab list is one Tab stop (roving tabindex); ↑ ↓ (or
+   ← →), Home and End move between pages, as the manual's Keyboard chapter
+   says. Each dialog opens where it was left in this visit. The manual adds
+   ‹ Previous / Next › under every page, named after the chapter they lead to.
+   Cost: O(pages) per page change (a dozen elements).
+   ============================================================ */
+const _books = new Map();          // dialog id → { root, tabs, pages, cur, onShow }
+function _book(id) {
+  let b = _books.get(id);
+  if (b) return b;
+  const root = $(id);
+  const list = root.querySelector('.book-tabs');
+  const tabs = [...list.querySelectorAll('.book-tab')];
+  b = { root, list, tabs, pages: tabs.map(t => $(t.getAttribute('aria-controls'))), cur: -1, onShow: null };
+  _books.set(id, b);
+  list.addEventListener('click', e => {
+    const tab = e.target.closest('.book-tab');
+    if (tab) bookShow(id, tab.dataset.page);
+  });
+  list.addEventListener('keydown', e => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    let j = -1;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = tabs.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    bookShow(id, tabs[j].dataset.page);
+    tabs[j].focus();
+  });
+  for (const t of tabs) t.setAttribute('aria-selected', 'false');
+  return b;
+}
+/* Show one page of a book (by its data-page name; an unknown name shows the
+   first). The pages scroll back to their top; on a phone the tab row scrolls
+   so the chosen tab is in sight. */
+function bookShow(id, page) {
+  const b = _book(id);
+  let i = b.tabs.findIndex(t => t.dataset.page === page);
+  if (i < 0) i = 0;
+  b.tabs.forEach((t, k) => {
+    const on = k === i;
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+    t.classList.toggle('on', on);
+    b.pages[k].hidden = !on;
+  });
+  b.cur = i;
+  const scroller = b.root.querySelector('.book-pages');
+  if (scroller) scroller.scrollTop = 0;
+  const tab = b.tabs[i], l = b.list;
+  if (l.scrollWidth > l.clientWidth + 1) {
+    const x = tab.offsetLeft - l.offsetLeft;
+    if (x < l.scrollLeft) l.scrollLeft = x - 8;
+    else if (x + tab.offsetWidth > l.scrollLeft + l.clientWidth) l.scrollLeft = x + tab.offsetWidth - l.clientWidth + 8;
+  }
+  if (b.onShow) b.onShow(i);
+}
+/* The page a book is on (its data-page name), or null before it opened. */
+function bookPage(id) {
+  const b = _books.get(id);
+  return b && b.cur >= 0 ? b.tabs[b.cur].dataset.page : null;
+}
+
+/* ---- Settings ---- */
+function showSettingsPage(page) {
+  bookShow('settings-book', typeof page === 'string' ? page : (bookPage('settings-book') || 'reading'));
+}
+$('set-open-manual').addEventListener('click', () => { closeSettings(); openInfoModal(); });
+
+/* ---- The manual ---- */
+function _manualNav(i) {
+  const b = _book('info-book'), last = b.tabs.length - 1;
+  const name = k => b.tabs[k].querySelector('span').textContent;
+  const prev = $('man-prev'), next = $('man-next');
+  prev.hidden = i <= 0;
+  next.hidden = i >= last;
+  if (i > 0) prev.textContent = t('man.prev', { t: name(i - 1) });
+  if (i < last) next.textContent = t('man.next', { t: name(i + 1) });
+}
+_book('info-book').onShow = _manualNav;
+function showManualPage(page) {
+  bookShow('info-book', typeof page === 'string' ? page : (bookPage('info-book') || 'welcome'));
+}
+$('man-prev').addEventListener('click', () => {
+  const b = _book('info-book');
+  if (b.cur > 0) bookShow('info-book', b.tabs[b.cur - 1].dataset.page);
+  if ($('man-prev').hidden) b.tabs[b.cur].focus();     // the first chapter: the button just went away
+});
+$('man-next').addEventListener('click', () => {
+  const b = _book('info-book');
+  if (b.cur < b.tabs.length - 1) bookShow('info-book', b.tabs[b.cur + 1].dataset.page);
+  // The button may have just been hidden (the last chapter): keep focus in the dialog.
+  if ($('man-next').hidden) b.tabs[b.cur].focus();
+});
+/* After a language switch: Previous / Next name the chapters in the new language. */
+function refreshBookLabels() {
+  const b = _books.get('info-book');
+  if (b && b.cur >= 0) _manualNav(b.cur);
+}
+/* ============================================================
+   CONTINUE WHERE YOU LEFT OFF (2026-11-29). Reopening a chat used to start
+   at its newest message every time — for someone who comes back to read a
+   chat over weeks or years, the biggest gap left. Now the chat opens at the
+   message that was at the top of the screen when it was last read, with a
+   quiet notice and "Newest ↓"; at the newest messages it opens there, as
+   before. Settings → Behaviour switches it off.
+
+   The place is the message's fingerprint (15-corrections.js), so it finds
+   its message again in a newer export of the same chat. Saved 1.5 s after
+   the reading stops moving, one field with dbUpdate (never the whole record);
+   nothing is saved until the reopening has landed, so the newest-messages
+   start never overwrites the place it is about to open.
+   Cost: O(1) per scroll frame (a timer); O(n) once per opening (finding the
+   fingerprint).
+   ============================================================ */
+let _resumeTimer = 0, _resumeGen = -1;
+function noteReadingPlace(idx) {
+  if (settings.resumeReading === false || !state.chatMeta || !state.fps || _resumeGen !== state.loadGen) return;
+  clearTimeout(_resumeTimer);
+  _resumeTimer = setTimeout(() => {
+    const ca = state.chatArea, meta = state.chatMeta;
+    if (_resumeGen !== state.loadGen || _scrubbingActive || !ca || !meta || idx >= state.messages.length) return;
+    const atEnd = state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 40;
+    const place = atEnd ? null : { fp: fpOf(idx), at: Date.now() };
+    const cur = meta.lastRead || null;
+    if ((cur && cur.fp) === (place && place.fp)) return;
+    meta.lastRead = place;
+    dbUpdate(meta.chatId, r => { if (place) r.lastRead = place; else delete r.lastRead; }).catch(() => { /* not kept this time: the next stop saves it */ });
+  }, 1500);
+}
+async function resumeReading() {
+  const meta = state.chatMeta, gen = state.loadGen;
+  _resumeGen = -1;
+  const place = meta && meta.lastRead;
+  let idx = -1;
+  if (settings.resumeReading !== false && place && typeof place.fp === 'string' && state.fps) {
+    const want = parseInt(place.fp, 36);
+    for (let i = state.fps.length - 1; i >= 0; i--) if (state.fps[i] === want) { idx = i; break; }
+  }
+  if (idx < 0 || idx >= state.messages.length - 3) { _resumeGen = gen; return; }
+  await navigateTo(idx, { block: 'start', flashMs: 0 });
+  if (gen !== state.loadGen) return;
+  _resumeGen = gen;
+  showCorrToast(t('resume.here', { date: formatDate(state.messages[idx].date) }), null, { label: t('resume.newest'), run: () => jumpBtn.click() });
+}
 </script>
 </body>
 </html>

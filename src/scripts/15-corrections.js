@@ -462,21 +462,25 @@ function showCorrToast(text, undoFn, extra) {
   _corrToastTimer = setTimeout(() => el.classList.remove('open'), 6000);
 }
 /* Run a change to the corrections, persist + re-apply, offer Undo. */
-async function changeCorrections(mutate, savedText, extra) {
+async function changeCorrections(mutate, savedText, extra, quiet) {
   const c = corrStore(true);
   const before = JSON.stringify(c);
   mutate(c);
-  if (JSON.stringify(c) === before) return;
+  if (JSON.stringify(c) === before) return null;
   const meta = state.chatMeta, gen = state.loadGen;
   const saved = await commitCorrections();
   // Undo belongs to THIS chat: if another chat has been opened since, it
   // does nothing (the notice is also closed when a chat is reset).
-  showCorrToast(saved === false ? t('corr.saveFailed') : (savedText || t('corr.saved')), async () => {
+  const undo = async () => {
     if (state.loadGen !== gen || state.chatMeta !== meta) return;
     state.chatMeta.corrections = sanitizeCorrections(JSON.parse(before), () => {});
     await commitCorrections();
     if ($('corr-modal').classList.contains('open')) renderCorrModal();
-  }, extra);
+  };
+  // `quiet`: the caller says it in its own words (and offers this Undo itself).
+  if (quiet && saved !== false) return undo;
+  showCorrToast(saved === false ? t('corr.saveFailed') : (savedText || t('corr.saved')), undo, extra);
+  return undo;
 }
 
 async function copyToClipboard(text) {

@@ -1,147 +1,208 @@
 <!-- ============ Settings modal ============ -->
 <div class="modal-backdrop" id="settings-modal">
-  <div class="settings-modal-inner">
-    <div class="pm-title" data-i18n="settings.title">Settings</div>
+  <div class="settings-modal-inner book" id="settings-book" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <!-- Settings in pages (2026-11-29, Lai: "not lumped together — several
+         pages, like a manual"): the tabs beside the pages on a computer, a
+         row of tabs on top on a phone. 36-book-pages.js runs both this and
+         the manual (ⓘ). -->
+    <div class="pm-title book-title" id="settings-title" data-i18n="settings.title">Settings</div>
+    <div class="book-body">
+      <div class="book-tabs" role="tablist" aria-orientation="vertical" data-i18n-aria="book.settingsPages" aria-label="Settings pages">
+        <button type="button" class="book-tab" role="tab" id="st-tab-reading" aria-controls="st-reading" data-page="reading"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="set.p.reading">Reading</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-look" aria-controls="st-look" data-page="look"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="set.p.look">Look</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-habits" aria-controls="st-habits" data-page="habits"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg><span data-i18n="set.p.habits">Behaviour</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-data" aria-controls="st-data" data-page="data"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg><span data-i18n="set.p.data">Your data</span></button>
+        <button type="button" class="book-tab" role="tab" id="st-tab-about" aria-controls="st-about" data-page="about"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span data-i18n="set.p.about">About</span></button>
+      </div>
+      <div class="book-pages">
+        <section class="book-page" role="tabpanel" id="st-reading" aria-labelledby="st-tab-reading" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.reading">Reading</h3>
+          <p class="book-lede" data-i18n="set.l.reading">How the words sit on the page.</p>
+          <div class="setting-row">
+            <label for="set-language" data-i18n="settings.language">Language</label>
+            <select id="set-language">
+              <option value="en">English</option>
+              <option value="zh">中文</option>
+            </select>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.language">The viewer's own words. Your chat stays in whatever language you typed it in.</p>
+          <div class="setting-row">
+            <label for="set-fontsize" data-i18n="settings.fontSize">Message text size</label>
+            <input type="range" id="set-fontsize" min="11" max="22" step="0.5" />
+            <span class="setting-value" id="set-fontsize-val"></span>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.fontSize">Only the messages grow, not the buttons.</p>
+          <div class="setting-row">
+            <label for="set-font-family" data-i18n="settings.fontFamily">Font Family</label>
+            <select id="set-font-family">
+              <option value="system" data-i18n="settings.fontSystem">System</option>
+              <option value="serif" data-i18n="settings.fontSerif">Serif (book-like)</option>
+            </select>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.font">Serif reads like a paperback.</p>
+          <div class="setting-row">
+            <label for="set-bubble-width" data-i18n="settings.bubbleWidth">Bubble max width</label>
+            <input type="range" id="set-bubble-width" min="45" max="90" step="5" />
+            <span class="setting-value" id="set-bubble-width-val"></span>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.bubble">How far a long message may stretch before it wraps.</p>
+          <div class="setting-row" id="set-chat-width-row">
+            <label for="set-chat-width" data-i18n="settings.chatWidth">Chat column width</label>
+            <input type="range" id="set-chat-width" min="600" max="1600" step="20" />
+            <span class="setting-value" id="set-chat-width-val"></span>
+          </div>
+          <p class="setting-hint" id="set-chat-width-hint" data-i18n="set.h.chatWidth">On a wide screen, how wide the conversation gets.</p>
+          <div class="setting-row">
+            <label for="set-density" data-i18n="settings.density">Density (messages per screen)</label>
+            <select id="set-density">
+              <option value="compact" data-i18n="settings.densityCompact">Compact — fit more</option>
+              <option value="normal" data-i18n="settings.densityNormal">Normal</option>
+              <option value="spacious" data-i18n="settings.densitySpacious">Spacious</option>
+            </select>
+          </div>
+          <p class="setting-hint" data-i18n="set.h.density">Compact fits more; Spacious lets each message breathe.</p>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-look" aria-labelledby="st-tab-look" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.look">Look</h3>
+          <p class="book-lede" data-i18n="set.l.look">Three separate choices.</p>
+          <h4 data-i18n="settings.wallpaper">Theme</h4>
+          <p class="setting-hint" data-i18n="settings.themeHint">The surfaces: light or dark, and how the header and panels look.</p>
+          <label class="setting-check" for="set-theme-follow"><input type="checkbox" id="set-theme-follow" /> <span data-i18n="set.themeFollow">Follow this device's dark mode</span></label>
+          <p class="setting-hint" id="theme-follow-hint" data-i18n="set.h.themeFollow">On: Dark when your device is dark, Light otherwise. Off: the theme you tap stays.</p>
+          <div class="wp-grid" id="wp-grid">
+            <div class="theme-tile theme-bright-tile" data-theme="bright" style="background:linear-gradient(180deg,#25D366 50%,#F2EFE5 50%)"><span class="theme-tile-label" data-i18n="theme.bright">Bright</span></div>
+            <div class="theme-tile theme-light-tile" data-theme="light" style="background:#efeae2"><span class="theme-tile-label" data-i18n="theme.light">Light</span></div>
+            <div class="theme-tile theme-light-tile" data-theme="clean" style="background:linear-gradient(180deg,#ffffff 34%,#e3e8eb 34%,#e3e8eb 36%,#f5f7f9 36%)"><span class="theme-tile-label" data-i18n="theme.clean">Clean</span></div>
+            <div class="theme-tile" data-theme="dark" style="background:#0b141a"><span class="theme-tile-label" data-i18n="theme.dark">Dark</span></div>
+          </div>
 
-    <h3 data-i18n="settings.appearance">Appearance</h3>
-    <div class="setting-row">
-      <label for="set-fontsize" data-i18n="settings.fontSize">Message text size</label>
-      <input type="range" id="set-fontsize" min="11" max="22" step="0.5" />
-      <span class="setting-value" id="set-fontsize-val"></span>
-    </div>
-    <div class="setting-row">
-      <label for="set-bubble-width" data-i18n="settings.bubbleWidth">Bubble max width</label>
-      <input type="range" id="set-bubble-width" min="45" max="90" step="5" />
-      <span class="setting-value" id="set-bubble-width-val"></span>
-    </div>
-    <div class="setting-row" id="set-chat-width-row">
-      <label for="set-chat-width" data-i18n="settings.chatWidth">Chat column width</label>
-      <input type="range" id="set-chat-width" min="600" max="1600" step="20" />
-      <span class="setting-value" id="set-chat-width-val"></span>
-    </div>
-    <div class="setting-row">
-      <label for="set-density" data-i18n="settings.density">Density (messages per screen)</label>
-      <select id="set-density">
-        <option value="compact" data-i18n="settings.densityCompact">Compact — fit more</option>
-        <option value="normal" data-i18n="settings.densityNormal">Normal</option>
-        <option value="spacious" data-i18n="settings.densitySpacious">Spacious</option>
-      </select>
-    </div>
-    <div class="setting-row">
-      <label for="set-font-family" data-i18n="settings.fontFamily">Font Family</label>
-      <select id="set-font-family">
-        <option value="system" data-i18n="settings.fontSystem">System</option>
-        <option value="serif" data-i18n="settings.fontSerif">Serif (book-like)</option>
-      </select>
-    </div>
-    <div class="setting-row">
-      <label for="set-language" data-i18n="settings.language">Language</label>
-      <select id="set-language">
-        <option value="en">English</option>
-        <option value="zh">中文</option>
-      </select>
-    </div>
+          <h4 data-i18n="settings.skin">Skin</h4>
+          <p class="setting-hint" data-i18n="settings.skinHint">The decoration: a pattern behind the chat and the mascot. It never changes colours.</p>
+          <div class="wp-grid" id="skin-grid">
+            <div class="theme-tile mascot-tile theme-light-tile" data-skin="none" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.none">None</span></div>
+            <div class="theme-tile mascot-tile theme-light-tile" data-skin="panda" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.panda">Panda</span></div>
+            <div class="theme-tile mascot-tile theme-light-tile" data-skin="pig" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.pig">Pig</span></div>
+          </div>
+          <div class="doodle-row" id="doodle-row">
+            <div class="setting-row">
+              <label for="set-doodle-strength" data-i18n="settings.doodle">Pattern</label>
+              <select id="set-doodle-strength" data-i18n-aria="settings.doodleStrength" aria-label="Pattern strength">
+                <option value="light" data-i18n="settings.doodleLight">Faint</option>
+                <option value="medium" data-i18n="settings.doodleMediumStrength">Medium</option>
+                <option value="strong" data-i18n="settings.doodleStrong">Strong</option>
+              </select>
+            </div>
+            <details class="doodle-more">
+              <summary data-i18n="settings.doodleMore">Pattern details</summary>
+              <div class="doodle-ctl">
+                <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
+                <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
+                <option value="medium" data-i18n="settings.doodleMedium">Medium</option>
+                <option value="dense" data-i18n="settings.doodleDense">Dense</option>
+              </select>
+                <select id="set-doodle-line" data-i18n-aria="settings.doodleLine" aria-label="Line weight">
+                <option value="thin" data-i18n="settings.doodleThin">Thin lines</option>
+                <option value="medium" data-i18n="settings.doodleMediumLine">Medium lines</option>
+                <option value="thick" data-i18n="settings.doodleThick">Thick lines</option>
+              </select>
+              </div>
+            </details>
+          </div>
 
-    <!-- Appearance = three separate choices: Theme (surfaces) · Skin (decoration) · Accent (colour) -->
-    <h3 data-i18n="settings.wallpaper">Theme</h3>
-    <p class="setting-hint" data-i18n="settings.themeHint">The surfaces: light or dark, and how the header and panels look.</p>
-    <p class="setting-hint" id="theme-follow-hint" data-i18n="settings.themeFollows">Following this device's light or dark setting until you pick one.</p>
-    <div class="wp-grid" id="wp-grid">
-      <div class="theme-tile theme-bright-tile" data-theme="bright" style="background:linear-gradient(180deg,#25D366 50%,#F2EFE5 50%)"><span class="theme-tile-label" data-i18n="theme.bright">Bright</span></div>
-      <div class="theme-tile theme-light-tile" data-theme="light" style="background:#efeae2"><span class="theme-tile-label" data-i18n="theme.light">Light</span></div>
-      <div class="theme-tile theme-light-tile" data-theme="clean" style="background:linear-gradient(180deg,#ffffff 34%,#e3e8eb 34%,#e3e8eb 36%,#f5f7f9 36%)"><span class="theme-tile-label" data-i18n="theme.clean">Clean</span></div>
-      <div class="theme-tile" data-theme="dark" style="background:#0b141a"><span class="theme-tile-label" data-i18n="theme.dark">Dark</span></div>
+          <h4 data-i18n="settings.accent">Accent colour</h4>
+          <p class="setting-hint" data-i18n="settings.accentHint">The colour: header, your bubbles, buttons and the pattern. Bamboo, ink, sakura and peach also tint the background on Light and Dark.</p>
+          <div class="wp-grid accent-palette" id="accent-grid">
+            <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366" tabindex="0" data-i18n-title="accent.green"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
+            <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4" tabindex="0" data-i18n-title="accent.cyan"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
+            <div class="theme-tile accent-tile" data-accent="blue"    style="background:#2196F3" tabindex="0" data-i18n-title="accent.blue"><span class="theme-tile-label" data-i18n="accent.blue">Blue</span></div>
+            <div class="theme-tile accent-tile" data-accent="indigo"  style="background:#5C6BC0" tabindex="0" data-i18n-title="accent.indigo"><span class="theme-tile-label" data-i18n="accent.indigo">Indigo</span></div>
+            <div class="theme-tile accent-tile" data-accent="violet"  style="background:#9575CD" tabindex="0" data-i18n-title="accent.violet"><span class="theme-tile-label" data-i18n="accent.violet">Violet</span></div>
+            <div class="theme-tile accent-tile" data-accent="pink"    style="background:#EC407A" tabindex="0" data-i18n-title="accent.pink"><span class="theme-tile-label" data-i18n="accent.pink">Pink</span></div>
+            <div class="theme-tile accent-tile" data-accent="rose"    style="background:#EF5350" tabindex="0" data-i18n-title="accent.rose"><span class="theme-tile-label" data-i18n="accent.rose">Rose</span></div>
+            <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00" tabindex="0" data-i18n-title="accent.orange"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
+            <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825" tabindex="0" data-i18n-title="accent.amber"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
+            <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A" tabindex="0" data-i18n-title="accent.teal"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
+            <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)" tabindex="0" data-i18n-title="accent.bamboo"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
+            <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)" tabindex="0" data-i18n-title="accent.ink"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
+            <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)" tabindex="0" data-i18n-title="accent.sakura"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
+            <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)" tabindex="0" data-i18n-title="accent.peach"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
+            <label class="theme-tile accent-tile accent-custom" id="accent-custom-tile" data-i18n-title="accent.customPick" title="Pick your own colour"><input type="color" id="set-accent-custom" data-i18n-aria="accent.customPick" aria-label="Pick your own colour" /><span class="theme-tile-label" data-i18n="accent.custom">Your own</span></label>
+          </div>
+          <p class="accent-now" id="accent-now" aria-live="polite"></p>
+          <h4 data-i18n="settings.wallpaperOverride">Wallpaper</h4>
+          <div class="setting-row" style="margin-top: 10px;">
+            <button class="pm-btn" id="set-global-wp" data-i18n="settings.uploadImage">Upload image</button>
+            <input type="file" id="global-wp-file" accept="image/*" style="display:none" />
+            <button class="pm-btn" id="clear-global-wp" data-i18n="settings.clearWallpaper" style="display:none; margin-left: 10px;">Clear wallpaper</button>
+          </div>
+          <div class="data-hint" data-i18n="settings.customHint" style="margin-top:6px">Want a custom background image? Open a chat → tap the contact's name in the top bar → "Chat background". Backgrounds are stored per chat, unless you set a global wallpaper here.</div>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-habits" aria-labelledby="st-tab-habits" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.habits">Behaviour</h3>
+          <p class="book-lede" data-i18n="set.l.habits">Small habits of the viewer.</p>
+          <div class="setting-row">
+            <label for="set-resume" data-i18n="set.resume">Reopen a chat where I left off</label>
+            <input type="checkbox" id="set-resume" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.resume">Hint</p>
+          <div class="setting-row">
+            <label for="set-lightbox-locate" data-i18n="settings.autoLocate">Jump to the photo in the chat when I close it</label>
+            <input type="checkbox" id="set-lightbox-locate" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.autoLocate">Close a photo and the chat is waiting at the spot it was sent.</p>
+          <div class="setting-row">
+            <label for="set-show-search-panel" data-i18n="settings.showSearchPanel">Show search results panel when typing</label>
+            <input type="checkbox" id="set-show-search-panel" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.searchPanel">A list of every match with a little context, beside the chat.</p>
+          <div class="setting-row">
+            <label for="set-story-changes" data-i18n="settings.storyChanges">Story shows different moments each day</label>
+            <input type="checkbox" id="set-story-changes" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.story">On: Memories → Story picks other real moments every day. Off: the same wall, always.</p>
+          <div class="setting-row">
+            <label for="set-auto-copies" data-i18n="set.autoCopies">Hide photos the export holds twice</label>
+            <input type="checkbox" id="set-auto-copies" />
+          </div>
+          <p class="setting-hint" data-i18n="set.h.autoCopies">Hint</p>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-data" aria-labelledby="st-tab-data" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.data">Your data</h3>
+          <p class="book-lede" data-i18n="set.l.data">Everything here stays in this browser.</p>
+          <h4 data-i18n="set.backupH">Backup</h4>
+          <div class="data-row">
+            <button id="data-export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.exportBackup">Export backup</span></button>
+            <button id="data-import"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.importBackup">Import backup</span></button>
+          </div>
+          <input type="file" id="data-import-file" accept=".json,application/json" style="display:none" />
+          <div class="data-hint" data-i18n="settings.dataHint">
+            Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
+          </div>
+          <h4 data-i18n="set.keptH">Kept on this device</h4>
+          <div class="setting-row">
+            <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
+            <input type="checkbox" id="set-keep-text" />
+          </div>
+          <div class="data-hint" id="kept-line" aria-live="polite"></div>
+          <div class="data-hint" id="preview-line" aria-live="polite"></div>
+          <div class="data-row">
+            <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
+          </div>
+        </section>
+        <section class="book-page" role="tabpanel" id="st-about" aria-labelledby="st-tab-about" tabindex="-1">
+          <h3 class="book-h" data-i18n="set.p.about">About</h3>
+          <p class="book-lede" data-i18n="set.l.about">What this is, and what it promises.</p>
+          <p class="book-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
+          <p data-i18n-html="set.aboutWhat">One file that turns a WhatsApp export back into a chat you can read.</p>
+          <ul class="book-list" data-i18n-html="set.aboutPromises"><li>Nothing leaves this device.</li></ul>
+          <div class="data-row">
+            <button type="button" id="set-open-manual"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="set.openManual">Open the manual</span></button>
+          </div>
+          <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
+        </section>
+      </div>
     </div>
-
-    <h3 data-i18n="settings.skin">Skin</h3>
-    <p class="setting-hint" data-i18n="settings.skinHint">The decoration: a pattern behind the chat and the mascot. It never changes colours.</p>
-    <div class="wp-grid" id="skin-grid">
-      <div class="theme-tile mascot-tile theme-light-tile" data-skin="none" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.none">None</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-skin="panda" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.panda">Panda</span></div>
-      <div class="theme-tile mascot-tile theme-light-tile" data-skin="pig" style="background:var(--panel-2)"><span class="tt-mascot" aria-hidden="true"></span><span class="theme-tile-label" data-i18n="skin.pig">Pig</span></div>
-    </div>
-    <div class="setting-row doodle-row" id="doodle-row">
-      <label for="set-doodle-density" data-i18n="settings.doodle">Pattern</label>
-      <span class="doodle-ctl">
-        <select id="set-doodle-density" data-i18n-aria="settings.doodleDensity" aria-label="Pattern density">
-          <option value="sparse" data-i18n="settings.doodleSparse">Sparse</option>
-          <option value="medium" data-i18n="settings.doodleMedium">Medium</option>
-          <option value="dense" data-i18n="settings.doodleDense">Dense</option>
-        </select>
-        <select id="set-doodle-line" data-i18n-aria="settings.doodleLine" aria-label="Line weight">
-          <option value="thin" data-i18n="settings.doodleThin">Thin lines</option>
-          <option value="medium" data-i18n="settings.doodleMediumLine">Medium lines</option>
-          <option value="thick" data-i18n="settings.doodleThick">Thick lines</option>
-        </select>
-        <select id="set-doodle-strength" data-i18n-aria="settings.doodleStrength" aria-label="Pattern strength">
-          <option value="light" data-i18n="settings.doodleLight">Faint</option>
-          <option value="medium" data-i18n="settings.doodleMediumStrength">Medium</option>
-          <option value="strong" data-i18n="settings.doodleStrong">Strong</option>
-        </select>
-      </span>
-    </div>
-
-    <h3 data-i18n="settings.accent">Accent colour</h3>
-    <p class="setting-hint" data-i18n="settings.accentHint">The colour: header, your bubbles, buttons and the pattern. Bamboo, ink, sakura and peach also tint the background on Light and Dark.</p>
-    <div class="wp-grid" id="accent-grid">
-      <div class="theme-tile accent-tile" data-accent="default" style="background:#25D366"><span class="theme-tile-label" data-i18n="accent.green">Green</span></div>
-      <div class="theme-tile accent-tile" data-accent="cyan"    style="background:#00BCD4"><span class="theme-tile-label" data-i18n="accent.cyan">Cyan</span></div>
-      <div class="theme-tile accent-tile" data-accent="blue"    style="background:#2196F3"><span class="theme-tile-label" data-i18n="accent.blue">Blue</span></div>
-      <div class="theme-tile accent-tile" data-accent="indigo"  style="background:#5C6BC0"><span class="theme-tile-label" data-i18n="accent.indigo">Indigo</span></div>
-      <div class="theme-tile accent-tile" data-accent="violet"  style="background:#9575CD"><span class="theme-tile-label" data-i18n="accent.violet">Violet</span></div>
-      <div class="theme-tile accent-tile" data-accent="pink"    style="background:#EC407A"><span class="theme-tile-label" data-i18n="accent.pink">Pink</span></div>
-      <div class="theme-tile accent-tile" data-accent="rose"    style="background:#EF5350"><span class="theme-tile-label" data-i18n="accent.rose">Rose</span></div>
-      <div class="theme-tile accent-tile" data-accent="orange"  style="background:#FB8C00"><span class="theme-tile-label" data-i18n="accent.orange">Orange</span></div>
-      <div class="theme-tile accent-tile" data-accent="amber"   style="background:#F9A825"><span class="theme-tile-label" data-i18n="accent.amber">Amber</span></div>
-      <div class="theme-tile accent-tile" data-accent="teal"    style="background:#26A69A"><span class="theme-tile-label" data-i18n="accent.teal">Teal</span></div>
-      <div class="theme-tile accent-tile" data-accent="bamboo"  style="background:linear-gradient(180deg,#4F8A66 50%,#EEF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.bamboo">Bamboo</span></div>
-      <div class="theme-tile accent-tile" data-accent="ink"     style="background:linear-gradient(180deg,#262522 50%,#F3F1EB 50%)"><span class="theme-tile-label" data-i18n="accent.ink">Ink</span></div>
-      <div class="theme-tile accent-tile" data-accent="sakura"  style="background:linear-gradient(180deg,#E07A98 50%,#FCEEF2 50%)"><span class="theme-tile-label" data-i18n="accent.sakura">Sakura</span></div>
-      <div class="theme-tile accent-tile" data-accent="peach"   style="background:linear-gradient(180deg,#F09A76 50%,#FFF3EA 50%)"><span class="theme-tile-label" data-i18n="accent.peach">Peach</span></div>
-    </div>
-
-    <h3 data-i18n="settings.wallpaperOverride">Wallpaper</h3>
-    <div class="setting-row" style="margin-top: 10px;">
-      <button class="pm-btn" id="set-global-wp" data-i18n="settings.uploadImage">Upload image</button>
-      <input type="file" id="global-wp-file" accept="image/*" style="display:none" />
-      <button class="pm-btn" id="clear-global-wp" data-i18n="settings.clearWallpaper" style="display:none; margin-left: 10px;">Clear wallpaper</button>
-    </div>
-    <div class="data-hint" data-i18n="settings.customHint" style="margin-top:6px">Want a custom background image? Open a chat → tap the contact's name in the top bar → "Chat background". Backgrounds are stored per chat, unless you set a global wallpaper here.</div>
-
-    <h3 data-i18n="settings.behaviour">Behaviour</h3>
-    <div class="setting-row">
-      <label for="set-lightbox-locate" data-i18n="settings.autoLocate">Auto-locate image in chat when opened</label>
-      <input type="checkbox" id="set-lightbox-locate" />
-    </div>
-    <div class="setting-row">
-      <label for="set-show-search-panel" data-i18n="settings.showSearchPanel">Show search results panel when typing</label>
-      <input type="checkbox" id="set-show-search-panel" />
-    </div>
-    <div class="setting-row">
-      <label for="set-story-changes" data-i18n="settings.storyChanges">Story shows different moments each day</label>
-      <input type="checkbox" id="set-story-changes" />
-    </div>
-
-    <h3 data-i18n="settings.yourData">Your data</h3>
-    <div class="data-row">
-      <button id="data-export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.exportBackup">Export backup</span></button>
-      <button id="data-import"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="settings.importBackup">Import backup</span></button>
-    </div>
-    <input type="file" id="data-import-file" accept=".json,application/json" style="display:none" />
-    <div class="data-hint" data-i18n="settings.dataHint">
-      Exports all your chat profiles (names, photos, bookmarks, notes, "me" choices) and global settings as a JSON file. Import it on another device or after clearing browser data to restore everything. Your chat files themselves aren't stored — only the metadata.
-    </div>
-    <div class="setting-row">
-      <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
-      <input type="checkbox" id="set-keep-text" />
-    </div>
-    <div class="data-hint" id="kept-line" aria-live="polite"></div>
-    <div class="data-hint" id="preview-line" aria-live="polite"></div>
-    <div class="data-row">
-      <button id="preview-forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg><span data-i18n="cache.forget">Forget cached previews</span></button>
-    </div>
-
-    <div class="pm-actions" style="margin-top:20px">
+    <div class="pm-actions book-foot">
       <button class="pm-btn primary" id="set-close" data-i18n="btn.done">Done</button>
     </div>
   </div>

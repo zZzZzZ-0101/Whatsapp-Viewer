@@ -261,6 +261,7 @@ console.log('\nK8  backup round trip');
 {
   const before = await page.evaluate(() => JSON.stringify(Object.values(state.chatMeta.bookmarks).map(b => [b.preview, b.note || ''])));
   await fromMenu(page, 'settings-btn'); await page.waitForTimeout(300);
+  await page.click('#st-tab-data');             // Settings in pages (2026-11-29): backups are on "Your data"
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#data-export')]);
   const path = await dl.path();
   await page.keyboard.press('Escape');

@@ -84,6 +84,17 @@ for (const theme of ['light/panda/bamboo', 'dark/none/default']) {
     await run(`${theme} · ${label}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   }
+  // Settings and the manual in pages (2026-11-29): every page is scanned.
+  for (const pg of ['reading', 'look', 'habits', 'data', 'about']) {
+    await page.evaluate(pg => openSettings(pg), pg); await page.waitForTimeout(200);
+    await run(`${theme} · settings · ${pg}`);
+  }
+  await page.evaluate(() => closeSettings());
+  for (const ch of ['welcome', 'open', 'read', 'find', 'marks', 'memories', 'media', 'people', 'look', 'data', 'keys', 'help']) {
+    await page.evaluate(ch => openInfoModal(ch), ch); await page.waitForTimeout(150);
+    await run(`${theme} · manual · ${ch}`);
+  }
+  await page.evaluate(() => closeInfoModal());
   await page.evaluate(() => openCorrModal()); await page.waitForTimeout(300);
   await run(`${theme} · my corrections`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);

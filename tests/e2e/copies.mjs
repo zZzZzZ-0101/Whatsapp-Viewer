@@ -38,6 +38,8 @@
          Esc, Chinese, a phone
      P13 2,500 photos sent twice: found, the panel draws 40 at a time,
          ordering, all hidden at once
+     P16 by default (2026-11-29) the sure copies are hidden by themselves, said
+         in a note (See them · Show them again · Good); once per chat
      P14 very large photos (24 MP JPEG): the same picture, real sizes
      P15 a busy group: an album of 12 sent twice, chatter in between
      P12 accuracy: a black-and-white version is a look-alike, not the same
@@ -48,7 +50,10 @@
    ============================================================ */
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { openViewer, loadFixture, loadZip, settle, windowState, makeChecker } from './harness.mjs';
+import { openViewer as openViewerDefault, loadFixture, loadZip, settle, windowState, makeChecker } from './harness.mjs';
+// P1–P15 test the asking path: "Hide photos the export holds twice" off
+// (2026-11-29: on by default, sure copies are hidden by themselves — P16).
+const openViewer = async (...a) => { const v = await openViewerDefault(...a); await v.page.evaluate(() => { settings.autoHideCopies = false; }); return v; };
 import { zipDir } from '../zip-writer.mjs';
 
 const { results, check } = makeChecker();
@@ -260,6 +265,7 @@ check('P9 Memories → Collections → Photos says how many copies are hidden, w
 
 // P3 — reopen: not asked again, still hidden.
 await page.reload();
+await page.evaluate(() => { settings.autoHideCopies = false; });
 await loadFixture(page, DIR);
 await page.waitForTimeout(2500);
 const askedAgain = await page.evaluate(() => !!document.getElementById('copy-note'));
@@ -564,6 +570,30 @@ await z.browser.close();
   await v.browser.close();
 }
 
+// P16 — the default (2026-11-29, Lai: "hundreds of copies — must people tick
+// them one by one?"): the sure copies are hidden by themselves, said in a note
+// that stays (See them · Show them again · Good); nothing is asked about them.
+console.log('\nP16  sure copies hidden by themselves');
+{
+  const v = await openViewerDefault();
+  await v.page.evaluate(() => { settings.autoHideCopies = true; saveSettings(settings); });   // the default (the harness turns it off)
+  await loadFixture(v.page, DIR);
+  await v.page.waitForFunction(() => !!document.getElementById('copy-auto-note'), null, { timeout: 60000 }).catch(() => {});
+  const a = await v.page.evaluate(() => ({ note: (document.getElementById('copy-auto-note') || {}).textContent || '', asked: !!document.getElementById('copy-note'), hidden: state.messages.filter(m => m.hiddenCopy).length, setting: $('set-auto-copies') && settings.autoHideCopies }));
+  check(`P16 the ${N} sure copies are hidden at once and the note says how many; nothing is asked`, a.hidden === N && !a.asked && a.note.includes(String(N)) && a.setting === true, JSON.stringify(a));
+  await v.page.click(`#copy-auto-note .pm-btn >> text=${await v.page.evaluate(() => t('copies.autoUndo'))}`);
+  await v.page.waitForFunction(() => state.messages.filter(m => m.hiddenCopy).length === 0, null, { timeout: 10000 }).catch(() => {});
+  const b = await v.page.evaluate(() => ({ hidden: state.messages.filter(m => m.hiddenCopy).length, note: !!document.getElementById('copy-auto-note') }));
+  check('P16 "Show them again" puts every copy back', b.hidden === 0 && !b.note, JSON.stringify(b));
+  await v.page.reload();
+  await v.page.setInputFiles('#in-folder', DIR);
+  await v.page.waitForFunction(() => state.messages.length > 0 && !document.getElementById('loading'), null, { timeout: 60000 });
+  await v.page.waitForTimeout(2500);
+  const c = await v.page.evaluate(() => ({ hidden: state.messages.filter(m => m.hiddenCopy).length, note: !!document.getElementById('copy-auto-note') }));
+  check('P16 reopened: not hidden again behind the reader\'s back (once per chat)', c.hidden === 0 && !c.note, JSON.stringify(c));
+  check('P16 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
 check('P8 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;
