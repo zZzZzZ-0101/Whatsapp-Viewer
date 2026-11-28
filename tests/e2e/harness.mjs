@@ -42,10 +42,19 @@ export const { chromium } = loadPlaywright();
    switched off, unless the stored settings already say otherwise; the suites
    about copies switch it on themselves (test:copies P16). */
 const NO_AUTO_COPIES = () => {
-  try {
-    const k = 'wa-viewer-settings-v1', s = JSON.parse(localStorage.getItem(k) || '{}');
-    if (s && typeof s === 'object' && s.autoHideCopies === undefined) { s.autoHideCopies = false; localStorage.setItem(k, JSON.stringify(s)); }
-  } catch (_) { /* storage blocked: the page then runs with its defaults */ }
+  // Read-only: the settings the page reads say "off" when they don't say
+  // anything; nothing is written (writing here, before the page runs, once
+  // replaced settings a reload had just saved — test:walk W4).
+  const k = 'wa-viewer-settings-v1', get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (key) {
+    const v = get.call(this, key);
+    if (key !== k) return v;
+    try {
+      const s = v ? JSON.parse(v) : {};
+      if (s && typeof s === 'object' && !Array.isArray(s) && s.autoHideCopies === undefined) { s.autoHideCopies = false; return JSON.stringify(s); }
+    } catch (_) { /* not JSON: the page deals with it */ }
+    return v;
+  };
 };
 {
   const launch0 = chromium.launch.bind(chromium);
