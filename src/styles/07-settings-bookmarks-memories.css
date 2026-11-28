@@ -63,7 +63,7 @@
   }
 
   /* A phone's chat is the screen's width: a column width means nothing there. */
-  @media (max-width: 600px) { #set-chat-width-row { display: none; } }
+  @media (max-width: 600px) { #set-chat-width-row, #set-chat-width-hint { display: none; } }
   .wp-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -847,3 +847,79 @@
   :root { --msg-font-size: 14.5px; }
   .bubble { font-size: var(--msg-font-size); }
 
+
+  /* ---------- Settings and the manual in pages (36-book-pages.js, 2026-11-29) ----------
+     The tabs beside the pages on a computer, a row of tabs on top on a
+     phone; only the pages scroll, so the tabs and Done stay in reach. */
+  .settings-modal-inner.book, .info-modal-inner.book {
+    display: flex; flex-direction: column; overflow: hidden;
+    width: 100%; max-width: 780px; height: min(88vh, 720px); max-height: none;
+    padding: 20px 22px 16px; line-height: 1.5;
+  }
+  .book .book-title { margin: 0 0 12px; flex: none; }
+  .book-body { flex: 1; min-height: 0; display: flex; gap: 18px; }
+  .book-tabs {
+    flex: none; width: 196px; display: flex; flex-direction: column; gap: 4px;
+    overflow-y: auto; padding: 0 10px 0 0; border-right: 1px solid var(--border);
+  }
+  .book-tab {
+    display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--text-dim);
+    font: inherit; font-size: 14px; line-height: 1.3; text-align: left; cursor: pointer;
+    transition: background-color .15s, color .15s;
+  }
+  .book-tab svg.ic { width: 18px; height: 18px; flex: none; }
+  .book-tab:hover { background: var(--panel-2); color: var(--text); }
+  .book-tab.on { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--text); font-weight: 600; }
+  .book-tab.on svg.ic { color: var(--accent-ink, var(--accent)); }
+  .book-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .book-pages { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 8px 0; }
+  .book-page[hidden] { display: none; }
+  .book-page:focus { outline: none; }
+  .book .book-h { font-size: 19px; font-weight: 700; color: var(--text); margin: 0 0 4px; padding: 0; border: 0;
+    text-transform: none; letter-spacing: 0; }
+  .book-lede { color: var(--text-dim); font-size: 13.5px; line-height: 1.55; margin: 0 0 14px; }
+  .book-page h4 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--accent-ink, var(--accent)); margin: 20px 0 6px; }
+  .book-page .setting-hint { margin: -6px 0 10px; line-height: 1.45; }
+  .book-page .setting-row input[type="range"] { min-width: 0; }
+  .book-page .setting-value { flex: none; }
+  .setting-check { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: 14px; color: var(--text); cursor: pointer; }
+  .setting-check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; flex: none; }
+  .book-version { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; margin: 0 0 10px; }
+  .book-list { margin: 8px 0 14px; padding-left: 1.2em; color: var(--text-dim); font-size: 13.5px; }
+  .book-list li { margin: 4px 0; }
+  .book-list strong, .book-page p strong { color: var(--text); font-weight: 600; }
+  .book-foot { flex: none; margin-top: 14px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .book-foot #man-prev { margin-right: auto; }
+  .book-foot #man-prev, .book-foot #man-next { max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .book-foot [hidden] { display: none; }
+  /* The manual's pages */
+  .man-body { color: var(--text-dim); font-size: 14px; line-height: 1.65; }
+  .man-body p { margin: 0 0 10px; }
+  .man-body ul, .man-body ol { margin: 0 0 12px; padding-left: 1.3em; }
+  .man-body li { margin: 4px 0; }
+  .man-body strong { color: var(--text); font-weight: 600; }
+  .man-body em { color: var(--text); }
+  .man-body .man-big { font-size: 16.5px; line-height: 1.5; color: var(--text); margin-bottom: 12px; }
+  .man-body code, .man-body kbd { background: var(--bg-2); color: var(--text); border-radius: 4px; padding: 1px 6px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .man-body kbd { border: 1px solid var(--border-2); border-bottom-width: 2px; white-space: nowrap; }
+  .man-keys { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 12px; }
+  .man-keys th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-dim);
+    padding: 6px 8px; border-bottom: 1px solid var(--border-2); }
+  .man-keys td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+  .man-keys td:first-child { white-space: nowrap; }
+  .man-faq { margin: 0 0 12px; }
+  .man-faq dt { color: var(--text); font-weight: 600; margin: 14px 0 3px; }
+  .man-faq dt:first-child { margin-top: 0; }
+  .man-faq dd { margin: 0; }
+  @media (max-width: 640px) {
+    .settings-modal-inner.book, .info-modal-inner.book { height: min(92vh, 92dvh); padding: 16px 14px 12px; border-radius: 16px; }
+    .book-body { flex-direction: column; gap: 10px; }
+    .book-tabs { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; padding: 0 0 8px;
+      border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+    .book-tabs::-webkit-scrollbar { display: none; }
+    .book-tab { flex: none; white-space: nowrap; padding: 8px 12px; }
+    .man-keys td:first-child { white-space: normal; }
+  }

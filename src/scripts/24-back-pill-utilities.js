@@ -30,12 +30,15 @@ function showChatBackPill(context) {
     label.textContent = t('pill.back');
   }
   pill.hidden = false;
+  // "Undo" floats above it (33-river-day.js: the bottom stack).
+  document.documentElement.style.setProperty('--pill-h', (pill.offsetHeight + 8) + 'px');
 }
 
 function hideChatBackPill() {
   _backPillContext = null;
   const pill = $('chat-back-pill');
   if (pill) pill.hidden = true;
+  document.documentElement.style.setProperty('--pill-h', '0px');
 }
 
 (function wireChatBackPill() {

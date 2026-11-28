@@ -78,6 +78,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/33-river-day.js` | option E step 2: the time river (month bars, ★ bookmarks) behind the timeline, and This day (the panel the chat's name opens) |
 | `scripts/34-immersive-cmdk.js` | option E step 3: immersive reading (F) and the Ctrl/⌘K box (dates, words, chats, commands) |
 | `scripts/35-copies-panel.js` | Photos sent twice: the panel — the rule (strict / balanced / loose, how far apart, same person), filters, groups with who stays, Compare (side by side, slider, differences) |
+| `scripts/36-book-pages.js` | Settings and the manual in pages: the tab list beside one page (a row of tabs on a phone), ↑ ↓ Home End, ‹ › under the manual's chapters (`bookShow`, `showSettingsPage`, `showManualPage`) |
 | `scripts/26-copy-for-ai.js` | Copy for AI (AI_BRIDGE Step 0): an anonymised excerpt in a preview; copies, never sends |
 
 Find a built-file line in the sources: `node tools/build.mjs --where 12345`.

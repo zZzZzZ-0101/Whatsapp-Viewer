@@ -227,9 +227,6 @@
   .cl-list .rc-info { flex: 1; min-width: 0; }
   .cl-list .rc-name { font-size: 15.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cl-list .rc-meta { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-  .cl-list .rc-pin, .cl-list .rc-remove { opacity: 0; }
-  .cl-list .rc-card:hover .rc-pin, .cl-list .rc-card:hover .rc-remove, .cl-list .rc-card.pinned .rc-pin,
-  .cl-list .rc-card:focus-within .rc-pin, .cl-list .rc-card:focus-within .rc-remove { opacity: 1; }
   .cl-list .rc-empty { padding: 18px 12px; color: var(--text-dim); font-size: 13.5px; line-height: 1.55; }
 
   /* ---------- Option E step 2: the time river (33-river-day.js) ----------
@@ -246,12 +243,20 @@
   .tl-bar.on::before { opacity: 1; }
   .tl-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
   .tl-years { position: absolute; inset: 0; pointer-events: none; }
-  .tl-year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); padding-left: 3px;
-    font-size: 10px; line-height: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  /* A year: a line through the bars, its number under the slider (an axis
+     of its own, so it never meets a ★). */
+  .tl-year { position: absolute; top: 12px; bottom: 0; border-left: 1px solid var(--border); }
+  .tl-year-n { position: absolute; top: calc(100% + 15px); left: 2px; font-size: 10px; line-height: 11px;
+    color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tl-year-n.left { left: auto; right: 2px; }
+  @media (max-height: 500px) { .tl-year-n { display: none; } }
   .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 12px; pointer-events: none; }
   .tl-mark { position: absolute; top: -1px; transform: translateX(-50%); pointer-events: auto; padding: 0 2px; margin: 0; border: 0;
     background: transparent; color: #d79a00; font-size: 11px; line-height: 12px; cursor: pointer; }
   .tl-mark:hover, .tl-mark:focus-visible { transform: translateX(-50%) scale(1.3); outline: none; }
+  /* Several bookmarks in one place: one ★ and how many (33-river-day.js). */
+  .tl-mark.many { display: inline-flex; align-items: flex-start; gap: 1px; }
+  .tl-mark-n { font-size: 8.5px; line-height: 9px; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   @media (max-width: 600px) {
     #timeline-bar .tl-wrap { height: 42px; }
     .tl-bar { top: 10px; }

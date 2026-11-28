@@ -125,7 +125,7 @@ check(`A4 all ${combos.n} combinations: header, chat, bubbles and accent text �
 console.log('\nA5  Settings: three blocks');
 await set('light', 'panda', 'bamboo');
 await fromMenu(page, 'settings-btn');
-await page.evaluate(() => openSettings());
+await page.click('#st-tab-look');             // Settings in pages (2026-11-29): Theme · Skin · Accent are on Look
 await page.waitForTimeout(200);
 const clickTile = async sel => { const h = await page.$(sel); await h.scrollIntoViewIfNeeded(); await h.click(); await page.waitForTimeout(100); return choice(); };
 const afterSkin = await clickTile('#skin-grid [data-skin="pig"]');

@@ -131,7 +131,7 @@ async function offerEarlierChat() {
   btn('link.use', () => linkToEarlierChat(r.chatId), 'primary');
   btn('link.different', () => refuseEarlierChat(r.chatId));
   btn('copies.notNow', () => {});
-  mainStage.appendChild(note);
+  floatNote(note);
 }
 
 /* "Use it": this export's record points at the saved chat; bookmarks made

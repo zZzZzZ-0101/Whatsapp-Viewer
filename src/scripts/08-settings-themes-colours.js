@@ -176,7 +176,7 @@ const DEFAULT_SETTINGS = {
   density: 'normal',
   fontFamily: 'system',      // 'system' | 'serif' — both offline stacks (FONT_STACKS)
   theme: 'light',           // surfaces: bright | light | clean | dark
-  themePicked: false,       // false: the theme follows the device's light / dark setting (2026-11-23)
+  themePicked: true,        // a new reader opens on Light + Panda + Bamboo (Lai, 2026-11-29); false = follow the device's dark mode (Settings → Look)
   skin: 'panda',            // decoration: none | panda | pig
   accent: 'bamboo',         // colour (ACCENT_PALETTES) — light + panda + bamboo = 竹林, Lai's default since Phase 5
   doodleDensity: 'medium',  // panda & pig background pattern: sparse | medium | dense
@@ -262,9 +262,12 @@ function sanitizeSettings(raw, report) {
   oneOf('theme', THEME_KEYS);
   // A theme other than the default was chosen by the reader in an older
   // version (there was no device-following then): it stays theirs.
+  // (2026-11-29) Settings from before the device-following switch existed
+  // never followed the device: they keep their theme. Someone who has been
+  // following it (themePicked: false stored by 2.0.0) still does.
   if (typeof raw.themePicked === 'boolean') out.themePicked = raw.themePicked;
   else if (raw.themePicked !== undefined) bad();
-  else out.themePicked = out.theme !== DEFAULT_SETTINGS.theme;
+  else out.themePicked = true;
   // Following the device only ever gives the default or Dark: any other
   // stored theme was the reader's choice.
   if (!out.themePicked && out.theme !== DEFAULT_SETTINGS.theme && out.theme !== 'dark') out.themePicked = true;
@@ -581,7 +584,10 @@ if (_darkScheme && _darkScheme.addEventListener) _darkScheme.addEventListener('c
    Idempotent — a no-op once the key is gone. */
 try { localStorage.removeItem('wa-viewer-activity-logs'); } catch (_) { /* storage blocked — nothing stored either */ }
 
-function openSettings() {
+/* Settings in pages (36): opens on the page it was left on in this visit,
+   or on `page` ('reading', 'look', 'habits', 'data', 'about'). */
+function openSettings(page) {
+  showSettingsPage(page);
   syncSettingsUI();
   refreshPreviewLine();
   refreshKeptLine();
@@ -664,9 +670,19 @@ for (const [id, key] of [['set-doodle-density', 'doodleDensity'], ['set-doodle-l
    accent; the pattern controls appear only with a skin. */
 /* Says, under Theme, that it follows the device until one is picked. */
 function syncThemeHint() {
-  const h = $('theme-follow-hint');
-  if (h) h.hidden = !!settings.themePicked;
+  $('set-theme-follow').checked = !settings.themePicked;
 }
+/* "Follow this device's dark mode" (2026-11-29): off for a new reader — the
+   viewer opens on Light + Panda + Bamboo (Lai: "a new person lands on the
+   panda green page") — and on for anyone who chooses it. On: Dark while the
+   device is dark, Light while it is not. */
+$('set-theme-follow').addEventListener('change', e => {
+  settings.themePicked = !e.target.checked;
+  if (!settings.themePicked) settings.theme = deviceTheme(settings);
+  applySettings(settings);
+  saveSettings(settings);
+  syncAppearanceUI();
+});
 function syncAppearanceUI() {
   syncThemeHint();
   for (const [grid, key] of [['wp-grid', 'theme'], ['skin-grid', 'skin'], ['accent-grid', 'accent']]) {

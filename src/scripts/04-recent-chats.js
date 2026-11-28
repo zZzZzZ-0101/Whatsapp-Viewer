@@ -132,7 +132,19 @@ function buildRecentChatCard(meta, kept) {
   const nameEl = document.createElement('div');
   nameEl.className = 'rc-name';
   nameEl.textContent = displayName;
-  info.appendChild(nameEl);
+  // When it was last opened sits at the name's right, where WhatsApp shows a
+  // chat's time, so the line under it keeps room for the counts.
+  const top = document.createElement('div');
+  top.className = 'rc-top';
+  top.appendChild(nameEl);
+  if (meta.lastOpenedAt) {
+    const when = document.createElement('span');
+    when.className = 'rc-when';
+    when.textContent = timeAgo(meta.lastOpenedAt);
+    when.title = t('library.openedAgo', { ago: when.textContent });
+    top.appendChild(when);
+  }
+  info.appendChild(top);
   const metaEl = document.createElement('div');
   metaEl.className = 'rc-meta';
   const parts = [];
@@ -141,7 +153,6 @@ function buildRecentChatCard(meta, kept) {
   }
   if (meta.messageCount) parts.push(t('library.msgCount', { n: meta.messageCount.toLocaleString() }));
   if (bookmarkCount) parts.push(`★ ${bookmarkCount}`);
-  if (meta.lastOpenedAt) parts.push(t('library.openedAgo', { ago: timeAgo(meta.lastOpenedAt) }));
   if (kept === false) parts.push(t('list.needsFile'));      // not kept on this device: its export is chosen again
   metaEl.textContent = parts.join(' · ') || t('library.savedChat');
   info.appendChild(metaEl);
@@ -151,6 +162,7 @@ function buildRecentChatCard(meta, kept) {
   pinBtn.className = 'rc-pin';
   pinBtn.innerHTML = '<span class="rc-pin-icon"></span>';
   pinBtn.title = meta.pinned ? t('library.unpin') : t('library.pin');
+  pinBtn.setAttribute('aria-pressed', meta.pinned ? 'true' : 'false');
   pinBtn.addEventListener('click', async e => {
     e.stopPropagation();
     // Only this field, on what is stored now (the card may be older than
@@ -177,10 +189,15 @@ function buildRecentChatCard(meta, kept) {
     refreshRecentChats();
   });
 
+  // 📌 and ✕ take their own place after the text (2026-11-29, Lai: "the pin
+  // covers things"): they were laid over the name and the line under it.
+  const acts = document.createElement('div');
+  acts.className = 'rc-acts';
+  acts.appendChild(pinBtn);
+  acts.appendChild(rmBtn);
   card.appendChild(av);
   card.appendChild(info);
-  card.appendChild(pinBtn);
-  card.appendChild(rmBtn);
+  card.appendChild(acts);
 
   card.tabIndex = 0;
   card.setAttribute('role', 'listitem');

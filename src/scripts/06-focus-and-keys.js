@@ -151,7 +151,10 @@ function releaseAllFocusTraps() {
   } catch (_) { /* nothing to give focus back to */ }
 }
 
-function openInfoModal() {
+/* The manual (36): opens on the chapter it was left on in this visit, or
+   on `chapter` when one is named. */
+function openInfoModal(chapter) {
+  showManualPage(chapter);
   $('info-modal').classList.add('open');
   trapFocus($('info-modal'));
 }

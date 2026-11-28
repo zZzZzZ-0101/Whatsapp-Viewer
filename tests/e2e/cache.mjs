@@ -141,7 +141,7 @@ check('K7 a backup holds no preview, and the full-screen photo is the full 1600 
 
 // K5 — Settings: say what is kept; forget it all.
 console.log('\nK5  Settings: what is kept, and forgetting it');
-await page.evaluate(() => openSettings());
+await page.evaluate(() => openSettings('data'));     // Settings in pages: "Your data"
 await page.waitForFunction(() => /Small previews of \d+ photos/.test($('preview-line').textContent), null, { timeout: 10000 }).catch(() => {});
 const line = await page.evaluate(() => ({ text: $('preview-line').textContent, btn: !$('preview-forget').hidden }));
 check('K5 Settings says how many previews, how many MB, that they are never in a backup and go after 30 days', /Small previews of \d+ photos \([\d.]+ MB, \d+ chats?\)/.test(line.text) && /never in a backup/.test(line.text) && /30 days/.test(line.text) && line.btn, line.text);

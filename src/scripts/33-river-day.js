@@ -83,18 +83,29 @@ function buildRiver() {
   frag.append(yearRow, marks);
   host.appendChild(frag);
   _river = { first, bars, years, yearRow, cur: -1, stop: -1, gen: state.loadGen, marks };
-  riverMarks();
-  layoutRiverYears();
+  riverMarks();                  // lays the years out too, after the ★
   const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
   riverFollow(top >= 0 ? top : state.messages.length - 1);
 }
-/* A line and a label where each year starts, where there is room
-   (≥ 44 px apart; the first year is the start date beside the river). O(years). */
+/* A line where each year starts (≥ 44 px apart; the first year is the start
+   date beside the river) and its number under the slider, like an axis —
+   its own row, so a year never fights a ★ (2026-11-29). The number sits
+   right of its line, or left of it at the river's end; none where the
+   start / end dates share that row (a phone) or where it would touch the
+   year before. O(years). */
+const YEAR_LABEL_W = 30;
 function layoutRiverYears() {
   if (!_river) return;
-  const w = $('tl-river').getBoundingClientRect().width;
+  const rr = $('tl-river').getBoundingClientRect(), w = rr.width;
+  const rowTop = rr.bottom + 15, rowBottom = rowTop + 11;
+  const blocked = [];
+  for (const id of ['tl-start', 'tl-end']) {
+    const r = $(id) && $(id).getBoundingClientRect();
+    if (r && r.width && r.top < rowBottom && r.bottom > rowTop) blocked.push([r.left - rr.left - 6, r.right - rr.left + 6]);
+  }
+  const free = (from, to) => from >= 0 && to <= w && blocked.every(([a, b]) => to <= a || from >= b);
   const frag = document.createDocumentFragment();
-  let lastX = -Infinity;
+  let lastX = -Infinity, lastEnd = -Infinity;
   _river.years.forEach((yr, j) => {
     const x = yr.pct * w;
     if (j === 0 || x - lastX < 44) return;
@@ -102,7 +113,12 @@ function layoutRiverYears() {
     const s = document.createElement('span');
     s.className = 'tl-year';
     s.style.left = (yr.pct * 100).toFixed(3) + '%';
-    s.textContent = yr.y;
+    const n = document.createElement('span');
+    n.className = 'tl-year-n';
+    n.textContent = yr.y;
+    if (free(x, x + YEAR_LABEL_W) && x > lastEnd + 4) { s.appendChild(n); lastEnd = x + YEAR_LABEL_W; }
+    else if (free(x - YEAR_LABEL_W, x) && x - YEAR_LABEL_W > lastEnd + 4) { n.classList.add('left'); s.appendChild(n); lastEnd = x; }
+    s.dataset.year = yr.y;
     frag.appendChild(s);
   });
   _river.yearRow.replaceChildren(frag);
@@ -121,32 +137,98 @@ function riverFollow(idx) {
   // The one Tab stop follows the reading, unless the keys are in the river.
   if (!$('tl-river').contains(document.activeElement)) _riverStop(at);
 }
-/* ★ for every bookmark. O(B). */
+/* ★ for the bookmarks. Several in one place (one busy month, a long chat on
+   a narrow screen, a reader who stars hundreds) are one ★ with how many —
+   "★3" — instead of stars stacked on one another (2026-11-29, Lai: "will
+   they fight?"). Greedy in time order: a bookmark less than MARK_GAP px from
+   its group's first one joins it. O(B log B) for the sort (bookmarks are
+   kept by index, not in order); at most width / MARK_GAP buttons whatever B
+   is (5,000 bookmarks on 520 px: ~40 buttons, not 5,000). Re-laid when the
+   river's width changes. A group's ★ opens a short list of its bookmarks. */
+const MARK_GAP = 14;
 function riverMarks() {
   if (!_river || !_river.marks) return;
   const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const w = $('tl-river').getBoundingClientRect().width || 1;
+  const idxs = [];
+  for (const k of Object.keys(bm)) { const i = +k; if (i >= 0 && i < state.messages.length) idxs.push(i); }
+  idxs.sort((x, y) => x - y);
+  const groups = [];
+  for (const i of idxs) {
+    const x = _riverPct(i) * w, g = groups[groups.length - 1];
+    if (g && x - g.x0 < MARK_GAP) { g.items.push(i); g.x1 = x; } else groups.push({ x0: x, x1: x, items: [i] });
+  }
+  // "★12" is wider than "★": a group whose button would touch the one
+  // before it joins it (a stack, so a join that widens a group is checked
+  // against the one before again). O(groups) amortised.
+  const wid = g => g.items.length === 1 ? 13 : 15 + 5.5 * (g.items.length > 99 ? 3 : String(g.items.length).length);
+  const mid = g => (g.x0 + g.x1) / 2;
+  const merged = [];
+  for (const g of groups) {
+    let cur = g;
+    while (merged.length) {
+      const p = merged[merged.length - 1];
+      if (mid(p) + wid(p) / 2 + 2 <= mid(cur) - wid(cur) / 2) break;
+      merged.pop();
+      cur = { x0: p.x0, x1: cur.x1, items: p.items.concat(cur.items) };
+    }
+    merged.push(cur);
+  }
+  groups.length = 0;
+  groups.push(...merged);
   const frag = document.createDocumentFragment();
-  for (const k of Object.keys(bm)) {
-    const i = +k;
-    if (!(i >= 0 && i < state.messages.length)) continue;
+  _river.markGroups = groups;
+  groups.forEach((g, j) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tl-mark';
+    b.className = 'tl-mark' + (g.items.length > 1 ? ' many' : '');
     b.tabIndex = -1;              // by keyboard, bookmarks are in Bookmarks (B); not a Tab stop each
-    b.style.left = (_riverPct(i) * 100).toFixed(3) + '%';
-    b.dataset.idx = i;
-    const m = state.messages[i];
-    const what = truncateText(String(bm[k].note || bm[k].preview || positionPreview(m) || ''), 60);
-    b.title = t('river.bookmark', { date: formatDate(m.date), what });
+    b.style.left = (((g.x0 + g.x1) / 2) / w * 100).toFixed(3) + '%';
+    b.dataset.idx = g.items[0];
+    b.dataset.group = j;
+    if (g.items.length === 1) {
+      b.title = _riverMarkLabel(g.items[0], bm);
+      b.textContent = '★';
+    } else {
+      const d0 = state.messages[g.items[0]].date, d1 = state.messages[g.items[g.items.length - 1]].date;
+      const days = formatDate(d0) === formatDate(d1) ? formatDate(d0) : formatDate(d0) + ' – ' + formatDate(d1);
+      b.title = t('river.bookmarks', { n: g.items.length.toLocaleString(), dates: days });
+      b.textContent = '★';
+      const n = document.createElement('span');
+      n.className = 'tl-mark-n';
+      n.textContent = g.items.length > 99 ? '99+' : String(g.items.length);
+      b.appendChild(n);
+    }
     b.setAttribute('aria-label', b.title);
-    b.textContent = '★';
     frag.appendChild(b);
-  }
+  });
   _river.marks.replaceChildren(frag);
+  _river.markW = w;
+  layoutRiverYears();
+}
+function _riverMarkLabel(i, bm) {
+  const m = state.messages[i];
+  const what = truncateText(String(bm[i].note || bm[i].preview || positionPreview(m) || ''), 60);
+  return t('river.bookmark', { date: formatDate(m.date), what });
+}
+/* A group's ★: its bookmarks in a short list (the first 8, then "All …"
+   opens Bookmarks). One bookmark opens at once. */
+function _riverOpenGroup(btn) {
+  const g = _river && _river.markGroups && _river.markGroups[+btn.dataset.group];
+  if (!g) return;
+  if (g.items.length === 1) { navigateTo(g.items[0], { block: 'start', flashMs: 700 }); return; }
+  const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const items = g.items.slice(0, 8).filter(i => bm[i]).map(i => ({ label: _riverMarkLabel(i, bm), run: () => navigateTo(i, { block: 'start', flashMs: 700 }) }));
+  if (g.items.length > 8) items.push({ label: t('river.allBookmarks', { n: g.items.length.toLocaleString() }), run: () => openBookmarks() });
+  const r = btn.getBoundingClientRect();
+  openMiniMenu(items, r.left, r.top);
+  const menu = $('msg-menu');
+  menu.style.top = Math.max(8, r.top - menu.offsetHeight - 6) + 'px';
 }
 $('tl-river').addEventListener('click', e => {
   const el = e.target.closest('.tl-bar, .tl-mark');
   if (!el || !state.messages.length) return;
+  if (el.classList.contains('tl-mark')) { e.stopPropagation(); _riverOpenGroup(el); return; }
   const i = +el.dataset.idx;
   if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
 });
@@ -173,7 +255,29 @@ function _riverStop(j) {
   _river.stop = j;
   b[j].tabIndex = 0;
 }
-if (window.ResizeObserver) new ResizeObserver(() => layoutRiverYears()).observe($('tl-river'));
+if (window.ResizeObserver) new ResizeObserver(() => {
+  // The ★ groups depend on the width in pixels; the years are laid after them.
+  if (_river && Math.abs(($('tl-river').getBoundingClientRect().width || 0) - (_river.markW || 0)) >= 1) riverMarks(); else layoutRiverYears();
+}).observe($('tl-river'));
+/* What sits at the very bottom of the screen — the timeline, or in
+   immersive reading the dock — as --tl-h, so everything that floats there
+   stacks above it instead of under or over it (2026-11-29 scan: the ↓
+   button was hidden under the timeline since it moved to the bottom; the
+   "Undo" message lay on the river). From the bottom up: the floating notes
+   (--float-h, 25-photo-copies.js), "Back to …" (--pill-h, 24), "Undo";
+   ↓ at the right, above the notes. */
+function _bottomChrome() {
+  const tl = $('timeline-bar'), dock = $('imm-dock');
+  let h = tl.offsetParent !== null || getComputedStyle(tl).position === 'fixed' ? tl.getBoundingClientRect().height : 0;
+  if (dock && !dock.hidden) { const r = dock.getBoundingClientRect(); if (r.height) h = Math.max(h, innerHeight - r.top); }
+  document.documentElement.style.setProperty('--tl-h', Math.round(h) + 'px');
+}
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => _bottomChrome());
+  ro.observe($('timeline-bar'));
+  if ($('imm-dock')) ro.observe($('imm-dock'));
+}
+addEventListener('resize', _bottomChrome);
 /* Bookmarks change in several places; all of them save the chat's record —
    one cheap re-draw of the ★ after any save (dbPut calls this). */
 let _riverMarkTimer = 0;

@@ -104,7 +104,7 @@
   .copy-pair .corr-hint { grid-column: 1 / -1; margin: 0; }
   .copy-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--border); }
   .corr-toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    position: fixed; left: 50%; bottom: calc(var(--tl-h, 0px) + 16px + var(--float-h, 0px) + var(--pill-h, 0px)); transform: translateX(-50%) translateY(20px);
     z-index: calc(var(--z-media-player) + 1); display: flex; align-items: center; gap: 14px;   /* above a photo or video too: it carries download errors */
     background: #1f2c33; color: #e9edef; border-radius: 10px; padding: 10px 14px;
     font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);

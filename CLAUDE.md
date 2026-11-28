@@ -196,6 +196,9 @@ npm run test:review  # the final review (2026-11-27): refused saves said, search
                      #   newer bookmarks, river one Tab stop, a jump during the first draw (~1 min)
 npm run test:search  # accents ignored (cafe → café, Łódź, Vietnamese) but not Korean / dakuten / Hindi;
                      #   exact highlight; "Did you mean …?" from the chat's own words (~1 min)
+npm run test:extremes # nothing fights at the extremes (2026-11-29): chat-list 📌/✕ beside the text, river ★
+                     #   grouped (25 years × 3,000 bookmarks, 360 px), the bottom stack (↓, Back, notes,
+                     #   Undo), Settings in 5 pages + manual in 12 chapters, the panda default (~2 min)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

@@ -455,7 +455,29 @@ function showCopyNote(list) {
   if (sure.length) btn('copies.showOnce', () => hidePhotoCopies(sure));
   btn('copies.review', () => openCopiesPanel('all'));
   btn('copies.notNow', () => {});
-  mainStage.appendChild(note);
+  floatNote(note);
+}
+
+/* Notes that float over the bottom of the chat ("photos sent twice", "a
+   newer export of …") go into one stack, one above the other — two of them
+   at once used to lie exactly on top of each other (2026-11-29 scan). The
+   chat gets that much room at its bottom while they show, so the last
+   message can still be scrolled out from under them (padding at the bottom:
+   nothing being read moves). */
+function floatNote(note) {
+  let host = document.getElementById('float-notes');
+  if (!host || host.parentNode !== mainStage) {
+    host = document.createElement('div');
+    host.id = 'float-notes';
+    mainStage.appendChild(host);
+    if (window.ResizeObserver) new ResizeObserver(() => {
+      const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
+      if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
+      // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
+      document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
+    }).observe(host);
+  }
+  host.appendChild(note);
 }
 
 /* A pair's two pictures, loaded only when they scroll into view and never

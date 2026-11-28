@@ -182,9 +182,13 @@ then, WhatsApp leaves out media older than about the last 10,000 messages.
 - On a phone it starts with your chats, then the card to open a new one.
 - **Drop** the `.zip` or the export folder anywhere on the page, or use
   **Choose folder** / **Pick ZIP**. You can pick several ZIPs at once.
-- **ⓘ** (top right) opens "How this viewer works", a short version of this
-  manual. Once a chat is open it is in the **⚙** menu as **How this viewer
-  works**.
+- **ⓘ** (top right) opens "How this viewer works" — this manual's short
+  version, in twelve chapters (Welcome, Opening a chat, Reading & moving
+  around, Finding things, Bookmarks & notes, Memories, Photos & files, People
+  & corrections, Look & settings, Your data & privacy, Keyboard shortcuts,
+  When something goes wrong). Pick one from the list (on a phone, the tabs on
+  top), or use ‹ › under each page. Once a chat is open it is in the **⚙**
+  menu as **How this viewer works**.
 - While it opens you see the mascot and a progress pill (looking through
   files, reading, building the search index…).
 
@@ -207,7 +211,9 @@ that is open is marked.
   choose it again. Removing the chat from the list (✕) forgets its place.
   A chat whose text is not kept (kept before this version, or with **Keep
   chat text** turned off) says "choose its export to open" and asks for it.
-- **Pin** keeps a chat at the top.
+- **📌 Pin** keeps a chat at the top. 📌 and ✕ appear beside the chat's text
+  when you point at it (always on a touch screen); a pinned chat keeps a
+  small 📌. When it was last opened is on the right of its name.
 - **✕** removes the chat from the list, and the text kept for it. What you
   added (names, bookmarks, notes, corrections) is not deleted: open the chat
   from its export again and it all comes back.
@@ -293,8 +299,10 @@ shows on the left). Your answer is remembered. You can change it any time with
   label shows the date and time. It also works with the arrow keys.
 - **The time river** above the slider: one bar per month, taller when more was
   said, the month you are reading in colour, a thin line where a year begins
-  and a **★** for every bookmark. Hover a bar for the month and its numbers;
-  click a bar to open that month, or a ★ to open that message. By keyboard
+  (the year is written under the slider) and a **★** for your bookmarks.
+  Bookmarks close together share one ★ with how many — **★7** — so they never
+  pile up; click it for the list of them. Hover a bar for the month and its
+  numbers; click a bar to open that month, or a ★ to open that message. By keyboard
   it is one Tab stop: ← → move between months, Home / End go to the first or
   last, Enter opens it.
 - **Ctrl+K** (⌘K on a Mac, or ⚙ → **Search or jump…**) opens one box for
@@ -714,9 +722,12 @@ one open.
 
 ## 15. Settings
 
-⚙ → **Settings** (before a chat is open, the ⚙ button itself). Every change applies at once.
+⚙ → **Settings** (before a chat is open, the ⚙ button itself). Every change
+applies at once. Settings has five pages — **Reading**, **Look**,
+**Behaviour**, **Your data** and **About** — listed beside them (on a phone,
+as tabs on top; ↑ ↓ move between them). It opens on the page you left.
 
-**Appearance:** message text size, bubble width, chat column width (not on a
+**Reading:** message text size, bubble width, chat column width (not on a
 phone, where the chat is the screen's width), density
 (compact / normal / spacious), font (System or Serif — both use fonts already
 on your device), and **language** (English / 中文).
@@ -733,8 +744,9 @@ them: [Twemoji](https://github.com/jdecked/twemoji),
 **Theme · Skin · Accent** — three separate choices:
 
 - **Theme** — the surfaces: **Bright**, **Light**, **Clean** or **Dark**.
-  Until you pick one, the viewer follows your device: dark when the device is
-  in dark mode, and it changes with it. Once you tap a theme it stays yours.
+  **Follow this device's dark mode** (off at first): on, the viewer is Dark
+  while your device is in dark mode and Light while it isn't, changing with
+  it. Tapping a theme turns it off, and that theme stays.
 - **Skin** — the decoration: **None**, **Panda** or **Pig** (a pattern behind
   the chat and the mascot). The skin never changes colours. With a skin, the
   **Pattern** row sets its density, line weight and strength.
@@ -743,8 +755,9 @@ them: [Twemoji](https://github.com/jdecked/twemoji),
   **Ink**, **Sakura**, **Peach**, which also tint the background on Light and
   Dark.
 
-The default is Light + Panda + Bamboo. Every combination keeps text readable
-(WCAG AA contrast).
+Everyone starts on **Light + Panda + Bamboo** — the green one with the panda —
+whatever the device says. Every combination keeps text readable (WCAG AA
+contrast). Theme, Skin, Accent and Wallpaper are on the **Look** page.
 
 **Wallpaper:** **Upload image** sets one picture behind every chat (up to
 8 MB; made smaller to at most 1600 px). If the browser has no room to keep it,
@@ -755,7 +768,11 @@ wins over this one.
 search results panel when typing**, and **Story shows different moments each
 day** (on by default; see §10).
 
-**Your data:** **Export backup** and **Import backup** (§16).
+**Your data:** **Export backup** and **Import backup** (§16), **Keep chat
+text on this device**, and the cached photo previews with **Forget cached
+previews**.
+
+**About:** the version, what the viewer promises, and **Open the manual**.
 
 ## 16. Your data
 

@@ -41,8 +41,8 @@ notes.
 **It reads WhatsApp like WhatsApp does.** Polls with their votes, shared
 locations, missed calls and 18-minute ones, albums, stickers, replies, @mentions,
 `code`, lists, quotes, edited and deleted messages — recognised in **104
-languages**, from iPhone and Android exports. Dark mode included, because of
-course.
+languages**, from iPhone and Android exports. You start with the panda; dark
+mode is one switch away, because of course.
 
 <p align="center">
   <img src="docs/images/cmdk.png" alt="Ctrl+K: type 2025-07 and go to 1 July 2025" width="100%">
@@ -111,9 +111,10 @@ WhatsApp left something out of the export (older media, for example), it says so
 `whatsapp_viewer.html` again — your bookmarks and names are still in your
 browser, and you can export a backup of them in Settings.
 
-The full manual — every feature, what it will never do, what to do when
-something goes wrong — is [`docs/MANUAL.md`](docs/MANUAL.md)
-(中文：[`docs/使用手册.md`](docs/使用手册.md)).
+**Where's the manual?** Inside: the ⓘ button opens it, twelve short chapters
+(one of them is called "When something goes wrong", which we hope you never
+read). The full one — every feature, what it will never do — is
+[`docs/MANUAL.md`](docs/MANUAL.md) (中文：[`docs/使用手册.md`](docs/使用手册.md)).
 
 ## 中文简介
 
@@ -132,7 +133,7 @@ WhatsApp 的“导出聊天”只给你一个 `.txt` 和一堆叫 `IMG-20240927-
 - **手机也能用**，还能装成离线应用。
 - **隐私**：运行时零网络请求，每次自动测试都会检查。导出文件从不被修改。
 
-完整说明见 [`docs/使用手册.md`](docs/使用手册.md)。
+应用里点 ⓘ 就是说明书，十二章，每章都很短（其中一章叫“出问题时”，希望你永远用不上）。完整说明见 [`docs/使用手册.md`](docs/使用手册.md)。
 
 ## For developers
 
