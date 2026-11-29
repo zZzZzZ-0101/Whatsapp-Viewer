@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <!-- Offline, enforced by the browser itself (rule 1; final-review scan
-     2026-11-27): nothing may be fetched from anywhere. Pictures, sound, video
-     and the built-in emoji font are data: / blob: from the export or this
-     file; the installed app may load only its own manifest and service
-     worker. tests/static-checks.mjs keeps this list from growing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     2026-11-27; blob: workers approved 2026-11-29 for off-thread indexing):
+     nothing may be fetched from anywhere — workers inherit connect-src 'none'.
+     Pictures, sound, video and the built-in emoji font are data: / blob: from
+     the export or this file; the installed app may load only its own manifest
+     and service worker. tests/static-checks.mjs keeps this list from growing. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; manifest-src 'self'; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WhatsApp Viewer-Zzz</title>
 <style>
@@ -1129,7 +1130,7 @@
   .sp-result:hover { border-color: var(--accent); transform: translateY(-1px); }
   .sp-result[data-current="true"] {
     border-color: var(--accent);
-    background: rgba(0, 191, 165, 0.08);
+    background: color-mix(in srgb, var(--accent) 11%, var(--bg-2));
   }
   .sp-result-meta {
     display: flex;
@@ -2034,8 +2035,8 @@
     margin-top: 4px;
     padding: 2px 8px;
     border-radius: 999px;
-    border: 1px solid var(--border-2);
-    background: var(--panel-2);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
     color: var(--accent-ink, var(--accent));
     font: inherit;
     font-size: 11.5px;
@@ -2043,7 +2044,7 @@
     cursor: pointer;
     transition: border-color 0.15s, background-color 0.15s;
   }
-  .reply-thread-chip:hover { border-color: var(--accent); background: var(--panel); }
+  .reply-thread-chip:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .reply-thread-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* Reply thread drawer */
@@ -2067,20 +2068,21 @@
     transition: border-color 0.15s, background-color 0.15s;
   }
   .td-item:hover { border-color: var(--accent); background: var(--panel); }
+  .td-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .td-item.td-root { border-left: 3px solid var(--accent); background: var(--panel); }
   .td-meta { font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
   .td-text { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 
   /* Multi-message selection mode (P2 #9) */
   body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost) { cursor: pointer; border-radius: 10px; transition: background-color 0.12s; }
-  body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost):hover { background: rgba(0, 168, 132, 0.08); }
-  body.msg-select-mode #chat-area .msg-row.msg-selected { background: rgba(0, 168, 132, 0.18); }
+  body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost):hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  body.msg-select-mode #chat-area .msg-row.msg-selected { background: color-mix(in srgb, var(--accent) 18%, transparent); }
   body.msg-select-mode #chat-area .msg-row.msg-selected .bubble { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .msg-sel-bar {
     position: fixed;
     left: var(--chat-mid, 50%);
-    bottom: calc(var(--tl-h, 54px) + 12px);
+    bottom: calc(var(--tl-h, 54px) + var(--float-h, 0px) + 12px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     z-index: var(--z-chat-sticky);
     display: flex;
@@ -2109,7 +2111,8 @@
     cursor: pointer;
     transition: border-color 0.15s, background-color 0.15s;
   }
-  .msb-btn:hover { border-color: var(--accent); background: var(--panel); }
+  .msb-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--panel); }
+  .msb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .msb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .msb-btn.msb-cancel { color: var(--text-dim); }
   /* ---------- Settings panel ---------- */
@@ -2292,7 +2295,8 @@
     cursor: pointer;
     font-family: inherit;
   }
-  .pm-bg-clear:hover { color: #f9a8a8; border-color: #f9a8a8; }
+  .pm-bg-clear:hover { color: #b3261e; border-color: #b3261e; }
+  body.theme-dark .pm-bg-clear:hover { color: #f9a8a8; border-color: #f9a8a8; }
 
   /* Bookmark list & analytics share an overlay style */
   /* z-index stack:
@@ -2455,7 +2459,8 @@
     border-radius: 6px;
     align-self: flex-start;
   }
-  .bm-remove:hover { color: #f9a8a8; background: rgba(249,168,168,0.1); }
+  .bm-remove:hover { color: #b3261e; background: rgba(179,38,30,0.09); }
+  body.theme-dark .bm-remove:hover { color: #f9a8a8; background: rgba(249,168,168,0.1); }
   .bm-thumb {
     width: 80px; height: 80px;
     border-radius: 6px;
@@ -3081,6 +3086,7 @@
     flex-shrink: 0;
   }
   .bm-filter-bar[hidden] { display: none; }
+  @media (max-width: 600px) { .bm-filter-bar { padding: 8px 12px; } }
   .bm-filter-row { display: flex; align-items: center; gap: 8px; max-width: 920px; width: 100%; margin: 0 auto; }
   .bm-search-in {
     flex: 1;
@@ -3204,19 +3210,19 @@
   .msg-text a { color: #53bdeb; text-decoration: underline; }
 
   .highlight {
-    background: var(--highlight);
+    background: rgba(255, 196, 0, 0.84);
     border-radius: 2px;
     padding: 0 1px;
-    color: #fff;
+    color: #111b21;
   }
   /* CSS Custom Highlight API (zero DOM mutation, preserves rich formatting & links). */
   ::highlight(wa-search-all) {
-    background-color: rgba(245, 200, 66, 0.36);
+    background-color: rgba(255, 214, 0, 0.34);
     color: inherit;
   }
   ::highlight(wa-search-current) {
-    background-color: var(--highlight);
-    color: #ffffff;
+    background-color: rgba(255, 196, 0, 0.84);
+    color: #111b21;
   }
 
   /* ---------- Media bubbles ---------- */
@@ -3373,6 +3379,7 @@
   }
   .vn-play:hover { transform: scale(1.06); }
   .vn-play:active { transform: scale(0.95); }
+  .vn-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .vn-play svg.ic { width: 16px; height: 16px; }
   .vn-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .vn-wave {
@@ -3409,6 +3416,7 @@
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
     flex: none;
+    transition: border-color 0.15s, background-color 0.15s;
   }
   .vn-speed:hover { border-color: var(--accent); }
   .vn-speed:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -3436,8 +3444,9 @@
   }
   .voice-mini-bar[hidden] { display: none; }
   .vn-mini-btn { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent-fill, var(--accent)); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .vn-mini-btn:focus-visible, .vn-mini-info:focus-visible, .vn-mini-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .vn-mini-btn svg.ic { width: 14px; height: 14px; }
-  .vn-mini-info { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0 2px; min-width: 0; max-width: 140px; text-align: left; }
+  .vn-mini-info { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0 2px; min-width: 0; max-width: 140px; text-align: left; border-radius: 6px; }
   .vn-mini-sender { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .vn-mini-time { font-size: 10.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .vn-mini-track { width: 88px; height: 5px; border-radius: 3px; background: var(--border-2); overflow: hidden; cursor: pointer; flex: none; }
@@ -3445,6 +3454,15 @@
   .vn-mini-close { width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--text-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
   .vn-mini-close:hover { background: var(--panel-2); color: var(--text); }
   .vn-mini-close svg.ic { width: 14px; height: 14px; }
+  @media (max-width: 700px) {
+    /* On narrow screens #topbar wraps the search bar onto a second row (~106px);
+       place the mini-bar cleanly below #position-strip so neither overlaps. */
+    .voice-mini-bar { top: calc(var(--topbar-h, 60px) + 94px); }
+  }
+  @media (max-width: 600px) {
+    .vn-mini-track { width: 64px; }
+    .vn-mini-info { max-width: 110px; }
+  }
 
   .media-file {
     display: flex;
@@ -3486,12 +3504,17 @@
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
-    background: rgba(255, 80, 80, 0.08);
-    border: 1px dashed rgba(255, 120, 120, 0.3);
+    background: rgba(179, 38, 30, 0.07);
+    border: 1px dashed rgba(179, 38, 30, 0.34);
     border-radius: 6px;
-    color: #f9a8a8;
+    color: #b3261e;
     font-size: 12px;
     font-style: italic;
+  }
+  body.theme-dark .media-missing {
+    background: rgba(255, 80, 80, 0.1);
+    border-color: rgba(255, 120, 120, 0.34);
+    color: #f9a8a8;
   }
 
   .media-caption {
@@ -3734,11 +3757,14 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    color: var(--text);
+    color: #f5f7f9;
     background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
     flex-shrink: 0;
     z-index: 2;
   }
+  .lb-header .icon-btn { color: rgba(255,255,255,0.9); }
+  .lb-header .icon-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .lb-header .icon-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   .lb-meta { flex: 1; min-width: 0; }
   .lb-title {
@@ -3749,7 +3775,7 @@
   }
   .lb-counter {
     font-size: 12px;
-    color: var(--text-dim);
+    color: rgba(255,255,255,0.74);
     margin-top: 2px;
   }
 
@@ -3775,6 +3801,7 @@
     cursor: pointer;
   }
   .lb-zoom-pct:hover { background: rgba(255,255,255,0.18); }
+  .lb-zoom-pct:focus-visible, .lb-nav:focus-visible, .lb-thumb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   .lb-content {
     flex: 1;
@@ -3942,10 +3969,13 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    color: var(--text);
+    color: #f5f7f9;
     background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
     flex-shrink: 0;
   }
+  .mp-header .icon-btn { color: rgba(255,255,255,0.9); }
+  .mp-header .icon-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .mp-header .icon-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .mp-meta { flex: 1; min-width: 0; }
   .mp-title {
     font-size: 14px;
@@ -3953,7 +3983,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .mp-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .mp-sub { font-size: 12px; color: rgba(255,255,255,0.74); margin-top: 2px; }
   .mp-content {
     flex: 1;
     display: flex;
@@ -3975,15 +4005,15 @@
     align-items: center;
     gap: 22px;
     padding: 28px 32px;
-    background: rgba(255,255,255,0.04);
+    background: rgba(255,255,255,0.06);
     border-radius: 12px;
-    color: var(--text);
+    color: #f5f7f9;
     min-width: min(520px, 90vw);
   }
   .mp-audio-icon { font-size: 56px; opacity: 0.85; }
   .mp-audio-name {
     font-size: 13px;
-    color: var(--text-dim);
+    color: rgba(255,255,255,0.78);
     word-break: break-all;
     max-width: 70vw;
     text-align: center;
@@ -4000,8 +4030,8 @@
   }
   .mp-footer .mp-action {
     background: transparent;
-    border: 1px solid var(--accent);
-    color: var(--accent-ink, var(--accent));
+    border: 1px solid #7ee2c6;
+    color: #7ee2c6;
     padding: 4px 12px;
     border-radius: 14px;
     font-size: 12px;
@@ -4009,9 +4039,9 @@
     font-family: inherit;
     transition: background 0.15s;
   }
-  .mp-footer .mp-action:hover { background: rgba(0,168,132,0.15); }
+  .mp-footer .mp-action:hover { background: rgba(126,226,198,0.16); }
   .mp-footer .mp-download {
-    color: var(--accent-ink, var(--accent));
+    color: #7ee2c6;
     text-decoration: none;
     font-size: 12px;
     padding: 4px 12px;
@@ -4108,7 +4138,8 @@
     margin-top: 20px;
     text-align: right;
   }
-  .modal .red { color: #f9a8a8; }
+  .modal .red { color: #b3261e; }
+  body.theme-dark .modal .red { color: #f9a8a8; }
 
   /* ---------- Message kinds (EDGE_CASES.md §1) ---------- */
   .notice-row .bubble { max-width: min(560px, 90%); }
@@ -8272,6 +8303,7 @@ const STRINGS = {
     'bookmarks.exportedMd': 'Saved {n} bookmarks as Markdown.',
     'storage.protected': 'Browser storage: {used} used · Protected from automatic cleanup.',
     'storage.temporary': 'Browser storage: {used} used · Temporary — browsers may clear unused site data. Export a backup to keep your notes safe.',
+    'storage.unavailable': 'Browser storage details are unavailable here — export a backup regularly to keep your notes safe.',
     'storage.nudge': 'You’ve saved {n} bookmarks, notes or corrections since your last backup. Save a copy now?',
     'storage.saveBackup': 'Save backup',
     'storage.later': 'Later',
@@ -9275,6 +9307,7 @@ const STRINGS = {
     'bookmarks.exportedMd': '已将 {n} 条收藏保存为 Markdown。',
     'storage.protected': '浏览器存储：已用 {used} · 已受保护，不会自动清理。',
     'storage.temporary': '浏览器存储：已用 {used} · 临时存储——久未打开时浏览器可能会清理，建议导出备份以防丢失。',
+    'storage.unavailable': '当前环境下无法读取浏览器存储空间，建议定期导出备份以防丢失。',
     'storage.nudge': '距离上次备份，你又新增了 {n} 条收藏、备注或更正，要现在保存一份备份吗？',
     'storage.saveBackup': '保存备份',
     'storage.later': '稍后再说',
@@ -9452,6 +9485,7 @@ const state = {
   corrTouched: [],        // indices whose originals are saved in m._orig
   derivedGen: 0,          // bumps when corrections rebuild the derived model
   trigramIndex: null,    // { ids, off, post } — CSR trigram index (buildSearchIndex), null until built
+  _indexWorkerUsed: false, // true when the inline Blob Worker built trigramIndex/wordFreq off-thread
   dateIndex: new Map(),  // dateStr -> first message index with that date
   dateOrder: [],         // sorted [{date, idx, ts}] for nearest-date lookup
   matches: [],           // indices of messages matching current query
@@ -13213,7 +13247,7 @@ async function refreshStorageHealth() {
   const el = $('storage-health-line');
   if (!el) return;
   if (!navigator.storage || typeof navigator.storage.estimate !== 'function') {
-    el.textContent = '';
+    el.textContent = t('storage.unavailable');
     el.classList.remove('storage-health-ok');
     return;
   }
@@ -13229,7 +13263,7 @@ async function refreshStorageHealth() {
     el.textContent = t(persisted ? 'storage.protected' : 'storage.temporary', { used });
     el.classList.toggle('storage-health-ok', !!persisted);
   } catch (_) {
-    el.textContent = '';
+    el.textContent = t('storage.unavailable');
     el.classList.remove('storage-health-ok');
   }
 }
@@ -16649,7 +16683,11 @@ function resetState() {
   state.imageList = [];
   state.observer = null;
   state.messageEls = [];
+  if (typeof terminateIndexWorker === 'function') terminateIndexWorker();
   state.trigramIndex = null;
+  state.wordFreq = null;
+  state.wordList = null;
+  state._indexWorkerUsed = false;
   state.business = null;
   state.dateFieldOrder = 'dmy';
   state.inferredDateOrder = 'dmy';
@@ -16782,20 +16820,27 @@ function resetState() {
 async function handleDataTransfer(dt) {
   if (!dt) return;
   const nodes = [];
+  // Snapshot dt.files synchronously before any await (some browsers clear
+  // DataTransfer once the drop event turn ends).
+  const fallbackFiles = dt.files ? Array.from(dt.files) : [];
 
   // Prefer entries API to handle folder drops
   if (dt.items && dt.items.length && typeof dt.items[0].webkitGetAsEntry === 'function') {
     const entries = [];
     for (const item of dt.items) {
-      const entry = item.webkitGetAsEntry();
+      let entry = null;
+      try { entry = item.webkitGetAsEntry(); } catch (_) { entry = null; }
       if (entry) entries.push(entry);
     }
-    for (const entry of entries) await collectEntry(entry, nodes);
+    for (const entry of entries) {
+      try { await collectEntry(entry, nodes); }
+      catch (_) { /* WebKit/Safari virtual or synthetic entries can reject with NotFoundError — fall back to dt.files */ }
+    }
   }
-  // Items without file-system entries (some browsers, scripted drops): use
-  // the flat file list instead of silently opening nothing.
-  if (!nodes.length && dt.files) {
-    for (const f of dt.files) nodes.push({ path: f.name, ref: f });
+  // Items without readable file-system entries (WebKit/Safari synthetic drops,
+  // loose files): use the snapshotted flat file list.
+  if (!nodes.length && fallbackFiles.length) {
+    for (const f of fallbackFiles) nodes.push({ path: f.name, ref: f });
   }
   await openExportNodes(nodes);
 }
@@ -20872,11 +20917,258 @@ async function buildSearchIndex(gen) {
   }
   return { ids, off, post, postings: len };
 }
-function scheduleSearchIndex() {
+/* ============================================================
+   INLINE BLOB WEB WORKER — OFF-THREAD SEARCH & WORD INDEXING (P3 #12)
+
+   Builds BOTH the CSR trigram/CJK-bigram index (`state.trigramIndex`) and
+   the autocomplete word/bigram frequency list (`state.wordFreq`,
+   `state.wordList`) off the main thread in one folded pass, returning the
+   typed arrays via zero-copy Transferables. Written as a real JS function
+   and serialized via `.toString()` so ESLint and static-checks validate it
+   with zero duplicate source files. Falls back transparently to the
+   main-thread idle-sliced builders if `Worker` is unavailable or fails.
+   CSP allows `worker-src 'self' blob:` while `connect-src 'none'` continues
+   to block any network access from inside the worker.
+   ============================================================ */
+let _idxWorker = null;
+let _idxWorkerUrl = null;
+let _idxWorkerGen = -1;
+
+function terminateIndexWorker() {
+  _idxWorkerGen = -1;
+  if (_idxWorker) {
+    try { _idxWorker.terminate(); } catch (_) { /* ignore */ }
+    _idxWorker = null;
+  }
+  if (_idxWorkerUrl) {
+    try { URL.revokeObjectURL(_idxWorkerUrl); } catch (_) { /* ignore */ }
+    _idxWorkerUrl = null;
+  }
+}
+
+function _indexWorkerMain() {
+  const MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+  const ACCENTS = /[\u0300-\u036f]/g;
+  const LETTERS = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ħ': 'h', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
+  const LETTER_RE = /[łøđħßæœ]/g;
+  const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
+  const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]+/g;
+
+  self.onmessage = e => {
+    const { idxs, flags, joined, t2s, buildWords } = e.data;
+    const M = idxs.length;
+    const foldT2S = s => {
+      if (!t2s) return s;
+      let out = null;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c >= 0x3400) {
+          const m = t2s[c];
+          if (m) {
+            if (!out) out = s.slice(0, i);
+            out += String.fromCharCode(m);
+            continue;
+          }
+        }
+        if (out) out += s[i];
+      }
+      return out || s;
+    };
+    const fold = s => {
+      const low = s.toLowerCase().replace(MARKS, '').replace(/ς/g, 'σ');
+      if (!/[^\x00-\x7f]/.test(low)) return low;
+      return foldT2S(low.normalize('NFD').replace(ACCENTS, '').normalize('NFC').replace(LETTER_RE, c => LETTERS[c]));
+    };
+    const tgKey = (s, p) => s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
+    const isCjk = c => (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0xF900 && c <= 0xFAFF);
+    const bgKey = (s, p) => {
+      const a = s.charCodeAt(p), b = s.charCodeAt(p + 1);
+      return isCjk(a) || isCjk(b) ? -(a * 65536 + b) - 1 : 0;
+    };
+
+    const ids = new Map();
+    const keyArr = [], counts = [], lastSeen = [];
+    let stream = new Uint32Array(1 << 16), len = 0;
+    const recEnd = new Uint32Array(M);
+    const senderCache = new Map();
+    const freq = buildWords ? new Map() : null;
+
+    const add = (key, msgIdx) => {
+      let id = ids.get(key);
+      if (id === undefined) {
+        id = counts.length;
+        ids.set(key, id);
+        keyArr.push(key);
+        counts.push(0);
+        lastSeen.push(-1);
+      }
+      if (lastSeen[id] === msgIdx) return;
+      lastSeen[id] = msgIdx;
+      counts[id]++;
+      if (len === stream.length) {
+        const g = new Uint32Array(len * 2);
+        g.set(stream);
+        stream = g;
+      }
+      stream[len++] = id;
+    };
+
+    let pos = 0;
+    for (let r = 0; r < M; r++) {
+      let end = joined.indexOf('\u0000', pos);
+      if (end < 0) end = joined.length;
+      const rec = joined.slice(pos, end);
+      pos = end + 1;
+      const sep = rec.indexOf('\u0001');
+      const rawText = sep >= 0 ? rec.slice(0, sep) : rec;
+      const rawSender = sep >= 0 ? rec.slice(sep + 1) : '';
+      const ft = rawText ? fold(rawText) : '';
+      let fs = '';
+      if (rawSender) {
+        fs = senderCache.get(rawSender);
+        if (fs === undefined) { fs = fold(rawSender); senderCache.set(rawSender, fs); }
+      }
+      const hay = ft + ' ' + fs;
+      const msgIdx = idxs[r];
+      for (let p = 0, L = hay.length - 2; p < L; p++) add(tgKey(hay, p), msgIdx);
+      for (let p = 0, L = hay.length - 1; p < L; p++) { const k = bgKey(hay, p); if (k) add(k, msgIdx); }
+      recEnd[r] = len;
+
+      if (freq && (flags[r] & 1) && ft) {
+        LATIN_RE.lastIndex = 0;
+        let lm;
+        while ((lm = LATIN_RE.exec(ft)) !== null) {
+          const w = lm[0];
+          freq.set(w, (freq.get(w) || 0) + 1);
+        }
+        CJK_RE.lastIndex = 0;
+        let cm;
+        while ((cm = CJK_RE.exec(ft)) !== null) {
+          const run = cm[0];
+          if (run.length === 1) {
+            freq.set(run, (freq.get(run) || 0) + 1);
+          } else {
+            for (let k = 0; k + 1 < run.length; k++) {
+              const bg = run.slice(k, k + 2);
+              freq.set(bg, (freq.get(bg) || 0) + 1);
+            }
+          }
+        }
+      }
+    }
+
+    const T = counts.length;
+    const keys = Float64Array.from(keyArr);
+    const off = new Uint32Array(T + 1);
+    for (let t = 0; t < T; t++) off[t + 1] = off[t] + counts[t];
+    const post = new Uint32Array(len);
+    const cursor = off.slice(0, T);
+    let start = 0;
+    for (let r = 0; r < M; r++) {
+      const end = recEnd[r], msgIdx = idxs[r];
+      for (let k = start; k < end; k++) post[cursor[stream[k]]++] = msgIdx;
+      start = end;
+    }
+
+    let wordList = null, wordCounts = null;
+    const transfer = [keys.buffer, off.buffer, post.buffer];
+    if (freq) {
+      wordList = [...freq.keys()].sort((a, b) => (freq.get(b) - freq.get(a)) || (a < b ? -1 : 1));
+      wordCounts = new Uint32Array(wordList.length);
+      for (let i = 0; i < wordList.length; i++) wordCounts[i] = freq.get(wordList[i]);
+      transfer.push(wordCounts.buffer);
+    }
+    self.postMessage({ keys, off, post, postings: len, wordList, wordCounts }, transfer);
+  };
+}
+
+function _buildIndexesInWorker(gen, buildWords) {
+  if (typeof Worker !== 'function' || typeof Blob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return Promise.resolve(null);
+  }
+  const msgs = state.messages, N = msgs.length;
+  const idxArr = [], flagArr = [], parts = [];
+  for (let i = 0; i < N; i++) {
+    const m = msgs[i];
+    if (!isSearchable(m)) continue;
+    idxArr.push(i);
+    flagArr.push(m.isDeleted ? 0 : 1);
+    let txt = m.text || '';
+    let snd = m.sender || '';
+    if (txt.indexOf('\u0000') >= 0 || txt.indexOf('\u0001') >= 0) txt = txt.replace(/[\u0000\u0001]/g, ' ');
+    if (snd.indexOf('\u0000') >= 0 || snd.indexOf('\u0001') >= 0) snd = snd.replace(/[\u0000\u0001]/g, ' ');
+    parts.push(snd ? (txt + '\u0001' + snd) : txt);
+  }
+  const idxs = Uint32Array.from(idxArr);
+  const flags = Uint8Array.from(flagArr);
+  const joined = parts.join('\u0000');
+
+  return new Promise(resolve => {
+    terminateIndexWorker();
+    _idxWorkerGen = gen;
+    let settled = false;
+    const done = val => {
+      if (settled) return;
+      settled = true;
+      if (_idxWorkerGen === gen) terminateIndexWorker();
+      resolve(val);
+    };
+    try {
+      const blob = new Blob([`(${_indexWorkerMain.toString()})();`], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const worker = new Worker(url);
+      _idxWorker = worker;
+      _idxWorkerUrl = url;
+      worker.onmessage = e => {
+        if (gen !== dataGen()) { done(null); return; }
+        const { keys, off, post, postings, wordList, wordCounts } = e.data || {};
+        if (!keys || !off || !post) { done(null); return; }
+        const ids = new Map();
+        for (let t = 0; t < keys.length; t++) ids.set(keys[t], t);
+        let wordFreq = null;
+        if (wordList && wordCounts) {
+          wordFreq = new Map();
+          for (let i = 0; i < wordList.length; i++) wordFreq.set(wordList[i], wordCounts[i]);
+        }
+        done({ trigramIndex: { ids, off, post, postings }, wordList, wordFreq });
+      };
+      worker.onerror = () => done(null);
+      worker.postMessage(
+        { idxs, flags, joined, t2s: _t2sTable || null, buildWords: !!buildWords },
+        [idxs.buffer, flags.buffer]
+      );
+    } catch (_) {
+      done(null);
+    }
+  });
+}
+
+function scheduleSearchIndex(opts = {}) {
   const gen = dataGen();
-  const run = () => buildSearchIndex(gen).then(idx => {
-    if (idx && gen === dataGen()) state.trigramIndex = idx;
-  }).catch(e => console.warn('[search index] failed:', e));
+  const wantWords = !!opts.withWords || !state.wordList;
+  const run = async () => {
+    if (gen !== dataGen()) return;
+    try {
+      const res = await _buildIndexesInWorker(gen, wantWords);
+      if (gen !== dataGen()) return;
+      if (res && res.trigramIndex) {
+        state.trigramIndex = res.trigramIndex;
+        if (res.wordFreq && res.wordList) {
+          state.wordFreq = res.wordFreq;
+          state.wordList = res.wordList;
+        }
+        state._indexWorkerUsed = true;
+        return;
+      }
+      // Graceful fallback: main-thread idle-sliced builders.
+      state._indexWorkerUsed = false;
+      const idx = await buildSearchIndex(gen);
+      if (idx && gen === dataGen()) state.trigramIndex = idx;
+      if (wantWords && gen === dataGen() && !state.wordList) await buildWordIndex();
+    } catch (e) {
+      console.warn('[search index] failed:', e);
+    }
+  };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 });
   else setTimeout(run, 300);
 }
@@ -20979,9 +21271,9 @@ async function buildWordIndex() {
    requestIdleCallback API first (browsers that support it) so the index
    builds during idle frames; falls back to setTimeout where unsupported. */
 function scheduleWordIndex() {
-  // Already built? Skip.
-  if (state.wordList) return;
-  const start = () => { buildWordIndex().catch(e => console.warn('wordIndex failed:', e)); };
+  // Already built, or the off-thread index worker is building it now? Skip.
+  if (state.wordList || _idxWorkerGen === dataGen()) return;
+  const start = () => { if (!state.wordList && _idxWorkerGen !== dataGen()) buildWordIndex().catch(e => console.warn('wordIndex failed:', e)); };
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(start, { timeout: 2500 });
   } else {
@@ -21390,10 +21682,20 @@ function ensureSearchPanelObserver() {
 function refreshSuggestions(query) {
   const box = $('sp-suggestions');
   if (!box) return;
-  // Hide entirely when the input is empty or too short for useful suggestions.
-  if (!query || query.length < 2) { box.classList.remove('visible'); box.innerHTML = ''; return; }
+  // Hide entirely when the input is empty, too short, or a multi-word /
+  // operator query (from:, has:, "phrase", etc.) where single-word
+  // autocomplete doesn't apply.
+  if (!query || query.length < 2 || /\s|[:"]/.test(query)) {
+    box.classList.remove('visible'); box.innerHTML = ''; return;
+  }
   const sug = getSuggestions(query, 8);
   if (!sug.length) {
+    // If the typed word itself is already in the chat (e.g. "coffee"), there
+    // are simply no longer completions — hide cleanly instead of floating a
+    // contradictory "No matching words." box over the chat and results.
+    if (state.wordFreq && state.wordFreq.has(searchFold(query))) {
+      box.classList.remove('visible'); box.innerHTML = ''; return;
+    }
     box.innerHTML = `<span class="sp-suggestion-empty">${escapeHtml(t('search.suggestionsEmpty'))}</span>`;
     box.classList.add('visible');
     return;
@@ -22806,10 +23108,10 @@ async function renderAllMessages() {
     paintTimelineFill();
     updateScrollDateIndicator();
     // Now that the chat is on screen and scrolled into position, kick off
-    // the autocomplete word/bigram index in the background. Heaviest part
-    // of loading — deferred so the chat is interactive immediately.
-    scheduleWordIndex();
-    scheduleSearchIndex();
+    // the CSR search index and autocomplete word index together off-thread
+    // (inline Blob Web Worker with zero-copy Transferables, falling back to
+    // main-thread idle slices if Workers are unavailable).
+    scheduleSearchIndex({ withWords: true });
   });
 }
 
@@ -26482,15 +26784,22 @@ function floatNote(note) {
     host = document.createElement('div');
     host.id = 'float-notes';
     mainStage.appendChild(host);
-    if (window.ResizeObserver) new ResizeObserver(() => {
-      const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
-      // At the very bottom the newest message stays in sight, above the notes.
-      const atEnd = ca && state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
-      if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
-      if (atEnd) ca.scrollTop = ca.scrollHeight;
-      // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
-      document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
-    }).observe(host);
+    if (window.ResizeObserver) {
+      let _fnRaf = 0;
+      new ResizeObserver(() => {
+        if (_fnRaf) return;
+        _fnRaf = requestAnimationFrame(() => {
+          _fnRaf = 0;
+          const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
+          // At the very bottom the newest message stays in sight, above the notes.
+          const atEnd = ca && state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
+          if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
+          if (atEnd) ca.scrollTop = ca.scrollHeight;
+          // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
+          document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
+        });
+      }).observe(host);
+    }
   }
   host.appendChild(note);
 }
@@ -28450,6 +28759,13 @@ async function savedTextStats() {
   return out;
 }
 
+function _partBlob(p) {
+  if (!p) return null;
+  if (p.blob instanceof Blob) return p.blob;
+  if (p.data) return new Blob([p.data], { type: p.type || 'text/plain' });
+  return null;
+}
+
 /* The open chat's text(s), after it has been drawn. A chat opened from
    this copy is not written again (nothing changed). */
 async function keepOpenChatText() {
@@ -28466,8 +28782,22 @@ async function keepOpenChatText() {
     parts.push({ name: s.textName || '_chat.txt', blob });
   }
   if (state.loadGen !== gen) return;
-  const rec = { chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
-  const stored = await _txRun('readwrite', (st, done) => { st.put(rec); done(true); });   // null when refused (a full disk)
+  const bytes = parts.reduce((n, p) => n + p.blob.size, 0);
+  const savedAt = Date.now();
+  let stored = await _txRun('readwrite', (st, done) => { st.put({ chatId, parts, bytes, savedAt }); done(true); });   // null when refused
+  // WebKit/Safari on file:// rejects Blob values inside IndexedDB, while
+  // Uint8Array succeeds. Retry once with typed bytes (a true quota refusal
+  // refuses this write too, preserving test:review V6).
+  if (!stored && state.loadGen === gen) {
+    try {
+      const byteParts = [];
+      for (const p of parts) {
+        byteParts.push({ name: p.name, data: new Uint8Array(await p.blob.arrayBuffer()), type: p.blob.type || 'text/plain' });
+      }
+      if (state.loadGen !== gen) return;
+      stored = await _txRun('readwrite', (st, done) => { st.put({ chatId, parts: byteParts, bytes, savedAt }); done(true); });
+    } catch (_) { stored = null; }
+  }
   // The linked export's own copy goes only once this one is really kept —
   // both used to be gone after a refused write (test:review V6).
   if (stored && linkedFrom) forgetChatText(linkedFrom);
@@ -28483,7 +28813,8 @@ async function openKeptChat(chatId) {
   const rec = await getChatText(chatId);
   if (!rec || !rec.parts || !rec.parts.length) return false;
   markLoadStart();
-  const srcs = rec.parts.map(p => ({ text: p.blob, textName: p.name, media: new Map(), stored: true }));
+  const srcs = rec.parts.map(p => ({ text: _partBlob(p), textName: p.name, media: new Map(), stored: true })).filter(s => s.text);
+  if (!srcs.length) return false;
   chatSources.list = srcs.length === 1 ? srcs : [];
   if (srcs.length === 1) await openChatSource(srcs[0]);
   else await openCombinedSources(srcs);
@@ -28659,9 +28990,10 @@ async function searchKeptChats(query, opts = {}) {
 
     for (const part of (rec.parts || [])) {
       if (signal && signal.aborted) return hits;
-      if (!part || !part.blob || typeof part.blob.text !== 'function') continue;
+      const blob = _partBlob(part);
+      if (!blob || typeof blob.text !== 'function') continue;
       let txt = '';
-      try { txt = await part.blob.text(); } catch (_) { continue; }
+      try { txt = await blob.text(); } catch (_) { continue; }
       const lines = txt.split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
         if ((++scanned & 0x5FF) === 0) {
@@ -29062,10 +29394,17 @@ function _riverStop(j) {
   _river.stop = j;
   b[j].tabIndex = 0;
 }
-if (window.ResizeObserver) new ResizeObserver(() => {
-  // The ★ groups depend on the width in pixels; the years are laid after them.
-  if (_river && Math.abs(($('tl-river').getBoundingClientRect().width || 0) - (_river.markW || 0)) >= 1) riverMarks(); else layoutRiverYears();
-}).observe($('tl-river'));
+if (window.ResizeObserver) {
+  let _rRaf = 0;
+  new ResizeObserver(() => {
+    if (_rRaf) return;
+    _rRaf = requestAnimationFrame(() => {
+      _rRaf = 0;
+      // The ★ groups depend on the width in pixels; the years are laid after them.
+      if (_river && Math.abs(($('tl-river').getBoundingClientRect().width || 0) - (_river.markW || 0)) >= 1) riverMarks(); else layoutRiverYears();
+    });
+  }).observe($('tl-river'));
+}
 /* What sits at the very bottom of the screen — the timeline, or in
    immersive reading the dock — as --tl-h, so everything that floats there
    stacks above it instead of under or over it (2026-11-29 scan: the ↓
@@ -29095,7 +29434,11 @@ function _bottomChrome() {
   } else { root.removeProperty('--chat-mid'); root.removeProperty('--chat-rgap'); }
 }
 if (window.ResizeObserver) {
-  const ro = new ResizeObserver(() => _bottomChrome());
+  let _bcRaf = 0;
+  const ro = new ResizeObserver(() => {
+    if (_bcRaf) return;
+    _bcRaf = requestAnimationFrame(() => { _bcRaf = 0; _bottomChrome(); });
+  });
   for (const id of ['timeline-bar', 'imm-dock', 'chat-area', 'search-panel', 'day-panel']) if ($(id)) ro.observe($(id));
 }
 addEventListener('resize', _bottomChrome);

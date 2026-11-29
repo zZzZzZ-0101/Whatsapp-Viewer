@@ -34,7 +34,9 @@ function loadPlaywright() {
   console.error('Playwright not found. Run: npm i -D playwright && npx playwright install chromium');
   process.exit(2);
 }
-export const { chromium } = loadPlaywright();
+export const { chromium, firefox, webkit } = loadPlaywright();
+export const BROWSER_NAME = (process.env.WA_BROWSER || 'chromium').toLowerCase();
+export const activeBrowser = BROWSER_NAME === 'firefox' ? firefox : BROWSER_NAME === 'webkit' ? webkit : chromium;
 
 /* Test fixtures often use one placeholder picture for several photos — the
    same bytes, seconds apart — which the viewer now (2026-11-29) hides by
@@ -56,9 +58,10 @@ const NO_AUTO_COPIES = () => {
     return v;
   };
 };
-{
-  const launch0 = chromium.launch.bind(chromium);
-  chromium.launch = async (...a) => {
+for (const bt of [chromium, firefox, webkit]) {
+  if (!bt) continue;
+  const launch0 = bt.launch.bind(bt);
+  bt.launch = async (...a) => {
     const browser = await launch0(...a);
     const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
     browser.newPage = async (...x) => { const page = await np(...x); await page.addInitScript(NO_AUTO_COPIES); return page; };
@@ -74,7 +77,7 @@ const NO_AUTO_COPIES = () => {
    are saved before every reload / navigation and before a page, context or
    browser closes (2026-11-23: 14 suites reload, and everything they did
    before the reload was missing from the report). */
-if (process.env.WA_COVERAGE) {
+if (process.env.WA_COVERAGE && BROWSER_NAME === 'chromium') {
   const launch = chromium.launch.bind(chromium);
   chromium.launch = async (...launchArgs) => {
     const browser = await launch(...launchArgs);
@@ -125,7 +128,10 @@ if (process.env.WA_COVERAGE) {
 /* Open the viewer, block every network request (records them so a test can
    assert the zero-dependency rule), and collect console errors / page errors. */
 export async function openViewer({ viewport = { width: 1280, height: 860 } } = {}) {
-  const browser = await chromium.launch({ args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'] });
+  const launchOpts = BROWSER_NAME === 'chromium'
+    ? { args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'] }
+    : {};
+  const browser = await activeBrowser.launch(launchOpts);
   const page = await browser.newPage({ viewport });
   const net = [], errors = [], warnings = [];
   await page.route('**/*', route => {
@@ -144,9 +150,15 @@ export async function openViewer({ viewport = { width: 1280, height: 860 } } = {
 }
 
 /* Load a fixture folder through the real folder picker (#in-folder has
-   webkitdirectory) and wait until the chat is on screen and idle. */
+   webkitdirectory) and wait until the chat is on screen and idle.
+   WebKit's Playwright protocol does not support passing a directory directly
+   to setInputFiles on webkitdirectory inputs, so it uses dropFolder(). */
 export async function loadFixture(page, dir, { timeout = 180000 } = {}) {
   const t0 = Date.now();
+  if (BROWSER_NAME === 'webkit') {
+    await dropFolder(page, dir, { timeout });
+    return Date.now() - t0;
+  }
   await page.setInputFiles('#in-folder', path.resolve(dir));   // webkitdirectory input takes the folder itself
   await waitForChat(page, { timeout });
   return Date.now() - t0;

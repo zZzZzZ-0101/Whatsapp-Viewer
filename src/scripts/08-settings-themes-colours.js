@@ -915,7 +915,7 @@ async function refreshStorageHealth() {
   const el = $('storage-health-line');
   if (!el) return;
   if (!navigator.storage || typeof navigator.storage.estimate !== 'function') {
-    el.textContent = '';
+    el.textContent = t('storage.unavailable');
     el.classList.remove('storage-health-ok');
     return;
   }
@@ -931,7 +931,7 @@ async function refreshStorageHealth() {
     el.textContent = t(persisted ? 'storage.protected' : 'storage.temporary', { used });
     el.classList.toggle('storage-health-ok', !!persisted);
   } catch (_) {
-    el.textContent = '';
+    el.textContent = t('storage.unavailable');
     el.classList.remove('storage-health-ok');
   }
 }

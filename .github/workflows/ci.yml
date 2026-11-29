@@ -62,12 +62,46 @@ jobs:
           done
           if [ -n "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi
 
+  cross-engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: firefox
+            run: search zip smoke emoji upgrades
+          - engine: webkit
+            run: search zip smoke upgrades
+    name: cross-engine (${{ matrix.engine }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Install Playwright (${{ matrix.engine }})
+        run: |
+          npm ci
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Cross-engine suites (${{ matrix.engine }})
+        env:
+          WA_BROWSER: ${{ matrix.engine }}
+        run: |
+          failed=""
+          for s in ${{ matrix.run }}; do
+            echo "::group::${{ matrix.engine }}:test:$s"
+            npm run "test:$s" || failed="$failed $s"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::failed (${{ matrix.engine }}):$failed"; exit 1; fi
+
   verify:
     if: always()
-    needs: [static, suites]
+    needs: [static, suites, cross-engine]
     runs-on: ubuntu-24.04
     steps:
-      - name: Static checks and every shard passed
+      - name: Static checks, Chromium shards, and cross-engine matrix passed
         run: |
           test "${{ needs.static.result }}" = success || { echo "static: ${{ needs.static.result }}"; exit 1; }
           test "${{ needs.suites.result }}" = success || { echo "suites: ${{ needs.suites.result }}"; exit 1; }
+          test "${{ needs.cross-engine.result }}" = success || { echo "cross-engine: ${{ needs.cross-engine.result }}"; exit 1; }

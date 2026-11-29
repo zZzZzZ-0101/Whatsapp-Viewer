@@ -268,13 +268,24 @@ console.log('\nV11  the browser enforces the offline rule');
     const out = { csp: !!document.querySelector('meta[http-equiv="Content-Security-Policy"]') };
     out.fetch = await fetch('https://csp-probe.invalid/x').then(() => 'sent', () => 'refused');
     out.img = await new Promise(res => { const i = new Image(); i.onload = () => res('loaded'); i.onerror = () => res('refused'); i.src = 'https://csp-probe.invalid/p.png'; });
+    out.workerFetch = await new Promise(res => {
+      try {
+        const b = new Blob(['fetch("https://csp-probe.invalid/w").then(() => postMessage("sent"), () => postMessage("refused"));'], { type: 'application/javascript' });
+        const u = URL.createObjectURL(b);
+        const w = new Worker(u);
+        const done = v => { try { w.terminate(); URL.revokeObjectURL(u); } catch (_) {} res(v); };
+        w.onmessage = e => done(e.data);
+        w.onerror = () => done('refused');
+        setTimeout(() => done('refused'), 3000);
+      } catch (_) { res('refused'); }
+    });
     out.violations = 0;
     return out;
   });
   const reached = net.slice(before).filter(u => u.includes('csp-probe')).length;
-  // The browser logs each refusal as a console error: those two are expected.
+  // The browser logs each refusal as a console error: those probes are expected.
   for (let k = errors.length - 1; k >= 0; k--) if (errors[k].includes('csp-probe')) errors.splice(k, 1);
-  check('V11 a request the page tries is refused by the browser before it leaves (fetch, image)', r.csp && r.fetch === 'refused' && r.img === 'refused' && reached === 0, JSON.stringify({ ...r, reached }));
+  check('V11 a request the page tries is refused by the browser before it leaves (fetch, image, blob worker)', r.csp && r.fetch === 'refused' && r.img === 'refused' && r.workerFetch === 'refused' && reached === 0, JSON.stringify({ ...r, reached }));
 }
 
 // ---------- V12 ----------

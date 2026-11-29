@@ -334,11 +334,258 @@ async function buildSearchIndex(gen) {
   }
   return { ids, off, post, postings: len };
 }
-function scheduleSearchIndex() {
+/* ============================================================
+   INLINE BLOB WEB WORKER — OFF-THREAD SEARCH & WORD INDEXING (P3 #12)
+
+   Builds BOTH the CSR trigram/CJK-bigram index (`state.trigramIndex`) and
+   the autocomplete word/bigram frequency list (`state.wordFreq`,
+   `state.wordList`) off the main thread in one folded pass, returning the
+   typed arrays via zero-copy Transferables. Written as a real JS function
+   and serialized via `.toString()` so ESLint and static-checks validate it
+   with zero duplicate source files. Falls back transparently to the
+   main-thread idle-sliced builders if `Worker` is unavailable or fails.
+   CSP allows `worker-src 'self' blob:` while `connect-src 'none'` continues
+   to block any network access from inside the worker.
+   ============================================================ */
+let _idxWorker = null;
+let _idxWorkerUrl = null;
+let _idxWorkerGen = -1;
+
+function terminateIndexWorker() {
+  _idxWorkerGen = -1;
+  if (_idxWorker) {
+    try { _idxWorker.terminate(); } catch (_) { /* ignore */ }
+    _idxWorker = null;
+  }
+  if (_idxWorkerUrl) {
+    try { URL.revokeObjectURL(_idxWorkerUrl); } catch (_) { /* ignore */ }
+    _idxWorkerUrl = null;
+  }
+}
+
+function _indexWorkerMain() {
+  const MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+  const ACCENTS = /[\u0300-\u036f]/g;
+  const LETTERS = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ħ': 'h', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
+  const LETTER_RE = /[łøđħßæœ]/g;
+  const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
+  const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]+/g;
+
+  self.onmessage = e => {
+    const { idxs, flags, joined, t2s, buildWords } = e.data;
+    const M = idxs.length;
+    const foldT2S = s => {
+      if (!t2s) return s;
+      let out = null;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c >= 0x3400) {
+          const m = t2s[c];
+          if (m) {
+            if (!out) out = s.slice(0, i);
+            out += String.fromCharCode(m);
+            continue;
+          }
+        }
+        if (out) out += s[i];
+      }
+      return out || s;
+    };
+    const fold = s => {
+      const low = s.toLowerCase().replace(MARKS, '').replace(/ς/g, 'σ');
+      if (!/[^\x00-\x7f]/.test(low)) return low;
+      return foldT2S(low.normalize('NFD').replace(ACCENTS, '').normalize('NFC').replace(LETTER_RE, c => LETTERS[c]));
+    };
+    const tgKey = (s, p) => s.charCodeAt(p) * 4294967296 + s.charCodeAt(p + 1) * 65536 + s.charCodeAt(p + 2);
+    const isCjk = c => (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0xF900 && c <= 0xFAFF);
+    const bgKey = (s, p) => {
+      const a = s.charCodeAt(p), b = s.charCodeAt(p + 1);
+      return isCjk(a) || isCjk(b) ? -(a * 65536 + b) - 1 : 0;
+    };
+
+    const ids = new Map();
+    const keyArr = [], counts = [], lastSeen = [];
+    let stream = new Uint32Array(1 << 16), len = 0;
+    const recEnd = new Uint32Array(M);
+    const senderCache = new Map();
+    const freq = buildWords ? new Map() : null;
+
+    const add = (key, msgIdx) => {
+      let id = ids.get(key);
+      if (id === undefined) {
+        id = counts.length;
+        ids.set(key, id);
+        keyArr.push(key);
+        counts.push(0);
+        lastSeen.push(-1);
+      }
+      if (lastSeen[id] === msgIdx) return;
+      lastSeen[id] = msgIdx;
+      counts[id]++;
+      if (len === stream.length) {
+        const g = new Uint32Array(len * 2);
+        g.set(stream);
+        stream = g;
+      }
+      stream[len++] = id;
+    };
+
+    let pos = 0;
+    for (let r = 0; r < M; r++) {
+      let end = joined.indexOf('\u0000', pos);
+      if (end < 0) end = joined.length;
+      const rec = joined.slice(pos, end);
+      pos = end + 1;
+      const sep = rec.indexOf('\u0001');
+      const rawText = sep >= 0 ? rec.slice(0, sep) : rec;
+      const rawSender = sep >= 0 ? rec.slice(sep + 1) : '';
+      const ft = rawText ? fold(rawText) : '';
+      let fs = '';
+      if (rawSender) {
+        fs = senderCache.get(rawSender);
+        if (fs === undefined) { fs = fold(rawSender); senderCache.set(rawSender, fs); }
+      }
+      const hay = ft + ' ' + fs;
+      const msgIdx = idxs[r];
+      for (let p = 0, L = hay.length - 2; p < L; p++) add(tgKey(hay, p), msgIdx);
+      for (let p = 0, L = hay.length - 1; p < L; p++) { const k = bgKey(hay, p); if (k) add(k, msgIdx); }
+      recEnd[r] = len;
+
+      if (freq && (flags[r] & 1) && ft) {
+        LATIN_RE.lastIndex = 0;
+        let lm;
+        while ((lm = LATIN_RE.exec(ft)) !== null) {
+          const w = lm[0];
+          freq.set(w, (freq.get(w) || 0) + 1);
+        }
+        CJK_RE.lastIndex = 0;
+        let cm;
+        while ((cm = CJK_RE.exec(ft)) !== null) {
+          const run = cm[0];
+          if (run.length === 1) {
+            freq.set(run, (freq.get(run) || 0) + 1);
+          } else {
+            for (let k = 0; k + 1 < run.length; k++) {
+              const bg = run.slice(k, k + 2);
+              freq.set(bg, (freq.get(bg) || 0) + 1);
+            }
+          }
+        }
+      }
+    }
+
+    const T = counts.length;
+    const keys = Float64Array.from(keyArr);
+    const off = new Uint32Array(T + 1);
+    for (let t = 0; t < T; t++) off[t + 1] = off[t] + counts[t];
+    const post = new Uint32Array(len);
+    const cursor = off.slice(0, T);
+    let start = 0;
+    for (let r = 0; r < M; r++) {
+      const end = recEnd[r], msgIdx = idxs[r];
+      for (let k = start; k < end; k++) post[cursor[stream[k]]++] = msgIdx;
+      start = end;
+    }
+
+    let wordList = null, wordCounts = null;
+    const transfer = [keys.buffer, off.buffer, post.buffer];
+    if (freq) {
+      wordList = [...freq.keys()].sort((a, b) => (freq.get(b) - freq.get(a)) || (a < b ? -1 : 1));
+      wordCounts = new Uint32Array(wordList.length);
+      for (let i = 0; i < wordList.length; i++) wordCounts[i] = freq.get(wordList[i]);
+      transfer.push(wordCounts.buffer);
+    }
+    self.postMessage({ keys, off, post, postings: len, wordList, wordCounts }, transfer);
+  };
+}
+
+function _buildIndexesInWorker(gen, buildWords) {
+  if (typeof Worker !== 'function' || typeof Blob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return Promise.resolve(null);
+  }
+  const msgs = state.messages, N = msgs.length;
+  const idxArr = [], flagArr = [], parts = [];
+  for (let i = 0; i < N; i++) {
+    const m = msgs[i];
+    if (!isSearchable(m)) continue;
+    idxArr.push(i);
+    flagArr.push(m.isDeleted ? 0 : 1);
+    let txt = m.text || '';
+    let snd = m.sender || '';
+    if (txt.indexOf('\u0000') >= 0 || txt.indexOf('\u0001') >= 0) txt = txt.replace(/[\u0000\u0001]/g, ' ');
+    if (snd.indexOf('\u0000') >= 0 || snd.indexOf('\u0001') >= 0) snd = snd.replace(/[\u0000\u0001]/g, ' ');
+    parts.push(snd ? (txt + '\u0001' + snd) : txt);
+  }
+  const idxs = Uint32Array.from(idxArr);
+  const flags = Uint8Array.from(flagArr);
+  const joined = parts.join('\u0000');
+
+  return new Promise(resolve => {
+    terminateIndexWorker();
+    _idxWorkerGen = gen;
+    let settled = false;
+    const done = val => {
+      if (settled) return;
+      settled = true;
+      if (_idxWorkerGen === gen) terminateIndexWorker();
+      resolve(val);
+    };
+    try {
+      const blob = new Blob([`(${_indexWorkerMain.toString()})();`], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const worker = new Worker(url);
+      _idxWorker = worker;
+      _idxWorkerUrl = url;
+      worker.onmessage = e => {
+        if (gen !== dataGen()) { done(null); return; }
+        const { keys, off, post, postings, wordList, wordCounts } = e.data || {};
+        if (!keys || !off || !post) { done(null); return; }
+        const ids = new Map();
+        for (let t = 0; t < keys.length; t++) ids.set(keys[t], t);
+        let wordFreq = null;
+        if (wordList && wordCounts) {
+          wordFreq = new Map();
+          for (let i = 0; i < wordList.length; i++) wordFreq.set(wordList[i], wordCounts[i]);
+        }
+        done({ trigramIndex: { ids, off, post, postings }, wordList, wordFreq });
+      };
+      worker.onerror = () => done(null);
+      worker.postMessage(
+        { idxs, flags, joined, t2s: _t2sTable || null, buildWords: !!buildWords },
+        [idxs.buffer, flags.buffer]
+      );
+    } catch (_) {
+      done(null);
+    }
+  });
+}
+
+function scheduleSearchIndex(opts = {}) {
   const gen = dataGen();
-  const run = () => buildSearchIndex(gen).then(idx => {
-    if (idx && gen === dataGen()) state.trigramIndex = idx;
-  }).catch(e => console.warn('[search index] failed:', e));
+  const wantWords = !!opts.withWords || !state.wordList;
+  const run = async () => {
+    if (gen !== dataGen()) return;
+    try {
+      const res = await _buildIndexesInWorker(gen, wantWords);
+      if (gen !== dataGen()) return;
+      if (res && res.trigramIndex) {
+        state.trigramIndex = res.trigramIndex;
+        if (res.wordFreq && res.wordList) {
+          state.wordFreq = res.wordFreq;
+          state.wordList = res.wordList;
+        }
+        state._indexWorkerUsed = true;
+        return;
+      }
+      // Graceful fallback: main-thread idle-sliced builders.
+      state._indexWorkerUsed = false;
+      const idx = await buildSearchIndex(gen);
+      if (idx && gen === dataGen()) state.trigramIndex = idx;
+      if (wantWords && gen === dataGen() && !state.wordList) await buildWordIndex();
+    } catch (e) {
+      console.warn('[search index] failed:', e);
+    }
+  };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 });
   else setTimeout(run, 300);
 }
@@ -441,9 +688,9 @@ async function buildWordIndex() {
    requestIdleCallback API first (browsers that support it) so the index
    builds during idle frames; falls back to setTimeout where unsupported. */
 function scheduleWordIndex() {
-  // Already built? Skip.
-  if (state.wordList) return;
-  const start = () => { buildWordIndex().catch(e => console.warn('wordIndex failed:', e)); };
+  // Already built, or the off-thread index worker is building it now? Skip.
+  if (state.wordList || _idxWorkerGen === dataGen()) return;
+  const start = () => { if (!state.wordList && _idxWorkerGen !== dataGen()) buildWordIndex().catch(e => console.warn('wordIndex failed:', e)); };
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(start, { timeout: 2500 });
   } else {
@@ -852,10 +1099,20 @@ function ensureSearchPanelObserver() {
 function refreshSuggestions(query) {
   const box = $('sp-suggestions');
   if (!box) return;
-  // Hide entirely when the input is empty or too short for useful suggestions.
-  if (!query || query.length < 2) { box.classList.remove('visible'); box.innerHTML = ''; return; }
+  // Hide entirely when the input is empty, too short, or a multi-word /
+  // operator query (from:, has:, "phrase", etc.) where single-word
+  // autocomplete doesn't apply.
+  if (!query || query.length < 2 || /\s|[:"]/.test(query)) {
+    box.classList.remove('visible'); box.innerHTML = ''; return;
+  }
   const sug = getSuggestions(query, 8);
   if (!sug.length) {
+    // If the typed word itself is already in the chat (e.g. "coffee"), there
+    // are simply no longer completions — hide cleanly instead of floating a
+    // contradictory "No matching words." box over the chat and results.
+    if (state.wordFreq && state.wordFreq.has(searchFold(query))) {
+      box.classList.remove('visible'); box.innerHTML = ''; return;
+    }
     box.innerHTML = `<span class="sp-suggestion-empty">${escapeHtml(t('search.suggestionsEmpty'))}</span>`;
     box.classList.add('visible');
     return;

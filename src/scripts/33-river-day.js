@@ -324,10 +324,17 @@ function _riverStop(j) {
   _river.stop = j;
   b[j].tabIndex = 0;
 }
-if (window.ResizeObserver) new ResizeObserver(() => {
-  // The ★ groups depend on the width in pixels; the years are laid after them.
-  if (_river && Math.abs(($('tl-river').getBoundingClientRect().width || 0) - (_river.markW || 0)) >= 1) riverMarks(); else layoutRiverYears();
-}).observe($('tl-river'));
+if (window.ResizeObserver) {
+  let _rRaf = 0;
+  new ResizeObserver(() => {
+    if (_rRaf) return;
+    _rRaf = requestAnimationFrame(() => {
+      _rRaf = 0;
+      // The ★ groups depend on the width in pixels; the years are laid after them.
+      if (_river && Math.abs(($('tl-river').getBoundingClientRect().width || 0) - (_river.markW || 0)) >= 1) riverMarks(); else layoutRiverYears();
+    });
+  }).observe($('tl-river'));
+}
 /* What sits at the very bottom of the screen — the timeline, or in
    immersive reading the dock — as --tl-h, so everything that floats there
    stacks above it instead of under or over it (2026-11-29 scan: the ↓
@@ -357,7 +364,11 @@ function _bottomChrome() {
   } else { root.removeProperty('--chat-mid'); root.removeProperty('--chat-rgap'); }
 }
 if (window.ResizeObserver) {
-  const ro = new ResizeObserver(() => _bottomChrome());
+  let _bcRaf = 0;
+  const ro = new ResizeObserver(() => {
+    if (_bcRaf) return;
+    _bcRaf = requestAnimationFrame(() => { _bcRaf = 0; _bottomChrome(); });
+  });
   for (const id of ['timeline-bar', 'imm-dock', 'chat-area', 'search-panel', 'day-panel']) if ($(id)) ro.observe($(id));
 }
 addEventListener('resize', _bottomChrome);

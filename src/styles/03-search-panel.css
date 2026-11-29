@@ -191,7 +191,7 @@
   .sp-result:hover { border-color: var(--accent); transform: translateY(-1px); }
   .sp-result[data-current="true"] {
     border-color: var(--accent);
-    background: rgba(0, 191, 165, 0.08);
+    background: color-mix(in srgb, var(--accent) 11%, var(--bg-2));
   }
   .sp-result-meta {
     display: flex;
