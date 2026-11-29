@@ -6,6 +6,32 @@ years from now with a different model.
 
 ---
 
+## 2026-11-29 (later) · v2.1.0: Memories previews, main CI green again, Pages checked
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, on top of PR #13 (this session) and
+PR #14 (Gemini/Antigravity: Search 2.0, voice player, lightbox, gallery, threads, tags, storage health). Lai: "can these
+show a preview?" (a screenshot of Memories → Today from a real chat — private, not kept); "check the deployments,
+clean up, update to the latest version".
+
+**Done:**
+- **Memories previews (L-74):** `memMediaPreview` / `memOwnText` (11-memories.js) — the first sticker / video / GIF /
+  voice message, On this day bubbles and Rewind cards show the picture, play the video in place (GIF `.mp4` muted and
+  looping) or give ▶, instead of "📎 file name" / "[Media]"; Rewind context lines name files ("📷 Photo"). A click on
+  a playing video or a photo stays in Memories. Spacing as Lai asked ("保持间隙美观"): 2 px under the name, 8 px
+  above a caption, the picture on the sender's side. `test:extremes` X13 (35 checks).
+- **CI on main was red after #13 and #14** (PRs green): `test:review` V8 never asked its jump on a fast runner (it
+  polled every frame for a half-drawn window). Now asked the moment `renderAllMessages` starts. Test-only change.
+- **GitHub Pages:** the six red deployments are the 2026-10-14 → 11-25 runs from before Pages could be skipped;
+  nothing has failed since. `tools/build-app.mjs` + `test:app` pass. Turning Pages on and deleting the old
+  `github-pages` environment are the owner's two clicks (pages.yml and L-74 say where).
+- **v2.1.0:** package.json / lock, ⓘ (EN + 中文), RELEASE_NOTES (EN + 中文, covering #13, #14 and this).
+
+**Measured:** extremes 35/35, review 24/24 (×2), app 11/11, upgrades 18/18, truth 23/23; GATE3.
+
+**Next:** merge, then Actions → release → Run workflow with version 2.1.0 (the session does it when CI is green).
+
+---
+
 ## 2026-11-29 · P0–P2 Upgrades: Search 2.0, Voice Note Player 2.0, Lightbox 2.0, Justified Gallery, Auto-Titled Burst Days, Multi-Select & Reply Threads, Bookmark Tags/Markdown, Storage Health & Backup Nudge
 
 **Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #14). User asked to audit the repository + research online UI/UX & algorithmic ideas, then approved implementing P0 through P2 and stopping before P3.

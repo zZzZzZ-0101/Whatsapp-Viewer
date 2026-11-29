@@ -584,6 +584,13 @@ Everywhere in Memories: **♡** keeps a memory (adds a bookmark), **✕** hides
 it (undo in My corrections). Calls and notices never count. Periods you
 hid (§12) are left out.
 
+Files are shown as they look: a photo or sticker is its picture, a video plays
+in place (a GIF, which WhatsApp exports as `.mp4`, loops silently as in
+WhatsApp), and a voice message has **▶**. That holds in Firsts, On this day
+and the Rewind cards; the lines around a Rewind card name a file as "📷 Photo",
+"✨ Sticker", "🎤 Voice message". A click on a playing video stays in Memories;
+anywhere else on the card goes to the message.
+
 - **Today** — *On this day*: what was said on today's date in earlier years
   (or the nearest day within three days), with **Another day** to pick a
   date. Then **Firsts** (first message, photo, voice message, call…),
