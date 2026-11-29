@@ -2026,6 +2026,92 @@
   .msg-row.bookmarked.them .bubble { box-shadow: inset 3px 0 0 #f5d76e; }
   .msg-row.bookmarked.me .bubble { box-shadow: inset -3px 0 0 #f5d76e; }
 
+  /* Reply thread chip (P2 #9) */
+  .reply-thread-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--accent-ink, var(--accent));
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .reply-thread-chip:hover { border-color: var(--accent); background: var(--panel); }
+  .reply-thread-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Reply thread drawer */
+  .td-inner { max-width: 560px; max-height: min(84vh, 720px); display: flex; flex-direction: column; }
+  .td-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .td-head .corr-title { margin: 0; }
+  .td-body { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+  .td-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .td-item:hover { border-color: var(--accent); background: var(--panel); }
+  .td-item.td-root { border-left: 3px solid var(--accent); background: var(--panel); }
+  .td-meta { font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
+  .td-text { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+
+  /* Multi-message selection mode (P2 #9) */
+  body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost) { cursor: pointer; border-radius: 10px; transition: background-color 0.12s; }
+  body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost):hover { background: rgba(0, 168, 132, 0.08); }
+  body.msg-select-mode #chat-area .msg-row.msg-selected { background: rgba(0, 168, 132, 0.18); }
+  body.msg-select-mode #chat-area .msg-row.msg-selected .bubble { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .msg-sel-bar {
+    position: fixed;
+    left: var(--chat-mid, 50%);
+    bottom: calc(var(--tl-h, 54px) + 12px);
+    transform: translateX(-50%);
+    z-index: var(--z-chat-sticky);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border-2);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.28);
+    max-width: min(640px, 94vw);
+  }
+  .msg-sel-bar[hidden] { display: none; }
+  .msb-count { font-size: 12.5px; font-weight: 700; color: var(--text); padding: 0 6px; font-variant-numeric: tabular-nums; }
+  .msb-btn {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .msb-btn:hover { border-color: var(--accent); background: var(--panel); }
+  .msb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .msb-btn.msb-cancel { color: var(--text-dim); }
   /* ---------- Settings panel ---------- */
   .settings-modal-inner {
     background: var(--panel);
@@ -2969,6 +3055,74 @@
   .doodle-more summary { cursor: pointer; padding: 4px 0; width: max-content; }
   .doodle-more .doodle-ctl { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px; }
   .doodle-more:not([open]) .doodle-ctl { display: none; }
+
+  /* Bookmarks search, #tag pills, and Markdown export (P2 #10) */
+  .bm-filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  .bm-filter-bar[hidden] { display: none; }
+  .bm-filter-row { display: flex; align-items: center; gap: 8px; max-width: 920px; width: 100%; margin: 0 auto; }
+  .bm-search-in {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+  .bm-search-in:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .bm-md-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: none;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .bm-md-btn:hover { border-color: var(--accent); background: var(--panel); }
+  .bm-md-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bm-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 920px; width: 100%; margin: 0 auto; }
+  .bm-tags[hidden] { display: none; }
+  .bm-tag-btn {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .bm-tag-btn:hover, .bm-tag-btn.active {
+    background: var(--accent-fill, var(--accent));
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .bm-tag-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Auto-titled burst day topics (P1 #8) */
+  .mem-burst-topics { color: var(--accent-ink, var(--accent)); font-weight: 600; }
+
+  /* Storage health status (P2 #11) */
+  #storage-health-line.storage-health-ok { color: var(--accent-ink, var(--accent)); }
   /* ---------- Mobile ---------- */
   .system .bubble {
     background: var(--bg-2);
@@ -6437,6 +6591,26 @@
   <span class="cbp-dismiss" data-i18n-title="btn.dismiss" title="Dismiss" role="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></span>
 </button>
 
+<!-- ============ Reply thread drawer (P2 #9) ============ -->
+<div class="modal-backdrop" id="thread-drawer" role="dialog" aria-modal="true" aria-labelledby="td-title">
+  <div class="corr-inner td-inner">
+    <div class="td-head">
+      <h2 class="corr-title" id="td-title" data-i18n="thread.title">Replies</h2>
+      <button type="button" class="icon-btn" id="td-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="td-body" id="td-body"></div>
+  </div>
+</div>
+
+<!-- ============ Floating multi-message selection bar (P2 #9) ============ -->
+<div id="msg-sel-bar" class="msg-sel-bar" hidden role="region" data-i18n-aria="sel.barAria" aria-label="Selected messages">
+  <span class="msb-count" id="msb-count"></span>
+  <button type="button" class="msb-btn" id="msb-copy"><span data-i18n="sel.copy">Copy text</span></button>
+  <button type="button" class="msb-btn" id="msb-ai"><span data-i18n="sel.ai">Copy for AI…</span></button>
+  <button type="button" class="msb-btn" id="msb-pdf"><span data-i18n="sel.pdf">Save as PDF</span></button>
+  <button type="button" class="msb-btn" id="msb-bm"><span data-i18n="sel.bookmark">Bookmark all</span></button>
+  <button type="button" class="msb-btn msb-cancel" id="msb-cancel" data-i18n="btn.cancel">Cancel</button>
+</div>
 <!-- ============ Profile / contact info modal ============ -->
 <div class="modal-backdrop" id="profile-modal">
   <div class="profile-modal-inner">
@@ -6562,6 +6736,7 @@
           <option value="all" data-i18n="pdf.rangeAll">The whole chat</option>
           <option value="dates" data-i18n="pdf.rangeDates">From one day to another</option>
           <option value="bookmarks" data-i18n="pdf.rangeBookmarks">Bookmarked messages only</option>
+          <option value="selection" id="pdf-range-sel" data-i18n="pdf.rangeSel" hidden>Selected messages</option>
         </select>
       </div>
       <div class="corr-row" id="pdf-date-row" style="display:none">
@@ -6986,6 +7161,7 @@
             <label for="set-keep-text" data-i18n="settings.keepText">Keep chat text on this device (opens from the list)</label>
             <input type="checkbox" id="set-keep-text" />
           </div>
+          <div class="data-hint" id="storage-health-line" aria-live="polite"></div>
           <div class="data-hint" id="kept-line" aria-live="polite"></div>
           <div class="data-hint" id="preview-line" aria-live="polite"></div>
           <div class="data-row">
@@ -7026,6 +7202,13 @@
     <button class="gal-select-btn" id="bm-export" data-i18n-title="bookmarks.exportTitle" title="Save bookmarks as JSON"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="bookmarks.export">Export</span></button>
     <button class="gal-select-btn" id="bm-import" data-i18n-title="bookmarks.importTitle" title="Restore bookmarks from JSON"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="bookmarks.import">Import</span></button>
     <input type="file" id="bm-import-input" accept=".json,application/json" style="display:none" />
+  </div>
+  <div class="bm-filter-bar" id="bm-filter-bar" hidden>
+    <div class="bm-filter-row">
+      <input type="search" id="bm-search" class="bm-search-in" data-i18n-placeholder="bookmarks.searchPh" placeholder="Filter bookmarks, notes, or #tags…" data-i18n-aria="bookmarks.searchAria" aria-label="Filter bookmarks" />
+      <button type="button" class="bm-md-btn" id="bm-export-md" data-i18n-title="bookmarks.exportMdTitle" title="Export bookmarks and notes as Markdown"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-doc"/></svg><span data-i18n="bookmarks.exportMd">Markdown</span></button>
+    </div>
+    <div class="bm-tags" id="bm-tags" hidden></div>
   </div>
   <div class="ov-body" id="bm-body"></div>
 </div>
@@ -8050,6 +8233,33 @@ const STRINGS = {
     'gallery.justified': 'Justified',
     'gallery.square': 'Square',
     'gallery.yearsLabel': 'Jump to year',
+    'thread.title': 'Replies',
+    'thread.replies': '{n} replies',
+    'thread.root': 'Original message',
+    'sel.menu': 'Select messages',
+    'sel.barAria': 'Selected messages',
+    'sel.count': '{n} selected',
+    'sel.copy': 'Copy text',
+    'sel.ai': 'Copy for AI…',
+    'sel.pdf': 'Save as PDF',
+    'sel.bookmark': 'Bookmark all',
+    'sel.aiWhat': '{n} selected messages',
+    'sel.copied': 'Copied {n} messages.',
+    'sel.bookmarked': 'Bookmarked {n} messages.',
+    'sel.alreadyBookmarked': 'All selected messages are already bookmarked.',
+    'pdf.rangeSel': 'Selected messages',
+    'bookmarks.searchPh': 'Filter bookmarks, notes, or #tags…',
+    'bookmarks.searchAria': 'Filter bookmarks',
+    'bookmarks.allTags': 'All',
+    'bookmarks.noMatch': 'No bookmarks match this filter.',
+    'bookmarks.exportMd': 'Markdown',
+    'bookmarks.exportMdTitle': 'Export bookmarks and notes as Markdown',
+    'bookmarks.exportedMd': 'Saved {n} bookmarks as Markdown.',
+    'storage.protected': 'Browser storage: {used} used · Protected from automatic cleanup.',
+    'storage.temporary': 'Browser storage: {used} used · Temporary — browsers may clear unused site data. Export a backup to keep your notes safe.',
+    'storage.nudge': 'You’ve saved {n} bookmarks, notes or corrections since your last backup. Save a copy now?',
+    'storage.saveBackup': 'Save backup',
+    'storage.later': 'Later',
     'lang.label': '中文',
   },
   zh: {
@@ -9025,6 +9235,33 @@ const STRINGS = {
     'gallery.justified': '自适应行',
     'gallery.square': '方形网格',
     'gallery.yearsLabel': '按年份跳转',
+    'thread.title': '回复串',
+    'thread.replies': '{n} 条回复',
+    'thread.root': '原消息',
+    'sel.menu': '多选消息',
+    'sel.barAria': '已选中的消息',
+    'sel.count': '已选 {n} 条',
+    'sel.copy': '复制文字',
+    'sel.ai': '复制给 AI…',
+    'sel.pdf': '存为 PDF',
+    'sel.bookmark': '全部收藏',
+    'sel.aiWhat': '已选中的 {n} 条消息',
+    'sel.copied': '已复制 {n} 条消息。',
+    'sel.bookmarked': '已收藏 {n} 条消息。',
+    'sel.alreadyBookmarked': '选中的消息都已收藏。',
+    'pdf.rangeSel': '已选中的消息',
+    'bookmarks.searchPh': '筛选收藏、备注或 #标签…',
+    'bookmarks.searchAria': '筛选收藏',
+    'bookmarks.allTags': '全部',
+    'bookmarks.noMatch': '没有符合筛选条件的收藏。',
+    'bookmarks.exportMd': 'Markdown',
+    'bookmarks.exportMdTitle': '将收藏与备注导出为 Markdown',
+    'bookmarks.exportedMd': '已将 {n} 条收藏保存为 Markdown。',
+    'storage.protected': '浏览器存储：已用 {used} · 已受保护，不会自动清理。',
+    'storage.temporary': '浏览器存储：已用 {used} · 临时存储——久未打开时浏览器可能会清理，建议导出备份以防丢失。',
+    'storage.nudge': '距离上次备份，你又新增了 {n} 条收藏、备注或更正，要现在保存一份备份吗？',
+    'storage.saveBackup': '保存备份',
+    'storage.later': '稍后再说',
     'lang.label': 'English',
   }
 };
@@ -9229,6 +9466,11 @@ const state = {
   searchParsed: null,             // parsed Search 2.0 query AST
   searchPanelRendered: 0,         // count of result rows currently in DOM
   searchPanelMatchesView: [],     // sorted copy of state.matches used by the panel
+  // Reply thread index & multi-message selection (P2 #9)
+  repliesByIdx: new Map(),        // parent msgIdx -> [reply msgIdx...]
+  msgSelectMode: false,
+  selectedMsgs: new Set(),
+  lastSelectedMsgIdx: -1,
   // Autocomplete: prefix index built from message text
   wordFreq: null,                 // Map<token, count>
   wordList: null,                 // tokens sorted by frequency desc
@@ -11040,6 +11282,7 @@ const OVERLAY_PRIORITY = [
   ['#cp-compare',     () => closeCopyCompare()],
   ['#copies-modal',   () => closeCopiesPanel()],
   ['#pdf-modal',      () => closeChatPdfModal()],
+  ['#thread-drawer',  () => closeThreadDrawer()],
   ['#archive-modal',  () => closeArchiveModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
@@ -11074,6 +11317,12 @@ document.addEventListener('keydown', e => {
       catch (err) { console.warn('[esc-dispatcher] close failed for', sel, err); }
       return;
     }
+  }
+  if (state.msgSelectMode && typeof exitMsgSelectMode === 'function') {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    exitMsgSelectMode();
+    return;
   }
   // No overlay open → let the event continue (chat search Esc-to-clear etc.).
 }, true);  // capture phase — fires before any of the per-overlay handlers
@@ -12640,6 +12889,7 @@ function openSettings(page) {
   syncSettingsUI();
   refreshPreviewLine();
   refreshKeptLine();
+  refreshStorageHealth();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -12910,6 +13160,97 @@ if ($('set-show-search-panel')) {
   });
 }
 
+/* ---------- Storage health & gentle backup nudge (P2 #11) ---------- */
+const BACKUP_META_KEY = 'wa_backup_meta';
+function _loadBackupMeta() {
+  try {
+    const raw = localStorage.getItem(BACKUP_META_KEY);
+    if (!raw) return { changes: 0, lastBackupAt: 0, lastNudgeAt: 0 };
+    const p = JSON.parse(raw);
+    return {
+      changes: Number.isFinite(p.changes) && p.changes >= 0 ? p.changes : 0,
+      lastBackupAt: Number.isFinite(p.lastBackupAt) ? p.lastBackupAt : 0,
+      lastNudgeAt: Number.isFinite(p.lastNudgeAt) ? p.lastNudgeAt : 0,
+    };
+  } catch (_) {
+    return { changes: 0, lastBackupAt: 0, lastNudgeAt: 0 };
+  }
+}
+function _saveBackupMeta(m) {
+  try { localStorage.setItem(BACKUP_META_KEY, JSON.stringify(m)); } catch (_) { /* ignore */ }
+}
+function noteBackupChange() {
+  const m = _loadBackupMeta();
+  m.changes = (m.changes || 0) + 1;
+  _saveBackupMeta(m);
+  maybeShowBackupNudge();
+}
+function markBackupDone() {
+  const m = _loadBackupMeta();
+  m.changes = 0;
+  m.lastBackupAt = Date.now();
+  _saveBackupMeta(m);
+  const el = document.getElementById('backup-nudge-note');
+  if (el) el.remove();
+}
+async function refreshStorageHealth() {
+  const el = $('storage-health-line');
+  if (!el) return;
+  if (!navigator.storage || typeof navigator.storage.estimate !== 'function') {
+    el.textContent = '';
+    el.classList.remove('storage-health-ok');
+    return;
+  }
+  try {
+    const est = await navigator.storage.estimate();
+    const persisted = typeof navigator.storage.persisted === 'function'
+      ? await navigator.storage.persisted().catch(() => false)
+      : false;
+    const bytes = (est && typeof est.usage === 'number' && isFinite(est.usage)) ? est.usage : 0;
+    const used = bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round(bytes / 1024)} KB`;
+    el.textContent = t(persisted ? 'storage.protected' : 'storage.temporary', { used });
+    el.classList.toggle('storage-health-ok', !!persisted);
+  } catch (_) {
+    el.textContent = '';
+    el.classList.remove('storage-health-ok');
+  }
+}
+function maybeShowBackupNudge() {
+  if (!state.messages || !state.messages.length) return;
+  if (document.getElementById('backup-nudge-note')) return;
+  if (typeof floatNote !== 'function') return;
+  const m = _loadBackupMeta();
+  if (m.changes < 20) return;
+  if (Date.now() - (m.lastNudgeAt || 0) < 14 * 86400000) return;
+  const note = document.createElement('div');
+  note.className = 'media-note';
+  note.id = 'backup-nudge-note';
+  const msg = document.createElement('span');
+  msg.textContent = t('storage.nudge', { n: m.changes.toLocaleString() });
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'note-act';
+  saveBtn.textContent = t('storage.saveBackup');
+  saveBtn.addEventListener('click', () => {
+    note.remove();
+    if ($('data-export')) $('data-export').click();
+  });
+  const laterBtn = document.createElement('button');
+  laterBtn.type = 'button';
+  laterBtn.className = 'note-dismiss';
+  laterBtn.textContent = t('storage.later');
+  laterBtn.addEventListener('click', () => {
+    const cur = _loadBackupMeta();
+    cur.lastNudgeAt = Date.now();
+    _saveBackupMeta(cur);
+    note.remove();
+  });
+  note.append(iconEl('download'), msg, saveBtn, laterBtn);
+  floatNote(note);
+}
+
 /* ---------- Data export / import / clear ---------- */
 $('data-export').addEventListener('click', async () => {
   try {
@@ -12930,6 +13271,7 @@ $('data-export').addEventListener('click', async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    markBackupDone();
   } catch (err) {
     showCorrToast(t('alert.exportFailed', { msg: err.message }));
   }
@@ -13050,6 +13392,7 @@ async function toggleBookmark(msgIdx) {
   }
   state.chatMeta.lastOpenedAt = Date.now();
   const saved = await _bmSave();
+  if (saved && !wasSet && typeof noteBackupChange === 'function') noteBackupChange();
   // Update the rendered row class
   const el = state.messageEls[msgIdx];
   if (el) el.classList.toggle('bookmarked', !wasSet);
@@ -13082,15 +13425,29 @@ function getBookmarkAttachment(b) {
   return null;
 }
 
-function openBookmarks() {
-  const body = $('bm-body');
-  body.innerHTML = '';
+/* Bookmark search & #tag filtering (P2 #10). Tags are extracted automatically
+   from #tag tokens in bookmark notes — no schema change required. */
+const _bmFilter = { chatId: null, query: '', tag: '' };
+function _extractBookmarkTags(note) {
+  if (!note) return [];
+  const out = [], seen = new Set();
+  const re = /#([\p{L}\p{N}_-]{1,32})/gu;
+  let m;
+  while ((m = re.exec(note))) {
+    const tag = m[1].toLowerCase();
+    if (!seen.has(tag)) { seen.add(tag); out.push(tag); }
+  }
+  return out;
+}
+function _bmFold(s) {
+  if (!s) return '';
+  return typeof searchFold === 'function' ? searchFold(String(s)) : String(s).toLowerCase();
+}
+function _getBookmarksView() {
   const bookmarks = (state.chatMeta && state.chatMeta.bookmarks) || {};
-  const ids = Object.keys(bookmarks).map(n => parseInt(n, 10)).filter(n => !isNaN(n));
-  // Pick sort order: per-chat preference, falling back to the global default.
+  const allIds = Object.keys(bookmarks).map(n => parseInt(n, 10)).filter(n => !isNaN(n) && bookmarks[n]);
   const sortKey = (state.chatMeta && state.chatMeta.bookmarkSort) || 'addedDesc';
-  $('bm-sort').value = sortKey;
-  ids.sort((a, b) => {
+  allIds.sort((a, b) => {
     if (sortKey === 'chatAsc')   return a - b;
     if (sortKey === 'chatDesc')  return b - a;
     const A = bookmarks[a] && bookmarks[a].added || 0;
@@ -13098,16 +13455,88 @@ function openBookmarks() {
     if (sortKey === 'addedAsc')  return A - B || (a - b);
     /* default: addedDesc */     return B - A || (b - a);
   });
-  $('bm-count').textContent = ids.length === 1
-    ? t('bookmarks.countOne', { n: ids.length })
-    : t('bookmarks.countMany', { n: ids.length });
-  if (ids.length === 0) {
+  const tagCounts = new Map();
+  for (const idx of allIds) {
+    for (const tag of _extractBookmarkTags(bookmarks[idx].note)) {
+      tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+    }
+  }
+  if (_bmFilter.tag && !tagCounts.has(_bmFilter.tag)) _bmFilter.tag = '';
+  const qFold = _bmFold((_bmFilter.query || '').trim());
+  const visibleIds = allIds.filter(idx => {
+    const b = bookmarks[idx];
+    if (_bmFilter.tag) {
+      const tags = _extractBookmarkTags(b.note);
+      if (!tags.includes(_bmFilter.tag)) return false;
+    }
+    if (qFold) {
+      const hay = _bmFold([
+        b.text, b.note, b.preview,
+        getResolvedDisplayName(b.sender), b.sender,
+        getBookmarkAttachment(b), formatDate(b.date),
+      ].filter(Boolean).join('\n'));
+      if (!hay.includes(qFold)) return false;
+    }
+    return true;
+  });
+  return { bookmarks, sortKey, allIds, visibleIds, tagCounts };
+}
+
+function _renderBookmarksBody() {
+  const body = $('bm-body');
+  body.innerHTML = '';
+  const { bookmarks, sortKey, allIds, visibleIds, tagCounts } = _getBookmarksView();
+  $('bm-sort').value = sortKey;
+  const filtered = !!(_bmFilter.tag || (_bmFilter.query || '').trim());
+  $('bm-count').textContent = filtered
+    ? `${visibleIds.length.toLocaleString()} / ${allIds.length.toLocaleString()}`
+    : (allIds.length === 1
+      ? t('bookmarks.countOne', { n: allIds.length })
+      : t('bookmarks.countMany', { n: allIds.length }));
+
+  const filterBar = $('bm-filter-bar');
+  if (filterBar) filterBar.hidden = allIds.length === 0;
+  const tagsRow = $('bm-tags');
+  if (tagsRow) {
+    tagsRow.replaceChildren();
+    if (tagCounts.size > 0) {
+      tagsRow.hidden = false;
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'bm-tag-btn' + (!_bmFilter.tag ? ' active' : '');
+      allBtn.setAttribute('aria-pressed', String(!_bmFilter.tag));
+      allBtn.textContent = t('bookmarks.allTags');
+      allBtn.addEventListener('click', () => { _bmFilter.tag = ''; _renderBookmarksBody(); });
+      tagsRow.appendChild(allBtn);
+      const sortedTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      for (const [tag, count] of sortedTags) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const on = _bmFilter.tag === tag;
+        btn.className = 'bm-tag-btn' + (on ? ' active' : '');
+        btn.setAttribute('aria-pressed', String(on));
+        btn.dataset.bmTag = tag;
+        btn.textContent = `#${tag} · ${count}`;
+        btn.addEventListener('click', () => {
+          _bmFilter.tag = _bmFilter.tag === tag ? '' : tag;
+          _renderBookmarksBody();
+        });
+        tagsRow.appendChild(btn);
+      }
+    } else {
+      tagsRow.hidden = true;
+    }
+  }
+
+  if (allIds.length === 0) {
     body.innerHTML = `<div class="bm-empty">${t('bookmarks.empty')}</div>`;
-    $('bookmarks').classList.add('open');
-    holdFocusIn($('bookmarks'));
     return;
   }
-  for (const idx of ids) {
+  if (visibleIds.length === 0) {
+    body.innerHTML = `<div class="bm-empty">${escapeHtml(t('bookmarks.noMatch'))}</div>`;
+    return;
+  }
+  for (const idx of visibleIds) {
     const b = bookmarks[idx];
     if (!b) continue;
     const card = document.createElement('div');
@@ -13218,7 +13647,7 @@ function openBookmarks() {
       await _bmSave();
       const el = state.messageEls[idx];
       if (el) el.classList.remove('bookmarked');
-      openBookmarks();
+      _renderBookmarksBody();
       _offerBookmarkUndo(idx, was);
     });
 
@@ -13237,6 +13666,17 @@ function openBookmarks() {
 
     body.appendChild(card);
   }
+}
+
+function openBookmarks() {
+  if (_bmFilter.chatId !== state.chatId) {
+    _bmFilter.chatId = state.chatId;
+    _bmFilter.query = '';
+    _bmFilter.tag = '';
+  }
+  const searchIn = $('bm-search');
+  if (searchIn && searchIn.value !== _bmFilter.query) searchIn.value = _bmFilter.query;
+  _renderBookmarksBody();
   $('bookmarks').classList.add('open');
   holdFocusIn($('bookmarks'));   // keyboard stays in the panel (audit UI-03)
 }
@@ -13267,14 +13707,15 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
     if (note) bookmark.note = note;
     else delete bookmark.note;
     state.chatMeta.bookmarks[msgIdx] = bookmark;
-    await _bmSave();
-    openBookmarks();
+    const ok = await _bmSave();
+    if (ok && typeof noteBackupChange === 'function') noteBackupChange();
+    _renderBookmarksBody();
   };
   saveBtn.addEventListener('click', e => { e.stopPropagation(); save(); });
-  cancelBtn.addEventListener('click', e => { e.stopPropagation(); openBookmarks(); });
+  cancelBtn.addEventListener('click', e => { e.stopPropagation(); _renderBookmarksBody(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') save();
-    else if (e.key === 'Escape') { e.stopPropagation(); openBookmarks(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); _renderBookmarksBody(); }
   });
 }
 
@@ -13289,8 +13730,54 @@ $('bm-sort').addEventListener('change', async e => {
   if (!state.chatMeta) return;
   state.chatMeta.bookmarkSort = e.target.value;
   await _bmSave();
-  openBookmarks();
+  _renderBookmarksBody();
 });
+let _bmSearchTimer = null;
+if ($('bm-search')) {
+  $('bm-search').addEventListener('input', e => {
+    _bmFilter.query = e.target.value || '';
+    clearTimeout(_bmSearchTimer);
+    _bmSearchTimer = setTimeout(() => _renderBookmarksBody(), 60);
+  });
+}
+
+function buildBookmarksMarkdown(ids) {
+  const bookmarks = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const chatName = getResolvedGroupName
+    ? (isGroupChat() ? getResolvedGroupName() : (getResolvedDisplayName(state.theirName) || state.theirName || t('chooser.untitled')))
+    : (state.theirName || t('chooser.untitled'));
+  const lines = [`# ${chatName} — ${t('bookmarks.title')}`, ''];
+  for (const idx of ids) {
+    const b = bookmarks[idx];
+    if (!b) continue;
+    const who = getResolvedDisplayName(b.sender) || b.sender || t('lightbox.system');
+    lines.push(`## ${formatDate(b.date)} · ${formatTime(b.time)} — ${who}`);
+    const body = b.text || (getBookmarkAttachment(b) ? `📎 ${displayFileName(getBookmarkAttachment(b))}` : (b.preview || t('bookmarks.media')));
+    for (const ln of String(body).split('\n')) lines.push(`> ${ln}`);
+    if (b.note) {
+      lines.push('');
+      lines.push(b.note);
+    }
+    lines.push('');
+  }
+  return { chatName, md: lines.join('\n') };
+}
+if ($('bm-export-md')) {
+  $('bm-export-md').addEventListener('click', async () => {
+    const { visibleIds, allIds } = _getBookmarksView();
+    const ids = visibleIds.length ? visibleIds : allIds;
+    if (!ids.length) {
+      showCorrToast(t('bookmarks.exportEmpty'));
+      return;
+    }
+    const { chatName, md } = buildBookmarksMarkdown(ids);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const safe = (chatName || 'chat').replace(/[^a-z0-9_\u4e00-\u9fa5\-]/gi, '_').slice(0, 60);
+    const fn = `${safe}-bookmarks-${new Date().toISOString().slice(0, 10)}.md`;
+    await saveBlobAs(blob, fn);
+    showCorrToast(t('bookmarks.exportedMd', { n: ids.length.toLocaleString() }));
+  });
+}
 
 /* ---------- Bookmarks: Export to JSON ----------
    Builds a portable JSON file containing each bookmark plus enough message
@@ -14599,6 +15086,7 @@ function memModel() {
   }
   model.years = [...years.values()];
   model.bursts = memBursts(said, hid, mute, d0);
+  memLabelBursts(model);
   _mem.model = model; _mem.gen = gen;
   return model;
 }
@@ -14669,6 +15157,92 @@ function memBursts(said, hid, mute, d0) {
     n = e;
   }
   return out.sort((a, b) => b.weight - a.weight).slice(0, 12);
+}
+
+/* Auto-titled burst days (P1 #8): pick 1–2 distinctive topic keywords for
+   each Kleinberg burst using Dunning's log-likelihood ratio G² against a
+   bounded background sample of non-burst messages. Respects hiddenWords()
+   so right-clicking a topic lets the reader hide it like any other word.
+   Cost: O(min(N, 1600) + burst messages) — typically < 3 ms. */
+function memLabelBursts(model) {
+  const bursts = model.bursts;
+  if (!bursts || !bursts.length) return;
+  const msgs = state.messages, N = model.N, D = model.D, d0 = model.d0;
+  const hidden = hiddenWords();
+  const inBurst = new Uint8Array(D);
+  for (const b of bursts) {
+    for (let d = b.from; d <= b.to; d++) {
+      const k = d - d0;
+      if (k >= 0 && k < D) inBurst[k] = 1;
+    }
+  }
+  const okUni = w => {
+    if (!w || WORD_STOP.has(w) || (hidden && hidden.has(w)) || /^\d+$/.test(w)) return false;
+    return _MEM_HAN.test(w) ? [...w].length >= 2 : w.length >= 3;
+  };
+  const okBi = (a, b) => {
+    if (!a || !b || _MEM_EDGE_STOP.has(a) || _MEM_EDGE_STOP.has(b) || /^\d+$/.test(a) || /^\d+$/.test(b)) return false;
+    if (hidden && (hidden.has(a) || hidden.has(b))) return false;
+    if (WORD_STOP.has(a) && WORD_STOP.has(b)) return false;
+    const joined = memJoin([a, b]);
+    if (hidden && hidden.has(joined)) return false;
+    return joined;
+  };
+  const tallyText = (text, map) => {
+    let n = 0;
+    for (const clause of memTokens(text)) {
+      for (let i = 0; i < clause.length; i++) {
+        const w = clause[i];
+        if (okUni(w)) { map.set(w, (map.get(w) || 0) + 1); n++; }
+        if (i > 0) {
+          const bi = okBi(clause[i - 1], w);
+          if (bi) { map.set(bi, (map.get(bi) || 0) + 1); n++; }
+        }
+      }
+    }
+    return n;
+  };
+  const bg = new Map();
+  let bgTok = 0;
+  const step = Math.max(1, Math.floor(N / 1600));
+  for (let i = 0; i < N; i += step) {
+    const m = msgs[i];
+    if (!_memSaid(m) || m.isDeleted || !m.text) continue;
+    const k = model.msgDay[i] - d0;
+    if (k < 0 || k >= D || model.hid[k] || inBurst[k]) continue;
+    bgTok += tallyText(m.text, bg);
+  }
+  for (const b of bursts) {
+    const cur = new Map();
+    let curTok = 0;
+    for (let d = b.from; d <= b.to; d++) {
+      const k = d - d0;
+      if (k < 0 || k >= D || model.hid[k]) continue;
+      for (let i = model.first[k]; i >= 0 && i < N && model.msgDay[i] === d; i++) {
+        const m = msgs[i];
+        if (!_memSaid(m) || m.isDeleted || !m.text) continue;
+        curTok += tallyText(m.text, cur);
+      }
+    }
+    if (!curTok || !bgTok) { b.topics = []; continue; }
+    const scored = [];
+    for (const [tok, k11] of cur) {
+      if (k11 < 2) continue;
+      const k12 = bg.get(tok) || 0;
+      if ((k11 / curTok) <= 1.4 * (k12 / bgTok)) continue;
+      const g2 = memLLR(k11, k12, Math.max(0, curTok - k11), Math.max(0, bgTok - k12));
+      if (g2 < 4) continue;
+      scored.push({ tok, g2: tok.includes(' ') ? g2 * 1.1 : g2 });
+    }
+    scored.sort((a, b2) => b2.g2 - a.g2);
+    const picked = [];
+    for (const c of scored) {
+      if (picked.some(p => p.includes(c.tok) || c.tok.includes(p))) continue;
+      picked.push(c.tok);
+      if (picked.length >= 2) break;
+    }
+    b.topics = picked;
+  }
 }
 
 /* On this day: the same date in each earlier year (Feb 29 → Feb 28), or the
@@ -15234,7 +15808,10 @@ function memBurstLabel(b) {
 }
 function memBurstChip(b, withHide) {
   const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: b.ratio >= 10 ? Math.round(b.ratio) : b.ratio.toFixed(1) });
-  return `<span class="mem-chip-wrap"><button type="button" class="mem-chip" data-mem-day="${b.from}">${icon('sparkle')} <b>${_ME(memBurstLabel(b))}</b> <span class="mem-dim">· ${_ME(sub)}</span></button>` +
+  const topicsHtml = b.topics && b.topics.length
+    ? ' · ' + b.topics.map(tp => `<span class="mem-burst-topics" data-mem-topic="${_ME(tp)}">${_ME(tp)}</span>`).join(' · ')
+    : '';
+  return `<span class="mem-chip-wrap"><button type="button" class="mem-chip" data-mem-day="${b.from}">${icon('sparkle')} <b>${_ME(memBurstLabel(b))}</b>${topicsHtml} <span class="mem-dim">· ${_ME(sub)}</span></button>` +
     (withHide ? memHideBtn('data-mem-hide-day', _memIso(b.from), 'mem.hideDay') : '') + '</span>';
 }
 function memPageToday() {
@@ -15348,7 +15925,12 @@ function memMonthCard(model, mon, w, burst, pick) {
   const extra = [];
   // The icons are decorative; a screen reader hears what they stand for.
   const said = k => `<span class="sr-only">${_ME(t(k))}: </span>`;
-  if (burst) extra.push(`<span class="mem-imp">${icon('sparkle')}${said('mem.important')} ${_ME(memDayLabel(burst.from))}</span>`);
+  if (burst) {
+    const topicHtml = burst.topics && burst.topics.length
+      ? ` · <span class="mem-burst-topics" data-mem-topic="${_ME(burst.topics[0])}">${_ME(burst.topics[0])}</span>`
+      : '';
+    extra.push(`<span class="mem-imp">${icon('sparkle')}${said('mem.important')} ${_ME(memDayLabel(burst.from))}${topicHtml}</span>`);
+  }
   if (mon.photos) extra.push(icon('camera') + said('gallery.photos') + ' ' + mon.photos.toLocaleString());
   if (mon.voice) extra.push(icon('mic') + said('gallery.audio') + ' ' + mon.voice.toLocaleString());
   if (extra.length) h += `<div class="mem-month-x">${extra.join('<span class="mem-sep">·</span>')}</div>`;
@@ -15849,6 +16431,14 @@ function memGoTo(idx, day) {
     }
     if (d.memGo !== undefined) memGoTo(parseInt(d.memGo, 10));
   });
+  // Right-clicking an auto-titled burst topic opens the word menu so the
+  // reader can search it or hide it as a correction.
+  body.addEventListener('contextmenu', e => {
+    const topic = e.target && e.target.closest ? e.target.closest('.mem-burst-topics[data-mem-topic]') : null;
+    if (!topic) return;
+    e.preventDefault();
+    openWordMenu(topic.dataset.memTopic, e.clientX, e.clientY);
+  });
   // Cards and bubbles that open something work from the keyboard too (S6).
   body.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-mem-go], [role="button"][data-mem-day]')) {
@@ -16013,11 +16603,13 @@ function resetState() {
   state.corrTouched = [];
   state.combineReport = null;
   // Correction UI belongs to the chat that is being closed.
-  for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
+  for (const id of ['link-note', 'backup-nudge-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
+  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal', 'thread-drawer']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
+  state.repliesByIdx = new Map();
+  if (typeof exitMsgSelectMode === 'function') exitMsgSelectMode();
   state.matches = [];
   state.currentMatch = -1;
   state.highlightedMsgs = new Set();
@@ -17966,6 +18558,7 @@ async function changeCorrections(mutate, savedText, extra, quiet) {
   if (JSON.stringify(c) === before) return null;
   const meta = state.chatMeta, gen = state.loadGen;
   const saved = await commitCorrections();
+  if (saved !== false && typeof noteBackupChange === 'function') noteBackupChange();
   // Undo belongs to THIS chat: if another chat has been opened since, it
   // does nothing (the notice is also closed when a chat is reset).
   const undo = async () => {
@@ -18031,6 +18624,7 @@ function openMsgMenu(idx, x, y, photoIdx) {
     if (!url) return;
     const a = _corrEl('a'); a.href = url; a.download = displayFileName(m.attachment); document.body.appendChild(a); a.click(); a.remove();
   } });
+  if (!m.isSystem) items.push({ label: t('sel.menu'), run: () => enterMsgSelectMode(idx) });
   items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
   // A photo the export contains twice: hide this copy (undoable in My corrections).
   if (isCopyablePhoto(photo)) items.push({ label: t('corr.menu.hideCopy'), run: () => setCopyHidden(photoIdx, true) });
@@ -18673,6 +19267,208 @@ function anonymisedLine(idx) {
   const fixed = m._orig ? ` → ${m.kind}` : '';
   return `${line}\n-- kind: ${o.kind || '?'}${meta}${fixed} · date order: ${state.dateFieldOrder}`;
 }
+
+/* ============================================================
+   REPLY THREAD DRAWER & MULTI-MESSAGE SELECTION (P2 #9)
+   ============================================================ */
+function openThreadDrawer(rootIdx) {
+  const root = state.messages[rootIdx];
+  const replies = state.repliesByIdx ? state.repliesByIdx.get(rootIdx) : null;
+  if (!root || !replies || !replies.length) return;
+  const drawer = $('thread-drawer');
+  const body = $('td-body');
+  if (!drawer || !body) return;
+  const titleEl = $('td-title');
+  if (titleEl) titleEl.textContent = `${t('thread.title')} · ${t('thread.replies', { n: replies.length.toLocaleString() })}`;
+  body.replaceChildren();
+  const buildCard = (idx, isRoot) => {
+    const m = state.messages[idx];
+    if (!m) return null;
+    const btn = _corrEl('button', 'td-item' + (isRoot ? ' td-root' : ''));
+    btn.type = 'button';
+    const who = getResolvedDisplayName(m.sender) || m.sender || t('lightbox.system');
+    const meta = _corrEl('div', 'td-meta', (isRoot ? `${t('thread.root')} · ` : '') + `${who} · ${formatDate(m.date)} ${formatTime(m.time)}`);
+    const textVal = m.text || (m.attachment ? `📎 ${displayFileName(m.attachment)}` : (kindPreview(m) || ''));
+    const txt = _corrEl('div', 'td-text', truncateText(textVal, 320));
+    txt.dir = 'auto';
+    btn.append(meta, txt);
+    btn.addEventListener('click', () => {
+      closeThreadDrawer();
+      goToMessageByIdx(idx);
+    });
+    return btn;
+  };
+  const rootCard = buildCard(rootIdx, true);
+  if (rootCard) body.appendChild(rootCard);
+  for (const rIdx of replies) {
+    const card = buildCard(rIdx, false);
+    if (card) body.appendChild(card);
+  }
+  drawer.classList.add('open');
+  trapFocus(drawer);
+}
+function closeThreadDrawer() {
+  const drawer = $('thread-drawer');
+  if (!drawer || !drawer.classList.contains('open')) return;
+  releaseFocusFrom(drawer);
+  drawer.classList.remove('open');
+}
+if ($('td-close')) $('td-close').addEventListener('click', closeThreadDrawer);
+if ($('thread-drawer')) {
+  $('thread-drawer').addEventListener('click', e => {
+    if (e.target.id === 'thread-drawer') closeThreadDrawer();
+  });
+}
+
+function _isSelectableMsg(i) {
+  const m = state.messages[i];
+  if (!m || m.isSystem || m.hiddenCopy || m._isReactionRecord) return false;
+  if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
+    const b = state.bundles[state.bundleByMsgIdx[i]];
+    if (b && b.firstIdx !== i) return false;
+  }
+  return true;
+}
+function _syncMsgSelBar() {
+  const bar = $('msg-sel-bar');
+  if (!bar) return;
+  bar.hidden = !state.msgSelectMode;
+  const n = state.selectedMsgs ? state.selectedMsgs.size : 0;
+  if ($('msb-count')) $('msb-count').textContent = t('sel.count', { n: n.toLocaleString() });
+  for (const id of ['msb-copy', 'msb-ai', 'msb-pdf', 'msb-bm']) {
+    if ($(id)) $(id).disabled = n === 0;
+  }
+}
+function enterMsgSelectMode(initialIdx) {
+  if (!state.messages.length) return;
+  state.msgSelectMode = true;
+  if (!state.selectedMsgs) state.selectedMsgs = new Set();
+  state.selectedMsgs.clear();
+  state.lastSelectedMsgIdx = -1;
+  document.body.classList.add('msg-select-mode');
+  if (typeof initialIdx === 'number' && _isSelectableMsg(initialIdx)) {
+    state.selectedMsgs.add(initialIdx);
+    state.lastSelectedMsgIdx = initialIdx;
+    const el = state.messageEls[initialIdx];
+    if (el) el.classList.add('msg-selected');
+  }
+  _syncMsgSelBar();
+}
+function exitMsgSelectMode() {
+  if (!state.msgSelectMode && (!state.selectedMsgs || !state.selectedMsgs.size)) {
+    const bar = $('msg-sel-bar');
+    if (bar) bar.hidden = true;
+    document.body.classList.remove('msg-select-mode');
+    return;
+  }
+  state.msgSelectMode = false;
+  if (state.selectedMsgs) state.selectedMsgs.clear();
+  state.lastSelectedMsgIdx = -1;
+  document.body.classList.remove('msg-select-mode');
+  if (typeof forEachRenderedRow === 'function') {
+    forEachRenderedRow(el => el.classList.remove('msg-selected'));
+  }
+  _syncMsgSelBar();
+}
+function _toggleMsgSelect(idx, shiftKey) {
+  if (!_isSelectableMsg(idx)) return;
+  if (shiftKey && state.lastSelectedMsgIdx >= 0 && state.lastSelectedMsgIdx !== idx) {
+    const lo = Math.min(state.lastSelectedMsgIdx, idx);
+    const hi = Math.max(state.lastSelectedMsgIdx, idx);
+    for (let k = lo; k <= hi; k++) {
+      if (!_isSelectableMsg(k)) continue;
+      state.selectedMsgs.add(k);
+      const rowEl = state.messageEls[k];
+      if (rowEl) rowEl.classList.add('msg-selected');
+    }
+  } else if (state.selectedMsgs.has(idx)) {
+    state.selectedMsgs.delete(idx);
+    const rowEl = state.messageEls[idx];
+    if (rowEl) rowEl.classList.remove('msg-selected');
+  } else {
+    state.selectedMsgs.add(idx);
+    const rowEl = state.messageEls[idx];
+    if (rowEl) rowEl.classList.add('msg-selected');
+  }
+  state.lastSelectedMsgIdx = idx;
+  _syncMsgSelBar();
+}
+(function wireMsgSelectMode() {
+  const main = $('main-content');
+  if (main) {
+    main.addEventListener('click', e => {
+      if (!state.msgSelectMode) return;
+      const row = e.target && e.target.closest ? e.target.closest('#chat-area .msg-row[data-msg-idx]') : null;
+      if (!row || row.classList.contains('system') || row.classList.contains('bundle-ghost')) return;
+      const idx = parseInt(row.dataset.msgIdx, 10);
+      if (!Number.isFinite(idx)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      _toggleMsgSelect(idx, e.shiftKey);
+    }, true);
+  }
+  if ($('msb-cancel')) $('msb-cancel').addEventListener('click', exitMsgSelectMode);
+  if ($('msb-copy')) $('msb-copy').addEventListener('click', async () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    const lines = idxs.map(i => {
+      const m = state.messages[i];
+      const who = getResolvedDisplayName(m.sender) || m.sender || '';
+      const body = m.text || (m.attachment ? `[${displayFileName(m.attachment)}]` : (kindPreview(m) || ''));
+      return `[${formatDate(m.date)} ${formatTime(m.time)}] ${who}: ${body}`;
+    });
+    const ok = await copyToClipboard(lines.join('\n'));
+    exitMsgSelectMode();
+    showCorrToast(ok ? t('sel.copied', { n: idxs.length.toLocaleString() }) : t('corr.copyFailed'));
+  });
+  if ($('msb-ai')) $('msb-ai').addEventListener('click', () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    exitMsgSelectMode();
+    openAiCopy(idxs, t('sel.aiWhat', { n: idxs.length.toLocaleString() }));
+  });
+  if ($('msb-pdf')) $('msb-pdf').addEventListener('click', () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    exitMsgSelectMode();
+    openChatPdfModal(idxs);
+  });
+  if ($('msb-bm')) $('msb-bm').addEventListener('click', async () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
+    if (!state.chatMeta.bookmarks) state.chatMeta.bookmarks = {};
+    const added = [];
+    const now = Date.now();
+    for (const i of idxs) {
+      if (!state.chatMeta.bookmarks[i]) {
+        state.chatMeta.bookmarks[i] = _bookmarkRecord(i, now + added.length);
+        added.push(i);
+        const rowEl = state.messageEls[i];
+        if (rowEl) rowEl.classList.add('bookmarked');
+      }
+    }
+    exitMsgSelectMode();
+    if (!added.length) {
+      showCorrToast(t('sel.alreadyBookmarked'));
+      return;
+    }
+    state.chatMeta.lastOpenedAt = now;
+    const saved = await _bmSave();
+    if (saved && typeof noteBackupChange === 'function') noteBackupChange();
+    const gen = state.loadGen;
+    showCorrToast(t('sel.bookmarked', { n: added.length.toLocaleString() }), async () => {
+      if (state.loadGen !== gen || !state.chatMeta || !state.chatMeta.bookmarks) return;
+      for (const i of added) {
+        delete state.chatMeta.bookmarks[i];
+        const rowEl = state.messageEls[i];
+        if (rowEl) rowEl.classList.remove('bookmarked');
+      }
+      await _bmSave();
+    });
+  });
+})();
+
 
 /* ============================================================
    COMBINE EXPORTS (Phase 3.5) — several exports of the same chat shown as
@@ -19675,6 +20471,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   await dbPut(metaToSave);
   keepOpenChatText();                        // the list opens it with one click next time (32)
   showKeptTextNote();
+  if (typeof maybeShowBackupNudge === 'function') maybeShowBackupNudge();
   markOpenChatInList();                      // the list beside the chat shows which one is open (04)
   resumeReading();                           // back where it was last read (37)
   dayAfterOpen();                            // This day (33)
@@ -19698,6 +20495,7 @@ async function buildIndices(opts = {}) {
   state.trigramIndex = null;
   state.dateIndex = new Map();
   state.dateOrder = [];
+  state.repliesByIdx = new Map();
   // keepRows: corrections rebuild the indices while the window is on screen;
   // the rows are replaced afterwards by one atomic re-render (single mutator).
   if (!opts.keepRows) state.messageEls = new Array(total).fill(null);
@@ -19705,6 +20503,11 @@ async function buildIndices(opts = {}) {
   const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
     const m = state.messages[i];
+    if (m.quotedIdx != null && !m.hiddenCopy && !m.isSystem && !m._isReactionRecord) {
+      let arr = state.repliesByIdx.get(m.quotedIdx);
+      if (!arr) { arr = []; state.repliesByIdx.set(m.quotedIdx, arr); }
+      arr.push(i);
+    }
     if (m.attachment && !m.hiddenCopy) {
       galleryState.items.push({
         msgIdx: i,
@@ -22649,6 +23452,9 @@ function buildMessageEl(msg, idx) {
   if (state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[idx]) {
     row.classList.add('bookmarked');
   }
+  if (state.selectedMsgs && state.selectedMsgs.has(idx)) {
+    row.classList.add('msg-selected');
+  }
 
   // Avatar slot — present on every non-system message. For "them" it's
   // appended before the bubble (left side); for "me" it's appended AFTER
@@ -22816,6 +23622,18 @@ function buildMessageEl(msg, idx) {
     timeText.textContent = formatTime(msg.time);
     timeDiv.appendChild(timeText);
     bubble.appendChild(timeDiv);
+    const replies = typeof idx === 'number' && state.repliesByIdx ? state.repliesByIdx.get(idx) : null;
+    if (replies && replies.length >= 2) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'reply-thread-chip';
+      chip.textContent = '↳ ' + t('thread.replies', { n: replies.length.toLocaleString() });
+      chip.addEventListener('click', e => {
+        e.stopPropagation();
+        if (typeof openThreadDrawer === 'function') openThreadDrawer(idx);
+      });
+      bubble.appendChild(chip);
+    }
   }
 
   // Bookmark button (hidden until hover or when bookmarked)
@@ -23108,6 +23926,9 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
 
   if (state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[firstIdx]) {
     row.classList.add('bookmarked');
+  }
+  if (state.selectedMsgs && state.selectedMsgs.has(firstIdx)) {
+    row.classList.add('msg-selected');
   }
 
   // Avatar — left side for them, right side for me. Hidden via CSS on
@@ -26207,6 +27028,7 @@ const PDF_PREVIEW_LIMIT = 40;
    5,936). _pdfPart is the part shown; it starts over when the choice does. */
 let _pdfPart = 0, _pdfParts = 1;
 let _pdfSelectedIndices = [];
+let _pdfCustomIndices = null;
 let _pdfBusy = false;
 let _pdfChatId = null;   // the chat the dialog's choices belong to
 
@@ -26283,7 +27105,12 @@ function _pdfCollectIndices() {
   const skip = _pdfPart * PDF_MAX_MSGS;
   const take = i => { if (totalMatched >= skip && out.length < PDF_MAX_MSGS) out.push(i); totalMatched++; };
 
-  if (mode === 'bookmarks') {
+  if (mode === 'selection' && Array.isArray(_pdfCustomIndices) && _pdfCustomIndices.length) {
+    for (const i of _pdfCustomIndices) {
+      if (!state.messages[i] || state.messages[i].hiddenCopy) continue;
+      take(i);
+    }
+  } else if (mode === 'bookmarks') {
     const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
     const keys = Object.keys(bm).map(k => parseInt(k, 10)).filter(Number.isFinite).sort((a, b) => a - b);
     for (const i of keys) {
@@ -26493,7 +27320,7 @@ function renderChatPdfPreview() {
   if ($('pdf-print-btn')) $('pdf-print-btn').disabled = indices.length === 0 || _pdfBusy;
 }
 
-function openChatPdfModal() {
+function openChatPdfModal(customIndices) {
   if (!state.messages.length) return;
   closeHeaderMenu(false);
   if ($('profile-modal') && $('profile-modal').classList.contains('open')) closeProfileModal();
@@ -26505,6 +27332,17 @@ function openChatPdfModal() {
     $('pdf-from').value = '';
     $('pdf-to').value = '';
     _pdfPart = 0;
+  }
+  const selOpt = $('pdf-range-sel');
+  if (Array.isArray(customIndices) && customIndices.length) {
+    _pdfCustomIndices = customIndices.slice().sort((a, b) => a - b);
+    if (selOpt) selOpt.hidden = false;
+    $('pdf-range').value = 'selection';
+    _pdfPart = 0;
+  } else {
+    _pdfCustomIndices = null;
+    if (selOpt) selOpt.hidden = true;
+    if ($('pdf-range').value === 'selection') $('pdf-range').value = 'all';
   }
   // Pre-fill date range bounds from the chat's first and last date
   const firstDate = state.messages[0] && state.messages[0].date;

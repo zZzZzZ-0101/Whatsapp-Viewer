@@ -149,9 +149,15 @@ const linesA = [
   '[10/03/2024, 09:16:00] Alice: Another café recommendation',
   '[10/03/2024, 09:17:00] Alice: Unique cross-chat secret phrase pineapple-aurora',
 ];
-// Add 45 filler messages so jump distance >= 15 for history stack & reply pill
+// Add 45 messages on 15/08/2024 (forms a burst day with distinctive topic
+// "stargazing telescope" for U12, and gives jump distance >= 15 for U6 history stack)
+const burstPhrases = [
+  'watching the sky tonight', 'did you see that', 'pretty clear outside',
+  'grab a blanket too', 'looks amazing right now', 'so quiet out here',
+];
 for (let i = 0; i < 45; i++) {
-  linesA.push(`[15/08/2024, 12:${String(i).padStart(2, '0')}:00] ${i % 2 ? 'Bob' : 'Alice'}: filler message number ${i}`);
+  const topic = i < 24 ? ' stargazing telescope' : '';
+  linesA.push(`[15/08/2024, 12:${String(i).padStart(2, '0')}:00] ${i % 2 ? 'Bob' : 'Alice'}: ${burstPhrases[i % burstPhrases.length]}${topic} ${i}`);
 }
 linesA.push(
   '[10/05/2025, 14:30:00] Alice: <attached: IMG-20250510-WA0002.jpg>',
@@ -160,6 +166,8 @@ linesA.push(
   '[12/05/2025, 16:02:00] Bob: <attached: VID-20250512-WA0005-GIF.mp4>',
   '[12/05/2025, 16:05:00] Alice: Grab *bold coffee* and check https://example.com/coffee today',
   '[12/05/2025, 16:06:00] Bob: morning coffee at the new café',
+  '[12/05/2025, 16:06:10] Bob: > latte is great too\nOat milk version is the best!',
+  '[12/05/2025, 16:06:20] Alice: > latte is great too\nTotally agree on oat milk!',
   '[12/05/2025, 16:07:00] Alice: > morning coffee at the old place\nThat was such a good morning!'
 );
 fs.writeFileSync(`${DIR_A}/_chat.txt`, linesA.join('\n') + '\n');
@@ -431,6 +439,137 @@ check('U10 Gallery renders multi-year jump bar, toggles Justified rows, and supp
   u10.years.includes('2025') && u10.years.includes('2024') && u10.isJust && u10.hasWidth &&
   u10.backToSquare && u10.selCount === 3,
   JSON.stringify(u10));
+
+// ---------- U12: Auto-titled burst days & Story chapters (P1 #8) ----------
+const u12 = await page.evaluate(async () => {
+  const model = memModel();
+  const burst = model.bursts.find(b => b.topics && b.topics.length);
+  const topicsBefore = burst ? [...burst.topics] : [];
+  openAnalytics();
+  await new Promise(r => setTimeout(r, 250));
+  const chipTopics = [...document.querySelectorAll('#an-body .mem-burst-topics')].map(el => el.dataset.memTopic);
+  memShowPage('story');
+  await new Promise(r => setTimeout(r, 200));
+  const storyTopics = [...document.querySelectorAll('#an-body .mem-imp .mem-burst-topics')].map(el => el.dataset.memTopic);
+  // Hide top topic as a correction and confirm memLabelBursts respects hiddenWords()
+  const toHide = topicsBefore[0];
+  if (toHide) {
+    await changeCorrections(c => { c.words[toHide.toLowerCase()] = Date.now(); }, '', null, true);
+  }
+  const afterModel = memModel();
+  const afterTopics = afterModel.bursts.flatMap(b => b.topics || []);
+  // Restore so later tests stay clean
+  if (toHide) {
+    await changeCorrections(c => { delete c.words[toHide.toLowerCase()]; }, '', null, true);
+  }
+  closeAnalytics();
+  return { topicsBefore, chipTopics, storyTopics, hiddenRemoved: !!toHide && !afterTopics.includes(toHide) };
+});
+check('U12 Auto-titled burst days extract Dunning G² topics, show in Today & Story, and respect hiddenWords',
+  u12.topicsBefore.some(t => /stargazing|telescope/.test(t)) &&
+  u12.chipTopics.length >= 1 && u12.storyTopics.length >= 1 && u12.hiddenRemoved,
+  JSON.stringify(u12));
+
+// ---------- U13: Reply Thread Drawer & Multi-Message Selection (P2 #9) ----------
+const u13 = await page.evaluate(async () => {
+  const rootIdx = state.messages.findIndex(m => (m.text || '') === 'latte is great too');
+  await navigateTo(rootIdx);
+  await new Promise(r => setTimeout(r, 250));
+  const row = state.messageEls[rootIdx];
+  const chip = row && row.querySelector('.reply-thread-chip');
+  if (!chip) return { hasChip: false, rootIdx, replies: state.repliesByIdx.get(rootIdx) || null };
+  const chipText = chip.textContent;
+  chip.click();
+  await new Promise(r => setTimeout(r, 200));
+  const drawerOpen = $('thread-drawer').classList.contains('open');
+  const tdItems = [...document.querySelectorAll('#td-body .td-item')].map(el => el.textContent);
+  closeThreadDrawer();
+  // Multi-message selection + Shift+Click range + PDF selection mode + Copy for AI
+  enterMsgSelectMode(rootIdx);
+  const barVisible = !$('msg-sel-bar').hidden;
+  const targetRow = state.messageEls[rootIdx + 2];
+  if (targetRow) targetRow.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+  const selectedCount = state.selectedMsgs.size;
+  $('msb-pdf').click();
+  await new Promise(r => setTimeout(r, 200));
+  const pdfOpen = $('pdf-modal').classList.contains('open');
+  const pdfRange = $('pdf-range').value;
+  const pdfSelCount = _pdfSelectedIndices.length;
+  closeChatPdfModal();
+  // Enter again and batch-bookmark
+  enterMsgSelectMode(rootIdx);
+  $('msb-bm').click();
+  await new Promise(r => setTimeout(r, 200));
+  const bmAdded = !!(state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[rootIdx]);
+  const barHiddenAfter = $('msg-sel-bar').hidden;
+  return { hasChip: true, chipText, drawerOpen, tdCount: tdItems.length, barVisible, selectedCount, pdfOpen, pdfRange, pdfSelCount, bmAdded, barHiddenAfter };
+});
+check('U13 Reply thread chip opens #thread-drawer, and multi-message selection supports Shift+Click, PDF export, and batch bookmark',
+  u13.hasChip && /2/.test(u13.chipText) && u13.drawerOpen && u13.tdCount === 3 &&
+  u13.barVisible && u13.selectedCount === 3 && u13.pdfOpen && u13.pdfRange === 'selection' &&
+  u13.pdfSelCount === 3 && u13.bmAdded && u13.barHiddenAfter,
+  JSON.stringify(u13));
+
+// ---------- U14: Bookmark tags, search & Markdown export (P2 #10) ----------
+const u14 = await page.evaluate(async () => {
+  const bms = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const keys = Object.keys(bms).map(Number).sort((a, b) => a - b);
+  if (keys.length >= 2) {
+    bms[keys[0]].note = 'Great spot #coffee #favorite';
+    bms[keys[1]].note = 'Remember for #trip planning';
+    await _bmSave();
+  }
+  openBookmarks();
+  await new Promise(r => setTimeout(r, 150));
+  const filterVisible = !$('bm-filter-bar').hidden;
+  const tagBtns = [...document.querySelectorAll('#bm-tags .bm-tag-btn')].map(b => b.textContent);
+  // Click #trip tag pill
+  const tripBtn = document.querySelector('#bm-tags .bm-tag-btn[data-bm-tag="trip"]');
+  if (tripBtn) tripBtn.click();
+  const afterTagCount = document.querySelectorAll('#bm-body .bm-item').length;
+  // Clear tag, filter via #bm-search
+  const allBtn = document.querySelector('#bm-tags .bm-tag-btn');
+  if (allBtn) allBtn.click();
+  $('bm-search').value = 'favorite';
+  $('bm-search').dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 150));
+  const afterSearchCount = document.querySelectorAll('#bm-body .bm-item').length;
+  const mdOut = buildBookmarksMarkdown(keys).md;
+  $('bm-search').value = '';
+  $('bm-search').dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 100));
+  closeBookmarks();
+  return { filterVisible, tagBtns, afterTagCount, afterSearchCount, mdValid: mdOut.startsWith('# ') && mdOut.includes('> ') && mdOut.includes('#trip') };
+});
+check('U14 Bookmarks auto-extract #tag pills, filter by tag & text search, and build Markdown export',
+  u14.filterVisible && u14.tagBtns.some(s => s.includes('#coffee')) && u14.tagBtns.some(s => s.includes('#trip')) &&
+  u14.afterTagCount === 1 && u14.afterSearchCount === 1 && u14.mdValid,
+  JSON.stringify(u14));
+
+// ---------- U15: Storage health readout & gentle backup nudge (P2 #11) ----------
+const u15 = await page.evaluate(async () => {
+  openSettings('data');
+  await new Promise(r => setTimeout(r, 250));
+  const healthText = ($('storage-health-line') && $('storage-health-line').textContent) || '';
+  closeSettings();
+  // Trigger backup nudge with >= 20 changes and no recent nudge
+  localStorage.setItem('wa_backup_meta', JSON.stringify({ changes: 22, lastBackupAt: 0, lastNudgeAt: 0 }));
+  maybeShowBackupNudge();
+  const nudgeEl = document.getElementById('backup-nudge-note');
+  const nudgeShown = !!nudgeEl;
+  const nudgeText = nudgeEl ? nudgeEl.textContent : '';
+  // Dismiss via "Later" and verify cooldown suppresses re-show
+  const laterBtn = nudgeEl && nudgeEl.querySelector('.note-dismiss');
+  if (laterBtn) laterBtn.click();
+  maybeShowBackupNudge();
+  const suppressedAfterDismiss = !document.getElementById('backup-nudge-note');
+  // Clean up test meta
+  localStorage.removeItem('wa_backup_meta');
+  return { healthText, nudgeShown, nudgeText, suppressedAfterDismiss };
+});
+check('U15 Settings shows storage health line and gentle backup nudge appears at ≥ 20 edits & respects dismiss cooldown',
+  /KB|MB/i.test(u15.healthText) && u15.nudgeShown && u15.nudgeText.includes('22') && u15.suppressedAfterDismiss,
+  JSON.stringify(u15));
 
 // ---------- U5: Cross-chat search across kept chats ----------
 await page.waitForTimeout(300); // ensure chat A text was persisted by keepOpenChatText

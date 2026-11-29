@@ -11,6 +11,7 @@ async function buildIndices(opts = {}) {
   state.trigramIndex = null;
   state.dateIndex = new Map();
   state.dateOrder = [];
+  state.repliesByIdx = new Map();
   // keepRows: corrections rebuild the indices while the window is on screen;
   // the rows are replaced afterwards by one atomic re-render (single mutator).
   if (!opts.keepRows) state.messageEls = new Array(total).fill(null);
@@ -18,6 +19,11 @@ async function buildIndices(opts = {}) {
   const CHUNK = 20000;
   for (let i = 0; i < total; i++) {
     const m = state.messages[i];
+    if (m.quotedIdx != null && !m.hiddenCopy && !m.isSystem && !m._isReactionRecord) {
+      let arr = state.repliesByIdx.get(m.quotedIdx);
+      if (!arr) { arr = []; state.repliesByIdx.set(m.quotedIdx, arr); }
+      arr.push(i);
+    }
     if (m.attachment && !m.hiddenCopy) {
       galleryState.items.push({
         msgIdx: i,

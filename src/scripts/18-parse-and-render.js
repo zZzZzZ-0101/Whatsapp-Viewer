@@ -584,6 +584,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   await dbPut(metaToSave);
   keepOpenChatText();                        // the list opens it with one click next time (32)
   showKeptTextNote();
+  if (typeof maybeShowBackupNudge === 'function') maybeShowBackupNudge();
   markOpenChatInList();                      // the list beside the chat shows which one is open (04)
   resumeReading();                           // back where it was last read (37)
   dayAfterOpen();                            // This day (33)

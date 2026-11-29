@@ -314,7 +314,7 @@ console.log('\nU1  menu by mouse and by touch');
   const n = await page.$$eval('#msg-menu .ctx-item', els => els.length);
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => !$('msg-menu').classList.contains('open'));
-  check('U1 right-click opens the menu (7 items with Copy for AI); Esc closes it', n === 7 && closed, `items=${n}`);
+  check('U1 right-click opens the menu (8 items with Select messages & Copy for AI); Esc closes it', n === 8 && closed, `items=${n}`);
   // Touch long-press on a photo: menu opens, the photo does NOT.
   const photo = await page.evaluate(() => state.messages.findIndex(m => m.attachment));
   await page.evaluate(i => goToMessageByIdx(i), photo);

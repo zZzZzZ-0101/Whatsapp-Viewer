@@ -14,6 +14,13 @@
     <button class="gal-select-btn" id="bm-import" data-i18n-title="bookmarks.importTitle" title="Restore bookmarks from JSON"><svg class="ic ic-flip" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="bookmarks.import">Import</span></button>
     <input type="file" id="bm-import-input" accept=".json,application/json" style="display:none" />
   </div>
+  <div class="bm-filter-bar" id="bm-filter-bar" hidden>
+    <div class="bm-filter-row">
+      <input type="search" id="bm-search" class="bm-search-in" data-i18n-placeholder="bookmarks.searchPh" placeholder="Filter bookmarks, notes, or #tags…" data-i18n-aria="bookmarks.searchAria" aria-label="Filter bookmarks" />
+      <button type="button" class="bm-md-btn" id="bm-export-md" data-i18n-title="bookmarks.exportMdTitle" title="Export bookmarks and notes as Markdown"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-doc"/></svg><span data-i18n="bookmarks.exportMd">Markdown</span></button>
+    </div>
+    <div class="bm-tags" id="bm-tags" hidden></div>
+  </div>
   <div class="ov-body" id="bm-body"></div>
 </div>
 

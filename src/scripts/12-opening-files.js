@@ -86,11 +86,13 @@ function resetState() {
   state.corrTouched = [];
   state.combineReport = null;
   // Correction UI belongs to the chat that is being closed.
-  for (const id of ['link-note']) { const el = document.getElementById(id); if (el) el.remove(); }
+  for (const id of ['link-note', 'backup-nudge-note']) { const el = document.getElementById(id); if (el) el.remove(); }
   for (const id of ['corr-toast', 'msg-menu']) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
+  for (const id of ['corr-sheet', 'corr-modal', 'pdf-modal', 'archive-modal', 'thread-drawer']) { const el = document.getElementById(id); if (el && el.classList.contains('open')) { el.classList.remove('open'); releaseFocusFrom(el); } }
   state.dateIndex = new Map();
   state.dateOrder = [];
+  state.repliesByIdx = new Map();
+  if (typeof exitMsgSelectMode === 'function') exitMsgSelectMode();
   state.matches = [];
   state.currentMatch = -1;
   state.highlightedMsgs = new Set();

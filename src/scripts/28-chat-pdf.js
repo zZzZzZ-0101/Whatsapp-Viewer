@@ -33,6 +33,7 @@ const PDF_PREVIEW_LIMIT = 40;
    5,936). _pdfPart is the part shown; it starts over when the choice does. */
 let _pdfPart = 0, _pdfParts = 1;
 let _pdfSelectedIndices = [];
+let _pdfCustomIndices = null;
 let _pdfBusy = false;
 let _pdfChatId = null;   // the chat the dialog's choices belong to
 
@@ -109,7 +110,12 @@ function _pdfCollectIndices() {
   const skip = _pdfPart * PDF_MAX_MSGS;
   const take = i => { if (totalMatched >= skip && out.length < PDF_MAX_MSGS) out.push(i); totalMatched++; };
 
-  if (mode === 'bookmarks') {
+  if (mode === 'selection' && Array.isArray(_pdfCustomIndices) && _pdfCustomIndices.length) {
+    for (const i of _pdfCustomIndices) {
+      if (!state.messages[i] || state.messages[i].hiddenCopy) continue;
+      take(i);
+    }
+  } else if (mode === 'bookmarks') {
     const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
     const keys = Object.keys(bm).map(k => parseInt(k, 10)).filter(Number.isFinite).sort((a, b) => a - b);
     for (const i of keys) {
@@ -319,7 +325,7 @@ function renderChatPdfPreview() {
   if ($('pdf-print-btn')) $('pdf-print-btn').disabled = indices.length === 0 || _pdfBusy;
 }
 
-function openChatPdfModal() {
+function openChatPdfModal(customIndices) {
   if (!state.messages.length) return;
   closeHeaderMenu(false);
   if ($('profile-modal') && $('profile-modal').classList.contains('open')) closeProfileModal();
@@ -331,6 +337,17 @@ function openChatPdfModal() {
     $('pdf-from').value = '';
     $('pdf-to').value = '';
     _pdfPart = 0;
+  }
+  const selOpt = $('pdf-range-sel');
+  if (Array.isArray(customIndices) && customIndices.length) {
+    _pdfCustomIndices = customIndices.slice().sort((a, b) => a - b);
+    if (selOpt) selOpt.hidden = false;
+    $('pdf-range').value = 'selection';
+    _pdfPart = 0;
+  } else {
+    _pdfCustomIndices = null;
+    if (selOpt) selOpt.hidden = true;
+    if ($('pdf-range').value === 'selection') $('pdf-range').value = 'all';
   }
   // Pre-fill date range bounds from the chat's first and last date
   const firstDate = state.messages[0] && state.messages[0].date;

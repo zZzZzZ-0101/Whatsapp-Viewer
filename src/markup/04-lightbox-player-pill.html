@@ -70,3 +70,23 @@
   <span class="cbp-dismiss" data-i18n-title="btn.dismiss" title="Dismiss" role="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></span>
 </button>
 
+<!-- ============ Reply thread drawer (P2 #9) ============ -->
+<div class="modal-backdrop" id="thread-drawer" role="dialog" aria-modal="true" aria-labelledby="td-title">
+  <div class="corr-inner td-inner">
+    <div class="td-head">
+      <h2 class="corr-title" id="td-title" data-i18n="thread.title">Replies</h2>
+      <button type="button" class="icon-btn" id="td-close" data-i18n-title="btn.close" title="Close (Esc)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="td-body" id="td-body"></div>
+  </div>
+</div>
+
+<!-- ============ Floating multi-message selection bar (P2 #9) ============ -->
+<div id="msg-sel-bar" class="msg-sel-bar" hidden role="region" data-i18n-aria="sel.barAria" aria-label="Selected messages">
+  <span class="msb-count" id="msb-count"></span>
+  <button type="button" class="msb-btn" id="msb-copy"><span data-i18n="sel.copy">Copy text</span></button>
+  <button type="button" class="msb-btn" id="msb-ai"><span data-i18n="sel.ai">Copy for AI…</span></button>
+  <button type="button" class="msb-btn" id="msb-pdf"><span data-i18n="sel.pdf">Save as PDF</span></button>
+  <button type="button" class="msb-btn" id="msb-bm"><span data-i18n="sel.bookmark">Bookmark all</span></button>
+  <button type="button" class="msb-btn msb-cancel" id="msb-cancel" data-i18n="btn.cancel">Cancel</button>
+</div>

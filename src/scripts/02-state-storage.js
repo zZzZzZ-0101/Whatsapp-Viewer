@@ -55,6 +55,11 @@ const state = {
   searchParsed: null,             // parsed Search 2.0 query AST
   searchPanelRendered: 0,         // count of result rows currently in DOM
   searchPanelMatchesView: [],     // sorted copy of state.matches used by the panel
+  // Reply thread index & multi-message selection (P2 #9)
+  repliesByIdx: new Map(),        // parent msgIdx -> [reply msgIdx...]
+  msgSelectMode: false,
+  selectedMsgs: new Set(),
+  lastSelectedMsgIdx: -1,
   // Autocomplete: prefix index built from message text
   wordFreq: null,                 // Map<token, count>
   wordList: null,                 // tokens sorted by frequency desc

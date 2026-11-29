@@ -516,8 +516,13 @@ Click to go to the message; **×** removes the bookmark. Changed your mind?
 **Undo** in the notice that appears puts it back with its note. Un-starring a
 bookmark that has a note offers Undo too.
 
-**Notes:** click **＋ add a note** (or an existing note), write, and press
-Enter or **Save** (Esc cancels).
+**Notes & `#tags`:** click **＋ add a note** (or an existing note), write, and press
+Enter or **Save** (Esc cancels). Any `#tag` word inside a note (for example `#trip`
+or `#recipe`) automatically becomes a filter pill at the top of the panel, alongside
+a live search box that filters by message text, note, sender or date.
+
+**Markdown export:** click **Markdown** in the filter bar to save the visible (or
+all) bookmarks and notes as a clean `.md` file for Obsidian, Notion, or plain text.
 
 **Save bookmarks as JSON / Restore bookmarks from JSON** move bookmarks
 between devices or versions. Restoring matches each bookmark by date, time,
@@ -527,6 +532,17 @@ already have.
 Bookmarks follow their message: in a newer export of the same chat, or in a
 combined chat, they find it again. Bookmarks on messages that are not in the
 export you opened are kept, not lost.
+
+### Selecting several messages & reply threads
+
+- **Select messages:** right-click (or long-press) any message → **Select messages**
+  to highlight multiple bubbles (use **Shift+Click** to select a range; **Esc** or
+  **Cancel** exits). The floating action bar lets you **Copy text** as a clean
+  transcript, **Copy for AI…**, **Save as PDF**, or **Bookmark all** (with Undo).
+- **Reply threads:** whenever a message has two or more direct replies, a small
+  **↳ N replies** chip appears beneath the bubble. Clicking it opens the **Replies**
+  drawer showing the original message and every reply in order; click any entry to
+  jump straight to it in the chat.
 
 ### The Keepsake book
 
@@ -540,7 +556,8 @@ keep a file. Every other Memories page can be printed the same way.
 
 **⚙ → Save chat as PDF…** makes a PDF of the chat as it looks: bubbles,
 colours, date dividers, who said what. Choose **the whole chat**, **from one
-day to another**, or **bookmarked messages only**, and whether it looks **as
+day to another**, **bookmarked messages only**, or **selected messages** (when
+opened from the multi-message selection bar), and whether it looks **as
 on screen** or on **light paper** for printing. A photo, video, voice message
 or file is a small labelled card (an album is one card: "Album · 4 photos").
 The window shows the first page roughly, how many messages and about how many
@@ -571,10 +588,12 @@ hid (§12) are left out.
   (or the nearest day within three days), with **Another day** to pick a
   date. Then **Firsts** (first message, photo, voice message, call…),
   **Milestones** (the 1,000th message, years of the chat…), **Important days**
-  (days with far more messages than usual), and **Rewind**: random moments,
-  with **Shuffle**.
+  (days with far more messages than usual, automatically labelled with 1–2
+  distinctive topic words from that day — right-click a topic to search or hide
+  it), and **Rewind**: random moments, with **Shuffle**.
 - **Story** — the chat month by month: how much was said, a word of the
-  month, a photo and a line someone wrote. The numbers never change, but the
+  month, a photo and a line someone wrote, plus the month's important day and
+  top topic when one stood out. The numbers never change, but the
   photo and the line do — **a different real moment each day**: from the
   month's busiest days, from this same date in that month, or one of its
   "firsts" (a small label says which). The wall stays the same all day, and
@@ -851,7 +870,13 @@ In this browser on this device: one record per chat in the browser's database
 and your settings in its local storage. See §2 for exactly what is kept.
 Another browser, or a private window, starts empty.
 
-### Backups
+### Backups & storage health
+
+Settings → **Your data** shows how much browser storage the viewer is currently
+using and whether the browser treats it as protected or temporary. After you
+have saved 20 or more new bookmarks, notes, or corrections since your last
+backup (at most once every 14 days), a quiet dismissible banner reminds you to
+save a copy.
 
 Settings → **Export backup** saves one `.json` file with everything kept in
 this browser: for every chat the names, photos, "me" choice, corrections,

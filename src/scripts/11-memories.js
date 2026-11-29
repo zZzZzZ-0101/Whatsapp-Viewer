@@ -204,6 +204,7 @@ function memModel() {
   }
   model.years = [...years.values()];
   model.bursts = memBursts(said, hid, mute, d0);
+  memLabelBursts(model);
   _mem.model = model; _mem.gen = gen;
   return model;
 }
@@ -274,6 +275,92 @@ function memBursts(said, hid, mute, d0) {
     n = e;
   }
   return out.sort((a, b) => b.weight - a.weight).slice(0, 12);
+}
+
+/* Auto-titled burst days (P1 #8): pick 1–2 distinctive topic keywords for
+   each Kleinberg burst using Dunning's log-likelihood ratio G² against a
+   bounded background sample of non-burst messages. Respects hiddenWords()
+   so right-clicking a topic lets the reader hide it like any other word.
+   Cost: O(min(N, 1600) + burst messages) — typically < 3 ms. */
+function memLabelBursts(model) {
+  const bursts = model.bursts;
+  if (!bursts || !bursts.length) return;
+  const msgs = state.messages, N = model.N, D = model.D, d0 = model.d0;
+  const hidden = hiddenWords();
+  const inBurst = new Uint8Array(D);
+  for (const b of bursts) {
+    for (let d = b.from; d <= b.to; d++) {
+      const k = d - d0;
+      if (k >= 0 && k < D) inBurst[k] = 1;
+    }
+  }
+  const okUni = w => {
+    if (!w || WORD_STOP.has(w) || (hidden && hidden.has(w)) || /^\d+$/.test(w)) return false;
+    return _MEM_HAN.test(w) ? [...w].length >= 2 : w.length >= 3;
+  };
+  const okBi = (a, b) => {
+    if (!a || !b || _MEM_EDGE_STOP.has(a) || _MEM_EDGE_STOP.has(b) || /^\d+$/.test(a) || /^\d+$/.test(b)) return false;
+    if (hidden && (hidden.has(a) || hidden.has(b))) return false;
+    if (WORD_STOP.has(a) && WORD_STOP.has(b)) return false;
+    const joined = memJoin([a, b]);
+    if (hidden && hidden.has(joined)) return false;
+    return joined;
+  };
+  const tallyText = (text, map) => {
+    let n = 0;
+    for (const clause of memTokens(text)) {
+      for (let i = 0; i < clause.length; i++) {
+        const w = clause[i];
+        if (okUni(w)) { map.set(w, (map.get(w) || 0) + 1); n++; }
+        if (i > 0) {
+          const bi = okBi(clause[i - 1], w);
+          if (bi) { map.set(bi, (map.get(bi) || 0) + 1); n++; }
+        }
+      }
+    }
+    return n;
+  };
+  const bg = new Map();
+  let bgTok = 0;
+  const step = Math.max(1, Math.floor(N / 1600));
+  for (let i = 0; i < N; i += step) {
+    const m = msgs[i];
+    if (!_memSaid(m) || m.isDeleted || !m.text) continue;
+    const k = model.msgDay[i] - d0;
+    if (k < 0 || k >= D || model.hid[k] || inBurst[k]) continue;
+    bgTok += tallyText(m.text, bg);
+  }
+  for (const b of bursts) {
+    const cur = new Map();
+    let curTok = 0;
+    for (let d = b.from; d <= b.to; d++) {
+      const k = d - d0;
+      if (k < 0 || k >= D || model.hid[k]) continue;
+      for (let i = model.first[k]; i >= 0 && i < N && model.msgDay[i] === d; i++) {
+        const m = msgs[i];
+        if (!_memSaid(m) || m.isDeleted || !m.text) continue;
+        curTok += tallyText(m.text, cur);
+      }
+    }
+    if (!curTok || !bgTok) { b.topics = []; continue; }
+    const scored = [];
+    for (const [tok, k11] of cur) {
+      if (k11 < 2) continue;
+      const k12 = bg.get(tok) || 0;
+      if ((k11 / curTok) <= 1.4 * (k12 / bgTok)) continue;
+      const g2 = memLLR(k11, k12, Math.max(0, curTok - k11), Math.max(0, bgTok - k12));
+      if (g2 < 4) continue;
+      scored.push({ tok, g2: tok.includes(' ') ? g2 * 1.1 : g2 });
+    }
+    scored.sort((a, b2) => b2.g2 - a.g2);
+    const picked = [];
+    for (const c of scored) {
+      if (picked.some(p => p.includes(c.tok) || c.tok.includes(p))) continue;
+      picked.push(c.tok);
+      if (picked.length >= 2) break;
+    }
+    b.topics = picked;
+  }
 }
 
 /* On this day: the same date in each earlier year (Feb 29 → Feb 28), or the
@@ -839,7 +926,10 @@ function memBurstLabel(b) {
 }
 function memBurstChip(b, withHide) {
   const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: b.ratio >= 10 ? Math.round(b.ratio) : b.ratio.toFixed(1) });
-  return `<span class="mem-chip-wrap"><button type="button" class="mem-chip" data-mem-day="${b.from}">${icon('sparkle')} <b>${_ME(memBurstLabel(b))}</b> <span class="mem-dim">· ${_ME(sub)}</span></button>` +
+  const topicsHtml = b.topics && b.topics.length
+    ? ' · ' + b.topics.map(tp => `<span class="mem-burst-topics" data-mem-topic="${_ME(tp)}">${_ME(tp)}</span>`).join(' · ')
+    : '';
+  return `<span class="mem-chip-wrap"><button type="button" class="mem-chip" data-mem-day="${b.from}">${icon('sparkle')} <b>${_ME(memBurstLabel(b))}</b>${topicsHtml} <span class="mem-dim">· ${_ME(sub)}</span></button>` +
     (withHide ? memHideBtn('data-mem-hide-day', _memIso(b.from), 'mem.hideDay') : '') + '</span>';
 }
 function memPageToday() {
@@ -953,7 +1043,12 @@ function memMonthCard(model, mon, w, burst, pick) {
   const extra = [];
   // The icons are decorative; a screen reader hears what they stand for.
   const said = k => `<span class="sr-only">${_ME(t(k))}: </span>`;
-  if (burst) extra.push(`<span class="mem-imp">${icon('sparkle')}${said('mem.important')} ${_ME(memDayLabel(burst.from))}</span>`);
+  if (burst) {
+    const topicHtml = burst.topics && burst.topics.length
+      ? ` · <span class="mem-burst-topics" data-mem-topic="${_ME(burst.topics[0])}">${_ME(burst.topics[0])}</span>`
+      : '';
+    extra.push(`<span class="mem-imp">${icon('sparkle')}${said('mem.important')} ${_ME(memDayLabel(burst.from))}${topicHtml}</span>`);
+  }
   if (mon.photos) extra.push(icon('camera') + said('gallery.photos') + ' ' + mon.photos.toLocaleString());
   if (mon.voice) extra.push(icon('mic') + said('gallery.audio') + ' ' + mon.voice.toLocaleString());
   if (extra.length) h += `<div class="mem-month-x">${extra.join('<span class="mem-sep">·</span>')}</div>`;
@@ -1453,6 +1548,14 @@ function memGoTo(idx, day) {
       return;
     }
     if (d.memGo !== undefined) memGoTo(parseInt(d.memGo, 10));
+  });
+  // Right-clicking an auto-titled burst topic opens the word menu so the
+  // reader can search it or hide it as a correction.
+  body.addEventListener('contextmenu', e => {
+    const topic = e.target && e.target.closest ? e.target.closest('.mem-burst-topics[data-mem-topic]') : null;
+    if (!topic) return;
+    e.preventDefault();
+    openWordMenu(topic.dataset.memTopic, e.clientX, e.clientY);
   });
   // Cards and bubbles that open something work from the keyboard too (S6).
   body.addEventListener('keydown', e => {

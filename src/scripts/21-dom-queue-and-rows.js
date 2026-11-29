@@ -1276,6 +1276,9 @@ function buildMessageEl(msg, idx) {
   if (state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[idx]) {
     row.classList.add('bookmarked');
   }
+  if (state.selectedMsgs && state.selectedMsgs.has(idx)) {
+    row.classList.add('msg-selected');
+  }
 
   // Avatar slot — present on every non-system message. For "them" it's
   // appended before the bubble (left side); for "me" it's appended AFTER
@@ -1443,6 +1446,18 @@ function buildMessageEl(msg, idx) {
     timeText.textContent = formatTime(msg.time);
     timeDiv.appendChild(timeText);
     bubble.appendChild(timeDiv);
+    const replies = typeof idx === 'number' && state.repliesByIdx ? state.repliesByIdx.get(idx) : null;
+    if (replies && replies.length >= 2) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'reply-thread-chip';
+      chip.textContent = '↳ ' + t('thread.replies', { n: replies.length.toLocaleString() });
+      chip.addEventListener('click', e => {
+        e.stopPropagation();
+        if (typeof openThreadDrawer === 'function') openThreadDrawer(idx);
+      });
+      bubble.appendChild(chip);
+    }
   }
 
   // Bookmark button (hidden until hover or when bookmarked)

@@ -255,6 +255,9 @@ function buildAlbumEl(firstMsg, firstIdx, bundle) {
   if (state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[firstIdx]) {
     row.classList.add('bookmarked');
   }
+  if (state.selectedMsgs && state.selectedMsgs.has(firstIdx)) {
+    row.classList.add('msg-selected');
+  }
 
   // Avatar — left side for them, right side for me. Hidden via CSS on
   // non-first-of-run rows. Uses resolved display-name initial.

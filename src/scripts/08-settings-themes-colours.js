@@ -607,6 +607,7 @@ function openSettings(page) {
   syncSettingsUI();
   refreshPreviewLine();
   refreshKeptLine();
+  refreshStorageHealth();
   $('settings-modal').classList.add('open');
   trapFocus($('settings-modal'));
 }
@@ -877,6 +878,97 @@ if ($('set-show-search-panel')) {
   });
 }
 
+/* ---------- Storage health & gentle backup nudge (P2 #11) ---------- */
+const BACKUP_META_KEY = 'wa_backup_meta';
+function _loadBackupMeta() {
+  try {
+    const raw = localStorage.getItem(BACKUP_META_KEY);
+    if (!raw) return { changes: 0, lastBackupAt: 0, lastNudgeAt: 0 };
+    const p = JSON.parse(raw);
+    return {
+      changes: Number.isFinite(p.changes) && p.changes >= 0 ? p.changes : 0,
+      lastBackupAt: Number.isFinite(p.lastBackupAt) ? p.lastBackupAt : 0,
+      lastNudgeAt: Number.isFinite(p.lastNudgeAt) ? p.lastNudgeAt : 0,
+    };
+  } catch (_) {
+    return { changes: 0, lastBackupAt: 0, lastNudgeAt: 0 };
+  }
+}
+function _saveBackupMeta(m) {
+  try { localStorage.setItem(BACKUP_META_KEY, JSON.stringify(m)); } catch (_) { /* ignore */ }
+}
+function noteBackupChange() {
+  const m = _loadBackupMeta();
+  m.changes = (m.changes || 0) + 1;
+  _saveBackupMeta(m);
+  maybeShowBackupNudge();
+}
+function markBackupDone() {
+  const m = _loadBackupMeta();
+  m.changes = 0;
+  m.lastBackupAt = Date.now();
+  _saveBackupMeta(m);
+  const el = document.getElementById('backup-nudge-note');
+  if (el) el.remove();
+}
+async function refreshStorageHealth() {
+  const el = $('storage-health-line');
+  if (!el) return;
+  if (!navigator.storage || typeof navigator.storage.estimate !== 'function') {
+    el.textContent = '';
+    el.classList.remove('storage-health-ok');
+    return;
+  }
+  try {
+    const est = await navigator.storage.estimate();
+    const persisted = typeof navigator.storage.persisted === 'function'
+      ? await navigator.storage.persisted().catch(() => false)
+      : false;
+    const bytes = (est && typeof est.usage === 'number' && isFinite(est.usage)) ? est.usage : 0;
+    const used = bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round(bytes / 1024)} KB`;
+    el.textContent = t(persisted ? 'storage.protected' : 'storage.temporary', { used });
+    el.classList.toggle('storage-health-ok', !!persisted);
+  } catch (_) {
+    el.textContent = '';
+    el.classList.remove('storage-health-ok');
+  }
+}
+function maybeShowBackupNudge() {
+  if (!state.messages || !state.messages.length) return;
+  if (document.getElementById('backup-nudge-note')) return;
+  if (typeof floatNote !== 'function') return;
+  const m = _loadBackupMeta();
+  if (m.changes < 20) return;
+  if (Date.now() - (m.lastNudgeAt || 0) < 14 * 86400000) return;
+  const note = document.createElement('div');
+  note.className = 'media-note';
+  note.id = 'backup-nudge-note';
+  const msg = document.createElement('span');
+  msg.textContent = t('storage.nudge', { n: m.changes.toLocaleString() });
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'note-act';
+  saveBtn.textContent = t('storage.saveBackup');
+  saveBtn.addEventListener('click', () => {
+    note.remove();
+    if ($('data-export')) $('data-export').click();
+  });
+  const laterBtn = document.createElement('button');
+  laterBtn.type = 'button';
+  laterBtn.className = 'note-dismiss';
+  laterBtn.textContent = t('storage.later');
+  laterBtn.addEventListener('click', () => {
+    const cur = _loadBackupMeta();
+    cur.lastNudgeAt = Date.now();
+    _saveBackupMeta(cur);
+    note.remove();
+  });
+  note.append(iconEl('download'), msg, saveBtn, laterBtn);
+  floatNote(note);
+}
+
 /* ---------- Data export / import / clear ---------- */
 $('data-export').addEventListener('click', async () => {
   try {
@@ -897,6 +989,7 @@ $('data-export').addEventListener('click', async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    markBackupDone();
   } catch (err) {
     showCorrToast(t('alert.exportFailed', { msg: err.message }));
   }

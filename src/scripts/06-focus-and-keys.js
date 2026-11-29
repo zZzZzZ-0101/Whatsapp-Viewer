@@ -214,6 +214,7 @@ const OVERLAY_PRIORITY = [
   ['#cp-compare',     () => closeCopyCompare()],
   ['#copies-modal',   () => closeCopiesPanel()],
   ['#pdf-modal',      () => closeChatPdfModal()],
+  ['#thread-drawer',  () => closeThreadDrawer()],
   ['#archive-modal',  () => closeArchiveModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
@@ -248,6 +249,12 @@ document.addEventListener('keydown', e => {
       catch (err) { console.warn('[esc-dispatcher] close failed for', sel, err); }
       return;
     }
+  }
+  if (state.msgSelectMode && typeof exitMsgSelectMode === 'function') {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    exitMsgSelectMode();
+    return;
   }
   // No overlay open → let the event continue (chat search Esc-to-clear etc.).
 }, true);  // capture phase — fires before any of the per-overlay handlers
