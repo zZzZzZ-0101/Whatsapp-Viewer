@@ -278,16 +278,24 @@ function enqueueDomOp(taskFn, opts = {}) {
 async function navigateTo(idx, opts = {}) {
   return enqueueDomOp(async (isCurrent) => {
     const targetIdx = getDisplayableIdx(idx);
+    if (!opts.fromHistory && typeof navHistoryPush === 'function') {
+      const fromIdx = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
+      if (fromIdx >= 0) navHistoryPush(fromIdx, targetIdx);
+    }
 
     // Clear any previous current-match highlight + inline-highlighted text.
     // Safe to do even if we end up bailing — the next nav will re-apply
-    // (and clearing twice is a no-op).
+    // (and clearing twice is a no-op). When CSS Custom Highlight API is used,
+    // the DOM was never mutated, so skip re-rendering rich text.
+    const useCssHl = typeof _cssHighlightSupported === 'function' && _cssHighlightSupported();
     if (state._inlineHighlightedIdx !== undefined && state._inlineHighlightedIdx !== null) {
       const prevEl = state.messageEls[state._inlineHighlightedIdx];
       if (prevEl) {
         prevEl.classList.remove('current-match');
-        const t = prevEl.querySelector('.msg-text');
-        if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+        if (!useCssHl) {
+          const t = prevEl.querySelector('.msg-text');
+          if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+        }
       }
       state._inlineHighlightedIdx = null;
     }
@@ -308,6 +316,9 @@ async function navigateTo(idx, opts = {}) {
     }
 
     if (el && el.isConnected) {
+      if (state.chatArea) {
+        state.chatArea.querySelectorAll('.msg-row.current-match').forEach(r => { if (r !== el) r.classList.remove('current-match'); });
+      }
       el.classList.add('current-match');
       const textEl = el.querySelector('.msg-text');
       const persist = !!(opts.query || opts.persistHighlight);
@@ -319,6 +330,9 @@ async function navigateTo(idx, opts = {}) {
       if (!persist) {
         const elRef = el;
         setTimeout(() => { elRef.classList.remove('current-match'); }, opts.flashMs || 900);
+      }
+      if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+        refreshSearchHighlights();
       }
       if (!scrollMsgIntoView(targetIdx, opts.block || 'center')) {
         requestAnimationFrame(() => scrollMsgIntoView(targetIdx, opts.block || 'center'));
@@ -634,6 +648,9 @@ async function renderForward(start, end) {
       }
     });
   }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
+  }
 }
 
 /* Build elements for [newStart, oldStart) and prepend to top.
@@ -718,6 +735,9 @@ async function renderBackward(newStart, oldStart) {
         el.dataset.observed = '1';
       }
     });
+  }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
   }
 }
 
@@ -818,6 +838,9 @@ async function renderForwardAppend(oldEnd, newEnd) {
         el.dataset.observed = '1';
       }
     });
+  }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
   }
 }
 
@@ -1071,6 +1094,9 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
       if (el.dataset.observed !== '1') { state.observer.observe(el); el.dataset.observed = '1'; }
     });
   }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
+  }
 }
 
 /* Ensure the message at targetIdx is rendered, for the JUMP path only
@@ -1250,6 +1276,9 @@ function buildMessageEl(msg, idx) {
   if (state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[idx]) {
     row.classList.add('bookmarked');
   }
+  if (state.selectedMsgs && state.selectedMsgs.has(idx)) {
+    row.classList.add('msg-selected');
+  }
 
   // Avatar slot — present on every non-system message. For "them" it's
   // appended before the bubble (left side); for "me" it's appended AFTER
@@ -1337,6 +1366,7 @@ function buildMessageEl(msg, idx) {
     }
     const qt = document.createElement('div');
     qt.className = 'quoted-text';
+    qt.dir = 'auto';
     // Truncate visually but keep the full text in title for hover.
     const fullQ = msg.quotedText;
     // Strip any attachment placeholder out of the visible preview — show a
@@ -1356,6 +1386,7 @@ function buildMessageEl(msg, idx) {
     if (msg.quotedIdx != null) {
       qDiv.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (typeof idx === 'number') showChatBackPill('reply', { returnIdx: idx });
         goToMessageByIdx(msg.quotedIdx);
       });
     }
@@ -1383,6 +1414,7 @@ function buildMessageEl(msg, idx) {
   } else if (text && (!kindEl || msg.kind === 'contact')) {
     const textDiv = document.createElement('div');
     textDiv.className = msg.attachment ? 'media-caption msg-text' : 'msg-text';
+    textDiv.dir = 'auto';
     // Linkify URLs so http(s) links and www. links are clickable, matching
     // WhatsApp's behaviour. Plain text portions are added as text nodes so
     // user content cannot inject HTML.
@@ -1414,6 +1446,18 @@ function buildMessageEl(msg, idx) {
     timeText.textContent = formatTime(msg.time);
     timeDiv.appendChild(timeText);
     bubble.appendChild(timeDiv);
+    const replies = typeof idx === 'number' && state.repliesByIdx ? state.repliesByIdx.get(idx) : null;
+    if (replies && replies.length >= 2) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'reply-thread-chip';
+      chip.textContent = '↳ ' + t('thread.replies', { n: replies.length.toLocaleString() });
+      chip.addEventListener('click', e => {
+        e.stopPropagation();
+        if (typeof openThreadDrawer === 'function') openThreadDrawer(idx);
+      });
+      bubble.appendChild(chip);
+    }
   }
 
   // Bookmark button (hidden until hover or when bookmarked)

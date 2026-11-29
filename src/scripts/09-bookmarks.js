@@ -44,6 +44,7 @@ async function toggleBookmark(msgIdx) {
   }
   state.chatMeta.lastOpenedAt = Date.now();
   const saved = await _bmSave();
+  if (saved && !wasSet && typeof noteBackupChange === 'function') noteBackupChange();
   // Update the rendered row class
   const el = state.messageEls[msgIdx];
   if (el) el.classList.toggle('bookmarked', !wasSet);
@@ -76,15 +77,29 @@ function getBookmarkAttachment(b) {
   return null;
 }
 
-function openBookmarks() {
-  const body = $('bm-body');
-  body.innerHTML = '';
+/* Bookmark search & #tag filtering (P2 #10). Tags are extracted automatically
+   from #tag tokens in bookmark notes — no schema change required. */
+const _bmFilter = { chatId: null, query: '', tag: '' };
+function _extractBookmarkTags(note) {
+  if (!note) return [];
+  const out = [], seen = new Set();
+  const re = /#([\p{L}\p{N}_-]{1,32})/gu;
+  let m;
+  while ((m = re.exec(note))) {
+    const tag = m[1].toLowerCase();
+    if (!seen.has(tag)) { seen.add(tag); out.push(tag); }
+  }
+  return out;
+}
+function _bmFold(s) {
+  if (!s) return '';
+  return typeof searchFold === 'function' ? searchFold(String(s)) : String(s).toLowerCase();
+}
+function _getBookmarksView() {
   const bookmarks = (state.chatMeta && state.chatMeta.bookmarks) || {};
-  const ids = Object.keys(bookmarks).map(n => parseInt(n, 10)).filter(n => !isNaN(n));
-  // Pick sort order: per-chat preference, falling back to the global default.
+  const allIds = Object.keys(bookmarks).map(n => parseInt(n, 10)).filter(n => !isNaN(n) && bookmarks[n]);
   const sortKey = (state.chatMeta && state.chatMeta.bookmarkSort) || 'addedDesc';
-  $('bm-sort').value = sortKey;
-  ids.sort((a, b) => {
+  allIds.sort((a, b) => {
     if (sortKey === 'chatAsc')   return a - b;
     if (sortKey === 'chatDesc')  return b - a;
     const A = bookmarks[a] && bookmarks[a].added || 0;
@@ -92,16 +107,88 @@ function openBookmarks() {
     if (sortKey === 'addedAsc')  return A - B || (a - b);
     /* default: addedDesc */     return B - A || (b - a);
   });
-  $('bm-count').textContent = ids.length === 1
-    ? t('bookmarks.countOne', { n: ids.length })
-    : t('bookmarks.countMany', { n: ids.length });
-  if (ids.length === 0) {
+  const tagCounts = new Map();
+  for (const idx of allIds) {
+    for (const tag of _extractBookmarkTags(bookmarks[idx].note)) {
+      tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+    }
+  }
+  if (_bmFilter.tag && !tagCounts.has(_bmFilter.tag)) _bmFilter.tag = '';
+  const qFold = _bmFold((_bmFilter.query || '').trim());
+  const visibleIds = allIds.filter(idx => {
+    const b = bookmarks[idx];
+    if (_bmFilter.tag) {
+      const tags = _extractBookmarkTags(b.note);
+      if (!tags.includes(_bmFilter.tag)) return false;
+    }
+    if (qFold) {
+      const hay = _bmFold([
+        b.text, b.note, b.preview,
+        getResolvedDisplayName(b.sender), b.sender,
+        getBookmarkAttachment(b), formatDate(b.date),
+      ].filter(Boolean).join('\n'));
+      if (!hay.includes(qFold)) return false;
+    }
+    return true;
+  });
+  return { bookmarks, sortKey, allIds, visibleIds, tagCounts };
+}
+
+function _renderBookmarksBody() {
+  const body = $('bm-body');
+  body.innerHTML = '';
+  const { bookmarks, sortKey, allIds, visibleIds, tagCounts } = _getBookmarksView();
+  $('bm-sort').value = sortKey;
+  const filtered = !!(_bmFilter.tag || (_bmFilter.query || '').trim());
+  $('bm-count').textContent = filtered
+    ? `${visibleIds.length.toLocaleString()} / ${allIds.length.toLocaleString()}`
+    : (allIds.length === 1
+      ? t('bookmarks.countOne', { n: allIds.length })
+      : t('bookmarks.countMany', { n: allIds.length }));
+
+  const filterBar = $('bm-filter-bar');
+  if (filterBar) filterBar.hidden = allIds.length === 0;
+  const tagsRow = $('bm-tags');
+  if (tagsRow) {
+    tagsRow.replaceChildren();
+    if (tagCounts.size > 0) {
+      tagsRow.hidden = false;
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'bm-tag-btn' + (!_bmFilter.tag ? ' active' : '');
+      allBtn.setAttribute('aria-pressed', String(!_bmFilter.tag));
+      allBtn.textContent = t('bookmarks.allTags');
+      allBtn.addEventListener('click', () => { _bmFilter.tag = ''; _renderBookmarksBody(); });
+      tagsRow.appendChild(allBtn);
+      const sortedTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      for (const [tag, count] of sortedTags) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const on = _bmFilter.tag === tag;
+        btn.className = 'bm-tag-btn' + (on ? ' active' : '');
+        btn.setAttribute('aria-pressed', String(on));
+        btn.dataset.bmTag = tag;
+        btn.textContent = `#${tag} · ${count}`;
+        btn.addEventListener('click', () => {
+          _bmFilter.tag = _bmFilter.tag === tag ? '' : tag;
+          _renderBookmarksBody();
+        });
+        tagsRow.appendChild(btn);
+      }
+    } else {
+      tagsRow.hidden = true;
+    }
+  }
+
+  if (allIds.length === 0) {
     body.innerHTML = `<div class="bm-empty">${t('bookmarks.empty')}</div>`;
-    $('bookmarks').classList.add('open');
-    holdFocusIn($('bookmarks'));
     return;
   }
-  for (const idx of ids) {
+  if (visibleIds.length === 0) {
+    body.innerHTML = `<div class="bm-empty">${escapeHtml(t('bookmarks.noMatch'))}</div>`;
+    return;
+  }
+  for (const idx of visibleIds) {
     const b = bookmarks[idx];
     if (!b) continue;
     const card = document.createElement('div');
@@ -212,7 +299,7 @@ function openBookmarks() {
       await _bmSave();
       const el = state.messageEls[idx];
       if (el) el.classList.remove('bookmarked');
-      openBookmarks();
+      _renderBookmarksBody();
       _offerBookmarkUndo(idx, was);
     });
 
@@ -231,6 +318,17 @@ function openBookmarks() {
 
     body.appendChild(card);
   }
+}
+
+function openBookmarks() {
+  if (_bmFilter.chatId !== state.chatId) {
+    _bmFilter.chatId = state.chatId;
+    _bmFilter.query = '';
+    _bmFilter.tag = '';
+  }
+  const searchIn = $('bm-search');
+  if (searchIn && searchIn.value !== _bmFilter.query) searchIn.value = _bmFilter.query;
+  _renderBookmarksBody();
   $('bookmarks').classList.add('open');
   holdFocusIn($('bookmarks'));   // keyboard stays in the panel (audit UI-03)
 }
@@ -261,14 +359,15 @@ function showNoteEditor(contentEl, bookmark, msgIdx, existingText) {
     if (note) bookmark.note = note;
     else delete bookmark.note;
     state.chatMeta.bookmarks[msgIdx] = bookmark;
-    await _bmSave();
-    openBookmarks();
+    const ok = await _bmSave();
+    if (ok && typeof noteBackupChange === 'function') noteBackupChange();
+    _renderBookmarksBody();
   };
   saveBtn.addEventListener('click', e => { e.stopPropagation(); save(); });
-  cancelBtn.addEventListener('click', e => { e.stopPropagation(); openBookmarks(); });
+  cancelBtn.addEventListener('click', e => { e.stopPropagation(); _renderBookmarksBody(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') save();
-    else if (e.key === 'Escape') { e.stopPropagation(); openBookmarks(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); _renderBookmarksBody(); }
   });
 }
 
@@ -283,8 +382,54 @@ $('bm-sort').addEventListener('change', async e => {
   if (!state.chatMeta) return;
   state.chatMeta.bookmarkSort = e.target.value;
   await _bmSave();
-  openBookmarks();
+  _renderBookmarksBody();
 });
+let _bmSearchTimer = null;
+if ($('bm-search')) {
+  $('bm-search').addEventListener('input', e => {
+    _bmFilter.query = e.target.value || '';
+    clearTimeout(_bmSearchTimer);
+    _bmSearchTimer = setTimeout(() => _renderBookmarksBody(), 60);
+  });
+}
+
+function buildBookmarksMarkdown(ids) {
+  const bookmarks = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  const chatName = getResolvedGroupName
+    ? (isGroupChat() ? getResolvedGroupName() : (getResolvedDisplayName(state.theirName) || state.theirName || t('chooser.untitled')))
+    : (state.theirName || t('chooser.untitled'));
+  const lines = [`# ${chatName} — ${t('bookmarks.title')}`, ''];
+  for (const idx of ids) {
+    const b = bookmarks[idx];
+    if (!b) continue;
+    const who = getResolvedDisplayName(b.sender) || b.sender || t('lightbox.system');
+    lines.push(`## ${formatDate(b.date)} · ${formatTime(b.time)} — ${who}`);
+    const body = b.text || (getBookmarkAttachment(b) ? `📎 ${displayFileName(getBookmarkAttachment(b))}` : (b.preview || t('bookmarks.media')));
+    for (const ln of String(body).split('\n')) lines.push(`> ${ln}`);
+    if (b.note) {
+      lines.push('');
+      lines.push(b.note);
+    }
+    lines.push('');
+  }
+  return { chatName, md: lines.join('\n') };
+}
+if ($('bm-export-md')) {
+  $('bm-export-md').addEventListener('click', async () => {
+    const { visibleIds, allIds } = _getBookmarksView();
+    const ids = visibleIds.length ? visibleIds : allIds;
+    if (!ids.length) {
+      showCorrToast(t('bookmarks.exportEmpty'));
+      return;
+    }
+    const { chatName, md } = buildBookmarksMarkdown(ids);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const safe = (chatName || 'chat').replace(/[^a-z0-9_\u4e00-\u9fa5\-]/gi, '_').slice(0, 60);
+    const fn = `${safe}-bookmarks-${new Date().toISOString().slice(0, 10)}.md`;
+    await saveBlobAs(blob, fn);
+    showCorrToast(t('bookmarks.exportedMd', { n: ids.length.toLocaleString() }));
+  });
+}
 
 /* ---------- Bookmarks: Export to JSON ----------
    Builds a portable JSON file containing each bookmark plus enough message

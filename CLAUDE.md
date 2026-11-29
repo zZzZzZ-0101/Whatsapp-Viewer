@@ -196,6 +196,8 @@ npm run test:review  # the final review (2026-11-27): refused saves said, search
                      #   newer bookmarks, river one Tab stop, a jump during the first draw (~1 min)
 npm run test:search  # accents ignored (cafe → café, Łódź, Vietnamese) but not Korean / dakuten / Hindi;
                      #   exact highlight; "Did you mean …?" from the chat's own words (~1 min)
+npm run test:upgrades # Search 2.0 (OpenCC T2S/S2T, operators, BM25, CSS Highlight API, river heatmap,
+                     #   cross-chat search), jump history, Voice Note 2.0, Lightbox 2.0/EXIF, Justified Gallery (~30 s)
 npm run test:extremes # nothing fights at the extremes (2026-11-29): chat-list 📌/✕ beside the text, river ★
                      #   grouped (25 years × 3,000 bookmarks, 360 px), the bottom stack (↓, Back, notes,
                      #   Undo), Settings in 5 pages + manual in 12 chapters, the panda default,

@@ -193,7 +193,24 @@ await page.evaluate(() => navigateTo(0));
 await page.fill('#search-input', 'zebra crossing');
 await page.press('#search-input', 'Enter');
 await page.waitForTimeout(900);
-const f7b = await page.evaluate(i => { const row = state.messageEls[i]; const t = row && row.querySelector('.msg-text'); const mark = t && t.querySelector('.highlight'); return { long: t && t.classList.contains('is-long'), mark: !!mark, visible: !!mark && mark.getBoundingClientRect().height > 0 }; }, f7.i);
+const f7b = await page.evaluate(i => {
+  const row = state.messageEls[i];
+  const t = row && row.querySelector('.msg-text');
+  const domMark = t && t.querySelector('.highlight');
+  let hlMark = !!domMark, visible = !!domMark && domMark.getBoundingClientRect().height > 0;
+  if (!hlMark && t && window.CSS && CSS.highlights) {
+    const cur = CSS.highlights.get('wa-search-current');
+    if (cur) {
+      for (const r of cur) {
+        if (t.contains(r.startContainer)) {
+          hlMark = true;
+          if (r.getBoundingClientRect().height > 0) visible = true;
+        }
+      }
+    }
+  }
+  return { long: t && t.classList.contains('is-long'), mark: hlMark, visible };
+}, f7.i);
 check('F7 a search hit in the folded part unfolds the message', f7b.long === false && f7b.mark, JSON.stringify(f7b));
 check('F6 zero network requests', net.length === 0, net.slice(0, 3).join(', '));
 check('F6 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

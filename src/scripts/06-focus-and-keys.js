@@ -214,6 +214,7 @@ const OVERLAY_PRIORITY = [
   ['#cp-compare',     () => closeCopyCompare()],
   ['#copies-modal',   () => closeCopiesPanel()],
   ['#pdf-modal',      () => closeChatPdfModal()],
+  ['#thread-drawer',  () => closeThreadDrawer()],
   ['#archive-modal',  () => closeArchiveModal()],
   ['#corr-modal',     () => closeCorrModal()],
   ['#media-player',   () => closeMediaPlayer()],
@@ -248,6 +249,12 @@ document.addEventListener('keydown', e => {
       catch (err) { console.warn('[esc-dispatcher] close failed for', sel, err); }
       return;
     }
+  }
+  if (state.msgSelectMode && typeof exitMsgSelectMode === 'function') {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    exitMsgSelectMode();
+    return;
   }
   // No overlay open → let the event continue (chat search Esc-to-clear etc.).
 }, true);  // capture phase — fires before any of the per-overlay handlers
@@ -369,3 +376,19 @@ document.addEventListener('keydown', e => {
   input.select();  // pre-select existing query so user can overwrite quickly
 });
 
+/* ---------- Alt+Left / Alt+Right → step through jump history ---------- */
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!state.messages || !state.messages.length) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+  for (const [sel] of OVERLAY_PRIORITY) {
+    const el = document.querySelector(sel);
+    if (el && el.classList.contains('open')) return;
+  }
+  const acted = e.key === 'ArrowLeft'
+    ? (typeof navHistoryBack === 'function' && navHistoryBack())
+    : (typeof navHistoryForward === 'function' && navHistoryForward());
+  if (acted) e.preventDefault();
+});

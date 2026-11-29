@@ -469,6 +469,7 @@ async function changeCorrections(mutate, savedText, extra, quiet) {
   if (JSON.stringify(c) === before) return null;
   const meta = state.chatMeta, gen = state.loadGen;
   const saved = await commitCorrections();
+  if (saved !== false && typeof noteBackupChange === 'function') noteBackupChange();
   // Undo belongs to THIS chat: if another chat has been opened since, it
   // does nothing (the notice is also closed when a chat is reset).
   const undo = async () => {
@@ -534,6 +535,7 @@ function openMsgMenu(idx, x, y, photoIdx) {
     if (!url) return;
     const a = _corrEl('a'); a.href = url; a.download = displayFileName(m.attachment); document.body.appendChild(a); a.click(); a.remove();
   } });
+  if (!m.isSystem) items.push({ label: t('sel.menu'), run: () => enterMsgSelectMode(idx) });
   items.push({ label: t('corr.menu.notRight'), run: () => openCorrSheet(idx) });
   // A photo the export contains twice: hide this copy (undoable in My corrections).
   if (isCopyablePhoto(photo)) items.push({ label: t('corr.menu.hideCopy'), run: () => setCopyHidden(photoIdx, true) });
@@ -1176,4 +1178,206 @@ function anonymisedLine(idx) {
   const fixed = m._orig ? ` → ${m.kind}` : '';
   return `${line}\n-- kind: ${o.kind || '?'}${meta}${fixed} · date order: ${state.dateFieldOrder}`;
 }
+
+/* ============================================================
+   REPLY THREAD DRAWER & MULTI-MESSAGE SELECTION (P2 #9)
+   ============================================================ */
+function openThreadDrawer(rootIdx) {
+  const root = state.messages[rootIdx];
+  const replies = state.repliesByIdx ? state.repliesByIdx.get(rootIdx) : null;
+  if (!root || !replies || !replies.length) return;
+  const drawer = $('thread-drawer');
+  const body = $('td-body');
+  if (!drawer || !body) return;
+  const titleEl = $('td-title');
+  if (titleEl) titleEl.textContent = `${t('thread.title')} · ${t('thread.replies', { n: replies.length.toLocaleString() })}`;
+  body.replaceChildren();
+  const buildCard = (idx, isRoot) => {
+    const m = state.messages[idx];
+    if (!m) return null;
+    const btn = _corrEl('button', 'td-item' + (isRoot ? ' td-root' : ''));
+    btn.type = 'button';
+    const who = getResolvedDisplayName(m.sender) || m.sender || t('lightbox.system');
+    const meta = _corrEl('div', 'td-meta', (isRoot ? `${t('thread.root')} · ` : '') + `${who} · ${formatDate(m.date)} ${formatTime(m.time)}`);
+    const textVal = m.text || (m.attachment ? `📎 ${displayFileName(m.attachment)}` : (kindPreview(m) || ''));
+    const txt = _corrEl('div', 'td-text', truncateText(textVal, 320));
+    txt.dir = 'auto';
+    btn.append(meta, txt);
+    btn.addEventListener('click', () => {
+      closeThreadDrawer();
+      goToMessageByIdx(idx);
+    });
+    return btn;
+  };
+  const rootCard = buildCard(rootIdx, true);
+  if (rootCard) body.appendChild(rootCard);
+  for (const rIdx of replies) {
+    const card = buildCard(rIdx, false);
+    if (card) body.appendChild(card);
+  }
+  drawer.classList.add('open');
+  trapFocus(drawer);
+}
+function closeThreadDrawer() {
+  const drawer = $('thread-drawer');
+  if (!drawer || !drawer.classList.contains('open')) return;
+  releaseFocusFrom(drawer);
+  drawer.classList.remove('open');
+}
+if ($('td-close')) $('td-close').addEventListener('click', closeThreadDrawer);
+if ($('thread-drawer')) {
+  $('thread-drawer').addEventListener('click', e => {
+    if (e.target.id === 'thread-drawer') closeThreadDrawer();
+  });
+}
+
+function _isSelectableMsg(i) {
+  const m = state.messages[i];
+  if (!m || m.isSystem || m.hiddenCopy || m._isReactionRecord) return false;
+  if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
+    const b = state.bundles[state.bundleByMsgIdx[i]];
+    if (b && b.firstIdx !== i) return false;
+  }
+  return true;
+}
+function _syncMsgSelBar() {
+  const bar = $('msg-sel-bar');
+  if (!bar) return;
+  bar.hidden = !state.msgSelectMode;
+  const n = state.selectedMsgs ? state.selectedMsgs.size : 0;
+  if ($('msb-count')) $('msb-count').textContent = t('sel.count', { n: n.toLocaleString() });
+  for (const id of ['msb-copy', 'msb-ai', 'msb-pdf', 'msb-bm']) {
+    if ($(id)) $(id).disabled = n === 0;
+  }
+}
+function enterMsgSelectMode(initialIdx) {
+  if (!state.messages.length) return;
+  state.msgSelectMode = true;
+  if (!state.selectedMsgs) state.selectedMsgs = new Set();
+  state.selectedMsgs.clear();
+  state.lastSelectedMsgIdx = -1;
+  document.body.classList.add('msg-select-mode');
+  if (typeof initialIdx === 'number' && _isSelectableMsg(initialIdx)) {
+    state.selectedMsgs.add(initialIdx);
+    state.lastSelectedMsgIdx = initialIdx;
+    const el = state.messageEls[initialIdx];
+    if (el) el.classList.add('msg-selected');
+  }
+  _syncMsgSelBar();
+}
+function exitMsgSelectMode() {
+  if (!state.msgSelectMode && (!state.selectedMsgs || !state.selectedMsgs.size)) {
+    const bar = $('msg-sel-bar');
+    if (bar) bar.hidden = true;
+    document.body.classList.remove('msg-select-mode');
+    return;
+  }
+  state.msgSelectMode = false;
+  if (state.selectedMsgs) state.selectedMsgs.clear();
+  state.lastSelectedMsgIdx = -1;
+  document.body.classList.remove('msg-select-mode');
+  if (typeof forEachRenderedRow === 'function') {
+    forEachRenderedRow(el => el.classList.remove('msg-selected'));
+  }
+  _syncMsgSelBar();
+}
+function _toggleMsgSelect(idx, shiftKey) {
+  if (!_isSelectableMsg(idx)) return;
+  if (shiftKey && state.lastSelectedMsgIdx >= 0 && state.lastSelectedMsgIdx !== idx) {
+    const lo = Math.min(state.lastSelectedMsgIdx, idx);
+    const hi = Math.max(state.lastSelectedMsgIdx, idx);
+    for (let k = lo; k <= hi; k++) {
+      if (!_isSelectableMsg(k)) continue;
+      state.selectedMsgs.add(k);
+      const rowEl = state.messageEls[k];
+      if (rowEl) rowEl.classList.add('msg-selected');
+    }
+  } else if (state.selectedMsgs.has(idx)) {
+    state.selectedMsgs.delete(idx);
+    const rowEl = state.messageEls[idx];
+    if (rowEl) rowEl.classList.remove('msg-selected');
+  } else {
+    state.selectedMsgs.add(idx);
+    const rowEl = state.messageEls[idx];
+    if (rowEl) rowEl.classList.add('msg-selected');
+  }
+  state.lastSelectedMsgIdx = idx;
+  _syncMsgSelBar();
+}
+(function wireMsgSelectMode() {
+  const main = $('main-content');
+  if (main) {
+    main.addEventListener('click', e => {
+      if (!state.msgSelectMode) return;
+      const row = e.target && e.target.closest ? e.target.closest('#chat-area .msg-row[data-msg-idx]') : null;
+      if (!row || row.classList.contains('system') || row.classList.contains('bundle-ghost')) return;
+      const idx = parseInt(row.dataset.msgIdx, 10);
+      if (!Number.isFinite(idx)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      _toggleMsgSelect(idx, e.shiftKey);
+    }, true);
+  }
+  if ($('msb-cancel')) $('msb-cancel').addEventListener('click', exitMsgSelectMode);
+  if ($('msb-copy')) $('msb-copy').addEventListener('click', async () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    const lines = idxs.map(i => {
+      const m = state.messages[i];
+      const who = getResolvedDisplayName(m.sender) || m.sender || '';
+      const body = m.text || (m.attachment ? `[${displayFileName(m.attachment)}]` : (kindPreview(m) || ''));
+      return `[${formatDate(m.date)} ${formatTime(m.time)}] ${who}: ${body}`;
+    });
+    const ok = await copyToClipboard(lines.join('\n'));
+    exitMsgSelectMode();
+    showCorrToast(ok ? t('sel.copied', { n: idxs.length.toLocaleString() }) : t('corr.copyFailed'));
+  });
+  if ($('msb-ai')) $('msb-ai').addEventListener('click', () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    exitMsgSelectMode();
+    openAiCopy(idxs, t('sel.aiWhat', { n: idxs.length.toLocaleString() }));
+  });
+  if ($('msb-pdf')) $('msb-pdf').addEventListener('click', () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    exitMsgSelectMode();
+    openChatPdfModal(idxs);
+  });
+  if ($('msb-bm')) $('msb-bm').addEventListener('click', async () => {
+    const idxs = [...state.selectedMsgs].sort((a, b) => a - b);
+    if (!idxs.length) return;
+    if (!state.chatMeta) state.chatMeta = { chatId: state.chatId, displayNames: {}, avatars: {}, bookmarks: {} };
+    if (!state.chatMeta.bookmarks) state.chatMeta.bookmarks = {};
+    const added = [];
+    const now = Date.now();
+    for (const i of idxs) {
+      if (!state.chatMeta.bookmarks[i]) {
+        state.chatMeta.bookmarks[i] = _bookmarkRecord(i, now + added.length);
+        added.push(i);
+        const rowEl = state.messageEls[i];
+        if (rowEl) rowEl.classList.add('bookmarked');
+      }
+    }
+    exitMsgSelectMode();
+    if (!added.length) {
+      showCorrToast(t('sel.alreadyBookmarked'));
+      return;
+    }
+    state.chatMeta.lastOpenedAt = now;
+    const saved = await _bmSave();
+    if (saved && typeof noteBackupChange === 'function') noteBackupChange();
+    const gen = state.loadGen;
+    showCorrToast(t('sel.bookmarked', { n: added.length.toLocaleString() }), async () => {
+      if (state.loadGen !== gen || !state.chatMeta || !state.chatMeta.bookmarks) return;
+      for (const i of added) {
+        delete state.chatMeta.bookmarks[i];
+        const rowEl = state.messageEls[i];
+        if (rowEl) rowEl.classList.remove('bookmarked');
+      }
+      await _bmSave();
+    });
+  });
+})();
+
 

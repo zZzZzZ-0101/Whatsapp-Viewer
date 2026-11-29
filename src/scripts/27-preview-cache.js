@@ -161,6 +161,15 @@ function storeCopyThumb(name, th) {
   if (th) _pvMerge(name, { g: th.g, c: th.c, ar: th.ar, size: th.size, cw: th.w, ch: th.h });
 }
 
+/* ---- voice-note waveform peaks cache (32 Uint8 peaks + duration) ---- */
+async function cachedWaveform(name) {
+  const rec = await _pvGet(name);
+  return rec && rec.wf ? { wf: rec.wf, dur: rec.dur || 0 } : null;
+}
+function storeWaveform(name, wf, dur) {
+  if (wf && wf.length) _pvMerge(name, { wf: Array.from(wf), dur: dur || 0, at: Date.now() });
+}
+
 /* ---- photo shapes: remembered as the chat shows them, read on open ---- */
 const _pvShapesPending = new Map();
 let _pvShapesTimer = 0;

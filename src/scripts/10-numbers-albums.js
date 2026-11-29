@@ -89,6 +89,28 @@ function openBundleGallery(bundle) {
 function closeBundleGallery() { releaseFocusFrom($('bundle-gallery')); $('bundle-gallery').classList.remove('open'); }
 $('bg-close').addEventListener('click', closeBundleGallery);
 
+/* CJK-aware word count for Numbers analytics.
+   Latin/space-delimited text uses fast whitespace splitting; messages with
+   Han characters use Intl.Segmenter('zh', { granularity: 'word' }) (reusing
+   _memSegmenter() from 11-memories.js), falling back to Han-char + Latin-word
+   counting when Segmenter is absent. O(|text|). */
+function _countWords(text) {
+  const s = String(text || '').trim();
+  if (!s) return 0;
+  if (typeof _MEM_HAN !== 'undefined' && _MEM_HAN.test(s)) {
+    const seg = typeof _memSegmenter === 'function' ? _memSegmenter() : null;
+    if (seg) {
+      let n = 0;
+      for (const g of seg.segment(s)) if (g.isWordLike) n++;
+      return n;
+    }
+    const han = (s.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length;
+    const rest = s.replace(/[\u3400-\u9FFF\uF900-\uFAFF]+/g, ' ').trim();
+    return han + (rest ? rest.split(/\s+/).filter(Boolean).length : 0);
+  }
+  return s.split(/\s+/).filter(Boolean).length;
+}
+
 function renderAnalytics() {
   // Messages people said — system lines, calls, notices and pins excluded
   // (they used to inflate the total and skew the averages/percentages).
@@ -239,8 +261,7 @@ function renderAnalytics() {
     if (text.length) {
       totalLen += text.length;
 
-      const textWords = text.trim().split(/\s+/).filter(w => w.length > 0);
-      totalWords += textWords.length;
+      totalWords += _countWords(text);
 
       if (links) {
         linksShared += links.length;

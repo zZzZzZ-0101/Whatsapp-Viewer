@@ -68,6 +68,9 @@ function buildRiver() {
     bar.style.setProperty('--h', h.toFixed(3));
     const label = memMonthLabel(mo.y, mo.mo, true);
     bar.title = t(mo.photos ? 'river.monthPhotos' : 'river.month', { month: label, n: mo.said.toLocaleString(), p: mo.photos.toLocaleString() });
+    bar.dataset.baseTitle = bar.title;
+    bar.dataset.monthLabel = label;
+    bar.dataset.monthSaid = String(mo.said);
     bar.setAttribute('aria-label', bar.title);
     bar.dataset.idx = firstOf[k];
     if (mo.y !== lastYear) { years.push({ y: mo.y, pct: a }); lastYear = mo.y; }
@@ -84,8 +87,70 @@ function buildRiver() {
   host.appendChild(frag);
   _river = { first, bars, years, yearRow, cur: -1, stop: -1, gen: state.loadGen, marks };
   riverMarks();                  // lays the years out too, after the ★
+  if (state.matches && state.matches.length) riverSearchHits(state.matches);
   const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
   riverFollow(top >= 0 ? top : state.messages.length - 1);
+}
+/* Search heatmap on the Time River: buckets `matches` into month bars via
+   binary search over `_river.first`. O(|matches| log M + M). Clicking a
+   lit bar jumps directly to its first search hit. */
+function riverSearchHits(matches) {
+  const host = $('tl-river');
+  if (!host || !_river || _river.gen !== state.loadGen) return;
+  const bars = _river.bars, first = _river.first, M = bars.length;
+  const active = Array.isArray(matches) && matches.length > 0;
+  host.classList.toggle('has-search', active);
+  if (!active) {
+    for (let j = 0; j < M; j++) {
+      const b = bars[j];
+      b.classList.remove('has-hits');
+      b.style.removeProperty('--hit-h');
+      delete b.dataset.hitMatchPos;
+      if (b.dataset.baseTitle) {
+        b.title = b.dataset.baseTitle;
+        b.setAttribute('aria-label', b.dataset.baseTitle);
+      }
+    }
+    return;
+  }
+  const counts = new Int32Array(M);
+  const firstPos = new Int32Array(M).fill(-1);
+  let maxCnt = 0;
+  for (let p = 0; p < matches.length; p++) {
+    const idx = matches[p];
+    let lo = 0, hi = M - 1, at = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (first[mid] <= idx) { at = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    counts[at]++;
+    if (firstPos[at] < 0) firstPos[at] = p;
+    if (counts[at] > maxCnt) maxCnt = counts[at];
+  }
+  for (let j = 0; j < M; j++) {
+    const b = bars[j], cnt = counts[j];
+    if (cnt > 0) {
+      b.classList.add('has-hits');
+      const hh = Math.max(0.22, Math.sqrt(cnt / maxCnt));
+      b.style.setProperty('--hit-h', hh.toFixed(3));
+      b.dataset.hitMatchPos = String(firstPos[j]);
+      const title = t(cnt === 1 ? 'river.monthHitOne' : 'river.monthHits', {
+        month: b.dataset.monthLabel || '',
+        hits: cnt.toLocaleString(),
+        n: (+(b.dataset.monthSaid || 0)).toLocaleString(),
+      });
+      b.title = title;
+      b.setAttribute('aria-label', title);
+    } else {
+      b.classList.remove('has-hits');
+      b.style.removeProperty('--hit-h');
+      delete b.dataset.hitMatchPos;
+      if (b.dataset.baseTitle) {
+        b.title = b.dataset.baseTitle;
+        b.setAttribute('aria-label', b.dataset.baseTitle);
+      }
+    }
+  }
 }
 /* A line where each year starts (≥ 44 px apart; the first year is the start
    date beside the river) and its number under the slider, like an axis —
@@ -229,6 +294,10 @@ $('tl-river').addEventListener('click', e => {
   const el = e.target.closest('.tl-bar, .tl-mark');
   if (!el || !state.messages.length) return;
   if (el.classList.contains('tl-mark')) { e.stopPropagation(); _riverOpenGroup(el); return; }
+  if (el.classList.contains('has-hits') && el.dataset.hitMatchPos != null && typeof goToMatch === 'function') {
+    goToMatch(+el.dataset.hitMatchPos);
+    return;
+  }
   const i = +el.dataset.idx;
   if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
 });

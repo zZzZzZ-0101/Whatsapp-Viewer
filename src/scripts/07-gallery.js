@@ -2,7 +2,7 @@
    GALLERY — sortable, filterable grid of all media in the chat
    ============================================================ */
 
-let galleryState = { type: 'all', sort: 'newest', items: [] };
+let galleryState = { type: 'all', sort: 'newest', layout: 'square', items: [], lastSelIdx: -1 };
 
 function getMediaType(filename) {
   const ext = (filename.split('.').pop() || '').toLowerCase();
@@ -29,6 +29,8 @@ function closeGallery() {
   if (galleryState.moreIO) galleryState.moreIO.disconnect();
   galleryState.groups = null;
   $('gal-body').innerHTML = '';
+  const yr = $('gal-years');
+  if (yr) { yr.hidden = true; yr.replaceChildren(); }
   // Also exit select-mode if active.
   if (typeof gallerySelection !== 'undefined' && gallerySelection.active) {
     _galToggleSelectMode(false);
@@ -66,6 +68,119 @@ function _buildGalleryItemHTML(it) {
   return it.html;
 }
 
+/* Justified row packing (Flickr / Google Photos style).
+   Greedy O(T) pass per .gal-grid: packs tiles into rows targeting
+   `targetH` px height while preserving each photo's true aspect ratio
+   (from _mediaShape or loaded naturalWidth/naturalHeight, fallback 4:3).
+   Full rows scale evenly to fill the exact container width; trailing
+   incomplete rows keep `targetH` so single photos aren't stretched huge. */
+function _layoutJustifiedGrid(grid) {
+  if (!grid || galleryState.layout !== 'justified') return;
+  const items = Array.from(grid.children);
+  if (!items.length) return;
+  const W = grid.clientWidth;
+  if (!(W > 40)) return;
+  const GAP = 6;
+  const targetH = W < 520 ? 132 : 176;
+  let row = [];
+  let sumR = 0;
+
+  const flush = (isLast) => {
+    if (!row.length) return;
+    const avail = Math.max(40, W - GAP * (row.length - 1));
+    let h = isLast ? Math.min(targetH, avail / Math.max(0.1, sumR)) : (avail / sumR);
+    h = Math.max(88, Math.min(targetH * 1.45, h));
+    for (const entry of row) {
+      entry.el.style.height = Math.round(h) + 'px';
+      entry.el.style.width = Math.max(56, Math.round(h * entry.ar)) + 'px';
+    }
+    row = [];
+    sumR = 0;
+  };
+
+  for (const el of items) {
+    let ar = 1;
+    const media = el.querySelector('img, video');
+    if (media) {
+      const fn = (media.dataset.fname || '').toLowerCase();
+      const sh = fn && typeof _mediaShape !== 'undefined' ? _mediaShape.get(fn) : null;
+      if (sh && sh.w > 0 && sh.h > 0) ar = sh.w / sh.h;
+      else if (media.naturalWidth > 0 && media.naturalHeight > 0) ar = media.naturalWidth / media.naturalHeight;
+      else if (media.videoWidth > 0 && media.videoHeight > 0) ar = media.videoWidth / media.videoHeight;
+      else ar = 4 / 3;
+    }
+    ar = Math.max(0.45, Math.min(2.6, ar));
+    row.push({ el, ar });
+    sumR += ar;
+    const rowWidth = sumR * targetH + GAP * (row.length - 1);
+    if (rowWidth >= W * 0.92) flush(false);
+  }
+  flush(true);
+}
+
+function _layoutAllJustified() {
+  const root = $('gallery');
+  if (!root || !root.classList.contains('open')) return;
+  const grids = $('gal-body').querySelectorAll('.gal-grid');
+  if (galleryState.layout === 'justified') {
+    grids.forEach(_layoutJustifiedGrid);
+  } else {
+    grids.forEach(g => {
+      for (const el of g.children) {
+        el.style.width = '';
+        el.style.height = '';
+      }
+    });
+  }
+}
+
+function _renderGalleryYears(groups) {
+  const bar = $('gal-years');
+  if (!bar) return;
+  if (galleryState.sort === 'type' || !groups || !groups.length) {
+    bar.hidden = true;
+    bar.replaceChildren();
+    return;
+  }
+  const seen = new Map(); // year -> first group index
+  for (let i = 0; i < groups.length; i++) {
+    const p = groups[i].date ? dateParts(groups[i].date) : null;
+    if (!p || !p[0]) continue;
+    if (!seen.has(p[0])) seen.set(p[0], i);
+  }
+  if (seen.size < 2) {
+    bar.hidden = true;
+    bar.replaceChildren();
+    return;
+  }
+  bar.setAttribute('aria-label', t('gallery.yearsLabel'));
+  const frag = document.createDocumentFragment();
+  for (const [yr, gIdx] of seen) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gal-year-btn';
+    b.dataset.year = String(yr);
+    b.textContent = String(yr);
+    b.addEventListener('click', () => {
+      bar.querySelectorAll('.gal-year-btn').forEach(x => x.classList.toggle('active', x === b));
+      _jumpToGalleryGroup(gIdx);
+    });
+    frag.appendChild(b);
+  }
+  bar.replaceChildren(frag);
+  bar.hidden = false;
+}
+
+function _jumpToGalleryGroup(targetGroupIdx) {
+  const body = $('gal-body');
+  if (!body || !galleryState.groups) return;
+  while (galleryState.gi <= targetGroupIdx && galleryState.gi < galleryState.groups.length) {
+    _galAppendBatch(body);
+  }
+  const target = body.querySelector(`.gal-date-group[data-gidx="${targetGroupIdx}"]`);
+  if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
 function renderGallery() {
   const body = $('gal-body');
   let items = galleryState.items;
@@ -78,6 +193,7 @@ function renderGallery() {
 
   if (items.length === 0) {
     body.innerHTML = `<div class="gal-empty">${escapeHtml(t('gallery.empty'))}</div>`;
+    _renderGalleryYears([]);
     return;
   }
 
@@ -102,6 +218,8 @@ function renderGallery() {
   }
   galleryState.groups = groups;
   galleryState.gi = 0; galleryState.ii = 0;
+  galleryState.lastSelIdx = -1;
+  _renderGalleryYears(groups);
   body.replaceChildren();
   _galAppendBatch(body);
 }
@@ -112,17 +230,21 @@ function _galAppendBatch(body) {
   const old = body.querySelector('.gal-sentinel');
   if (old) old.remove();
   let budget = GAL_BATCH;
+  const touchedGrids = new Set();
   while (budget > 0 && galleryState.gi < gs.length) {
-    const g = gs[galleryState.gi];
+    const gIdx = galleryState.gi;
+    const g = gs[gIdx];
     const take = g.items.slice(galleryState.ii, galleryState.ii + budget);
     let tiles = '';
     for (const it of take) tiles += _buildGalleryItemHTML(it);
     if (galleryState.ii === 0) {
-      body.insertAdjacentHTML('beforeend', `<div class="gal-date-group"><div class="gal-date-label">${escapeHtml(g.label)}</div><div class="gal-grid">${tiles}</div></div>`);
+      body.insertAdjacentHTML('beforeend', `<div class="gal-date-group" data-gidx="${gIdx}"><div class="gal-date-label">${escapeHtml(g.label)}</div><div class="gal-grid">${tiles}</div></div>`);
     } else {
       const grids = body.querySelectorAll('.gal-grid');
       grids[grids.length - 1].insertAdjacentHTML('beforeend', tiles);
     }
+    const gridsNow = body.querySelectorAll('.gal-grid');
+    if (gridsNow.length) touchedGrids.add(gridsNow[gridsNow.length - 1]);
     budget -= take.length;
     galleryState.ii += take.length;
     if (galleryState.ii >= g.items.length) { galleryState.gi++; galleryState.ii = 0; }
@@ -130,6 +252,9 @@ function _galAppendBatch(body) {
   // Tiles built now show the current selection.
   if (gallerySelection.active && gallerySelection.set.size) {
     body.querySelectorAll('.gal-clickable:not(.gal-selected)').forEach(el => { if (gallerySelection.set.has(parseInt(el.dataset.idx, 10))) el.classList.add('gal-selected'); });
+  }
+  if (galleryState.layout === 'justified') {
+    touchedGrids.forEach(_layoutJustifiedGrid);
   }
   _hydrateGallery(body);
   if (galleryState.gi < gs.length) {
@@ -154,8 +279,18 @@ function _hydrateGallery(body) {
     el.removeAttribute('data-lazy');
     // Grid tiles show the small cached preview (27), not the full photo.
     getPreviewUrl(el.dataset.fname).then(url => {
-      if (url) el.src = url;
-      else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
+      if (url) {
+        if (galleryState.layout === 'justified' && el.tagName === 'IMG') {
+          el.addEventListener('load', () => {
+            if (el.naturalWidth && el.naturalHeight && typeof _rememberShape === 'function') {
+              _rememberShape(el.dataset.fname, el.naturalWidth, el.naturalHeight);
+            }
+            const grid = el.closest('.gal-grid');
+            if (grid) _layoutJustifiedGrid(grid);
+          }, { once: true });
+        }
+        el.src = url;
+      } else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
     });
   };
   if (!('IntersectionObserver' in window)) { lazy.forEach(fill); return; }
@@ -193,6 +328,7 @@ function _galRefreshSelectionUI() {
 }
 function _galToggleSelectMode(on) {
   gallerySelection.active = !!on;
+  galleryState.lastSelIdx = -1;
   const root = $('gallery');
   root.classList.toggle('select-mode', !!on);
   gallerySelection.set.clear();
@@ -208,7 +344,29 @@ function _galToggleSelectMode(on) {
   // We don't need a full re-render — just remove stale .gal-selected.
   document.querySelectorAll('.gal-clickable.gal-selected').forEach(el => el.classList.remove('gal-selected'));
 }
-function _galToggleTileSelection(target, msgIdx, filename) {
+function _galToggleTileSelection(target, msgIdx, filename, shiftKey) {
+  if (shiftKey && galleryState.lastSelIdx >= 0 && galleryState.groups) {
+    // Shift+Click range selection across displayed gallery order. O(N_visible).
+    const flat = [];
+    for (const g of galleryState.groups) for (const it of g.items) flat.push(it);
+    const a = flat.findIndex(it => it.msgIdx === galleryState.lastSelIdx);
+    const b = flat.findIndex(it => it.msgIdx === msgIdx);
+    if (a >= 0 && b >= 0) {
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      for (let k = lo; k <= hi; k++) {
+        const it = flat[k];
+        gallerySelection.set.add(it.msgIdx);
+        gallerySelection.filenames.set(it.msgIdx, it.filename);
+      }
+      document.querySelectorAll('.gal-clickable').forEach(el => {
+        const i = parseInt(el.dataset.idx, 10);
+        if (gallerySelection.set.has(i)) el.classList.add('gal-selected');
+      });
+      galleryState.lastSelIdx = msgIdx;
+      _galRefreshSelectionUI();
+      return;
+    }
+  }
   if (gallerySelection.set.has(msgIdx)) {
     gallerySelection.set.delete(msgIdx);
     gallerySelection.filenames.delete(msgIdx);
@@ -218,6 +376,7 @@ function _galToggleTileSelection(target, msgIdx, filename) {
     gallerySelection.filenames.set(msgIdx, filename);
     target.classList.add('gal-selected');
   }
+  galleryState.lastSelIdx = msgIdx;
   _galRefreshSelectionUI();
 }
 function _currentVisibleGalleryItems() {
@@ -307,7 +466,7 @@ $('gal-body').addEventListener('click', e => {
   if (gallerySelection.active) {
     e.preventDefault();
     e.stopPropagation();
-    _galToggleTileSelection(target, idx, msg.attachment);
+    _galToggleTileSelection(target, idx, msg.attachment, e.shiftKey);
     return;
   }
 
@@ -539,6 +698,31 @@ $('gal-sort').addEventListener('change', e => {
   galleryState.sort = e.target.value;
   renderGallery();
 });
+if ($('gal-layout-btn') && !$('gal-layout-btn')._wired) {
+  const lb = $('gal-layout-btn');
+  lb._wired = true;
+  lb.addEventListener('click', () => {
+    const next = galleryState.layout === 'justified' ? 'square' : 'justified';
+    galleryState.layout = next;
+    const isJust = next === 'justified';
+    $('gallery').classList.toggle('gal-justified', isJust);
+    lb.setAttribute('aria-pressed', isJust ? 'true' : 'false');
+    const use = lb.querySelector('use');
+    if (use) use.setAttribute('href', isJust ? '#i-layout-grid' : '#i-layout-rows');
+    const sp = lb.querySelector('span');
+    if (sp) sp.textContent = t(isJust ? 'gallery.square' : 'gallery.justified');
+    _layoutAllJustified();
+  });
+}
+if (window.ResizeObserver && $('gal-body')) {
+  let _galLastW = -1;
+  new ResizeObserver(entries => {
+    const w = Math.round(entries[0].contentRect.width);
+    if (w === _galLastW) return;
+    _galLastW = w;
+    if (galleryState.layout === 'justified') _layoutAllJustified();
+  }).observe($('gal-body'));
+}
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('gallery').classList.contains('open')) closeGallery();
 });
