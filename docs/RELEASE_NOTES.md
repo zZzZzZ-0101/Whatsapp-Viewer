@@ -1,5 +1,55 @@
 # Release notes
 
+## v2.1.0 — November 2026
+
+Same promise as always: one file, nothing installed, nothing leaves the device.
+Download `whatsapp_viewer.html` and drop in a WhatsApp export.
+
+**Pick up where you left off**
+- A chat reopens at the message you were reading last time (Settings →
+  Behaviour turns it off).
+- Memories show files as they look: the first sticker, video, GIF and voice
+  message — and the Rewind cards — show the picture or play in place, instead
+  of a file name.
+
+**Find anything**
+- Search 2.0: `from:`, `has:photo`, `before:` / `after:`, `is:bookmarked`,
+  `"exact phrase"`, `-exclude`, `OR`, a date range and "Most relevant" sorting.
+- Accents don't matter (`cafe` finds *café*), typos get "Did you mean …?", and
+  Simplified and Traditional Chinese find each other.
+- Search across every chat kept on this device; matching months light up on the
+  time river.
+- Alt+← / Alt+→ go back and forward through your jumps.
+
+**Photos, voice and video**
+- Photos the export holds twice are tidied away by themselves when the viewer is
+  sure (one click brings them back); look-alikes are only asked about.
+- A WhatsApp-style voice player: waveform, 1× / 1.5× / 2×, a mini player that
+  stays while you read.
+- The photo viewer zooms, rotates, shows a filmstrip and the photo's details;
+  the gallery can lay photos out in justified rows.
+
+**Reading and keeping**
+- Reply threads: "↳ 3 replies" opens the whole thread.
+- Select several messages to copy, bookmark or save as PDF together.
+- Bookmark notes can carry #tags, and Bookmarks export to Markdown.
+- Busy days get a title from what was said.
+- Settings → Your data shows how much the browser keeps, and a gentle reminder
+  suggests a backup after many changes.
+
+**Calmer screens**
+- Settings in five pages and the ⓘ manual in twelve chapters, in English and
+  中文.
+- Everyone starts on the green panda look; following the device's dark mode is
+  one switch.
+- Accent colours as a palette, plus any colour of your own.
+- Nothing overlaps any more: the chat list's 📌 / ✕, bookmarks on the time river
+  (several in one spot become one ★ with a number), and the buttons and notes at
+  the bottom of the screen.
+- Dragging the timeline is lighter (about half the slow frames on a slow phone).
+
+---
+
 ## v2.0.0 — November 2026
 
 The first release since the project was picked up again in October 2026
@@ -77,6 +127,46 @@ nothing leaves the device.
 - Real iPhone / Safari (Back swipe, emoji, PDF printing).
 - A few export wordings with no reliable sample. They are listed in
   `docs/EDGE_CASES.md` §4.2b.
+
+---
+
+## v2.1.0 — 2026 年 11 月
+
+承诺不变：一个文件，不用安装，什么都不离开这台设备。下载 `whatsapp_viewer.html`，
+把 WhatsApp 导出拖进去就行。
+
+**接着上次读**
+- 重新打开聊天，会停在你上次读到的那条消息（设置 → 习惯里可以关掉）。
+- 回忆里的文件按它本来的样子显示：第一张贴图、第一段视频、GIF 和第一条语音，以及
+  “随机回忆”卡片，都会显示图片或直接播放，不再只写文件名。
+
+**什么都找得到**
+- 搜索 2.0：`from:`、`has:photo`、`before:` / `after:`、`is:bookmarked`、
+  `"完整短语"`、`-排除`、`OR`，还有日期范围和“最相关”排序。
+- 不用管重音符号（`cafe` 能找到 *café*），打错字会提示“你是不是要找……”，
+  简体和繁体互相都能找到。
+- 可以在这台设备上保存的所有聊天里一起搜；有结果的月份会在时间河上亮起来。
+- Alt+← / Alt+→ 在跳转记录里前后移动。
+
+**照片、语音和视频**
+- 导出里重复的照片，确定的时候会自动整理好（点一下就能恢复）；只是看起来像的才会先问你。
+- WhatsApp 风格的语音播放器：波形、1× / 1.5× / 2×，读聊天时还有一个小播放条。
+- 看照片时可以放大、旋转，下方有缩略图条和照片信息；画廊可以按整齐的行排列。
+
+**阅读与保存**
+- 回复串：“↳ 3 条回复”可以打开整串对话。
+- 一次选多条消息，一起复制、收藏或存成 PDF。
+- 收藏的笔记可以加 #标签，收藏可以导出成 Markdown。
+- 聊得特别多的日子，会根据说过的话自动起一个标题。
+- 设置 → 你的数据会显示浏览器保存了多少；改动多了会温和地提醒你做个备份。
+
+**更安静的界面**
+- 设置分成五页，ⓘ 说明书分成十二章，中英文都有。
+- 一开始就是绿色的熊猫外观；想跟随设备的深色模式，一个开关就行。
+- 强调色改成调色盘，还能选你自己的颜色。
+- 不再有东西互相遮挡：聊天列表的 📌 / ✕、时间河上的收藏（挤在一起的会合成一个带数字的 ★）、
+  屏幕底部的按钮和提示。
+- 拖动时间线更轻快（慢手机上卡顿的帧约减少一半）。
 
 ---
 

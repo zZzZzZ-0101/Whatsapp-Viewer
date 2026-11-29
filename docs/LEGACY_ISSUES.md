@@ -1241,6 +1241,36 @@ faithfully, calmly, for years) gave:
   when the floating notes or a photo near the end grew — now stays at the
   bottom (`test:scrub` S1, which caught it).
 
+## L-74 Memories show file names, not the files; main CI red after merges; Pages deployments red — **FIXED 2026-11-29**
+
+Lai (with a screenshot of Memories → Today from a real chat — kept private,
+not in the repository): "can these show a preview?"; "check the deployments for
+problems, clean up, update to the latest version".
+
+- **Previews:** the first sticker, video, GIF and voice message, the bubbles of
+  On this day and the Rewind cards showed "📎 file name" / "[Media]". Now one
+  helper, `memMediaPreview` (11-memories.js): photo / sticker → picture (a
+  sticker at full size, its transparency kept), video → plays in place (a GIF
+  `.mp4` muted and looping), voice → ▶. Loaded only as it scrolls into view
+  (`memHydrate`), a voice message only on ▶. A caption that only repeats the file
+  name is not shown (`memOwnText`). Rewind context lines name files as the
+  "where am I" strip does. `test:extremes` X13.
+- **CI on main was red after #13 and #14** (PR runs green): `test:review` V8
+  "a jump while the chat is still being drawn" — `asked: null`, the jump was
+  never asked. The test polled every frame for a half-drawn window; on a fast
+  runner the first draw finished inside one frame and the moment was never seen.
+  Now the jump is asked the moment `renderAllMessages` starts (deterministic).
+  Not a product bug; the product path the test guards is unchanged.
+- **GitHub Pages:** the six red `github-pages` deployments are runs 1–6
+  (2026-10-14 → 11-25), when Pages was not turned on; since 11-25 `pages.yml`
+  skips (grey) unless the owner turns Pages on. `node tools/build-app.mjs` and
+  `test:app` pass, so it deploys as soon as it is turned on — that and removing
+  the old records need the owner (Settings → Pages → Source: GitHub Actions;
+  Variables → `DEPLOY_PAGES = true`; Settings → Environments → github-pages →
+  delete, to clear the old red records).
+- **v2.1.0** (PR #13, Gemini/Antigravity's PR #14, this): package.json, ⓘ,
+  RELEASE_NOTES (EN + 中文).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

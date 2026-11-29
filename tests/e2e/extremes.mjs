@@ -27,6 +27,8 @@
      X11 a chat reopens where it was last read; "Newest ↓"; the setting off
      X12 the accent palette: 15 round swatches, any colour of your own, kept,
          a stored non-colour refused
+     X13 Memories show files as they look: the first sticker, video (a GIF
+         looping silently) and voice message, not their file names
      X10 ↓, "Back to …", the floating notes, "Undo" and the timeline (or the
          immersive dock) all at once: stacked from the bottom, none over another
 
@@ -361,6 +363,43 @@ console.log('\nX12  the accent palette');
   await page.reload();
   const safe = await page.evaluate(() => ({ accent: settings.accent, hex: settings.accentHex || null }));
   check('X12 a stored colour that is not a colour is refused', bad && safe.accent !== 'custom' && safe.hex === null, JSON.stringify(safe));
+  await ctx.close();
+}
+
+// ---------- X13 ----------
+console.log('\nX13  Memories show files as they look');
+{
+  const DIR = 'tests/out/fx-extremes-media';
+  fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+  const A = 'Ana Lee', B = 'Bo Chen';
+  const L = [`[01/03/2025, 09:00:00] ${A}: hello`, `[01/03/2025, 09:01:00] ${B}: hi there`];
+  const add = (d, who, f) => L.push(`[${d}/03/2025, 10:00:00] ${who}: \u200e<attached: ${f}>`);
+  add('02', A, '00000001-PHOTO-2025-03-02-10-00-00.jpg');
+  add('03', B, '00000002-STICKER-2025-03-03-10-00-00.webp');
+  add('04', A, '00000003-GIF-2025-03-04-10-00-00.mp4');
+  add('05', B, '00000004-VIDEO-2025-03-05-10-00-00.mp4');
+  add('06', A, '00000005-AUDIO-2025-03-06-10-00-00.opus');
+  for (let i = 0; i < 30; i++) L.push(`[${String(7 + (i % 20)).padStart(2, '0')}/03/2025, 11:${String(i).padStart(2, '0')}:00] ${i % 2 ? A : B}: line ${i}`);
+  fs.writeFileSync(`${DIR}/_chat.txt`, L.join('\n') + '\n');
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  for (const f of ['00000001-PHOTO-2025-03-02-10-00-00.jpg', '00000002-STICKER-2025-03-03-10-00-00.webp']) fs.writeFileSync(`${DIR}/${f}`, PNG);
+  for (const f of ['00000003-GIF-2025-03-04-10-00-00.mp4', '00000004-VIDEO-2025-03-05-10-00-00.mp4', '00000005-AUDIO-2025-03-06-10-00-00.opus']) fs.writeFileSync(`${DIR}/${f}`, Buffer.alloc(64));
+  const { ctx, page } = await newPage({ width: 1280, height: 860 });
+  await open(page, DIR);
+  await page.evaluate(() => openAnalytics('today'));
+  await page.waitForFunction(() => document.querySelectorAll('#an-body .mem-first').length > 3, null, { timeout: 30000 });
+  await page.evaluate(() => memHydrate(true));
+  await settle(page, 600);
+  const r = await page.evaluate(() => {
+    const card = k => [...document.querySelectorAll('#an-body .mem-first')].find(c => c.querySelector('.mem-open').textContent === memFirstLabel(k));
+    const one = k => { const c = card(k); if (!c) return null; const img = c.querySelector('img'), v = c.querySelector('video'), play = c.querySelector('.mem-play'); return { img: !!img && !!img.getAttribute('src'), sticker: !!(img && img.classList.contains('mem-sticker')), video: !!v && !!v.getAttribute('src'), gif: !!v && v.muted && v.loop && v.autoplay, controls: !!v && v.controls, play: !!play, fileName: /\.(jpg|webp|mp4|opus)/.test(c.textContent) }; };
+    return { photo: one('photo'), sticker: one('sticker'), video: one('video'), voice: one('voice') };
+  });
+  check('X13 the first photo and sticker show their pictures, the first video plays in place (a GIF loops silently), the first voice message has ▶ — no file names', r.photo && r.photo.img && !r.photo.fileName && r.sticker && r.sticker.img && r.sticker.sticker && !r.sticker.fileName && r.video && r.video.video && r.video.gif && !r.video.fileName && r.voice && r.voice.play && !r.voice.fileName, JSON.stringify(r));
+  await page.click('#an-body .mem-first video');
+  await settle(page, 300);
+  const stay = await page.evaluate(() => $('analytics').classList.contains('open'));
+  check('X13 a click on the playing video stays in Memories (it is not "go to the message")', stay);
   await ctx.close();
 }
 

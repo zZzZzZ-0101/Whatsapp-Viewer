@@ -861,8 +861,9 @@ function buildRewindBodyHTML() {
   const contextSnippet = (m) => {
     if (!m) return null;
     if (m.isSystem || m.isDeleted || isEventKind(m)) return null;
-    let txt = (m.text || '').trim();
-    if (!txt && m.attachment) txt = `📎 ${t('analytics.rewindMediaOnly')}`;
+    // A photo, sticker, video or voice message is named as the "where am I"
+    // strip names it (📷 Photo, ✨ Sticker, 🎤 Voice message…), not "[Media]".
+    let txt = m.attachment ? positionPreview(m) : (m.text || '').trim();
     if (!txt) return null;
     txt = truncateText(txt, 60);
     const who = getResolvedDisplayName(m.sender) || m.sender || '?';
@@ -877,7 +878,7 @@ function buildRewindBodyHTML() {
     const avatarHTML = avatarSrc
       ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
       : escapeHtml(initial);
-    const rawText = msg.text || '';
+    const rawText = memOwnText(msg);            // a caption that only repeats the file name is not shown
     // Cap text length per card so one giant message doesn't dominate the grid.
     const text = truncateText(rawText, 280);
     const dateLabel = escapeHtml(formatDate(msg.date));
@@ -904,7 +905,11 @@ function buildRewindBodyHTML() {
     html += `<div class="an-rewind-avatar">${avatarHTML}</div>`;
     html += `<div class="an-rewind-bubble">`;
     html += `<div class="an-rewind-sender">${senderLabel}</div>`;
-    if (msg.attachment && !text) {
+    // The photo, sticker, video or voice message itself (2026-11-29), not "[Media]".
+    const preview = msg.attachment ? memMediaPreview(msg, 'an-rewind-img') : '';
+    if (preview) {
+      html += `<div class="an-rewind-pv">${preview}</div>`;
+    } else if (msg.attachment && !text) {
       html += `<div class="an-rewind-media">${icon('attach')} ${escapeHtml(t('analytics.rewindMediaOnly'))}</div>`;
     } else if (msg.attachment) {
       html += `<div class="an-rewind-media">${icon('attach')}</div>`;
@@ -946,6 +951,7 @@ function setupRewindHandlers() {
         state.rewindCache = null;
         body.innerHTML = buildRewindBodyHTML();
         wireRewindCardClicks();
+        if (typeof memHydrate === 'function') memHydrate();   // the new set's pictures and videos
       }
     });
   }
@@ -962,6 +968,7 @@ function wireRewindCardClicks() {
     });
     card.addEventListener('click', e => {
       if (e.target.closest('.mem-keep')) return;      // ♡ is handled by the Memories page
+      if (e.target.closest('video, audio, .mem-play, [data-mem-photo]')) return;   // a preview's own controls (Memories opens the photo, plays ▶)
       const idx = parseInt(card.dataset.rewindIdx, 10);
       if (!Number.isFinite(idx)) return;
       // The "← Back to Memories" pill reopens this page — and, because the

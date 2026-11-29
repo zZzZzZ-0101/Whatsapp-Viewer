@@ -478,6 +478,11 @@
   .mem-open:focus-visible, .mem-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mem-first-text { font-size: 13px; color: var(--text); margin-top: 3px; overflow-wrap: anywhere; }
   .mem-first-img { display: block; width: 100%; max-height: 120px; object-fit: cover; border-radius: 6px; margin-top: 6px; background: var(--panel-2); }
+  /* Files shown as they look (11-memories.js memMediaPreview, 2026-11-29). */
+  .mem-video { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 6px; background: #000; }
+  .mem-first-img.mem-video { max-height: 120px; margin-top: 6px; }
+  img.mem-sticker { width: auto; max-width: 120px; max-height: 110px; object-fit: contain; background: transparent; }
+  .mem-voice { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
   .mem-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .mem-chip-wrap { display: inline-flex; align-items: center; }
   .mem-chip { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 18px; padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
@@ -836,6 +841,15 @@
     margin-bottom: 4px;
   }
   body.theme-light .an-rewind-row.me .an-rewind-media { color: #5c6c75; }
+  /* A Rewind card's photo / sticker / video / voice message (2026-11-29): the same
+     breathing room as the text — 2 px under the name, 8 px above a caption, the
+     picture's own width kept on the reader's side of the card. */
+  .an-rewind-pv { margin: 2px 0 8px; display: flex; }
+  .an-rewind-row.me .an-rewind-pv { justify-content: flex-end; }
+  .an-rewind-pv:last-child { margin-bottom: 0; }
+  .an-rewind-img { display: block; max-width: min(100%, 260px); max-height: 180px; border-radius: 10px; object-fit: cover; background: var(--panel-2); }
+  img.an-rewind-img { min-width: 72px; min-height: 54px; }
+  .an-rewind-pv .mem-voice { margin-top: 0; }
   .an-rewind-empty {
     color: var(--text-dim);
     text-align: center;
