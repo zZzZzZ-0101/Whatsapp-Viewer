@@ -1,5 +1,33 @@
 # Release notes
 
+## v2.1.1 — November 2026
+
+Faster indexing, cleaner light-theme contrast, and Safari `file://` fixes — still
+one offline file with zero network requests.
+
+**Smoother on big chats**
+- Search and word indexes now build off the main thread in an inline Web Worker
+  (still strictly offline — `connect-src 'none'` is enforced inside the worker too,
+  with automatic main-thread fallback).
+
+**Visual & light-theme polish**
+- Crisp light text and focus outlines on the dark Lightbox and Media Player bars
+  in Light, Bright and Clean themes.
+- Higher-contrast active search highlights and missing-media / warning labels on
+  light bubbles, plus theme-accent tints on selected messages, reply chips and
+  active search results.
+- Search autocomplete hides cleanly once you type a complete word or Search 2.0
+  operator, and the floating voice mini-player clears the wrapped mobile header.
+
+**Safari / WebKit & cross-browser reliability**
+- Fixed local Safari (`file://`) kept-chat persistence and cross-chat search via
+  an automatic byte-array fallback when IndexedDB refuses `Blob` writes.
+- Fixed drag-and-drop fallback and `ResizeObserver` loop warnings in WebKit, and
+  added a clear Storage Health note when `navigator.storage` is unavailable.
+- Continuous integration now runs E2E suites across Chromium, Firefox and WebKit.
+
+---
+
 ## v2.1.0 — November 2026
 
 Same promise as always: one file, nothing installed, nothing leaves the device.
@@ -127,6 +155,25 @@ nothing leaves the device.
 - Real iPhone / Safari (Back swipe, emoji, PDF printing).
 - A few export wordings with no reliable sample. They are listed in
   `docs/EDGE_CASES.md` §4.2b.
+
+---
+
+## v2.1.1 — 2026 年 11 月
+
+更轻快的后台索引、更清晰的浅色对比度，以及 Safari 本地文件修复——依然是完全离线、零网络请求的一个文件。
+
+**大聊天更顺滑**
+- 搜索和词表索引现在会在内联 Web Worker 后台线程里一次建好（依然严格离线，Worker 内同样受 `connect-src 'none'` 约束，并在不支持时自动回退到主线程）。
+
+**视觉与浅色主题打磨**
+- 浅色、明亮、简洁主题下，深色灯箱与媒体播放器顶栏和底栏现在使用清晰的浅色文字与聚焦边框。
+- 提高浅色气泡上当前搜索高亮与缺失媒体/警告提示的对比度，并让多选消息、回复串标签和当前搜索结果自然贴合主题强调色。
+- 输入完整词语或搜索 2.0 语法后自动收起联想浮层；窄屏下浮动语音迷你条不再遮挡顶部日期条。
+
+**Safari / WebKit 与多浏览器保障**
+- 修复本地 Safari（`file://`）在 IndexedDB 拒绝写入 `Blob` 时无法保存聊天文字或跨聊天搜索的问题（自动回退为字节数组存储）。
+- 修复 WebKit 下的拖放回退与 `ResizeObserver` 循环报错，并在 `navigator.storage` 不可用时给出清晰的备份提示。
+- CI 现已覆盖 Chromium、Firefox 和 WebKit 三大浏览器引擎的端到端测试。
 
 ---
 
