@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-viewer-zzz",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Offline, single-file WhatsApp chat export viewer. The product is whatsapp_viewer.html; everything else is tooling.",
   "license": "UNLICENSED",
