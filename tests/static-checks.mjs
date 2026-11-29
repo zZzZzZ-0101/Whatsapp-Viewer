@@ -59,7 +59,9 @@ for (const d of deps) {
 // ---- 2b. The browser enforces it: Content-Security-Policy ----------------
 // The policy is exactly this. Widening it (a host, https:, 'self' for
 // connect/img/script, * …) needs Lai's explicit approval, like KNOWN_EXTERNAL.
-const CSP_EXPECTED = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+// `worker-src 'self' blob:` (approved 2026-11-29) enables inline Blob Workers
+// for off-thread indexing; workers inherit `connect-src 'none'`.
+const CSP_EXPECTED = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; manifest-src 'self'; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 {
   const m = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(src);
   const firstScript = src.search(/<script\b/), firstStyle = src.search(/<style\b/);

@@ -194,8 +194,8 @@
     margin-top: 4px;
     padding: 2px 8px;
     border-radius: 999px;
-    border: 1px solid var(--border-2);
-    background: var(--panel-2);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
     color: var(--accent-ink, var(--accent));
     font: inherit;
     font-size: 11.5px;
@@ -203,7 +203,7 @@
     cursor: pointer;
     transition: border-color 0.15s, background-color 0.15s;
   }
-  .reply-thread-chip:hover { border-color: var(--accent); background: var(--panel); }
+  .reply-thread-chip:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .reply-thread-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* Reply thread drawer */
@@ -227,20 +227,21 @@
     transition: border-color 0.15s, background-color 0.15s;
   }
   .td-item:hover { border-color: var(--accent); background: var(--panel); }
+  .td-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .td-item.td-root { border-left: 3px solid var(--accent); background: var(--panel); }
   .td-meta { font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
   .td-text { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 
   /* Multi-message selection mode (P2 #9) */
   body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost) { cursor: pointer; border-radius: 10px; transition: background-color 0.12s; }
-  body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost):hover { background: rgba(0, 168, 132, 0.08); }
-  body.msg-select-mode #chat-area .msg-row.msg-selected { background: rgba(0, 168, 132, 0.18); }
+  body.msg-select-mode #chat-area .msg-row:not(.system):not(.bundle-ghost):hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  body.msg-select-mode #chat-area .msg-row.msg-selected { background: color-mix(in srgb, var(--accent) 18%, transparent); }
   body.msg-select-mode #chat-area .msg-row.msg-selected .bubble { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .msg-sel-bar {
     position: fixed;
     left: var(--chat-mid, 50%);
-    bottom: calc(var(--tl-h, 54px) + 12px);
+    bottom: calc(var(--tl-h, 54px) + var(--float-h, 0px) + 12px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     z-index: var(--z-chat-sticky);
     display: flex;
@@ -269,6 +270,7 @@
     cursor: pointer;
     transition: border-color 0.15s, background-color 0.15s;
   }
-  .msb-btn:hover { border-color: var(--accent); background: var(--panel); }
+  .msb-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--panel); }
+  .msb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .msb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .msb-btn.msb-cancel { color: var(--text-dim); }

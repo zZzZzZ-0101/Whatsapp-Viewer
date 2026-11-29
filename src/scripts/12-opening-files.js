@@ -78,7 +78,11 @@ function resetState() {
   state.imageList = [];
   state.observer = null;
   state.messageEls = [];
+  if (typeof terminateIndexWorker === 'function') terminateIndexWorker();
   state.trigramIndex = null;
+  state.wordFreq = null;
+  state.wordList = null;
+  state._indexWorkerUsed = false;
   state.business = null;
   state.dateFieldOrder = 'dmy';
   state.inferredDateOrder = 'dmy';
@@ -211,20 +215,27 @@ function resetState() {
 async function handleDataTransfer(dt) {
   if (!dt) return;
   const nodes = [];
+  // Snapshot dt.files synchronously before any await (some browsers clear
+  // DataTransfer once the drop event turn ends).
+  const fallbackFiles = dt.files ? Array.from(dt.files) : [];
 
   // Prefer entries API to handle folder drops
   if (dt.items && dt.items.length && typeof dt.items[0].webkitGetAsEntry === 'function') {
     const entries = [];
     for (const item of dt.items) {
-      const entry = item.webkitGetAsEntry();
+      let entry = null;
+      try { entry = item.webkitGetAsEntry(); } catch (_) { entry = null; }
       if (entry) entries.push(entry);
     }
-    for (const entry of entries) await collectEntry(entry, nodes);
+    for (const entry of entries) {
+      try { await collectEntry(entry, nodes); }
+      catch (_) { /* WebKit/Safari virtual or synthetic entries can reject with NotFoundError — fall back to dt.files */ }
+    }
   }
-  // Items without file-system entries (some browsers, scripted drops): use
-  // the flat file list instead of silently opening nothing.
-  if (!nodes.length && dt.files) {
-    for (const f of dt.files) nodes.push({ path: f.name, ref: f });
+  // Items without readable file-system entries (WebKit/Safari synthetic drops,
+  // loose files): use the snapshotted flat file list.
+  if (!nodes.length && fallbackFiles.length) {
+    for (const f of fallbackFiles) nodes.push({ path: f.name, ref: f });
   }
   await openExportNodes(nodes);
 }

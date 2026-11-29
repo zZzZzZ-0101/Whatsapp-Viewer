@@ -60,7 +60,9 @@
     "app:build": "node tools/build-app.mjs",
     "test:stress": "node tests/e2e/stress.mjs",
     "lexicon:embed": "node tools/lexicon/embed.mjs",
-    "opencc:embed": "node tools/opencc/embed.mjs"
+    "opencc:embed": "node tools/opencc/embed.mjs",
+    "test:firefox": "WA_BROWSER=firefox npm run test:search && WA_BROWSER=firefox npm run test:zip && WA_BROWSER=firefox npm run test:smoke && WA_BROWSER=firefox npm run test:emoji && WA_BROWSER=firefox npm run test:upgrades",
+    "test:webkit": "WA_BROWSER=webkit npm run test:search && WA_BROWSER=webkit npm run test:zip && WA_BROWSER=webkit npm run test:smoke && WA_BROWSER=webkit npm run test:upgrades"
   },
   "devDependencies": {
     "axe-core": "^4.11.0",

@@ -178,7 +178,8 @@
     cursor: pointer;
     font-family: inherit;
   }
-  .pm-bg-clear:hover { color: #f9a8a8; border-color: #f9a8a8; }
+  .pm-bg-clear:hover { color: #b3261e; border-color: #b3261e; }
+  body.theme-dark .pm-bg-clear:hover { color: #f9a8a8; border-color: #f9a8a8; }
 
   /* Bookmark list & analytics share an overlay style */
   /* z-index stack:
@@ -341,7 +342,8 @@
     border-radius: 6px;
     align-self: flex-start;
   }
-  .bm-remove:hover { color: #f9a8a8; background: rgba(249,168,168,0.1); }
+  .bm-remove:hover { color: #b3261e; background: rgba(179,38,30,0.09); }
+  body.theme-dark .bm-remove:hover { color: #f9a8a8; background: rgba(249,168,168,0.1); }
   .bm-thumb {
     width: 80px; height: 80px;
     border-radius: 6px;
@@ -953,6 +955,7 @@
     flex-shrink: 0;
   }
   .bm-filter-bar[hidden] { display: none; }
+  @media (max-width: 600px) { .bm-filter-bar { padding: 8px 12px; } }
   .bm-filter-row { display: flex; align-items: center; gap: 8px; max-width: 920px; width: 100%; margin: 0 auto; }
   .bm-search-in {
     flex: 1;

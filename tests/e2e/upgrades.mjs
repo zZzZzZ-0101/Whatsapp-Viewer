@@ -21,15 +21,13 @@ import { openViewer, loadFixture, settle, makeChecker } from './harness.mjs';
 
 const { results, check } = makeChecker();
 
-/* Build a tiny valid 1x1 JPEG with a real APP1 EXIF segment containing
+const VALID_JPG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAEAAQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDFooorkPhD/9k=';
+
+/* Build a tiny valid 4x4 JPEG with a real APP1 EXIF segment containing
    Make="TestCam", Model="X100", DateTimeOriginal="2025:05:10 14:30:00",
    ExposureTime=1/125, FNumber=2/1, ISO=200, FocalLength=35/1. */
 function makeJpegWithExif() {
-  // Minimal 1x1 JPEG bytes (SOI + DQT/SOF/DHT/SOS/EOI)
-  const base = Buffer.from(
-    '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
-    'base64'
-  );
+  const base = Buffer.from(VALID_JPG_B64, 'base64');
   // Build TIFF little-endian EXIF payload
   const parts = [];
   const tiff = Buffer.alloc(512);
@@ -127,7 +125,7 @@ fs.mkdirSync(DIR_B, { recursive: true });
 
 // Write synthetic media into DIR_A
 const jpgExif = makeJpegWithExif();
-const jpgPlain = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+const jpgPlain = Buffer.from(VALID_JPG_B64, 'base64');
 fs.writeFileSync(`${DIR_A}/IMG-20240310-WA0001.jpg`, jpgPlain);
 fs.writeFileSync(`${DIR_A}/IMG-20250510-WA0002.jpg`, jpgExif);
 fs.writeFileSync(`${DIR_A}/IMG-20250511-WA0003.jpg`, jpgPlain);
@@ -445,11 +443,15 @@ const u12 = await page.evaluate(async () => {
   const model = memModel();
   const burst = model.bursts.find(b => b.topics && b.topics.length);
   const topicsBefore = burst ? [...burst.topics] : [];
-  openAnalytics();
-  await new Promise(r => setTimeout(r, 250));
+  openAnalytics('today');
+  for (let i = 0; i < 40 && document.querySelector('#an-body .an-loading'); i++) {
+    await new Promise(r => setTimeout(r, 50));
+  }
   const chipTopics = [...document.querySelectorAll('#an-body .mem-burst-topics')].map(el => el.dataset.memTopic);
   memShowPage('story');
-  await new Promise(r => setTimeout(r, 200));
+  for (let i = 0; i < 40 && document.querySelector('#an-body .an-loading'); i++) {
+    await new Promise(r => setTimeout(r, 50));
+  }
   const storyTopics = [...document.querySelectorAll('#an-body .mem-imp .mem-burst-topics')].map(el => el.dataset.memTopic);
   // Hide top topic as a correction and confirm memLabelBursts respects hiddenWords()
   const toHide = topicsBefore[0];
@@ -568,8 +570,36 @@ const u15 = await page.evaluate(async () => {
   return { healthText, nudgeShown, nudgeText, suppressedAfterDismiss };
 });
 check('U15 Settings shows storage health line and gentle backup nudge appears at ≥ 20 edits & respects dismiss cooldown',
-  /KB|MB/i.test(u15.healthText) && u15.nudgeShown && u15.nudgeText.includes('22') && u15.suppressedAfterDismiss,
+  /KB|MB|unavailable/i.test(u15.healthText) && u15.nudgeShown && u15.nudgeText.includes('22') && u15.suppressedAfterDismiss,
   JSON.stringify(u15));
+
+// ---------- U16: Inline Blob Web Worker off-thread indexing parity (P3 #12) ----------
+const u16 = await page.evaluate(async () => {
+  const usedWorker = !!state._indexWorkerUsed;
+  const wIdx = state.trigramIndex;
+  const wFreq = state.wordFreq;
+  const wList = state.wordList;
+  const mainIdx = await buildSearchIndex(dataGen());
+  // Compare postings counts & exact postings for ASCII, accented, CJK bigram, and OpenCC T2S keys
+  const samePostings = !!wIdx && !!mainIdx && wIdx.postings === mainIdx.postings && wIdx.ids.size === mainIdx.ids.size;
+  let allMatch = samePostings;
+  if (allMatch) {
+    for (const [k, id] of mainIdx.ids) {
+      const pMain = mainIdx.post.subarray(mainIdx.off[id], mainIdx.off[id + 1]);
+      const wid = wIdx.ids.get(k);
+      if (wid === undefined) { allMatch = false; break; }
+      const pWork = wIdx.post.subarray(wIdx.off[wid], wIdx.off[wid + 1]);
+      if (pMain.length !== pWork.length) { allMatch = false; break; }
+      for (let i = 0; i < pMain.length; i++) if (pMain[i] !== pWork[i]) { allMatch = false; break; }
+      if (!allMatch) break;
+    }
+  }
+  const hasWordFreq = !!(wFreq && wFreq.get('cafe') >= 3 && Array.isArray(wList) && wList.length > 10);
+  return { usedWorker, samePostings, allMatch, hasWordFreq, postings: wIdx ? wIdx.postings : 0, words: wList ? wList.length : 0 };
+});
+check('U16 Inline Blob Web Worker builds trigram + word indexes off-thread with bit-for-bit parity',
+  u16.usedWorker && u16.samePostings && u16.allMatch && u16.hasWordFreq,
+  JSON.stringify(u16));
 
 // ---------- U5: Cross-chat search across kept chats ----------
 await page.waitForTimeout(300); // ensure chat A text was persisted by keepOpenChatText

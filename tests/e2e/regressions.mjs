@@ -14,12 +14,15 @@
      R-L11   a crafted backup cannot run script or make requests
      R-L12   importing a backup updates the real theme tiles
    ============================================================ */
-import { openViewer, loadFixture, dropFolder, dropFiles, waitForChat, settle, fromMenu } from './harness.mjs';
+import { openViewer, loadFixture, dropFolder, dropFiles, waitForChat, settle, fromMenu, BROWSER_NAME } from './harness.mjs';
 
 const LOG_KEY = 'wa-viewer-activity-logs';
 const SETTINGS_KEY = 'wa-viewer-settings-v1';
 
 async function listenerCounts(page) {
+  if (BROWSER_NAME !== 'chromium') {
+    return page.evaluate(() => ({ wiredOnce: !!wireChatChromeOnce.done }));
+  }
   const cdp = await page.context().newCDPSession(page);
   const targets = {
     document: 'document',
