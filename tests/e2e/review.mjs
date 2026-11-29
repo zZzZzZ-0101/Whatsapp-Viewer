@@ -213,20 +213,25 @@ console.log('\nV8  a jump while the chat is still being drawn');
 {
   const FX = 'tests/out/fx-review-big';
   if (!fs.existsSync(FX + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.mjs', '--out', FX, '--messages', '20000', '--media', '0', '--seed', '91'], { stdio: 'ignore' });
-  await page.evaluate(() => { window.__jump = null; });
+  // The jump is asked the moment the first draw starts (2026-11-29). Before,
+  // the test polled every frame for a half-drawn window and asked then — on a
+  // fast machine the first draw finished inside one frame, the moment was
+  // never seen, and the jump was never asked (CI on main: "asked": null).
+  await page.evaluate(() => {
+    window.__jump = null;
+    const draw = window.renderAllMessages;
+    window.renderAllMessages = function (...a) {
+      window.renderAllMessages = draw;
+      const p = draw.apply(this, a);
+      if (state.messages.length >= 20000) {
+        window.__jump = { idx: 40, during: isDomBusy() || state.renderEndIdx < state.messages.length || state.renderEndIdx === 0 };
+        navigateTo(40, { block: 'start' }).then(() => { window.__jump.done = true; });
+      }
+      return p;
+    };
+  });
   const drop = dropFolder(page, FX);
-  // As soon as the chat starts to draw (rows on screen, not all of the first
-  // window yet), ask for a message near the start, as ⌘K or a list click can.
-  const asked = await page.waitForFunction(() => {
-    if (!document.body.classList.contains('chat-open') || !state.messages.length || state.messages.length < 20000) return false;
-    if (window.__jump) return true;
-    if (state.renderEndIdx > state.renderStartIdx && state.renderEndIdx < state.messages.length) {
-      window.__jump = { idx: 40, during: true };
-      navigateTo(40, { block: 'start' }).then(() => { window.__jump.done = true; });
-      return true;
-    }
-    return false;
-  }, null, { timeout: 60000, polling: 'raf' }).then(() => true, () => false);
+  const asked = await page.waitForFunction(() => !!window.__jump, null, { timeout: 60000 }).then(() => true, () => false);
   await drop;
   await page.waitForFunction(() => window.__jump && window.__jump.done, null, { timeout: 30000 }).catch(() => {});
   await settle(page, 900);

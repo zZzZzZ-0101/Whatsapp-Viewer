@@ -2597,6 +2597,11 @@
   .mem-open:focus-visible, .mem-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mem-first-text { font-size: 13px; color: var(--text); margin-top: 3px; overflow-wrap: anywhere; }
   .mem-first-img { display: block; width: 100%; max-height: 120px; object-fit: cover; border-radius: 6px; margin-top: 6px; background: var(--panel-2); }
+  /* Files shown as they look (11-memories.js memMediaPreview, 2026-11-29). */
+  .mem-video { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 6px; background: #000; }
+  .mem-first-img.mem-video { max-height: 120px; margin-top: 6px; }
+  img.mem-sticker { width: auto; max-width: 120px; max-height: 110px; object-fit: contain; background: transparent; }
+  .mem-voice { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
   .mem-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .mem-chip-wrap { display: inline-flex; align-items: center; }
   .mem-chip { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 18px; padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
@@ -2955,6 +2960,15 @@
     margin-bottom: 4px;
   }
   body.theme-light .an-rewind-row.me .an-rewind-media { color: #5c6c75; }
+  /* A Rewind card's photo / sticker / video / voice message (2026-11-29): the same
+     breathing room as the text — 2 px under the name, 8 px above a caption, the
+     picture's own width kept on the reader's side of the card. */
+  .an-rewind-pv { margin: 2px 0 8px; display: flex; }
+  .an-rewind-row.me .an-rewind-pv { justify-content: flex-end; }
+  .an-rewind-pv:last-child { margin-bottom: 0; }
+  .an-rewind-img { display: block; max-width: min(100%, 260px); max-height: 180px; border-radius: 10px; object-fit: cover; background: var(--panel-2); }
+  img.an-rewind-img { min-width: 72px; min-height: 54px; }
+  .an-rewind-pv .mem-voice { margin-top: 0; }
   .an-rewind-empty {
     color: var(--text-dim);
     text-align: center;
@@ -6846,7 +6860,7 @@
           <h3 class="book-h" data-i18n="man.welcome.t">Welcome</h3>
           <div class="man-body" data-i18n-html="man.welcome"></div>
           <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
-          <p class="info-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
+          <p class="info-version" data-i18n="info.version">Version 2.1.0 · November 2026</p>
         </section>
         <section class="book-page" role="tabpanel" id="man-open" aria-labelledby="man-tab-open" tabindex="-1">
           <h3 class="book-h" data-i18n="man.open.t">Opening a chat</h3>
@@ -7202,7 +7216,7 @@
         <section class="book-page" role="tabpanel" id="st-about" aria-labelledby="st-tab-about" tabindex="-1">
           <h3 class="book-h" data-i18n="set.p.about">About</h3>
           <p class="book-lede" data-i18n="set.l.about">What this is, and what it promises.</p>
-          <p class="book-version" data-i18n="info.version">Version 2.0.0 · November 2026</p>
+          <p class="book-version" data-i18n="info.version">Version 2.1.0 · November 2026</p>
           <p data-i18n-html="set.aboutWhat">One file that turns a WhatsApp export back into a chat you can read.</p>
           <ul class="book-list" data-i18n-html="set.aboutPromises"><li>Nothing leaves this device.</li></ul>
           <div class="data-row">
@@ -7602,7 +7616,7 @@ const STRINGS = {
     'info.title': 'How this viewer works',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.signoff': '<strong>~ Lai</strong>',
-    'info.version': 'Version 2.0.0 · November 2026',
+    'info.version': 'Version 2.1.0 · November 2026',
     'book.settingsPages': "Settings pages",
     'book.chapters': "Chapters",
     'man.prev': "‹ {t}",
@@ -8106,6 +8120,7 @@ const STRINGS = {
     'mem.col.missing': '{n} more photos are mentioned in the chat but not included in this export.',
     'mem.col.olderMonths': 'Earlier months',
     'mem.col.play': 'Play',
+    'mem.voiceMsg': "Voice message",
     'mem.col.linksNote': 'Links open in your browser and leave this viewer — the viewer itself never goes online.',
     'mem.people.title': 'People',
     'mem.people.lead': 'Everyone in this group, with their first message, their busiest year and their own words.',
@@ -8605,7 +8620,7 @@ const STRINGS = {
     'info.title': '这个查看器怎么用？',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>：字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置（名字、照片、书签）只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.signoff': '<strong>~ Lai</strong>',
-    'info.version': '版本 2.0.0 · 2026 年 11 月',
+    'info.version': '版本 2.1.0 · 2026 年 11 月',
     'book.settingsPages': "设置的各页",
     'book.chapters': "章节",
     'man.prev': "‹ {t}",
@@ -9109,6 +9124,7 @@ const STRINGS = {
     'mem.col.missing': '还有 {n} 张照片在聊天里提到，但不在这份导出里。',
     'mem.col.olderMonths': '更早的月份',
     'mem.col.play': '播放',
+    'mem.voiceMsg': "语音消息",
     'mem.col.linksNote': '链接会在浏览器中打开，离开这个查看器 — 查看器本身永远不联网。',
     'mem.people.title': '成员',
     'mem.people.lead': '群里的每一个人：第一条消息、最活跃的一年，以及他们自己的话。',
@@ -14804,8 +14820,9 @@ function buildRewindBodyHTML() {
   const contextSnippet = (m) => {
     if (!m) return null;
     if (m.isSystem || m.isDeleted || isEventKind(m)) return null;
-    let txt = (m.text || '').trim();
-    if (!txt && m.attachment) txt = `📎 ${t('analytics.rewindMediaOnly')}`;
+    // A photo, sticker, video or voice message is named as the "where am I"
+    // strip names it (📷 Photo, ✨ Sticker, 🎤 Voice message…), not "[Media]".
+    let txt = m.attachment ? positionPreview(m) : (m.text || '').trim();
     if (!txt) return null;
     txt = truncateText(txt, 60);
     const who = getResolvedDisplayName(m.sender) || m.sender || '?';
@@ -14820,7 +14837,7 @@ function buildRewindBodyHTML() {
     const avatarHTML = avatarSrc
       ? `<img src="${safeImageSrc(avatarSrc)}" alt="" />`
       : escapeHtml(initial);
-    const rawText = msg.text || '';
+    const rawText = memOwnText(msg);            // a caption that only repeats the file name is not shown
     // Cap text length per card so one giant message doesn't dominate the grid.
     const text = truncateText(rawText, 280);
     const dateLabel = escapeHtml(formatDate(msg.date));
@@ -14847,7 +14864,11 @@ function buildRewindBodyHTML() {
     html += `<div class="an-rewind-avatar">${avatarHTML}</div>`;
     html += `<div class="an-rewind-bubble">`;
     html += `<div class="an-rewind-sender">${senderLabel}</div>`;
-    if (msg.attachment && !text) {
+    // The photo, sticker, video or voice message itself (2026-11-29), not "[Media]".
+    const preview = msg.attachment ? memMediaPreview(msg, 'an-rewind-img') : '';
+    if (preview) {
+      html += `<div class="an-rewind-pv">${preview}</div>`;
+    } else if (msg.attachment && !text) {
       html += `<div class="an-rewind-media">${icon('attach')} ${escapeHtml(t('analytics.rewindMediaOnly'))}</div>`;
     } else if (msg.attachment) {
       html += `<div class="an-rewind-media">${icon('attach')}</div>`;
@@ -14889,6 +14910,7 @@ function setupRewindHandlers() {
         state.rewindCache = null;
         body.innerHTML = buildRewindBodyHTML();
         wireRewindCardClicks();
+        if (typeof memHydrate === 'function') memHydrate();   // the new set's pictures and videos
       }
     });
   }
@@ -14905,6 +14927,7 @@ function wireRewindCardClicks() {
     });
     card.addEventListener('click', e => {
       if (e.target.closest('.mem-keep')) return;      // ♡ is handled by the Memories page
+      if (e.target.closest('video, audio, .mem-play, [data-mem-photo]')) return;   // a preview's own controls (Memories opens the photo, plays ▶)
       const idx = parseInt(card.dataset.rewindIdx, 10);
       if (!Number.isFinite(idx)) return;
       // The "← Back to Memories" pill reopens this page — and, because the
@@ -15709,22 +15732,47 @@ function memHideBtn(attr, value, labelKey) {
   const label = t(labelKey);
   return `<button type="button" class="mem-x" ${attr}="${_ME(value)}" title="${_ME(label)}" aria-label="${_ME(label)}">${icon('close')}</button>`;
 }
+/* A file in a memory, shown as it looks (2026-11-29, Lai: "can these show a
+   preview?" — the first sticker, video, GIF and voice message read as file
+   names). A photo or sticker is its picture; a video plays in place (a GIF,
+   which WhatsApp exports as .mp4, loops silently, as in WhatsApp); a voice
+   message gets ▶. Nothing is read from the export until it scrolls into
+   view (memHydrate); a voice message only when ▶ is pressed. '' when the
+   export doesn't hold the file. */
+function memMediaPreview(m, cls) {
+  const fn = m && m.attachment;
+  if (!fn || !hasMedia(fn)) return '';
+  const mt = memMediaType(m), name = _ME(displayFileName(fn));
+  if (mt === 'photo') return `<img class="${cls}" alt="" data-mem-src="${escapeHtml(fn)}" data-mem-photo="${_ME(fn)}">`;
+  if (mt === 'sticker') return `<img class="${cls} mem-sticker" alt="${name}" data-mem-src="${escapeHtml(fn)}" data-mem-full="1">`;
+  if (mt === 'video') {
+    const gif = /-GIF-|\.gif$/i.test(fn);
+    return `<video class="${cls} mem-video" playsinline preload="metadata" ${gif ? 'muted loop autoplay' : 'controls'} data-mem-video="${_ME(fn)}" aria-label="${name}"></video>`;
+  }
+  if (mt === 'audio') return `<span class="mem-voice"><button type="button" class="mem-play" data-mem-play="${_ME(fn)}" aria-label="${_ME(t('mem.col.play'))}">${icon('play')}</button><span class="mem-dim">${_ME(t('mem.voiceMsg'))}</span></span>`;
+  return '';
+}
+/* A caption that only repeats the file's name says nothing new. */
+function memOwnText(m) {
+  const tx = (m.text || '').trim();
+  return tx && !(m.attachment && (tx === m.attachment || tx === displayFileName(m.attachment))) ? tx : '';
+}
 /* One message as a small bubble (with ♡). */
 function memBubble(i, max, noKeep) {
   const m = state.messages[i];
   const me = m.sender === state.myName;
   let inner = '';
   if (isGroupChat() && !me) inner += `<div class="mem-b-who" style="--sh-label:${_ME(getSenderColors(m.sender).label)};--sh-label-light:${_ME(getSenderColors(m.sender).labelLight)}">${_ME(getResolvedDisplayName(m.sender) || m.sender || '')}</div>`;
-  const mt = memMediaType(m);
-  if (m.attachment && (mt === 'photo' || mt === 'sticker') && hasMedia(m.attachment)) {
-    inner += `<img class="mem-b-img" alt="" data-mem-src="${escapeHtml(m.attachment)}" data-mem-photo="${_ME(m.attachment)}">`;
-  } else if (mt && !m.text) {
+  const mt = memMediaType(m), own = memOwnText(m);
+  const pv = memMediaPreview(m, 'mem-b-img');
+  if (pv) inner += pv;
+  else if (mt && !own) {
     const ic = mt === 'audio' ? 'mic' : mt === 'video' ? 'film' : mt === 'photo' || mt === 'sticker' ? 'camera' : 'doc';
     inner += `<div class="mem-b-media">${icon(ic)} ${_ME(m.attachment ? displayFileName(m.attachment) : t('mem.notInExport'))}</div>`;
   }
   const kp = !m.attachment ? kindPreview(m) : null;
   if (kp && m.kind !== 'text') inner += `<div class="mem-b-media">${_ME(kp)}</div>`;
-  else if (m.text) inner += `<div class="mem-b-text">${_ME(truncateText(m.text, max || 280))}</div>`;
+  else if (own) inner += `<div class="mem-b-text">${_ME(truncateText(own, max || 280))}</div>`;
   inner += `<div class="mem-b-time">${_ME(formatTime(m.time))}</div>`;
   return `<div class="mem-row ${me ? 'me' : 'them'}"><div class="mem-b" data-mem-go="${i}" tabindex="0" role="button">${inner}</div>${noKeep ? '' : memKeepBtn(i)}</div>`;
 }
@@ -15797,13 +15845,19 @@ function memWordsReady() { return _mem.words && _mem.wordsGen === dataGen() ? _m
 /* Photos load as they scroll into view (zip exports extract on demand). */
 let _memIO = null;
 function _memLoadImg(img) {
+  if (img.tagName === 'VIDEO') {
+    const fn = img.dataset.memVideo;
+    if (!fn || img.getAttribute('src')) return Promise.resolve();
+    return (getMediaUrl(fn) ? Promise.resolve(getMediaUrl(fn)) : getMediaUrlAsync(fn)).then(u => { if (u) img.src = u; else img.classList.add('mem-missing'); });
+  }
   const fn = img.dataset.memSrc;
   if (!fn || img.getAttribute('src')) return Promise.resolve();
-  return getPreviewUrl(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+  const full = img.dataset.memFull ? (getMediaUrl(fn) ? Promise.resolve(getMediaUrl(fn)) : getMediaUrlAsync(fn)) : getPreviewUrl(fn);
+  return full.then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
 }
 function memHydrate(all) {
   const body = $('an-body');
-  const imgs = body.querySelectorAll('img[data-mem-src]');
+  const imgs = body.querySelectorAll('img[data-mem-src], video[data-mem-video]');
   if (_memIO) _memIO.disconnect();
   if (all || typeof IntersectionObserver !== 'function') return Promise.all([...imgs].map(_memLoadImg));
   _memIO = new IntersectionObserver(es => {
@@ -15875,11 +15929,10 @@ function memPageToday() {
     for (const f of model.firsts) {
       const m = state.messages[f.idx];
       const who = getResolvedDisplayName(m.sender) || m.sender || '';
-      const photo = f.key === 'photo' && m.attachment && hasMedia(m.attachment)
-        ? `<img class="mem-first-img" alt="" data-mem-src="${escapeHtml(m.attachment)}" data-mem-photo="${_ME(m.attachment)}">` : '';
+      const photo = ['photo', 'video', 'sticker', 'voice'].includes(f.key) ? memMediaPreview(m, 'mem-first-img') : '';
       h += `<div class="an-card mem-first" data-mem-go="${f.idx}"><div class="mem-first-ic">${icon(_MEM_FIRST_ICON[f.key])}</div>` +
         `<div class="mem-first-body"><button type="button" class="mem-open" data-mem-go="${f.idx}">${_ME(memFirstLabel(f.key))}</button><div class="mem-dim">${_ME(memDayLabel(model.msgDay[f.idx]))}${who ? ' · ' + _ME(who) : ''}</div>` +
-        `${photo}${photo && !m.text ? '' : `<div class="mem-first-text">${_ME(memSnippet(m, 120))}</div>`}</div>${memKeepBtn(f.idx)}</div>`;
+        `${photo}${photo && !memOwnText(m) ? '' : `<div class="mem-first-text">${_ME(photo ? truncateText(memOwnText(m), 120) : memSnippet(m, 120))}</div>`}</div>${memKeepBtn(f.idx)}</div>`;
     }
     h += '</div>';
   }
@@ -16390,6 +16443,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
+    if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
     const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;

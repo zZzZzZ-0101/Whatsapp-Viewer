@@ -793,22 +793,47 @@ function memHideBtn(attr, value, labelKey) {
   const label = t(labelKey);
   return `<button type="button" class="mem-x" ${attr}="${_ME(value)}" title="${_ME(label)}" aria-label="${_ME(label)}">${icon('close')}</button>`;
 }
+/* A file in a memory, shown as it looks (2026-11-29, Lai: "can these show a
+   preview?" — the first sticker, video, GIF and voice message read as file
+   names). A photo or sticker is its picture; a video plays in place (a GIF,
+   which WhatsApp exports as .mp4, loops silently, as in WhatsApp); a voice
+   message gets ▶. Nothing is read from the export until it scrolls into
+   view (memHydrate); a voice message only when ▶ is pressed. '' when the
+   export doesn't hold the file. */
+function memMediaPreview(m, cls) {
+  const fn = m && m.attachment;
+  if (!fn || !hasMedia(fn)) return '';
+  const mt = memMediaType(m), name = _ME(displayFileName(fn));
+  if (mt === 'photo') return `<img class="${cls}" alt="" data-mem-src="${escapeHtml(fn)}" data-mem-photo="${_ME(fn)}">`;
+  if (mt === 'sticker') return `<img class="${cls} mem-sticker" alt="${name}" data-mem-src="${escapeHtml(fn)}" data-mem-full="1">`;
+  if (mt === 'video') {
+    const gif = /-GIF-|\.gif$/i.test(fn);
+    return `<video class="${cls} mem-video" playsinline preload="metadata" ${gif ? 'muted loop autoplay' : 'controls'} data-mem-video="${_ME(fn)}" aria-label="${name}"></video>`;
+  }
+  if (mt === 'audio') return `<span class="mem-voice"><button type="button" class="mem-play" data-mem-play="${_ME(fn)}" aria-label="${_ME(t('mem.col.play'))}">${icon('play')}</button><span class="mem-dim">${_ME(t('mem.voiceMsg'))}</span></span>`;
+  return '';
+}
+/* A caption that only repeats the file's name says nothing new. */
+function memOwnText(m) {
+  const tx = (m.text || '').trim();
+  return tx && !(m.attachment && (tx === m.attachment || tx === displayFileName(m.attachment))) ? tx : '';
+}
 /* One message as a small bubble (with ♡). */
 function memBubble(i, max, noKeep) {
   const m = state.messages[i];
   const me = m.sender === state.myName;
   let inner = '';
   if (isGroupChat() && !me) inner += `<div class="mem-b-who" style="--sh-label:${_ME(getSenderColors(m.sender).label)};--sh-label-light:${_ME(getSenderColors(m.sender).labelLight)}">${_ME(getResolvedDisplayName(m.sender) || m.sender || '')}</div>`;
-  const mt = memMediaType(m);
-  if (m.attachment && (mt === 'photo' || mt === 'sticker') && hasMedia(m.attachment)) {
-    inner += `<img class="mem-b-img" alt="" data-mem-src="${escapeHtml(m.attachment)}" data-mem-photo="${_ME(m.attachment)}">`;
-  } else if (mt && !m.text) {
+  const mt = memMediaType(m), own = memOwnText(m);
+  const pv = memMediaPreview(m, 'mem-b-img');
+  if (pv) inner += pv;
+  else if (mt && !own) {
     const ic = mt === 'audio' ? 'mic' : mt === 'video' ? 'film' : mt === 'photo' || mt === 'sticker' ? 'camera' : 'doc';
     inner += `<div class="mem-b-media">${icon(ic)} ${_ME(m.attachment ? displayFileName(m.attachment) : t('mem.notInExport'))}</div>`;
   }
   const kp = !m.attachment ? kindPreview(m) : null;
   if (kp && m.kind !== 'text') inner += `<div class="mem-b-media">${_ME(kp)}</div>`;
-  else if (m.text) inner += `<div class="mem-b-text">${_ME(truncateText(m.text, max || 280))}</div>`;
+  else if (own) inner += `<div class="mem-b-text">${_ME(truncateText(own, max || 280))}</div>`;
   inner += `<div class="mem-b-time">${_ME(formatTime(m.time))}</div>`;
   return `<div class="mem-row ${me ? 'me' : 'them'}"><div class="mem-b" data-mem-go="${i}" tabindex="0" role="button">${inner}</div>${noKeep ? '' : memKeepBtn(i)}</div>`;
 }
@@ -881,13 +906,19 @@ function memWordsReady() { return _mem.words && _mem.wordsGen === dataGen() ? _m
 /* Photos load as they scroll into view (zip exports extract on demand). */
 let _memIO = null;
 function _memLoadImg(img) {
+  if (img.tagName === 'VIDEO') {
+    const fn = img.dataset.memVideo;
+    if (!fn || img.getAttribute('src')) return Promise.resolve();
+    return (getMediaUrl(fn) ? Promise.resolve(getMediaUrl(fn)) : getMediaUrlAsync(fn)).then(u => { if (u) img.src = u; else img.classList.add('mem-missing'); });
+  }
   const fn = img.dataset.memSrc;
   if (!fn || img.getAttribute('src')) return Promise.resolve();
-  return getPreviewUrl(fn).then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+  const full = img.dataset.memFull ? (getMediaUrl(fn) ? Promise.resolve(getMediaUrl(fn)) : getMediaUrlAsync(fn)) : getPreviewUrl(fn);
+  return full.then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
 }
 function memHydrate(all) {
   const body = $('an-body');
-  const imgs = body.querySelectorAll('img[data-mem-src]');
+  const imgs = body.querySelectorAll('img[data-mem-src], video[data-mem-video]');
   if (_memIO) _memIO.disconnect();
   if (all || typeof IntersectionObserver !== 'function') return Promise.all([...imgs].map(_memLoadImg));
   _memIO = new IntersectionObserver(es => {
@@ -959,11 +990,10 @@ function memPageToday() {
     for (const f of model.firsts) {
       const m = state.messages[f.idx];
       const who = getResolvedDisplayName(m.sender) || m.sender || '';
-      const photo = f.key === 'photo' && m.attachment && hasMedia(m.attachment)
-        ? `<img class="mem-first-img" alt="" data-mem-src="${escapeHtml(m.attachment)}" data-mem-photo="${_ME(m.attachment)}">` : '';
+      const photo = ['photo', 'video', 'sticker', 'voice'].includes(f.key) ? memMediaPreview(m, 'mem-first-img') : '';
       h += `<div class="an-card mem-first" data-mem-go="${f.idx}"><div class="mem-first-ic">${icon(_MEM_FIRST_ICON[f.key])}</div>` +
         `<div class="mem-first-body"><button type="button" class="mem-open" data-mem-go="${f.idx}">${_ME(memFirstLabel(f.key))}</button><div class="mem-dim">${_ME(memDayLabel(model.msgDay[f.idx]))}${who ? ' · ' + _ME(who) : ''}</div>` +
-        `${photo}${photo && !m.text ? '' : `<div class="mem-first-text">${_ME(memSnippet(m, 120))}</div>`}</div>${memKeepBtn(f.idx)}</div>`;
+        `${photo}${photo && !memOwnText(m) ? '' : `<div class="mem-first-text">${_ME(photo ? truncateText(memOwnText(m), 120) : memSnippet(m, 120))}</div>`}</div>${memKeepBtn(f.idx)}</div>`;
     }
     h += '</div>';
   }
@@ -1474,6 +1504,7 @@ function memGoTo(idx, day) {
   });
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
+    if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
     const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;

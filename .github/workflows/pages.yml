@@ -8,6 +8,10 @@
 #      DEPLOY_PAGES = true.
 # Until then the job is skipped (grey), not failed: with Pages off every run
 # stopped at "Get Pages site failed … Not Found" (runs 1–6, 2026-10-14 → 11-25).
+# Those six runs are the red "github-pages" deployments on the repository page:
+# old records, not current failures. Settings → Environments → github-pages →
+# delete clears them (the environment is made again on the next deploy). The
+# repository is public since 2026-11, so Pages costs nothing.
 name: app
 on:
   push:

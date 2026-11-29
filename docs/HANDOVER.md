@@ -6,11 +6,64 @@ years from now with a different model.
 
 ---
 
-## 2026-11-29 · P0–P3 Upgrades + Coherence Polish & 3-Engine Verification: Search 2.0, Voice 2.0, Lightbox 2.0, Justified Gallery, Burst Topics, Multi-Select/Threads, Bookmark Tags/MD, Storage Health, Inline Blob Worker, Firefox & WebKit CI
+## 2026-11-29 · P3 (Inline Blob Web Worker + Firefox/WebKit CI), Visual Coherence Polish & Safari/WebKit `file://` Fixes
 
-**Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #14). User asked to audit the repository + research online UI/UX & algorithmic ideas, approved P0–P2 first, then approved continuing through P3 (#12–#13, including CSP `worker-src 'self' blob:`) plus a full visual/UX coherence audit of `whatsapp_viewer.html` to deliver everything cleanly in one final PR.
+**Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #16, on top of merged PR #14 P0–P2 and PR #15 v2.1.0). User approved continuing through P3 (#12–#13, including CSP `worker-src 'self' blob:`) plus a full visual/UX coherence audit of `whatsapp_viewer.html`.
 
-**Done (this PR — P0 through P3 + coherence & WebKit fixes):**
+**Done (PR #16):**
+- **P3 off-thread indexing & cross-engine CI (#12–#13):**
+  - **Inline Blob Web Worker (#12):** `_indexWorkerMain()` in `19-indexes-search.js` builds both the CSR trigram index and folded `wordFreq`/`wordList` off-thread in a single pass, returning zero-copy `Transferable` typed arrays with transparent main-thread fallback; `terminateIndexWorker()` runs on chat reset (`12-opening-files.js`). CSP updated to `worker-src 'self' blob:` while `connect-src 'none'` remains locked down (verified inside a Blob Worker by `test:review` V11; bit-for-bit parity verified by `test:upgrades` U16).
+  - **Cross-Engine Playwright CI (#13):** `tests/e2e/harness.mjs` supports `WA_BROWSER=chromium|firefox|webkit`; `package.json` adds `test:firefox` and `test:webkit`; `.github/workflows/ci.yml` adds a `cross-engine` matrix job (Firefox + WebKit) required by `verify`.
+- **Visual/UX Coherence Audit & Safari/WebKit `file://` Fixes:**
+  - **Light-theme contrast fixes:** Lightbox 2.0 & Media Player dark-backdrop headers/buttons/footer now use crisp light ink (`#f5f7f9`) instead of dark `var(--text)` in Light/Bright/Clean themes; active search highlight (`::highlight(wa-search-current)` / `.highlight`) switched from white-on-yellow (~1.5:1) to dark `#111b21` on warm gold (> 11:1); remaining pastel-pink `#f9a8a8` spots (`.media-missing`, `.modal .red`, `.pm-bg-clear:hover`, `.bm-remove:hover`) now use `#b3261e` on Light themes and `#f9a8a8` on Dark.
+  - **Theme accent coherence & focus polish:** replaced hardcoded WhatsApp-green/teal RGBAs on `.msg-selected`, `.reply-thread-chip`, and `.sp-result[data-current="true"]` with `color-mix(in srgb, var(--accent) ...)`; aligned `#msg-sel-bar` with the `--float-h` + `safe-area-inset-bottom` bottom stack; added `:focus-visible` outlines on Voice Note 2.0 controls, Lightbox buttons, and `.td-item`; offset `.voice-mini-bar` below the wrapped 2-row header + `#position-strip` on `≤ 700px` viewports; suppressed bogus `"No matching words."` autocomplete popup when the typed word already exists or uses Search 2.0 operators (`refreshSuggestions`).
+  - **Real WebKit/Safari `file://` bug fixes:** guarded `handleDataTransfer()` against `webkitGetAsEntry()` throwing `NotFoundError` before `dt.files` fallback (`12-opening-files.js`); added `Uint8Array` fallback when IndexedDB refuses `Blob` puts on `file://` (`32-saved-texts.js`), restoring kept chats & cross-chat search on local Safari; coalesced layout-mutating `ResizeObserver` callbacks via `requestAnimationFrame` (`33-river-day.js`, `25-photo-copies.js`) to eliminate WebKit `ResizeObserver loop completed` errors; added `storage.unavailable` EN/ZH fallback when `navigator.storage` is undefined (`01-i18n.js`, `08-settings-themes-colours.js`).
+- **Tests & Docs:** `tests/e2e/upgrades.mjs` U16, `tests/e2e/review.mjs` V11 (Blob Worker CSP enforcement), `tests/e2e/regressions.mjs` R-L06 (non-Chromium CDP guard), `tests/static-checks.mjs` (exact CSP with `worker-src 'self' blob:`), `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`.
+
+**Measured:**
+- Static: `build --check` (60 files, 4.08 MB ≤ 4.5 MB), `static-checks` (external: 0, transition:all=0, exact CSP), `eslint` (0 errors, 0 warnings), `ci-suites` (40/40 mapped across shards).
+- **Chromium:** `upgrades` 19/19 (U16 `usedWorker: true`, 2,187/2,187 postings parity), `review` 24/24 (V11 `workerFetch: "refused"`, `reached: 0`), `search` 7/7, `spacing` 53/53, `steady` 5/5 (0 jumps), `smoke` 43/43, `extremes` 35/35, `a11y` 3/3 (0 violations — 0 critical/serious, 0 moderate/minor).
+- **Firefox 142:** `search` 7/7, `zip` 57/57, `smoke` 43/43, `emoji` 11/11, `upgrades` 19/19 (**137/137**, 0 errors, 0 network).
+- **WebKit 26:** `search` 7/7, `zip` 57/57, `smoke` 43/43, `upgrades` 19/19 (**126/126**, 0 errors, 0 network).
+- **Visual audit:** inspected Desktop 1280×860 (Light+Panda+Bamboo & Dark) and Phone 390×844 screenshots across Search 2.0, Lightbox 2.0, Bookmarks `#tags`, Memories burst topics, Reply thread drawer + Multi-select bar, and Voice Note 2.0 mini-bar.
+
+**Not verified:** real physical iOS Safari `.opus` playback & touch pinch/swipe hardware gestures (verified via Playwright WebKit 26 + synthetic audio/EXIF/touch events).
+
+**Next:** CI run (including the new `cross-engine` Firefox + WebKit matrix) on PR #16 and merge.
+
+---
+
+## 2026-11-29 (later) · v2.1.0: Memories previews, main CI green again, Pages checked
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, on top of PR #13 (this session) and
+PR #14 (Gemini/Antigravity: Search 2.0, voice player, lightbox, gallery, threads, tags, storage health). Lai: "can these
+show a preview?" (a screenshot of Memories → Today from a real chat — private, not kept); "check the deployments,
+clean up, update to the latest version".
+
+**Done:**
+- **Memories previews (L-74):** `memMediaPreview` / `memOwnText` (11-memories.js) — the first sticker / video / GIF /
+  voice message, On this day bubbles and Rewind cards show the picture, play the video in place (GIF `.mp4` muted and
+  looping) or give ▶, instead of "📎 file name" / "[Media]"; Rewind context lines name files ("📷 Photo"). A click on
+  a playing video or a photo stays in Memories. Spacing as Lai asked ("保持间隙美观"): 2 px under the name, 8 px
+  above a caption, the picture on the sender's side. `test:extremes` X13 (35 checks).
+- **CI on main was red after #13 and #14** (PRs green): `test:review` V8 never asked its jump on a fast runner (it
+  polled every frame for a half-drawn window). Now asked the moment `renderAllMessages` starts. Test-only change.
+- **GitHub Pages:** the six red deployments are the 2026-10-14 → 11-25 runs from before Pages could be skipped;
+  nothing has failed since. `tools/build-app.mjs` + `test:app` pass. Turning Pages on and deleting the old
+  `github-pages` environment are the owner's two clicks (pages.yml and L-74 say where).
+- **v2.1.0:** package.json / lock, ⓘ (EN + 中文), RELEASE_NOTES (EN + 中文, covering #13, #14 and this).
+
+**Measured:** extremes 35/35, review 24/24 (×2), app 11/11, upgrades 18/18, truth 23/23, smoke 43/43, features 22/22, walk 36/36, memories 60/60, a11y 0 critical/serious, spacing 53/53; check + lint clean.
+
+**Next:** merge, then Actions → release → Run workflow with version 2.1.0 (the session does it when CI is green).
+
+---
+
+## 2026-11-29 · P0–P2 Upgrades: Search 2.0, Voice Note Player 2.0, Lightbox 2.0, Justified Gallery, Auto-Titled Burst Days, Multi-Select & Reply Threads, Bookmark Tags/Markdown, Storage Health & Backup Nudge
+
+**Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #14, merged). User asked to audit the repository + research online UI/UX & algorithmic ideas, then approved implementing P0 through P2 and stopping before P3.
+
+**Done (PR #14 — P0 through P2):**
 - **P0 polish & bug fixes (#1–#4):**
   - **CSS Custom Highlight API** (`wa-search-all` / `wa-search-current`, DOM fallback): highlights every visible search match + active match directly over live `Range`s with zero DOM mutation — `*bold*`, `_italic_`, `@mentions`, and clickable `<a href>` links stay intact during search (`20-toolbar-search-timeline.js`, `21-dom-queue-and-rows.js`). Also clears any stale `.current-match` row in `navigateTo`.
   - **Accented word index parity**: `buildWordIndex()` and `getSuggestions()` now fold words via `searchFold()` so accented words work in autocomplete and "Did you mean…?".
@@ -26,28 +79,10 @@ years from now with a different model.
 - **P2 power-user & resilience upgrades (#9–#11):**
   - **Multi-Message Selection & Reply Thread Drawer (#9):** `state.repliesByIdx` built in `buildIndices()`; messages with ≥ 2 replies render a `↳ N replies` chip opening `#thread-drawer` (`openThreadDrawer`, jump on click, registered in `OVERLAY_PRIORITY`); message menu adds **Select messages** (`enterMsgSelectMode`, `Shift+Click` range select, `Esc` exit) with floating `#msg-sel-bar` supporting **Copy text**, **Copy for AI…**, **Save as PDF** (new `selection` mode in `openChatPdfModal`), and **Bookmark all** (with Undo).
   - **Bookmark Tags, Search & Markdown Export (#10):** `#bm-filter-bar` in `#bookmarks` with live `#bm-search`, auto-extracted `#tag` filter pills (`_extractBookmarkTags`) from note text (zero schema change), and `#bm-export-md` clean Markdown export (`buildBookmarksMarkdown`).
-  - **Storage Health & Gentle Backup Nudge (#11):** Settings → Your data shows `#storage-health-line` via `navigator.storage.estimate()` + `persisted()` (with `storage.unavailable` fallback on Safari `file://`); `wa_backup_meta` tracks bookmark/note/correction edits since the last backup and floats a dismissible `floatNote()` reminder after ≥ 20 edits and ≥ 14 days (cleared on backup export).
-- **P3 off-thread indexing & cross-engine CI (#12–#13):**
-  - **Inline Blob Web Worker (#12):** `_indexWorkerMain()` in `19-indexes-search.js` builds both the CSR trigram index and folded `wordFreq`/`wordList` off-thread in a single pass, returning zero-copy `Transferable` typed arrays with transparent main-thread fallback; `terminateIndexWorker()` runs on chat reset (`12-opening-files.js`). CSP updated to `worker-src 'self' blob:` while `connect-src 'none'` remains locked down (verified inside a Blob Worker by `test:review` V11; bit-for-bit parity verified by `test:upgrades` U16).
-  - **Cross-Engine Playwright CI (#13):** `tests/e2e/harness.mjs` supports `WA_BROWSER=chromium|firefox|webkit`; `package.json` adds `test:firefox` and `test:webkit`; `.github/workflows/ci.yml` adds a `cross-engine` matrix job (Firefox + WebKit) required by `verify`.
-- **Visual/UX Coherence Audit & Safari/WebKit `file://` Fixes:**
-  - **Light-theme contrast fixes:** Lightbox 2.0 & Media Player dark-backdrop headers/buttons/footer now use crisp light ink (`#f5f7f9`) instead of dark `var(--text)` in Light/Bright/Clean themes; active search highlight (`::highlight(wa-search-current)` / `.highlight`) switched from white-on-yellow (~1.5:1) to dark `#111b21` on warm gold (> 11:1); remaining pastel-pink `#f9a8a8` spots (`.media-missing`, `.modal .red`, `.pm-bg-clear:hover`, `.bm-remove:hover`) now use `#b3261e` on Light themes and `#f9a8a8` on Dark.
-  - **Theme accent coherence & focus polish:** replaced hardcoded WhatsApp-green/teal RGBAs on `.msg-selected`, `.reply-thread-chip`, and `.sp-result[data-current="true"]` with `color-mix(in srgb, var(--accent) ...)`; aligned `#msg-sel-bar` with the `--float-h` + `safe-area-inset-bottom` bottom stack; added `:focus-visible` outlines on Voice Note 2.0 controls, Lightbox buttons, and `.td-item`; offset `.voice-mini-bar` below the wrapped 2-row header + `#position-strip` on `≤ 700px` viewports; suppressed bogus `"No matching words."` autocomplete popup when the typed word already exists or uses Search 2.0 operators (`refreshSuggestions`).
-  - **Real WebKit/Safari `file://` bug fixes:** guarded `handleDataTransfer()` against `webkitGetAsEntry()` throwing `NotFoundError` before `dt.files` fallback (`12-opening-files.js`); added `Uint8Array` fallback when IndexedDB refuses `Blob` puts on `file://` (`32-saved-texts.js`), restoring kept chats & cross-chat search on local Safari; coalesced layout-mutating `ResizeObserver` callbacks via `requestAnimationFrame` (`33-river-day.js`, `25-photo-copies.js`) to eliminate WebKit `ResizeObserver loop completed` errors; added `storage.unavailable` EN/ZH fallback when `navigator.storage` is undefined (`01-i18n.js`, `08-settings-themes-colours.js`).
-- **Tests & Docs:**
-  - `tests/e2e/upgrades.mjs` (19 checks U1–U16 covering P0–P3), `tests/e2e/review.mjs` V11 (Blob Worker CSP enforcement), `tests/e2e/regressions.mjs` R-L06 (non-Chromium CDP guard), `tests/static-checks.mjs` (exact CSP with `worker-src 'self' blob:`).
-  - Updated `docs/MANUAL.md`, `docs/使用手册.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, and in-app `man.keys` (EN + ZH).
+  - **Storage Health & Gentle Backup Nudge (#11):** Settings → Your data shows `#storage-health-line` via `navigator.storage.estimate()` + `persisted()`; `wa_backup_meta` tracks bookmark/note/correction edits since the last backup and floats a dismissible `floatNote()` reminder after ≥ 20 edits and ≥ 14 days (cleared on backup export).
+- **Tests & Docs:** New E2E suite **`test:upgrades`** (`tests/e2e/upgrades.mjs`), updated `docs/MANUAL.md`, `docs/使用手册.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, and in-app `man.keys` (EN + ZH).
 
-**Measured:**
-- Static: `build --check` (60 files, 4.08 MB ≤ 4.5 MB), `static-checks` (i18n 1001/1001 EN/ZH, external: 0, transition:all=0, exact CSP), `eslint` (0 errors, 0 warnings), `ci-suites` (40/40 mapped across shards).
-- **Chromium:** `upgrades` 19/19 (U16 `usedWorker: true`, 2,187/2,187 postings parity), `review` 24/24 (V11 `workerFetch: "refused"`, `reached: 0`), `spacing` 53/53, `steady` 5/5 (0 jumps), `smoke` 43/43, `extremes` 33/33, `a11y` 3/3 (0 violations — 0 critical/serious, 0 moderate/minor).
-- **Firefox 142:** `search` 7/7, `zip` 57/57, `smoke` 43/43, `emoji` 11/11, `upgrades` 19/19 (**137/137**, 0 errors, 0 network).
-- **WebKit 26:** `search` 7/7, `zip` 57/57, `smoke` 43/43, `upgrades` 19/19 (**126/126**, 0 errors, 0 network).
-- **Visual audit:** inspected Desktop 1280×860 (Light+Panda+Bamboo & Dark) and Phone 390×844 screenshots across Search 2.0, Lightbox 2.0, Bookmarks `#tags`, Memories burst topics, Reply thread drawer + Multi-select bar, and Voice Note 2.0 mini-bar.
-
-**Not verified:** real physical iOS Safari `.opus` playback & touch pinch/swipe hardware gestures (verified via Playwright WebKit 26 + synthetic audio/EXIF/touch events).
-
-**Next:** CI run (including the new `cross-engine` Firefox + WebKit matrix) on PR #14 and merge.
+**Measured:** `upgrades` 18/18, `memories` 60/60, `review` 24/24, `spacing` 53/53, `steady` 5/5 (0 jumps), `a11y` 3/3 (0 violations), `smoke` 43/43, `features` 22/22, `corrections` 49/49, `extremes` 33/33, `audit` 28/28.
 
 ---
 
