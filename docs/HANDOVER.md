@@ -26,7 +26,7 @@ clean up, update to the latest version".
   `github-pages` environment are the owner's two clicks (pages.yml and L-74 say where).
 - **v2.1.0:** package.json / lock, ⓘ (EN + 中文), RELEASE_NOTES (EN + 中文, covering #13, #14 and this).
 
-**Measured:** extremes 35/35, review 24/24 (×2), app 11/11, upgrades 18/18, truth 23/23; GATE3.
+**Measured:** extremes 35/35, review 24/24 (×2), app 11/11, upgrades 18/18, truth 23/23, smoke 43/43, features 22/22, walk 36/36, memories 60/60, a11y 0 critical/serious, spacing 53/53; check + lint clean.
 
 **Next:** merge, then Actions → release → Run workflow with version 2.1.0 (the session does it when CI is green).
 
