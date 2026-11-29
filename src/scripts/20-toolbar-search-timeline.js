@@ -184,6 +184,14 @@ function wireToolbar() {
     const q = ($('search-input').value || '').trim();
     renderSearchPanel(q);
   });
+  for (const [id, prop] of [['sp-filter-from', 'searchPanelFilterFrom'], ['sp-filter-to', 'searchPanelFilterTo']]) {
+    const el = $(id);
+    if (el) el.addEventListener('change', e => {
+      state[prop] = e.target.value || '';
+      const q = ($('search-input').value || '').trim();
+      renderSearchPanel(q);
+    });
+  }
   // Click a result card → jump to that message in the chat. Event-delegated
   // so cards added by lazy-load also work without re-wiring.
   $('sp-list').addEventListener('click', e => {
@@ -466,6 +474,118 @@ function searchCandidates(ql) {
   return candidates;
 }
 
+function _matchHasFilter(m, h) {
+  if (h === 'media') return !!m.attachment;
+  if (h === 'photo' || h === 'image') return !!m.attachment && getMediaType(m.attachment) === 'photo';
+  if (h === 'video') return !!m.attachment && getMediaType(m.attachment) === 'video';
+  if (h === 'voice' || h === 'audio') return !!m.attachment && getMediaType(m.attachment) === 'audio';
+  if (h === 'sticker') return !!m.attachment && getMediaType(m.attachment) === 'sticker';
+  if (h === 'doc' || h === 'file' || h === 'document') return !!m.attachment && getMediaType(m.attachment) === 'document';
+  if (h === 'link') return !!m.text && /https?:\/\/|www\./i.test(m.text);
+  if (h === 'poll') return m.kind === 'poll';
+  if (h === 'location') return m.kind === 'location';
+  if (h === 'contact') return m.kind === 'contact';
+  return true;
+}
+function _candidatesForParsed(parsed) {
+  if (!parsed.clauses.length) return null;
+  let union = null;
+  for (const clause of parsed.clauses) {
+    let cl = null;
+    for (const term of clause) {
+      const c = searchCandidates(term);
+      if (c === null) continue;
+      if (c.length === 0) { cl = []; break; }
+      cl = cl === null ? c : (cl.length <= c.length ? gallopIntersect(cl, c) : gallopIntersect(c, cl));
+      if (!cl.length) break;
+    }
+    if (cl === null) return null;     // an unindexable clause requires a full scan
+    if (!union) union = cl;
+    else if (cl.length) {
+      // Sorted merge deduplicating ascending indices: O(|union| + |cl|).
+      const merged = [];
+      let i = 0, j = 0;
+      while (i < union.length && j < cl.length) {
+        if (union[i] < cl[j]) merged.push(union[i++]);
+        else if (cl[j] < union[i]) merged.push(cl[j++]);
+        else { merged.push(union[i++]); j++; }
+      }
+      while (i < union.length) merged.push(union[i++]);
+      while (j < cl.length) merged.push(cl[j++]);
+      union = merged;
+    }
+  }
+  return union;
+}
+function _cssHighlightSupported() {
+  return typeof Highlight === 'function' && typeof CSS !== 'undefined' && !!CSS.highlights;
+}
+function clearSearchHighlights() {
+  if (_cssHighlightSupported()) {
+    CSS.highlights.delete('wa-search-all');
+    CSS.highlights.delete('wa-search-current');
+  }
+}
+/* Map foldedRanges() over the live formatted DOM of `textEl` into Range objects
+   without mutating a single node — preserving *bold*, links, @mentions and chips. */
+function _collectTextRanges(textEl, terms) {
+  if (!textEl || !terms || !terms.length) return [];
+  const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT);
+  const nodes = [], starts = [];
+  let joined = '', n;
+  while ((n = walker.nextNode())) {
+    const v = n.nodeValue || '';
+    if (!v.length) continue;
+    starts.push(joined.length);
+    nodes.push(n);
+    joined += v;
+  }
+  if (!joined) return [];
+  const hits = foldedRanges(joined, terms, 32);
+  if (!hits.length) return [];
+  const locate = pos => {
+    let lo = 0, hi = starts.length - 1, at = 0;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (starts[mid] <= pos) { at = mid; lo = mid + 1; } else hi = mid - 1; }
+    return [nodes[at], Math.min(nodes[at].nodeValue.length, pos - starts[at])];
+  };
+  const out = [];
+  for (const [a, b] of hits) {
+    if (b <= a) continue;
+    const [sn, so] = locate(a);
+    const [en, eo] = locate(b);
+    try {
+      const r = new Range();
+      r.setStart(sn, so);
+      r.setEnd(en, eo);
+      out.push(r);
+    } catch (_) { /* ignore out-of-bounds range */ }
+  }
+  return out;
+}
+/* Refresh CSS Custom Highlights across every currently-rendered matching row.
+   O(rendered matching rows); zero DOM mutation. */
+function refreshSearchHighlights() {
+  if (!_cssHighlightSupported()) return;
+  const q = state.searchParsed;
+  const terms = q && q.terms.length ? searchHighlightTerms(q.raw) : [];
+  if (!terms.length || !state.highlightedMsgs.size) { clearSearchHighlights(); return; }
+  const curIdx = state.currentMatch >= 0 ? state.matches[state.currentMatch] : -1;
+  const allRanges = [], curRanges = [];
+  forEachRenderedRow((el, _m, idx) => {
+    if (!state.highlightedMsgs.has(idx)) return;
+    const textEl = el.querySelector('.msg-text');
+    if (!textEl) return;
+    const ranges = _collectTextRanges(textEl, terms);
+    if (!ranges.length) return;
+    if (idx === curIdx) curRanges.push(...ranges);
+    else allRanges.push(...ranges);
+  });
+  if (allRanges.length) CSS.highlights.set('wa-search-all', new Highlight(...allRanges));
+  else CSS.highlights.delete('wa-search-all');
+  if (curRanges.length) CSS.highlights.set('wa-search-current', new Highlight(...curRanges));
+  else CSS.highlights.delete('wa-search-current');
+}
+
 function doSearch(query, opts = {}) {
   // Clear previous row-level highlights
   for (const idx of state.highlightedMsgs) {
@@ -473,23 +593,25 @@ function doSearch(query, opts = {}) {
     if (el) el.classList.remove('has-match', 'current-match');
   }
   state.highlightedMsgs.clear();
-  // Restore plain text on the previously-highlighted current bubble (if any).
-  // Use renderRichText so URLs stay clickable after search exit.
+  clearSearchHighlights();
+  // Restore plain text on the previously-highlighted current bubble (fallback path).
   if (state._inlineHighlightedIdx !== undefined && state._inlineHighlightedIdx !== null) {
-    const prevEl = state.messageEls[state._inlineHighlightedIdx];
-    if (prevEl) {
-      const t = prevEl.querySelector('.msg-text');
-      if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+    if (!_cssHighlightSupported()) {
+      const prevEl = state.messageEls[state._inlineHighlightedIdx];
+      if (prevEl) {
+        const t = prevEl.querySelector('.msg-text');
+        if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+      }
     }
     state._inlineHighlightedIdx = null;
   }
   state.matches = [];
   state.currentMatch = -1;
+  state.searchParsed = null;
 
-  if (!query) {
+  if (!query || !String(query).trim()) {
     updateSearchUI('');
-    // Clear panel state and close it on empty search. A fresh query later
-    // is allowed to auto-open again, so reset the userClosed flag too.
+    if (typeof riverSearchHits === 'function') riverSearchHits([]);
     state.searchPanelUserClosed = false;
     renderSearchPanel('');
     closeSearchPanel();
@@ -497,76 +619,67 @@ function doSearch(query, opts = {}) {
     return;
   }
 
-  let ql = searchFold(query).trim();
+  const parsed = parseSearchQuery(query);
+  state.searchParsed = parsed;
   const seenBundle = new Set();
+  const hasFilters = !!(parsed.from || parsed.has.length || parsed.beforeMs != null || parsed.afterMs != null || parsed.bookmarked || parsed.neg.length);
 
-  let filterSender = null;
-  let filterHasLink = false;
-  let filterHasMedia = false;
-  
-  ql = ql.replace(/from:([^\s]+)/, (m, p1) => { filterSender = p1.toLowerCase(); return ''; });
-  ql = ql.replace(/has:link/, () => { filterHasLink = true; return ''; });
-  ql = ql.replace(/has:media/, () => { filterHasMedia = true; return ''; });
-  ql = ql.trim();
-
-  const hasFilters = filterSender || filterHasLink || filterHasMedia;
-
-  if (ql || hasFilters) {
-    let candidates = searchCandidates(ql);
+  if (parsed.clauses.length || hasFilters) {
+    let candidates = _candidatesForParsed(parsed);
     if (!candidates) {
-      // No index yet (it builds right after the chat appears), one
-      // character, or two that are not CJK: scan everything. O(N), ~tens
-      // of ms at 123k.
       candidates = new Array(state.messages.length);
       for (let i = 0; i < candidates.length; i++) candidates[i] = i;
     }
+    const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+    for (let k = 0; k < candidates.length; k++) {
+      const i = candidates[k];
+      const m = state.messages[i];
+      if (!isSearchable(m)) continue;
 
-    if (candidates) {
-      for (let k = 0; k < candidates.length; k++) {
-        const i = candidates[k];
-        const m = state.messages[i];
-        if (!isSearchable(m)) continue;
+      if (parsed.bookmarked && !bm[i]) continue;
+      if (parsed.from) {
+        const rawSender = searchFold(m.sender || '');
+        const dispSender = searchFold(getResolvedDisplayName(m.sender) || '');
+        if (!rawSender.includes(parsed.from) && !dispSender.includes(parsed.from)) continue;
+      }
+      if (parsed.has.length && !parsed.has.every(h => _matchHasFilter(m, h))) continue;
+      if (parsed.beforeMs != null || parsed.afterMs != null) {
+        const ts = parseDateMs(m.date);
+        if (!ts) continue;
+        if (parsed.beforeMs != null && ts >= parsed.beforeMs) continue;
+        if (parsed.afterMs != null && ts < parsed.afterMs) continue;
+      }
 
-        if (filterSender && !(m.sender || '').toLowerCase().includes(filterSender)) continue;
-        if (filterHasMedia && !m.attachment) continue;
-        if (filterHasLink) {
-          if (!m.text || !m.text.match(/(https?:\/\/[^\s]+)/)) continue;
-        }
+      if (parsed.clauses.length || parsed.neg.length) {
+        const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
+        if (parsed.neg.length && parsed.neg.some(nt => hay.includes(nt))) continue;
+        if (parsed.clauses.length && !parsed.clauses.some(cl => cl.every(tm => hay.includes(tm)))) continue;
+      }
 
-        if (ql) {
-          const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
-          if (!hay.includes(ql)) continue;
-        }
-        
-        if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
-          const bIdx = state.bundleByMsgIdx[i];
-          if (seenBundle.has(bIdx)) continue;
-          seenBundle.add(bIdx);
-          state.matches.push(state.bundles[bIdx].firstIdx);
-        } else {
-          state.matches.push(i);
-        }
+      if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
+        const bIdx = state.bundleByMsgIdx[i];
+        if (seenBundle.has(bIdx)) continue;
+        seenBundle.add(bIdx);
+        state.matches.push(state.bundles[bIdx].firstIdx);
+      } else {
+        state.matches.push(i);
       }
     }
   }
 
-  // Row-level highlight on ALL matches (cheap — just class toggling).
-  // For unrendered messages, just track the index — the render code applies
-  // the class when those messages later come into the DOM.
   for (const idx of state.matches) {
     state.highlightedMsgs.add(idx);
     const el = state.messageEls[idx];
     if (el) el.classList.add('has-match');
   }
+  if (typeof riverSearchHits === 'function') riverSearchHits(state.matches);
+  refreshSearchHighlights();
 
-  // Inline text highlight ONLY on the current match (avoids freezing on 50k-result searches)
   if (state.matches.length && !opts.keepPosition) {
     goToMatch(0);
   }
   updateSearchUI(query);
 
-  // Sync the side panel: rebuild rows from the new matches and pop it open
-  // (unless the user has actively closed it for this session).
   if (query) {
     const senderSelect = $('sp-filter-sender');
     if (senderSelect) {
@@ -593,19 +706,27 @@ function doSearch(query, opts = {}) {
   }
 
   renderSearchPanel(query);
-  // Open the panel iff we have matches AND the user hasn't turned the
-  // setting off in Settings. The old per-session searchPanelUserClosed
-  // flag is no longer the gate — the toolbar toggle and panel × are
-  // hidden, so Settings is the single source of truth.
   if (state.matches.length && settings.showSearchPanel !== false) {
     openSearchPanel();
   }
 }
 
 function applyInlineHighlight(textEl, text, query) {
+  if (_cssHighlightSupported()) {
+    if (state.highlightedMsgs.size) {
+      refreshSearchHighlights();
+    } else if (query) {
+      const terms = searchHighlightTerms(query);
+      const ranges = _collectTextRanges(textEl, terms.length ? terms : [searchFold(query)]);
+      if (ranges.length) CSS.highlights.set('wa-search-current', new Highlight(...ranges));
+    }
+    return;
+  }
+  const terms = searchHighlightTerms(query);
+  const ranges = foldedRanges(text, terms.length ? terms : searchFold(query));
   textEl.innerHTML = '';
   let last = 0;
-  for (const [i, end] of foldedRanges(text, searchFold(query))) {   // exact letters, whole characters
+  for (const [i, end] of ranges) {   // exact letters, whole characters
     if (i > last) textEl.appendChild(document.createTextNode(text.slice(last, i)));
     const span = document.createElement('span');
     span.className = 'highlight';

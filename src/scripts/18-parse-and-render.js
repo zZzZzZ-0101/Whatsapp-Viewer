@@ -4,6 +4,7 @@ async function parseAndRender(text, filename) {
   // meanwhile (a few ms, once per page).
   await new Promise(r => setTimeout(r, 30));
   await lexiconReady;
+  await t2sReady;
   const { messages, mediaCount } = await parseChatText(text);
   // Fingerprints are taken from the parsed lines BEFORE any correction, so a
   // correction finds its message again on every load (see CORRECTIONS).

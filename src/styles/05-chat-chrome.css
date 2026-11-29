@@ -241,6 +241,12 @@
     border-radius: 2px 2px 0 0; background: var(--accent); opacity: .3; transition: opacity .15s; }
   .tl-bar:hover::before { opacity: .55; }
   .tl-bar.on::before { opacity: 1; }
+  /* Search heatmap on the time river: lit months show where matches spiked. */
+  .tl-river.has-search .tl-bar::before { opacity: .16; }
+  .tl-river.has-search .tl-bar.on::before { opacity: .45; }
+  .tl-bar.has-hits::after { content: ""; position: absolute; left: 0; right: 1px; bottom: 0; height: calc(var(--hit-h, .3) * 100%);
+    border-radius: 2px 2px 0 0; background: #e0a100; opacity: .92; pointer-events: none; transition: opacity .15s; }
+  .tl-bar.has-hits:hover::after { opacity: 1; }
   .tl-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
   .tl-years { position: absolute; inset: 0; pointer-events: none; }
   /* A year: a line through the bars, its number under the slider (an axis

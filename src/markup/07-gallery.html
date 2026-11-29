@@ -17,6 +17,8 @@
       <option value="oldest" data-i18n="gallery.sortOldest">Oldest first</option>
       <option value="type" data-i18n="gallery.sortType">Group by type</option>
     </select>
+    <!-- Layout toggle: Square grid vs Justified uncropped rows -->
+    <button class="gal-select-btn" id="gal-layout-btn" type="button" data-i18n-title="gallery.layoutTitle" title="Switch between square and justified photo layout" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layout-rows"/></svg><span data-i18n="gallery.justified">Justified</span></button>
     <!-- Multi-select controls. Hidden until the user enters select mode. -->
     <button class="gal-select-btn" id="gal-select-btn" data-i18n-title="gallery.selectTitle" title="Select multiple to download"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-i18n="gallery.select">Select</span></button>
     <button class="gal-select-btn" id="gal-select-all" data-i18n="gallery.selectAll" style="display:none">Select all</button>
@@ -24,6 +26,7 @@
     <button class="gal-select-btn gal-download-btn" id="gal-download-zip" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg> <span id="gal-dl-label" data-i18n="gallery.downloadShort">Download</span> <span id="gal-dl-count">0</span></button>
     <button class="gal-select-btn" id="gal-select-cancel" data-i18n="gallery.cancel" style="display:none">Cancel</button>
   </div>
+  <div class="gal-years" id="gal-years" hidden></div>
   <div class="gal-body" id="gal-body" tabindex="0" role="region" data-i18n-aria="gallery.region" aria-label="Photos, videos and files"></div>
 </div>
 

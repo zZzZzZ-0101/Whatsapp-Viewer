@@ -17,6 +17,7 @@
       <input type="search" id="cl-search" class="cl-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" autocomplete="off" />
     </div>
     <div id="cl-list" class="cl-list"></div>
+    <div id="cl-cross" class="cl-cross" hidden></div>
   </div>
 </aside>
 
@@ -58,6 +59,7 @@
         <select id="sp-sort" class="sp-sort" data-i18n-aria="aria.sortResults" aria-label="Sort results">
           <option value="oldest" data-i18n="search.sortOldest">Oldest first</option>
           <option value="newest" data-i18n="search.sortNewest">Newest first</option>
+          <option value="relevant" data-i18n="search.sortRelevant">Most relevant</option>
           <option value="longest" data-i18n="search.sortLongest">Longest message</option>
           <option value="shortest" data-i18n="search.sortShortest">Shortest message</option>
         </select>
@@ -74,6 +76,11 @@
           <option value="audio" data-i18n="search.filterAudio">Audio</option>
           <option value="link" data-i18n="search.filterLink">Links</option>
         </select>
+      </div>
+      <div class="sp-date-row">
+        <input id="sp-filter-from" type="date" class="sp-sort sp-date-in" data-i18n-aria="search.dateFrom" aria-label="From date" />
+        <span class="sp-date-sep" aria-hidden="true">–</span>
+        <input id="sp-filter-to" type="date" class="sp-sort sp-date-in" data-i18n-aria="search.dateTo" aria-label="To date" />
       </div>
     </div>
     <button type="button" class="sp-ai" id="sp-ai" data-i18n="ai.fromSearch" hidden>Copy these results for AI…</button>

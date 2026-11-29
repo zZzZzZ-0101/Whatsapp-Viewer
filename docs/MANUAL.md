@@ -374,18 +374,30 @@ shows on the left). Your answer is remembered. You can change it any time with
 ### Search
 
 Type in **Search messages…** — it searches as you type, through every
-message's text and the sender's name, ignoring upper/lower case. It finds any
-character: Chinese, emoji (even a family emoji or a flag), Arabic, Hebrew,
-accented letters typed either way.
+message's text and the sender's name, ignoring upper/lower case, accents, and
+Simplified ⇄ Traditional Chinese (powered by an embedded offline OpenCC table).
+It finds any character: Chinese, emoji (even a family emoji or a flag), Arabic,
+Hebrew, and accented letters typed either way. Matching words are highlighted
+in place without removing `*bold*` formatting or clickable links.
 
 - **Enter** / **Shift+Enter** (or the arrows) go to the next / previous match.
   **Esc** in the box clears the search.
 - **Ctrl+F** (⌘F on a Mac) in a chat goes to this search box. The browser's
   own Find would only see the part of the chat that is on screen.
-- **Filters** you can type: `from:Name` (one word), `has:link`, `has:media`.
-  They combine with words, e.g. `from:Mum has:media`.
-- **Word suggestions** appear under the box once the word index is ready;
-  click one to search for it.
+- **Query operators** you can type:
+  - `from:Name` (or `from:"Full Name"`) — messages from one person;
+  - `has:photo`, `has:video`, `has:voice`, `has:link`, `has:media`, `has:doc`, `has:sticker`, `has:poll`, `has:location`, `has:contact`;
+  - `before:YYYY-MM-DD`, `after:YYYY-MM-DD` (or `YYYY-MM`, `YYYY`);
+  - `is:bookmarked` — only bookmarked messages;
+  - `"exact phrase"`, multi-word AND (`coffee morning`), `-exclude` (`coffee -decaf`), and `OR` (`latte OR matcha`).
+- **Time River heatmap**: while searching, months on the bottom timeline that
+  contain hits light up in gold — click a lit month to jump straight to its
+  first match.
+- **Word suggestions** and **"Did you mean…?"** appear when typing or when a
+  one-word search finds no exact hit (supporting accented and folded words).
+- **Cross-chat search**: type two or more characters in the chat-list search
+  box (or choose **Search all kept chats** in Ctrl+K / ⌘K) to search messages
+  across all chats kept on this device and jump directly to a match.
 - Calls, notices and hidden photo copies are never found — they are not
   something someone said. An album counts as one result.
 
@@ -393,13 +405,16 @@ accented letters typed either way.
 
 When there are matches, a panel opens beside the chat (turn this off in
 Settings → **Show search results panel when typing**). It lists every match
-with a line of context. Sort by oldest, newest, longest or shortest; filter by
-sender or by type (text, photos, videos, audio, links). Click a result to go
+with a line of context. Sort by oldest, newest, **Most relevant** (BM25
+relevance ranking), longest or shortest; filter by sender, type (text, photos,
+videos, audio, links), or a **From / To date range**. Click a result to go
 there. Drag the panel's edge to make it wider; double-click the edge to reset.
 To close the panel, clear the search.
 
 On a phone the results cover the chat. Tapping one closes them and shows the
-message; **← Back to results** brings the same list back.
+message; **← Back to results** brings the same list back. Clicking a quoted
+reply in the chat likewise offers **← Back to reply**, and **Alt+← / Alt+→**
+steps backward and forward through your jump history.
 
 ### Other ways to find
 
@@ -439,16 +454,33 @@ Click a photo in the chat to see it full-screen. **←** / **→** step through
 every picture in the chat; **Esc** or a click outside closes it. The title
 shows who sent it (with the name you gave them) and when.
 
+- **Zoom, pan & rotate**: use `+` / `-` / `0`, the toolbar buttons, mouse
+  wheel, double-click (`1× ↔ 2.5×`), or two-finger pinch to zoom up to `5×` and
+  drag to pan; press `R` to rotate 90°. On touch screens at `1×`, swipe
+  left/right to change photos or swipe down to close.
+- **Photo details (EXIF)**: press `I` (or click the info icon) to inspect
+  sender, sent date, dimensions, file size, and camera EXIF metadata (camera
+  model, date taken, focal length, aperture, shutter speed, ISO — parsed
+  entirely offline).
+- **Filmstrip**: a thumbnail strip along the bottom lets you jump quickly to
+  nearby photos.
 - **Locate in chat** jumps to the message.
 - **Download** saves the file (with a save dialog in Chrome/Edge, otherwise to
   Downloads).
 - Settings → **Jump to the photo in the chat when I close it**: when on,
   closing a photo you opened from the chat moves the chat to that photo.
 
-### Videos and voice messages
+### Videos, GIFs and voice messages
 
-They play in place. From the gallery they open in a player with **Locate in
-chat** and **Download**.
+- **Voice notes** play inside a WhatsApp-style waveform card with click/keyboard
+  scrubbing, `1× / 1.5× / 2×` speed toggle, automatic playback of consecutive
+  voice notes, hardware media-key support (Media Session), and a floating
+  mini-player bar so you can keep scrolling while listening.
+- **GIFs** exported by WhatsApp as `.mp4` play inline in a muted loop with a
+  `GIF` badge (click or press Enter to pause/resume; paused automatically if
+  Reduced Motion is enabled).
+- **Videos** play in place. From the gallery, videos and audio open in a player
+  with **Locate in chat** and **Download**.
 
 ### Albums
 
@@ -458,11 +490,13 @@ large.
 ### The gallery
 
 The **Gallery** button shows every media file in the chat. Filter by Photos,
-Videos, Stickers, Audio or Docs; sort by newest, oldest or type. Arrow keys
-move between tiles; Enter opens.
+Videos, Stickers, Audio or Docs; sort by newest, oldest or type. Switch between
+the **Square** grid and **Justified** uncropped rows; multi-year chats show a
+year jump bar along the top. Arrow keys move between tiles; Enter opens.
 
-**Select** lets you tick several files and **Download** them as one `.zip`
-(made on your device; files missing from the export are skipped).
+**Select** lets you tick several files (hold **Shift+Click** to select a range)
+and **Download** them as one `.zip` (made on your device; files missing from
+the export are skipped).
 
 ## 9. Bookmarks, notes and the Keepsake book
 
@@ -884,9 +918,11 @@ animation.
 | Esc | immersive reading | Back to the full view (after closing anything open) |
 | Tab, then Enter | the header | Open This day from the chat's name |
 | B | the chat | Bookmark the message in the middle of the screen |
+| Alt+← / Alt+→ | the chat | Step back / forward in jump history |
 | Enter / Esc | a bookmark note | Save / cancel |
 | ← / → | photo viewer | Previous / next picture |
-| Arrows, Enter | gallery | Move between tiles, open one |
+| + / - / 0 / R / I | photo viewer | Zoom in / out / reset, rotate 90°, toggle photo EXIF details |
+| Arrows, Enter | gallery | Move between tiles, open one (Shift+Click selects a range) |
 | Enter / Space | Memories | Open the focused memory |
 | Arrow keys, Home / End | timeline | Move through the chat |
 | Tab / Shift+Tab | any dialog | Move between controls (focus stays in the dialog) |

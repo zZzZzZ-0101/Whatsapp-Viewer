@@ -6,15 +6,26 @@
       <div class="lb-title" id="lb-title"></div>
       <div class="lb-counter" id="lb-counter"></div>
     </div>
+    <div class="lb-tools">
+      <button class="icon-btn" id="lb-zoom-out" type="button" data-i18n-title="lb.zoomOut" title="Zoom out (-)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-zoom-out"/></svg></button>
+      <button class="lb-zoom-pct" id="lb-zoom-reset" type="button" data-i18n-title="lb.zoomReset" title="Reset zoom (0)">100%</button>
+      <button class="icon-btn" id="lb-zoom-in" type="button" data-i18n-title="lb.zoomIn" title="Zoom in (+)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-zoom-in"/></svg></button>
+      <button class="icon-btn" id="lb-rotate" type="button" data-i18n-title="lb.rotate" title="Rotate 90° (R)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-rotate"/></svg></button>
+      <button class="icon-btn" id="lb-exif-btn" type="button" data-i18n-title="lb.info" title="Photo details (I)" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg></button>
+    </div>
   </div>
   <div class="lb-content" id="lb-content">
     <button class="lb-nav prev" id="lb-prev" data-i18n-title="btn.lbPrev" title="Previous (←)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
     <button class="lb-nav next" id="lb-next" data-i18n-title="btn.lbNext" title="Next (→)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-forward"/></svg></button>
+    <aside class="lb-exif" id="lb-exif" hidden></aside>
   </div>
   <div class="lb-footer">
-    <span id="lb-info"></span>
-    <button class="lb-action" id="lb-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
-    <a class="lb-download" id="lb-download" data-i18n="btn.download" download>Download</a>
+    <div class="lb-strip" id="lb-strip" hidden></div>
+    <div class="lb-footer-row">
+      <span id="lb-info"></span>
+      <button class="lb-action" id="lb-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
+      <a class="lb-download" id="lb-download" data-i18n="btn.download" download>Download</a>
+    </div>
   </div>
 </div>
 
@@ -35,6 +46,19 @@
     <button class="mp-action" id="mp-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
     <a class="mp-download" id="mp-download" data-i18n="btn.download" download>Download</a>
   </div>
+</div>
+
+<!-- ============ Floating voice-note mini-player ============
+  Stays active when the reader scrolls away from a playing voice note. -->
+<div id="voice-mini-bar" class="voice-mini-bar" hidden role="region" data-i18n-aria="voice.miniBar" aria-label="Voice note player">
+  <button type="button" class="vn-mini-btn" id="vn-mini-play" data-i18n-title="voice.playPause" title="Play or pause"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></button>
+  <button type="button" class="vn-mini-info" id="vn-mini-jump" data-i18n-title="voice.jump" title="Jump to voice note">
+    <span class="vn-mini-sender" id="vn-mini-sender"></span>
+    <span class="vn-mini-time" id="vn-mini-time">0:00</span>
+  </button>
+  <div class="vn-mini-track" id="vn-mini-track"><div class="vn-mini-fill" id="vn-mini-fill"></div></div>
+  <button type="button" class="vn-speed vn-mini-speed" id="vn-mini-speed" data-i18n-title="voice.speed" title="Playback speed">1×</button>
+  <button type="button" class="vn-mini-close" id="vn-mini-close" data-i18n-title="btn.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
 </div>
 
 <!-- ============ "Back to ..." pill ============

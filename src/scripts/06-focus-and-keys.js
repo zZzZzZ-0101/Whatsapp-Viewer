@@ -369,3 +369,19 @@ document.addEventListener('keydown', e => {
   input.select();  // pre-select existing query so user can overwrite quickly
 });
 
+/* ---------- Alt+Left / Alt+Right → step through jump history ---------- */
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!state.messages || !state.messages.length) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+  for (const [sel] of OVERLAY_PRIORITY) {
+    const el = document.querySelector(sel);
+    if (el && el.classList.contains('open')) return;
+  }
+  const acted = e.key === 'ArrowLeft'
+    ? (typeof navHistoryBack === 'function' && navHistoryBack())
+    : (typeof navHistoryForward === 'function' && navHistoryForward());
+  if (acted) e.preventDefault();
+});

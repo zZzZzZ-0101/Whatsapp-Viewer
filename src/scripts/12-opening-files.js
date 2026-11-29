@@ -94,6 +94,14 @@ function resetState() {
   state.matches = [];
   state.currentMatch = -1;
   state.highlightedMsgs = new Set();
+  state.searchParsed = null;
+  state.searchPanelFilterFrom = '';
+  state.searchPanelFilterTo = '';
+  if ($('sp-filter-from')) $('sp-filter-from').value = '';
+  if ($('sp-filter-to')) $('sp-filter-to').value = '';
+  if (typeof clearSearchHighlights === 'function') clearSearchHighlights();
+  if (typeof stopVoicePlayer === 'function') stopVoicePlayer();
+  if (typeof resetNavHistory === 'function') resetNavHistory();
   state.chatArea = null;
   state.renderStartIdx = 0;
   state.renderEndIdx = 0;

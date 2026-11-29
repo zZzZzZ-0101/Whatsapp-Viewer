@@ -6,6 +6,41 @@ years from now with a different model.
 
 ---
 
+## 2026-11-29 · Search 2.0 (OpenCC T2S/S2T, operators, BM25, CSS Highlight API, Time River heatmap, cross-chat search), Voice Note Player 2.0, Lightbox 2.0, Justified Gallery & P0 polish
+
+**Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish`. User asked to audit the repository + research online UI/UX & algorithmic ideas, then approved implementing Batches 1 and 2 and opening a PR.
+
+**Done (this PR):**
+- **P0 polish & bug fixes:**
+  - **CSS Custom Highlight API** (`wa-search-all` / `wa-search-current`, DOM fallback): highlights every visible search match + active match directly over live `Range`s with zero DOM mutation — `*bold*`, `_italic_`, `@mentions`, and clickable `<a href>` links stay intact during search (`20-toolbar-search-timeline.js`, `21-dom-queue-and-rows.js`). Also clears any stale `.current-match` row in `navigateTo`.
+  - **Accented word index parity**: `buildWordIndex()` and `getSuggestions()` now fold words via `searchFold()` so accented words work in autocomplete and "Did you mean…?".
+  - **OpenCC Simplified ⇄ Traditional Chinese search**: embedded `tools/opencc/TSCharacters.txt` (2,965 1-to-1 BMP pairs, 17 KB deflated, Apache-2.0 licence in `docs/licences/Apache-2.0-OpenCC.txt`, build script `npm run opencc:embed`) inside `searchFold()` + `foldedRanges()`.
+  - **Time River search heatmap** (`riverSearchHits`, $O(|\text{matches}| \log M + M)$): lights matching months in gold while searching and jumps directly to the month's first match on click.
+  - **Jump history & Back-to-reply**: $O(1)$ ring buffer (cap 32) navigated via `Alt+←` / `Alt+→`; tapping a quoted reply shows `← Back to reply` pill.
+  - **CJK typography, BiDi & GIFs**: `text-autospace: normal` on `.msg-text`, `dir="auto"` on `.msg-text` and `.quoted-text`, CJK-aware `_countWords()` in Numbers analytics via `Intl.Segmenter`, and muted looping inline `.mp4` GIFs with `GIF` badge (respecting `prefers-reduced-motion`).
+- **Search 2.0:**
+  - Structured query parser (`parseSearchQuery`) supporting `from:`, `has:` (`photo`/`video`/`voice`/`link`/`media`/`doc`/`sticker`/`poll`/`location`/`contact`), `before:`, `after:`, `is:bookmarked`, `"exact phrase"`, multi-word AND, `-exclude`, and `OR` with rarest-first `gallopIntersect` across clauses.
+  - Search panel **From / To date range** filters and **Most relevant** BM25 ranking ($O(|\text{matches}| \cdot |\text{terms}|)$).
+  - **Cross-chat search** (`searchKeptChats` / `runCrossChatSearch`): streams kept chat texts from `wa-viewer-texts-v1` (yielding via `yieldToUI()`), renders clickable snippets in `#cl-cross`, also accessible via ⌘K, and jumps directly to the matching message on open.
+- **Voice Note Player 2.0:**
+  - Single shared audio controller (`_vn`) + WhatsApp-style 32-bar waveform bubble (`buildVoiceCard`, fixed 52 px placeholder height for zero `test:steady` shift), `1× / 1.5× / 2×` speed pill, click & keyboard scrubbing, consecutive voice-note auto-advance (within 3 msgs / 5 min), floating `#voice-mini-bar`, `MediaSession` integration, Safari `.opus` friendly toast, and IndexedDB waveform caching (`cachedWaveform`/`storeWaveform` in `wa-viewer-previews-v1`).
+- **Lightbox 2.0 & Justified Gallery:**
+  - Lightbox zoom (`1×–5×` via `+`/`-`/`0`, toolbar, wheel, double-click, 2-finger pinch), drag pan, `90°` rotate (`R`), touch swipe (prev/next/close at `1×`), optional View Transitions API hero zoom (`view-transition-name: lb-hero`), pure-JS offline JPEG APP1 EXIF drawer (`parseJpegExif`, first 64 KB only, `I`), and bottom filmstrip (`#lb-strip`).
+  - Gallery opt-in **Justified** row layout toggle (`#gal-layout-btn`, $O(T)$ greedy row packing via `_mediaShape`), multi-year jump bar (`#gal-years`), and `Shift+Click` range selection.
+- **Tests & Docs:**
+  - New E2E suite **`test:upgrades`** (`tests/e2e/upgrades.mjs`, 14 checks, registered in `package.json` and `.github/workflows/ci.yml` shard 4); updated `fidelity.mjs` F7 and `torture.mjs` K3 for `CSS.highlights`.
+  - Updated `docs/MANUAL.md`, `docs/使用手册.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, and in-app `man.keys` (EN + ZH).
+
+**Measured:** Full local verification gate — all 40 checks of `npm test` green on the final build:
+- Static: `build --check` (60 files, 3.97 MB ≤ 4.5 MB), `static-checks` (i18n 973/973 EN/ZH, external: 0, transition:all=0), `eslint` (0 errors, 0 warnings), `ci-suites` (40/40 mapped across shards).
+- Browser suites: `upgrades` 14/14, `search` 7/7, `fidelity` 38/38, `torture` 18/18, `river` 27/27, `library` 20/20, `smoke` 43/43, `spacing` 53/53, `steady` 5/5 + 5/5 (0 jumps), `scrub` 42/42, `a11y` 3/3 (0 violations), `features`, `cache` 11/11, `extremes` 33/33, `emoji` 11/11, `corpus --strict` 102/102, `zip`, `parser`, `chars`, `corrections`, `combine`, `media`, `app`, `phone`, `props`, `truth`, `ai`, `story`, `audit`, `newer` 23/23, `archive` 9/9, `review` 24/24, `glitch`, `copies` 43/43, `memories` 60/60, `appearance` 21/21, `walk` 36/36, `personas` 13/13.
+
+**Not verified:** real iOS Safari `.opus` playback & touch pinch/swipe on physical hardware (verified via Chromium pointer/touch events and synthetic audio/EXIF bytes).
+
+**Next:** CI run on PR and merge; optional Batch 3 (Blob Web Worker parser/indexer if CSP `worker-src blob:` is approved by Lai).
+
+---
+
 ## 2026-11-29 · Nothing fights at the extremes; Settings and the manual in pages; reopen where you left off; photos sent twice tidied by themselves; a colour palette; the GitHub page in two languages
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`. Lai (in Chinese): "the main page

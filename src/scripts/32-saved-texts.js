@@ -245,3 +245,121 @@ async function chooseExportAgain() {
   }
   (IS_IOS ? $('in-zip') : $('in-folder')).click();
 }
+
+/* ---- Cross-chat search across kept exports (Search 2.0) ----
+   Streams text blobs from `wa-viewer-texts-v1` (texts store), folds with
+   `searchFold()` (case, accents, OpenCC T2S), yields every ~1500 lines so
+   typing stays responsive, and returns up to `maxPerChat` hits per chat
+   (capped at `maxTotal` overall). O(total stored lines) worst-case, bounded
+   early once `maxTotal` hits are found. */
+let _pendingCrossJump = null;
+async function searchKeptChats(query, opts = {}) {
+  const raw = String(query || '').trim();
+  if (raw.length < 2) return [];
+  if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) {} }
+  const qFold = typeof searchFold === 'function' ? searchFold(raw) : raw.toLowerCase();
+  if (!qFold) return [];
+  const maxTotal = opts.maxTotal || 30;
+  const maxPerChat = opts.maxPerChat || 5;
+  const signal = opts.signal;
+
+  const metas = await dbGetAll();
+  const metaById = new Map();
+  for (const m of metas) metaById.set(m.chatId, m);
+
+  const recs = await _txRun('readonly', (st, done) => {
+    st.getAll().onsuccess = e => done(e.target.result || []);
+  });
+  if (!recs || !recs.length) return [];
+  recs.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+
+  const hits = [];
+  const dateRe = /^[\u200E\u200F\[]*(\d{1,4}[-/.年]\d{1,2}[-/.月]\d{1,4}日?)/;
+  let scanned = 0;
+
+  for (const rec of recs) {
+    if (signal && signal.aborted) return hits;
+    const meta = metaById.get(rec.chatId);
+    if (meta && (meta.hiddenFromRecents || meta.linkedTo)) continue;
+    const chatName = meta ? recentChatName(meta) : ((rec.parts && rec.parts[0] && rec.parts[0].name) || rec.chatId);
+    let perChat = 0;
+
+    for (const part of (rec.parts || [])) {
+      if (signal && signal.aborted) return hits;
+      if (!part || !part.blob || typeof part.blob.text !== 'function') continue;
+      let txt = '';
+      try { txt = await part.blob.text(); } catch (_) { continue; }
+      const lines = txt.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        if ((++scanned & 0x5FF) === 0) {
+          await yieldToUI();
+          if (signal && signal.aborted) return hits;
+        }
+        const line = lines[i];
+        if (!line || line.length < raw.length) continue;
+        const lf = typeof searchFold === 'function' ? searchFold(line) : line.toLowerCase();
+        if (lf.indexOf(qFold) < 0) continue;
+        // Extract date prefix & message body after "sender: " if present
+        const dm = dateRe.exec(line);
+        const dateStr = dm ? dm[1] : '';
+        let body = line;
+        const sep = line.indexOf(': ', dm ? dm[0].length : 0);
+        if (sep > 0 && sep < 140) body = line.slice(sep + 2);
+        const bodyFold = typeof searchFold === 'function' ? searchFold(body) : body.toLowerCase();
+        if (bodyFold.indexOf(qFold) < 0) continue;
+        const snippetHtml = typeof buildResultSnippetHTML === 'function'
+          ? buildResultSnippetHTML(body, [raw])
+          : escapeHtml(truncateText(body, 120));
+        hits.push({
+          chatId: rec.chatId,
+          chatName,
+          date: dateStr,
+          lineText: body,
+          lineFold: bodyFold,
+          query: raw,
+          snippetHtml,
+        });
+        perChat++;
+        if (perChat >= maxPerChat || hits.length >= maxTotal) break;
+      }
+      if (perChat >= maxPerChat || hits.length >= maxTotal) break;
+    }
+    if (hits.length >= maxTotal) break;
+  }
+  return hits;
+}
+
+async function openKeptChatAtHit(hit) {
+  if (!hit || !hit.chatId) return;
+  _pendingCrossJump = { chatId: hit.chatId, query: hit.query, lineFold: hit.lineFold };
+  if (state.chatId === hit.chatId && state.messages.length) {
+    _applyPendingCrossJump();
+    return;
+  }
+  const ok = await openKeptChat(hit.chatId);
+  if (ok) _applyPendingCrossJump();
+}
+
+function _applyPendingCrossJump() {
+  const p = _pendingCrossJump;
+  _pendingCrossJump = null;
+  if (!p || !state.messages.length) return;
+  const targetFold = p.lineFold || '';
+  const targetShort = targetFold.slice(0, 60);
+  const qFold = typeof searchFold === 'function' ? searchFold(p.query || '') : (p.query || '').toLowerCase();
+  let best = -1, fallback = -1;
+  for (let i = 0; i < state.messages.length; i++) {
+    const m = state.messages[i];
+    if (!m || !m.text) continue;
+    const tf = typeof searchFold === 'function' ? searchFold(m.text) : m.text.toLowerCase();
+    if (targetFold && tf === targetFold) { best = i; break; }
+    if (best < 0 && targetShort && tf.includes(targetShort)) best = i;
+    if (fallback < 0 && qFold && tf.includes(qFold)) fallback = i;
+  }
+  const hitIdx = best >= 0 ? best : fallback;
+  if (hitIdx >= 0) {
+    if ($('search-input')) $('search-input').value = p.query || '';
+    navigateTo(hitIdx, { query: p.query || '', block: 'center' });
+  }
+}
+

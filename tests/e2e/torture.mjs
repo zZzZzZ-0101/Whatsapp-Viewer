@@ -201,7 +201,17 @@ console.log('\nK3  search');
     for (let k = 0; k < 40 && !state.matches.length; k++) await new Promise(r => setTimeout(r, 50));
     await goToMatch(0);
     await new Promise(r => setTimeout(r, 300));
-    const inline = [...document.querySelectorAll('.msg-row.current-match .highlight')].map(e => e.textContent);
+    let inline = [...document.querySelectorAll('.msg-row.current-match .highlight')].map(e => e.textContent);
+    if (!inline.length && window.CSS && CSS.highlights) {
+      const curRows = [...document.querySelectorAll('.msg-row.current-match')];
+      const curHl = CSS.highlights.get('wa-search-current');
+      if (curRows.length && curHl) {
+        inline = [];
+        for (const r of curHl) {
+          if (curRows.some(row => row.contains(r.startContainer))) inline.push(r.toString());
+        }
+      }
+    }
     try { openSearchPanel(); } catch (_) {}
     await new Promise(r => setTimeout(r, 400));
     const marks = [...document.querySelectorAll('#search-panel mark')].map(e => e.textContent);

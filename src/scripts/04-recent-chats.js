@@ -52,7 +52,7 @@ function renderChatList(container, searchInput, all, kept, pane) {
     if (box) box.style.display = 'none';
     return;
   }
-  if (box) box.style.display = all.length >= 3 ? '' : 'none';
+  if (box) box.style.display = (all.length >= 3 || (pane && kept && kept.size >= 1)) ? '' : 'none';
 
   if (filtered.length === 0) {
     container.innerHTML = `<div class="rc-empty">${escapeHtml(t('library.noMatch', { q: query }))}</div>`;
@@ -235,10 +235,65 @@ refreshRecentChats();
 
 // Library search box: filter cards as you type
 let _libSearchTimer = null;
+let _crossSearchTimer = null;
+let _crossSearchCtrl = null;
+async function runCrossChatSearch(rawQuery) {
+  const host = $('cl-cross');
+  if (!host) return;
+  const q = String(rawQuery || '').trim();
+  if (_crossSearchCtrl) { _crossSearchCtrl.abort(); _crossSearchCtrl = null; }
+  if (q.length < 2 || typeof searchKeptChats !== 'function') {
+    host.hidden = true;
+    host.replaceChildren();
+    return;
+  }
+  const kept = await keptChatIds();
+  if (!kept || kept.size === 0) {
+    host.hidden = true;
+    host.replaceChildren();
+    return;
+  }
+  const ctrl = new AbortController();
+  _crossSearchCtrl = ctrl;
+  host.hidden = false;
+  host.innerHTML = `<div class="cl-cross-head">${escapeHtml(t('search.crossTitle'))}</div><div class="cl-cross-note">${escapeHtml(t('search.crossSearching'))}</div>`;
+  const hits = await searchKeptChats(q, { signal: ctrl.signal, maxTotal: 30, maxPerChat: 5 });
+  if (ctrl.signal.aborted) return;
+  const frag = document.createDocumentFragment();
+  const head = document.createElement('div');
+  head.className = 'cl-cross-head';
+  head.textContent = hits.length
+    ? t('search.crossMore', { n: hits.length.toLocaleString() })
+    : t('search.crossTitle');
+  frag.appendChild(head);
+  if (!hits.length) {
+    const empty = document.createElement('div');
+    empty.className = 'cl-cross-note';
+    empty.textContent = t('search.crossNone');
+    frag.appendChild(empty);
+  } else {
+    for (const h of hits) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cl-cross-hit';
+      btn.dataset.chatId = h.chatId;
+      btn.innerHTML = `<div class="cl-cross-meta"><span>${escapeHtml(h.chatName)}</span><span class="cl-cross-date">${escapeHtml(h.date)}</span></div><div class="cl-cross-snip">${h.snippetHtml}</div>`;
+      btn.addEventListener('click', () => openKeptChatAtHit(h));
+      frag.appendChild(btn);
+    }
+  }
+  host.replaceChildren(frag);
+}
 for (const id of ['lib-search', 'cl-search']) {
   $(id) && $(id).addEventListener('input', () => {
     clearTimeout(_libSearchTimer);
     _libSearchTimer = setTimeout(() => refreshRecentChats(), 80);
+    if (id === 'cl-search') {
+      clearTimeout(_crossSearchTimer);
+      const val = $(id).value;
+      if (val.trim().length < 2) runCrossChatSearch('');
+      else _crossSearchTimer = setTimeout(() => runCrossChatSearch(val), 260);
+    }
   });
 }
 /* The rail (wide screens): chats, open an export, how it works, settings. */
@@ -249,4 +304,3 @@ $('rail-settings').addEventListener('click', () => openSettings());
 /* Narrow screens: back to the chat list, as WhatsApp does (the same as
    "Load a different chat"; a kept chat opens again with one tap). */
 $('back-to-list').addEventListener('click', () => location.reload());
-

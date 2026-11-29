@@ -129,6 +129,24 @@ function _cmdkBuild(q) {
     out.push({ icon: 'chats', label: t('cmdk.chat', { name }), run: async () => { if (!(await openKeptChat(meta.chatId))) (IS_IOS ? $('in-zip') : $('in-folder')).click(); } });
     if (!ql && out.length > 12) break;
   }
+  if (ql.length >= 2 && typeof runCrossChatSearch === 'function') {
+    const rawQ = q.trim();
+    out.push({
+      icon: 'chats',
+      label: t('cmdk.searchAllChats', { q: truncateText(rawQ, 32) }),
+      run: () => {
+        setImmersive(false);
+        const inp = $('cl-search');
+        if (inp) {
+          if (inp.parentNode) inp.parentNode.style.display = '';
+          inp.value = rawQ;
+          inp.focus();
+          refreshRecentChats();
+        }
+        runCrossChatSearch(rawQ);
+      },
+    });
+  }
   if (chat && ql.length >= 1) out.push({ icon: 'search', label: t('cmdk.searchFor', { q: truncateText(q.trim(), 40) }), run: () => { $('search-input').value = q.trim(); doSearch(q.trim()); } });
   return out;
 }

@@ -1222,6 +1222,25 @@
   .sp-suggest-btn { min-height: 32px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .sp-suggest-btn:hover { border-color: var(--accent); }
   .sp-suggest-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Search 2.0: compact date range row in search panel */
+  .sp-date-row { display: flex; align-items: center; gap: 6px; }
+  .sp-date-in { flex: 1; min-width: 0; font-size: 11.5px; padding: 4px 6px; }
+  .sp-date-sep { color: var(--text-dim); font-size: 12px; flex: none; }
+
+  /* Cross-chat search results in the chat list pane */
+  .cl-cross { border-top: 1px solid var(--border); padding: 8px 10px 14px; display: flex; flex-direction: column; gap: 6px; max-height: 46%; overflow-y: auto; }
+  .cl-cross[hidden] { display: none; }
+  .cl-cross-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-dim); padding: 2px 4px; }
+  .cl-cross-hit { display: flex; flex-direction: column; gap: 2px; text-align: left; width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+  .cl-cross-hit:hover { border-color: var(--accent); background: var(--panel-2); }
+  .cl-cross-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cl-cross-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--accent-ink, var(--accent)); font-weight: 600; }
+  .cl-cross-date { color: var(--text-dim); font-weight: 400; font-variant-numeric: tabular-nums; flex: none; }
+  .cl-cross-snip { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-cross-snip mark { background: var(--highlight); color: var(--text); padding: 0 2px; border-radius: 2px; font-weight: 600; }
+  .cl-cross-note { font-size: 12px; color: var(--text-dim); padding: 4px; }
+
   /* ---------- Main + chat ---------- */
   #main-content {
     flex: 1;
@@ -1706,6 +1725,12 @@
     border-radius: 2px 2px 0 0; background: var(--accent); opacity: .3; transition: opacity .15s; }
   .tl-bar:hover::before { opacity: .55; }
   .tl-bar.on::before { opacity: 1; }
+  /* Search heatmap on the time river: lit months show where matches spiked. */
+  .tl-river.has-search .tl-bar::before { opacity: .16; }
+  .tl-river.has-search .tl-bar.on::before { opacity: .45; }
+  .tl-bar.has-hits::after { content: ""; position: absolute; left: 0; right: 1px; bottom: 0; height: calc(var(--hit-h, .3) * 100%);
+    border-radius: 2px 2px 0 0; background: #e0a100; opacity: .92; pointer-events: none; transition: opacity .15s; }
+  .tl-bar.has-hits:hover::after { opacity: 1; }
   .tl-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
   .tl-years { position: absolute; inset: 0; pointer-events: none; }
   /* A year: a line through the bars, its number under the slider (an axis
@@ -3007,7 +3032,7 @@
     font-style: normal;
   }
 
-  .msg-text { white-space: pre-wrap; }
+  .msg-text { white-space: pre-wrap; text-autospace: normal; }
   .msg-text a { color: #53bdeb; text-decoration: underline; }
 
   .highlight {
@@ -3015,6 +3040,15 @@
     border-radius: 2px;
     padding: 0 1px;
     color: #fff;
+  }
+  /* CSS Custom Highlight API (zero DOM mutation, preserves rich formatting & links). */
+  ::highlight(wa-search-all) {
+    background-color: rgba(245, 200, 66, 0.36);
+    color: inherit;
+  }
+  ::highlight(wa-search-current) {
+    background-color: var(--highlight);
+    color: #ffffff;
   }
 
   /* ---------- Media bubbles ---------- */
@@ -3026,6 +3060,12 @@
     min-width: 180px;
     min-height: 60px;
     background: rgba(0,0,0,0.18);
+  }
+  .media-wrap.audio-wrap {
+    background: transparent;
+    min-height: 52px;
+    margin: 0 0 2px;
+    overflow: visible;
   }
 
   .media-wrap.sticker-wrap {
@@ -3089,6 +3129,7 @@
   }
   .media-placeholder.image { aspect-ratio: 4/3; }
   .media-placeholder.video { aspect-ratio: 16/9; }
+  .media-placeholder.audio { min-height: 52px; height: 52px; width: min(272px, 100%); }
   .media-placeholder.sticker { width: 120px; height: 120px; background: transparent; }
 
   .media-spinner {
@@ -3126,6 +3167,11 @@
     border-radius: 6px;
     background: #000;
   }
+  /* Inline GIF (.mp4) loop — plays muted like WhatsApp with a GIF badge. */
+  .media-gif-box { position: relative; display: inline-block; max-width: 320px; width: 100%; cursor: pointer; }
+  .media-gif-box .media-video { max-width: 320px; }
+  .gif-badge { position: absolute; top: 8px; left: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.62); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; pointer-events: none; }
+  .media-gif-box.paused .gif-badge::after { content: " ❚❚"; }
 
   .media-audio {
     display: block;
@@ -3133,6 +3179,104 @@
     max-width: 100%;
     height: 40px;
   }
+  /* Voice Note Player 2.0: WhatsApp-style inline waveform bubble */
+  .vn-player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(276px, 100%);
+    min-height: 52px;
+    padding: 6px 4px 4px;
+    box-sizing: border-box;
+    user-select: none;
+  }
+  .vn-play {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent-fill, var(--accent));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: none;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .vn-play:hover { transform: scale(1.06); }
+  .vn-play:active { transform: scale(0.95); }
+  .vn-play svg.ic { width: 16px; height: 16px; }
+  .vn-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .vn-wave {
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .vn-wave:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .vn-bar {
+    flex: 1;
+    min-width: 2px;
+    height: calc(var(--p, 35) * 1%);
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.28;
+    transition: opacity 0.08s ease, background-color 0.08s ease;
+  }
+  .vn-bar.played { background: var(--accent-ink, var(--accent)); opacity: 0.95; }
+  .vn-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .me .vn-foot { color: inherit; opacity: 0.85; }
+  .vn-speed {
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    flex: none;
+  }
+  .vn-speed:hover { border-color: var(--accent); }
+  .vn-speed:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* Floating voice-note mini-player (shown when scrolling away from active voice note) */
+  .voice-mini-bar {
+    position: fixed;
+    left: var(--chat-mid, 50%);
+    top: calc(var(--topbar-h, 60px) + 46px);
+    transform: translateX(-50%);
+    z-index: var(--z-chat-sticky);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border-2);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+    color: var(--text);
+    max-width: min(440px, 92vw);
+    width: max-content;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .voice-mini-bar[hidden] { display: none; }
+  .vn-mini-btn { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent-fill, var(--accent)); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .vn-mini-btn svg.ic { width: 14px; height: 14px; }
+  .vn-mini-info { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0 2px; min-width: 0; max-width: 140px; text-align: left; }
+  .vn-mini-sender { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .vn-mini-time { font-size: 10.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .vn-mini-track { width: 88px; height: 5px; border-radius: 3px; background: var(--border-2); overflow: hidden; cursor: pointer; flex: none; }
+  .vn-mini-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 3px; }
+  .vn-mini-close { width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--text-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .vn-mini-close:hover { background: var(--panel-2); color: var(--text); }
+  .vn-mini-close svg.ic { width: 14px; height: 14px; }
 
   .media-file {
     display: flex;
@@ -3441,6 +3585,29 @@
     margin-top: 2px;
   }
 
+  .lb-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .lb-tools .icon-btn { color: rgba(255,255,255,0.9); width: 34px; height: 34px; }
+  .lb-tools .icon-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .lb-tools .icon-btn[aria-expanded="true"] { background: rgba(255,255,255,0.22); color: #fff; }
+  .lb-zoom-pct {
+    min-width: 44px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font: inherit;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .lb-zoom-pct:hover { background: rgba(255,255,255,0.18); }
+
   .lb-content {
     flex: 1;
     display: flex;
@@ -3449,6 +3616,7 @@
     overflow: hidden;
     padding: 0 60px;
     position: relative;
+    touch-action: none;
   }
 
   .lb-content img,
@@ -3457,7 +3625,42 @@
     max-height: 100%;
     object-fit: contain;
     user-select: none;
+    transform-origin: center center;
+    transition: transform 0.14s ease-out;
+    will-change: transform;
   }
+  .lb-content.is-dragging img { transition: none; cursor: grabbing; }
+  .lb-content.is-zoomed img { cursor: grab; }
+  .lb-content.is-dragging.is-zoomed img { cursor: grabbing; }
+  @media (max-width: 600px) {
+    .lb-content { padding: 0 10px; }
+    .lb-tools .lb-zoom-pct { display: none; }
+  }
+
+  .lb-exif {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    width: min(290px, 86vw);
+    max-height: calc(100% - 20px);
+    overflow-y: auto;
+    background: rgba(17, 27, 33, 0.94);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: #f0f4f7;
+    font-size: 12.5px;
+    z-index: 4;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .lb-exif[hidden] { display: none; }
+  .lb-exif-h { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: #fff; }
+  .lb-exif-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: baseline; }
+  .lb-exif-k { color: rgba(255,255,255,0.68); font-size: 11.5px; white-space: nowrap; }
+  .lb-exif-v { color: #fff; word-break: break-word; font-variant-numeric: tabular-nums; }
+  .lb-exif-none { color: rgba(255,255,255,0.72); font-style: italic; margin-top: 8px; }
 
   .lb-nav {
     position: absolute;
@@ -3474,6 +3677,7 @@
     align-items: center;
     justify-content: center;
     transition: background 0.15s;
+    z-index: 3;
   }
   .lb-nav:hover { background: rgba(255,255,255,0.2); }
   .lb-nav.prev { left: 14px; }
@@ -3481,24 +3685,55 @@
   .lb-nav:disabled { opacity: 0.3; cursor: default; }
 
   .lb-footer {
-    padding: 12px 20px 16px;
-    color: var(--text-dim);
+    padding: 8px 20px 14px;
+    color: rgba(255,255,255,0.82);
     font-size: 12px;
     text-align: center;
-    background: linear-gradient(0deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+    background: linear-gradient(0deg, rgba(0,0,0,0.72) 0%, transparent 100%);
     flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
   }
+  .lb-footer-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; }
+  .lb-strip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    max-width: min(760px, 94vw);
+    overflow-x: auto;
+    padding: 2px 4px;
+    scrollbar-width: none;
+  }
+  .lb-strip::-webkit-scrollbar { display: none; }
+  .lb-strip[hidden] { display: none; }
+  .lb-thumb {
+    width: 42px; height: 42px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: rgba(255,255,255,0.08);
+    padding: 0;
+    cursor: pointer;
+    flex: none;
+    opacity: 0.65;
+    transition: opacity 0.14s, border-color 0.14s, transform 0.14s;
+  }
+  .lb-thumb:hover { opacity: 0.92; }
+  .lb-thumb.active { opacity: 1; border-color: #fff; transform: scale(1.06); }
+  .lb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
   .lb-footer .lb-download {
-    color: var(--accent-ink, var(--accent));
+    color: #7ee2c6;
     text-decoration: none;
     margin: 0 8px;
   }
   .lb-footer .lb-download:hover { text-decoration: underline; }
   .lb-footer .lb-action {
     background: transparent;
-    border: 1px solid var(--accent);
-    color: var(--accent-ink, var(--accent));
+    border: 1px solid #7ee2c6;
+    color: #7ee2c6;
     padding: 3px 10px;
     border-radius: 14px;
     font-size: 11.5px;
@@ -3507,7 +3742,16 @@
     font-family: inherit;
     transition: background 0.15s;
   }
-  .lb-footer .lb-action:hover { background: rgba(0,168,132,0.15); }
+  .lb-footer .lb-action:hover { background: rgba(126,226,198,0.16); }
+
+  /* View Transitions API hero zoom for lightbox */
+  ::view-transition-old(lb-hero), ::view-transition-new(lb-hero) {
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(lb-hero), ::view-transition-new(lb-hero) { animation-duration: 0.01ms; }
+  }
 
   /* ---------- In-place media player (video / audio from gallery) ----------
      Reuses the lightbox layout but kept as a SEPARATE overlay so the gallery
@@ -5513,10 +5757,52 @@
     padding-left: 4px;
     font-weight: 500;
   }
+  .gal-years {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .gal-years[hidden] { display: none; }
+  .gal-year-btn {
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    flex: none;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .gal-year-btn:hover, .gal-year-btn.active {
+    background: var(--accent-fill, var(--accent));
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .gal-year-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .gal-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 6px;
+  }
+  /* Justified row layout (Flickr / Google Photos style, 07-gallery.js) */
+  #gallery.gal-justified .gal-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: stretch;
+  }
+  #gallery.gal-justified .gal-item {
+    aspect-ratio: auto;
+    flex: 0 0 auto;
   }
   .gal-item {
     aspect-ratio: 1 / 1;
@@ -5815,7 +6101,7 @@
 <!-- Icon set (Phase 5): our own line icons, one style — 24-unit grid,
      1.8 stroke, round ends — drawn for this viewer. Used as
      <svg class="ic"><use href="#i-name"/></svg> (icon() in the script). -->
-<svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d='M12 5v14M5 12h14'/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d='M12 5.5h.01M12 12h.01M12 18.5h.01' stroke-width='3.2'/></symbol></svg>
+<svg id="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-gallery" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='17' height='15' rx='3'/><circle cx='9' cy='10' r='1.7'/><path d='M4 17.5l4.6-4.4 3.4 3.2 2.6-2.4 5.4 5'/></symbol><symbol id="i-memories" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/><path d='M19 2.8v3.4M17.3 4.5h3.4'/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d='M12 3.6l2.6 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.2 2.7 1-5.7-4.1-4 5.7-.8z'/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d='M4 7h8.5M16.5 7H20M4 17h2.5M10.5 17H20'/><circle cx='14.5' cy='7' r='2.2'/><circle cx='8.5' cy='17' r='2.2'/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d='M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19'/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d='M13.5 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10'/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d='M4.5 5.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.8V14h-1A1.5 1.5 0 0 1 3 12.5V7a1.5 1.5 0 0 1 1.5-1.5z'/><path d='M15 9h4.5A1.5 1.5 0 0 1 21 10.5V16a1.5 1.5 0 0 1-1.5 1.5h-1v2.8L15 17.5h-3.5'/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d='M6.5 14.5L12 9l5.5 5.5'/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d='M6.5 9.5L12 15l5.5-5.5'/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d='M14.5 6l-6 6 6 6'/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d='M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17'/><rect x='7' y='13.5' width='10' height='6.5' rx='1'/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' stroke-width='2.6'/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx='12' cy='12' r='4'/><path d='M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4'/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d='M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5V20'/></symbol><symbol id="i-words" viewBox="0 0 24 24"><path d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9A1.5 1.5 0 0 1 19 16.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/><path d='M7.5 9h9M7.5 12.5h5.5'/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='15' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01' /></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx='9' cy='8.5' r='3.2'/><path d='M3.5 19.5c.5-3.4 2.8-5.3 5.5-5.3s5 1.9 5.5 5.3'/><path d='M15.3 5.4a3.1 3.1 0 0 1 0 6.2M17.2 14.5c1.9.6 3 2.4 3.3 5'/></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d='M5 19.5v-8M10 19.5V5M15 19.5v-6M20 19.5V9M3.5 19.5h17'/></symbol><symbol id="i-keepsake" viewBox="0 0 24 24"><path d='M6 4h11.5A1.5 1.5 0 0 1 19 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h13'/><path d='M10 4v7l2-1.5 2 1.5V4'/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/></symbol><symbol id="i-phone-missed" viewBox="0 0 24 24"><path d='M8.6 3.9l-2.4.6a2 2 0 0 0-1.5 2.1c.8 6.5 6.2 11.9 12.7 12.7a2 2 0 0 0 2.1-1.5l.6-2.4a1 1 0 0 0-.6-1.2l-3-1.2a1 1 0 0 0-1.1.3l-1.2 1.4a11 11 0 0 1-5.1-5.1l1.4-1.2a1 1 0 0 0 .3-1.1L9.8 4.5a1 1 0 0 0-1.2-.6z'/><path d='M15 4l5 5M20 4l-5 5'/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x='3.5' y='6.5' width='12' height='11' rx='2.5'/><path d='M15.5 10.5l5-3v9l-5-3'/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d='M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 9h3.5A1.5 1.5 0 0 1 20 10.5V20M3.5 20h17M8.5 8h3M8.5 11.5h3M8.5 15h3'/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x='5' y='10.5' width='14' height='9.5' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2'/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx='12' cy='13.2' r='7.3'/><path d='M12 9.5v3.7l2.4 1.6M9.5 3h5'/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d='M9 4.5h6l-1 5 3 3v1.5H7V12.5l3-3z'/><path d='M12 14v6'/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x='9' y='3.5' width='6' height='10.5' rx='3'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d='M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z'/><circle cx='12' cy='13.2' r='3.3'/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x='3.5' y='5' width='17' height='14' rx='2.5'/><path d='M10 9.3v5.4l4.5-2.7z'/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d='M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5'/></symbol><symbol id="i-attach" viewBox="0 0 24 24"><path d='M19 11.5l-6.6 6.6a4.2 4.2 0 0 1-6-6l7.3-7.3a2.8 2.8 0 0 1 4 4l-7.1 7.1a1.4 1.4 0 0 1-2-2L15 7.5'/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2'/><path d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/></symbol><symbol id="i-place" viewBox="0 0 24 24"><path d='M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z'/><circle cx='12' cy='10' r='2.3'/></symbol><symbol id="i-poll" viewBox="0 0 24 24"><path d='M5 6.5h8M5 12h14M5 17.5h5'/></symbol><symbol id="i-contact" viewBox="0 0 24 24"><circle cx='12' cy='8.8' r='3.5'/><path d='M5.5 19.5c.7-3.6 3.3-5.6 6.5-5.6s5.8 2 6.5 5.6'/></symbol><symbol id="i-sticker" viewBox="0 0 24 24"><path d='M20.5 12.5a8.5 8.5 0 1 1-9-9c.3 4.7 4.3 8.7 9 9z'/><path d='M20.5 12.5c-4.4.4-8.6-3.6-9-9'/><path d='M8.5 11h.01M9 15.5c1.4 1.2 3.6 1.2 5 0' /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.2a4 4 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z'/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d='M8 5.5v13l10.5-6.5z' fill='currentColor'/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14'/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d='M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10'/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d='M15.5 4.5l4 4L9 19l-4.8.8.8-4.8z'/><path d='M13.5 6.5l4 4'/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5.5M12 7.8h.01'/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c2.4 2.6 3.6 5.5 3.6 8.5S14.4 17.9 12 20.5c-2.4-2.6-3.6-5.5-3.6-8.5S9.6 6.1 12 3.5z'/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d='M4 7h3.5c4.5 0 4.5 10 9 10H20M17 14l3 3-3 3M4 17h3.5c1.8 0 2.8-1.6 3.6-3.5M20 7h-3.5c-1.8 0-2.8 1.6-3.6 3.5M17 4l3 3-3 3'/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d='M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z'/><path d='M18.5 16.5v4M16.5 18.5h4'/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d='M5 12.5l4.5 4.5L19 7.5'/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d='M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5'/></symbol><symbol id="i-once" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5' stroke-dasharray='3 2.2'/><path d='M10.8 9.5l1.7-1.2v7.5'/></symbol><symbol id="i-block" viewBox="0 0 24 24"><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d='M9 17.5V5.5l10-2v12'/><circle cx='6.5' cy='17.5' r='2.5'/><circle cx='16.5' cy='15.5' r='2.5'/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d='M4.5 7h15M4.5 12h15M4.5 17h15'/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d='M12 4l9 15.5H3z'/><path d='M12 10v4.5M12 17.2h.01'/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d='M9.5 6l6 6-6 6'/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d='M12 5v14M5 12h14'/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d='M12 5.5h.01M12 12h.01M12 18.5h.01' stroke-width='3.2'/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x='6.5' y='5' width='3.8' height='14' rx='1' fill='currentColor'/><rect x='13.7' y='5' width='3.8' height='14' rx='1' fill='currentColor'/></symbol><symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5M10.5 8v5M8 10.5h5'/></symbol><symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5M8 10.5h5'/></symbol><symbol id="i-rotate" viewBox="0 0 24 24"><path d='M19 12a7 7 0 1 1-2.1-5L19 9'/><path d='M19 4.5V9h-4.5'/></symbol><symbol id="i-layout-rows" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='10' height='6.5' rx='1.5'/><rect x='15.5' y='4.5' width='5' height='6.5' rx='1.5'/><rect x='3.5' y='13' width='6' height='6.5' rx='1.5'/><rect x='11.5' y='13' width='9' height='6.5' rx='1.5'/></symbol><symbol id="i-layout-grid" viewBox="0 0 24 24"><rect x='3.5' y='4.5' width='7.5' height='6.5' rx='1.5'/><rect x='13' y='4.5' width='7.5' height='6.5' rx='1.5'/><rect x='3.5' y='13' width='7.5' height='6.5' rx='1.5'/><rect x='13' y='13' width='7.5' height='6.5' rx='1.5'/></symbol></svg>
 
 <header id="topbar">
   <!-- Phones and narrow windows: back to the chat list, as in WhatsApp. -->
@@ -5917,6 +6203,7 @@
       <input type="search" id="cl-search" class="cl-search" data-i18n-placeholder="library.filterPlaceholder" placeholder="Filter chats by name…" autocomplete="off" />
     </div>
     <div id="cl-list" class="cl-list"></div>
+    <div id="cl-cross" class="cl-cross" hidden></div>
   </div>
 </aside>
 
@@ -5958,6 +6245,7 @@
         <select id="sp-sort" class="sp-sort" data-i18n-aria="aria.sortResults" aria-label="Sort results">
           <option value="oldest" data-i18n="search.sortOldest">Oldest first</option>
           <option value="newest" data-i18n="search.sortNewest">Newest first</option>
+          <option value="relevant" data-i18n="search.sortRelevant">Most relevant</option>
           <option value="longest" data-i18n="search.sortLongest">Longest message</option>
           <option value="shortest" data-i18n="search.sortShortest">Shortest message</option>
         </select>
@@ -5974,6 +6262,11 @@
           <option value="audio" data-i18n="search.filterAudio">Audio</option>
           <option value="link" data-i18n="search.filterLink">Links</option>
         </select>
+      </div>
+      <div class="sp-date-row">
+        <input id="sp-filter-from" type="date" class="sp-sort sp-date-in" data-i18n-aria="search.dateFrom" aria-label="From date" />
+        <span class="sp-date-sep" aria-hidden="true">–</span>
+        <input id="sp-filter-to" type="date" class="sp-sort sp-date-in" data-i18n-aria="search.dateTo" aria-label="To date" />
       </div>
     </div>
     <button type="button" class="sp-ai" id="sp-ai" data-i18n="ai.fromSearch" hidden>Copy these results for AI…</button>
@@ -6080,15 +6373,26 @@
       <div class="lb-title" id="lb-title"></div>
       <div class="lb-counter" id="lb-counter"></div>
     </div>
+    <div class="lb-tools">
+      <button class="icon-btn" id="lb-zoom-out" type="button" data-i18n-title="lb.zoomOut" title="Zoom out (-)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-zoom-out"/></svg></button>
+      <button class="lb-zoom-pct" id="lb-zoom-reset" type="button" data-i18n-title="lb.zoomReset" title="Reset zoom (0)">100%</button>
+      <button class="icon-btn" id="lb-zoom-in" type="button" data-i18n-title="lb.zoomIn" title="Zoom in (+)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-zoom-in"/></svg></button>
+      <button class="icon-btn" id="lb-rotate" type="button" data-i18n-title="lb.rotate" title="Rotate 90° (R)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-rotate"/></svg></button>
+      <button class="icon-btn" id="lb-exif-btn" type="button" data-i18n-title="lb.info" title="Photo details (I)" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-info"/></svg></button>
+    </div>
   </div>
   <div class="lb-content" id="lb-content">
     <button class="lb-nav prev" id="lb-prev" data-i18n-title="btn.lbPrev" title="Previous (←)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
     <button class="lb-nav next" id="lb-next" data-i18n-title="btn.lbNext" title="Next (→)"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-forward"/></svg></button>
+    <aside class="lb-exif" id="lb-exif" hidden></aside>
   </div>
   <div class="lb-footer">
-    <span id="lb-info"></span>
-    <button class="lb-action" id="lb-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
-    <a class="lb-download" id="lb-download" data-i18n="btn.download" download>Download</a>
+    <div class="lb-strip" id="lb-strip" hidden></div>
+    <div class="lb-footer-row">
+      <span id="lb-info"></span>
+      <button class="lb-action" id="lb-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
+      <a class="lb-download" id="lb-download" data-i18n="btn.download" download>Download</a>
+    </div>
   </div>
 </div>
 
@@ -6109,6 +6413,19 @@
     <button class="mp-action" id="mp-locate" data-i18n-title="btn.lbLocateTitle" title="Jump to this message in the chat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg><span data-i18n="btn.lbLocate">Locate in chat</span></button>
     <a class="mp-download" id="mp-download" data-i18n="btn.download" download>Download</a>
   </div>
+</div>
+
+<!-- ============ Floating voice-note mini-player ============
+  Stays active when the reader scrolls away from a playing voice note. -->
+<div id="voice-mini-bar" class="voice-mini-bar" hidden role="region" data-i18n-aria="voice.miniBar" aria-label="Voice note player">
+  <button type="button" class="vn-mini-btn" id="vn-mini-play" data-i18n-title="voice.playPause" title="Play or pause"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></button>
+  <button type="button" class="vn-mini-info" id="vn-mini-jump" data-i18n-title="voice.jump" title="Jump to voice note">
+    <span class="vn-mini-sender" id="vn-mini-sender"></span>
+    <span class="vn-mini-time" id="vn-mini-time">0:00</span>
+  </button>
+  <div class="vn-mini-track" id="vn-mini-track"><div class="vn-mini-fill" id="vn-mini-fill"></div></div>
+  <button type="button" class="vn-speed vn-mini-speed" id="vn-mini-speed" data-i18n-title="voice.speed" title="Playback speed">1×</button>
+  <button type="button" class="vn-mini-close" id="vn-mini-close" data-i18n-title="btn.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
 </div>
 
 <!-- ============ "Back to ..." pill ============
@@ -6461,6 +6778,8 @@
       <option value="oldest" data-i18n="gallery.sortOldest">Oldest first</option>
       <option value="type" data-i18n="gallery.sortType">Group by type</option>
     </select>
+    <!-- Layout toggle: Square grid vs Justified uncropped rows -->
+    <button class="gal-select-btn" id="gal-layout-btn" type="button" data-i18n-title="gallery.layoutTitle" title="Switch between square and justified photo layout" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layout-rows"/></svg><span data-i18n="gallery.justified">Justified</span></button>
     <!-- Multi-select controls. Hidden until the user enters select mode. -->
     <button class="gal-select-btn" id="gal-select-btn" data-i18n-title="gallery.selectTitle" title="Select multiple to download"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-i18n="gallery.select">Select</span></button>
     <button class="gal-select-btn" id="gal-select-all" data-i18n="gallery.selectAll" style="display:none">Select all</button>
@@ -6468,6 +6787,7 @@
     <button class="gal-select-btn gal-download-btn" id="gal-download-zip" style="display:none"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg> <span id="gal-dl-label" data-i18n="gallery.downloadShort">Download</span> <span id="gal-dl-count">0</span></button>
     <button class="gal-select-btn" id="gal-select-cancel" data-i18n="gallery.cancel" style="display:none">Cancel</button>
   </div>
+  <div class="gal-years" id="gal-years" hidden></div>
   <div class="gal-body" id="gal-body" tabindex="0" role="region" data-i18n-aria="gallery.region" aria-label="Photos, videos and files"></div>
 </div>
 
@@ -7127,7 +7447,7 @@ const STRINGS = {
     'man.look': "<p>⚙ → <strong>Settings</strong>. Every change applies at once; nothing needs saving. Its pages:</p><ul><li><strong>Reading</strong> — language, text size, font (System, or a bookish Serif), bubble width, chat column width, density.</li><li><strong>Look</strong> — <strong>Theme</strong> (the surfaces: Bright, Light, Clean, Dark), <strong>Skin</strong> (the decoration: None, Panda, Pig — with its pattern), <strong>Accent</strong> (a palette of fourteen colours — or any colour of your own from its last swatch), and a <strong>wallpaper</strong> behind every chat.</li><li><strong>Behaviour</strong> — small habits: reopen a chat where you left off, hide photos the export holds twice, find a photo’s place when you close it, the search panel, a new Story every day.</li><li><strong>Your data</strong> — backups, kept chat text, cached previews.</li><li><strong>About</strong> — the version, the promises, this manual.</li></ul><h4>The panda</h4><p>You start on <strong>Light + Panda + Bamboo</strong> — the green one, with the panda. Prefer the viewer to go dark when your device does? Tick <strong>Follow this device’s dark mode</strong> under Theme. Every one of the 168 mixes keeps text readable (we checked; the panda insisted).</p><h4>Emoji</h4><p>Emoji are drawn in Noto Color Emoji, built into the file, so they look the same on every computer and Android phone. Safari shows Apple’s own.</p>",
     'man.data': "<h4>Where things live</h4><p>In this browser, on this device: the names, photos, bookmarks, notes and corrections you added; the text of chats you opened (so the list can reopen them); small photo previews (forgotten after 30 days unused); your settings. <strong>Never</strong> the photos and videos themselves, and never anywhere else.</p>",
     'man.data2': "<h4>Backups</h4><p>Settings → Your data → <strong>Export backup</strong> saves one <code>.json</code> with everything you added. It does <em>not</em> contain the chats or photos — but it does hold the text of your bookmarked messages, so keep it private. <strong>Import backup</strong> on another device, open your export, and it all reappears.</p><h4>An archive copy, for decades</h4><p>⚙ → <strong>Save an archive copy…</strong>: one <code>.zip</code> with the export byte for byte, a <code>chat.html</code> that needs no script, a plain <code>chat.txt</code> and your notes. Readable in 2050, with or without this viewer.</p><h4>What it will never do</h4><p>Upload anything. Change or delete your export. Offer a “forget all memories” button. Track you. Show ads. Ask you to rate it five stars.</p>",
-    'man.keys': "<table class=\"man-keys\"><thead><tr><th>Key</th><th>Where</th><th>What it does</th></tr></thead><tbody><tr><td><kbd>Ctrl/⌘ F</kbd></td><td>a chat</td><td>Go to the search box</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Shift Enter</kbd></td><td>search box</td><td>Next / previous match</td></tr><tr><td><kbd>Ctrl/⌘ K</kbd></td><td>anywhere</td><td>Search or jump: a date, a word, a chat, a command</td></tr><tr><td><kbd>F</kbd></td><td>a chat</td><td>Immersive reading on / off</td></tr><tr><td><kbd>B</kbd></td><td>a chat</td><td>Bookmark the message in the middle of the screen</td></tr><tr><td><kbd>Esc</kbd></td><td>anywhere</td><td>Close whatever is on top (one thing at a time)</td></tr><tr><td>Back</td><td>phone / browser</td><td>The same as Esc</td></tr><tr><td><kbd>← →</kbd></td><td>a photo</td><td>Previous / next picture</td></tr><tr><td>Arrows, <kbd>Enter</kbd></td><td>Gallery</td><td>Move between tiles, open one</td></tr><tr><td><kbd>← →</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>timeline · river</td><td>Move through the chat · between months</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>a bookmark note</td><td>Save / cancel</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>the header</td><td>Open This day from the chat’s name</td></tr><tr><td><kbd>↑ ↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>Settings · this manual</td><td>Move between pages</td></tr></tbody></table><p>Shortcuts never fire while you’re typing in a box, so “B” in a search is just a B.</p>",
+    'man.keys': "<table class=\"man-keys\"><thead><tr><th>Key</th><th>Where</th><th>What it does</th></tr></thead><tbody><tr><td><kbd>Ctrl/⌘ F</kbd></td><td>a chat</td><td>Go to the search box</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Shift Enter</kbd></td><td>search box</td><td>Next / previous match</td></tr><tr><td><kbd>Ctrl/⌘ K</kbd></td><td>anywhere</td><td>Search or jump: a date, a word, a chat, a command</td></tr><tr><td><kbd>F</kbd></td><td>a chat</td><td>Immersive reading on / off</td></tr><tr><td><kbd>B</kbd></td><td>a chat</td><td>Bookmark the message in the middle of the screen</td></tr><tr><td><kbd>Alt ←</kbd> / <kbd>Alt →</kbd></td><td>a chat</td><td>Jump back / forward in your reading history</td></tr><tr><td><kbd>Esc</kbd></td><td>anywhere</td><td>Close whatever is on top (one thing at a time)</td></tr><tr><td>Back</td><td>phone / browser</td><td>The same as Esc</td></tr><tr><td><kbd>← →</kbd></td><td>a photo</td><td>Previous / next picture</td></tr><tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> <kbd>R</kbd> <kbd>I</kbd></td><td>a photo</td><td>Zoom in / out / reset, rotate 90°, photo details</td></tr><tr><td>Arrows, <kbd>Enter</kbd></td><td>Gallery</td><td>Move between tiles, open one (Shift+Click selects a range)</td></tr><tr><td><kbd>← →</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>timeline · river</td><td>Move through the chat · between months</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>a bookmark note</td><td>Save / cancel</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>the header</td><td>Open This day from the chat’s name</td></tr><tr><td><kbd>↑ ↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>Settings · this manual</td><td>Move between pages</td></tr></tbody></table><p>Shortcuts never fire while you’re typing in a box, so “B” in a search is just a B.</p>",
     'man.help': "<dl class=\"man-faq\"><dt>WhatsApp has no “Export chat” for this chat</dt><dd>Someone in it turned on <strong>Advanced Chat Privacy</strong>; then nobody can export it. An export made before that still opens here.</dd><dt>“This doesn’t look like a WhatsApp chat”</dt><dd>What you dropped has no chat text in it (a photo, a PDF). Drop the export <code>.zip</code> itself, or the folder that holds the chat <code>.txt</code>.</dd><dt>“This ZIP is damaged” / “not a ZIP”</dt><dd>The file was cut short on its way. Export or copy it again. An encrypted ZIP: unpack it first and drop the folder.</dd><dt>Photos say “not included”</dt><dd>WhatsApp left them out (older than ~10,000 messages, or exported without media).</dd><dt>Dates look swapped (3 May shows as 5 March)</dt><dd>Right-click any message → <strong>Not right?</strong> → day and month order.</dd><dt>My bookmarks are gone</dt><dd>Another browser, a private window or cleared site data starts empty. Import your backup and open the export again.</dd><dt>Something looks stuck</dt><dd>⚙ → <strong>Refresh chat view</strong> rebuilds what’s on screen. Still odd? ⚙ → <strong>Load a different chat</strong>.</dd><dt>It feels slow</dt><dd>A 123,000-message chat opens in two to three seconds on an ordinary computer; half a million works too. Give it a moment — and a cup of tea.</dd><dt>Found a bug?</dt><dd>Right-click the line → <strong>Copy line for a report</strong>: your words are replaced, only the shape is kept, so you can send it to anyone.</dd></dl><p>The full manual, with every detail, comes with the viewer: <code>docs/MANUAL.md</code> (English) and <code>docs/使用手册.md</code> (中文).</p>",
     'userSwitcher.title': 'Which one is me?',
     'userSwitcher.msgCount': '{n} messages',
@@ -7693,6 +8013,43 @@ const STRINGS = {
     'confirm.restore': 'Restore {n} chat profile{s} and your settings?\n\nIf a chat already exists locally, the imported version replaces it \u2014 except bookmarks you made since, which stay.',
     'settings.language': 'Language',
     'settings.showSearchPanel': 'Show search results panel when typing',
+    'search.sortRelevant': 'Most relevant',
+    'search.dateFrom': 'From date',
+    'search.dateTo': 'To date',
+    'search.crossTitle': 'Messages in kept chats',
+    'search.crossSearching': 'Searching kept chats…',
+    'search.crossNone': 'No messages found in kept chats.',
+    'search.crossMore': '{n} matching messages in kept chats',
+    'cmdk.searchAllChats': 'Search all kept chats for "{q}"',
+    'river.monthHits': '{month} — {hits} matches ({n} messages)',
+    'river.monthHitOne': '{month} — 1 match ({n} messages)',
+    'pill.backToReply': 'Back to reply',
+    'pill.backToPlace': 'Back to {date}',
+    'voice.playPause': 'Play or pause voice note',
+    'voice.speed': 'Change playback speed',
+    'voice.seek': 'Voice note position',
+    'voice.miniBar': 'Voice note player',
+    'voice.jump': 'Jump to this voice note',
+    'voice.opusHint': 'This browser cannot play .opus voice notes directly; try Chrome, Edge, Firefox, or iOS 18.4+.',
+    'media.gifToggle': 'Play or pause GIF',
+    'lb.zoomIn': 'Zoom in (+)',
+    'lb.zoomOut': 'Zoom out (-)',
+    'lb.zoomReset': 'Reset zoom (0)',
+    'lb.rotate': 'Rotate 90° (R)',
+    'lb.info': 'Photo details (I)',
+    'lb.exifTitle': 'Photo details',
+    'lb.exifSent': 'Sent',
+    'lb.exifSender': 'From',
+    'lb.exifSize': 'Size',
+    'lb.exifFile': 'File',
+    'lb.exifTaken': 'Taken',
+    'lb.exifCamera': 'Camera',
+    'lb.exifExposure': 'Exposure',
+    'lb.exifNone': 'No camera details in this file.',
+    'gallery.layoutTitle': 'Switch between square and justified photo layout',
+    'gallery.justified': 'Justified',
+    'gallery.square': 'Square',
+    'gallery.yearsLabel': 'Jump to year',
     'lang.label': '中文',
   },
   zh: {
@@ -8065,7 +8422,7 @@ const STRINGS = {
     'man.look': "<p>⚙ → <strong>设置</strong>。每个改动立刻生效，不用保存。它分成几页：</p><ul><li><strong>阅读</strong>——语言、文字大小、字体（系统字体，或像书一样的衬线）、气泡宽度、聊天列宽、密度。</li><li><strong>外观</strong>——<strong>主题</strong>（底色：明亮、浅色、简洁、深色）、<strong>皮肤</strong>（装饰：无、熊猫、小猪，以及它的图案）、<strong>强调色</strong>（十四种颜色的调色盘——最后一格可以选你自己的任何颜色），还有每个聊天背后的<strong>壁纸</strong>。</li><li><strong>习惯</strong>——一些小习惯：重新打开时回到上次读到的地方、隐藏导出里重复的照片、关掉照片时找到它的位置、搜索面板、每天一个新故事。</li><li><strong>你的数据</strong>——备份、保存的聊天文字、缓存的预览图。</li><li><strong>关于</strong>——版本、承诺，以及这本说明书。</li></ul><h4>熊猫</h4><p>一开始是<strong>浅色 + 熊猫 + 竹林</strong>——绿色的，有熊猫的那个。希望设备变深色时查看器也跟着变？在“主题”下勾选<strong>跟随这台设备的深色模式</strong>。168 种搭配全都保证文字清楚（我们查过，熊猫坚持的）。</p><h4>表情</h4><p>表情用内置在文件里的 Noto Color Emoji 来画，所以在每台电脑和安卓手机上都长得一样。Safari 会显示苹果自己的表情。</p>",
     'man.data': "<h4>东西都放在哪</h4><p>在这个浏览器、这台设备上：你加的名字、头像、收藏、笔记和更正；你打开过的聊天的文字（列表才能再打开它们）；小的照片预览（30 天不用就自动忘掉）；你的设置。照片和视频本身<strong>从不</strong>保存，也从不存到别的地方。</p>",
     'man.data2': "<h4>备份</h4><p>设置 → 你的数据 → <strong>导出备份</strong>，存成一个 <code>.json</code>，里面是你加过的所有东西。它<em>不</em>包含聊天和照片——但包含被收藏消息的文字，所以请放在私密的地方。在另一台设备上<strong>导入备份</strong>，再打开你的导出，一切都回来了。</p><h4>存档副本，放几十年</h4><p>⚙ → <strong>保存存档副本…</strong>：一个 <code>.zip</code>，里面有一字不差的导出、不需要脚本的 <code>chat.html</code>、纯文本的 <code>chat.txt</code> 和你的笔记。2050 年照样能读，有没有这个查看器都行。</p><h4>它永远不会做的事</h4><p>上传任何东西。改动或删除你的导出。提供“忘掉全部回忆”的按钮。追踪你。放广告。求你打五星好评。</p>",
-    'man.keys': "<table class=\"man-keys\"><thead><tr><th>按键</th><th>在哪里</th><th>作用</th></tr></thead><tbody><tr><td><kbd>Ctrl/⌘ F</kbd></td><td>聊天中</td><td>跳到搜索框</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Shift Enter</kbd></td><td>搜索框</td><td>下一个 / 上一个结果</td></tr><tr><td><kbd>Ctrl/⌘ K</kbd></td><td>任何地方</td><td>搜索或跳转：日期、词语、聊天、命令</td></tr><tr><td><kbd>F</kbd></td><td>聊天中</td><td>打开 / 关闭沉浸阅读</td></tr><tr><td><kbd>B</kbd></td><td>聊天中</td><td>收藏屏幕中间那条消息</td></tr><tr><td><kbd>Esc</kbd></td><td>任何地方</td><td>关掉最上面的东西（一次一个）</td></tr><tr><td>返回</td><td>手机 / 浏览器</td><td>跟 Esc 一样</td></tr><tr><td><kbd>← →</kbd></td><td>照片</td><td>上一张 / 下一张</td></tr><tr><td>方向键、<kbd>Enter</kbd></td><td>画廊</td><td>在缩略图之间移动、打开</td></tr><tr><td><kbd>← →</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>时间线 · 时间河</td><td>在聊天中移动 · 在月份之间移动</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>收藏的笔记</td><td>保存 / 取消</td></tr><tr><td><kbd>Tab</kbd>、<kbd>Enter</kbd></td><td>顶栏</td><td>从聊天名字打开“这一天”</td></tr><tr><td><kbd>↑ ↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>设置 · 这本说明书</td><td>在各页之间移动</td></tr></tbody></table><p>在输入框里打字时快捷键不会触发，所以搜索框里的 “B” 就只是一个 B。</p>",
+    'man.keys': "<table class=\"man-keys\"><thead><tr><th>按键</th><th>在哪里</th><th>作用</th></tr></thead><tbody><tr><td><kbd>Ctrl/⌘ F</kbd></td><td>聊天中</td><td>跳到搜索框</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Shift Enter</kbd></td><td>搜索框</td><td>下一个 / 上一个结果</td></tr><tr><td><kbd>Ctrl/⌘ K</kbd></td><td>任何地方</td><td>搜索或跳转：日期、词语、聊天、命令</td></tr><tr><td><kbd>F</kbd></td><td>聊天中</td><td>打开 / 关闭沉浸阅读</td></tr><tr><td><kbd>B</kbd></td><td>聊天中</td><td>收藏屏幕中间那条消息</td></tr><tr><td><kbd>Alt ←</kbd> / <kbd>Alt →</kbd></td><td>聊天中</td><td>在跳转历史中后退 / 前进</td></tr><tr><td><kbd>Esc</kbd></td><td>任何地方</td><td>关掉最上面的东西（一次一个）</td></tr><tr><td>返回</td><td>手机 / 浏览器</td><td>跟 Esc 一样</td></tr><tr><td><kbd>← →</kbd></td><td>照片</td><td>上一张 / 下一张</td></tr><tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> <kbd>R</kbd> <kbd>I</kbd></td><td>照片</td><td>放大 / 缩小 / 还原、旋转 90°、照片详情</td></tr><tr><td>方向键、<kbd>Enter</kbd></td><td>画廊</td><td>在缩略图之间移动、打开（Shift+点击可连选）</td></tr><tr><td><kbd>← →</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>时间线 · 时间河</td><td>在聊天中移动 · 在月份之间移动</td></tr><tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>收藏的笔记</td><td>保存 / 取消</td></tr><tr><td><kbd>Tab</kbd>、<kbd>Enter</kbd></td><td>顶栏</td><td>从聊天名字打开“这一天”</td></tr><tr><td><kbd>↑ ↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>设置 · 这本说明书</td><td>在各页之间移动</td></tr></tbody></table><p>在输入框里打字时快捷键不会触发，所以搜索框里的 “B” 就只是一个 B。</p>",
     'man.help': "<dl class=\"man-faq\"><dt>WhatsApp 里这个聊天没有“导出聊天”</dt><dd>聊天里有人打开了<strong>高级聊天隐私</strong>，这样谁都导出不了。在那之前导出的文件这里照样能打开。</dd><dt>“这看起来不像 WhatsApp 聊天”</dt><dd>你拖进来的东西里没有聊天文字（一张照片、一个 PDF）。请拖导出的 <code>.zip</code> 本身，或者装着聊天 <code>.txt</code> 的那个文件夹。</dd><dt>“这个 ZIP 已损坏” / “不是 ZIP”</dt><dd>文件在路上被截断了。重新导出或重新复制一次。加密的 ZIP：先解压，再拖文件夹进来。</dd><dt>照片显示“未包含”</dt><dd>WhatsApp 没放进去（早于最近约 10,000 条消息，或导出时没选媒体）。</dd><dt>日期好像反了（5 月 3 日显示成 3 月 5 日）</dt><dd>右键任意一条消息 → <strong>显示不对？</strong> → 日和月的顺序。</dd><dt>我的收藏不见了</dt><dd>换了浏览器、用了隐私窗口或清除了网站数据，都会从空白开始。导入你的备份，再打开导出文件。</dd><dt>好像卡住了</dt><dd>⚙ → <strong>刷新聊天视图</strong>会重建屏幕上的内容。还是怪怪的？⚙ → <strong>加载其他聊天</strong>。</dd><dt>感觉有点慢</dt><dd>一个 123,000 条消息的聊天，在普通电脑上两三秒就能打开；五十万条也行。给它一点时间——再泡杯茶。</dd><dt>发现了 bug？</dt><dd>右键那一行 → <strong>复制这一行用于反馈</strong>：你的文字会被替换掉，只保留格式，发给谁都没关系。</dd></dl><p>更详细的完整说明书随查看器一起提供：<code>docs/MANUAL.md</code>（英文）和 <code>docs/使用手册.md</code>（中文）。</p>",
     'userSwitcher.title': '哪一个是我？',
     'userSwitcher.msgCount': '{n} 条消息',
@@ -8631,6 +8988,43 @@ const STRINGS = {
     'confirm.restore': '恢复 {n} 个聊天配置及你的设置？\n\n如果本地已存在某个聊天，导入的版本将覆盖它——但之后新加的书签会保留。',
     'settings.language': '语言',
     'settings.showSearchPanel': '输入时显示搜索结果面板',
+    'search.sortRelevant': '最相关',
+    'search.dateFrom': '开始日期',
+    'search.dateTo': '结束日期',
+    'search.crossTitle': '已保存聊天里的消息',
+    'search.crossSearching': '正在搜索已保存的聊天…',
+    'search.crossNone': '已保存的聊天里没有找到相关消息。',
+    'search.crossMore': '在已保存的聊天里找到 {n} 条相关消息',
+    'cmdk.searchAllChats': '在所有已保存的聊天里搜索“{q}”',
+    'river.monthHits': '{month}——{hits} 条搜索结果（共 {n} 条消息）',
+    'river.monthHitOne': '{month}——1 条搜索结果（共 {n} 条消息）',
+    'pill.backToReply': '回到回复',
+    'pill.backToPlace': '回到 {date}',
+    'voice.playPause': '播放或暂停语音',
+    'voice.speed': '切换播放倍速',
+    'voice.seek': '语音进度',
+    'voice.miniBar': '语音播放器',
+    'voice.jump': '跳到这条语音',
+    'voice.opusHint': '当前浏览器无法直接播放 .opus 语音，请改用 Chrome、Edge、Firefox 或 iOS 18.4 以上版本。',
+    'media.gifToggle': '播放或暂停 GIF',
+    'lb.zoomIn': '放大（+）',
+    'lb.zoomOut': '缩小（-）',
+    'lb.zoomReset': '还原缩放（0）',
+    'lb.rotate': '旋转 90°（R）',
+    'lb.info': '照片详情（I）',
+    'lb.exifTitle': '照片详情',
+    'lb.exifSent': '发送时间',
+    'lb.exifSender': '发送者',
+    'lb.exifSize': '尺寸与大小',
+    'lb.exifFile': '文件名',
+    'lb.exifTaken': '拍摄时间',
+    'lb.exifCamera': '相机',
+    'lb.exifExposure': '曝光参数',
+    'lb.exifNone': '这张文件里没有相机拍摄信息。',
+    'gallery.layoutTitle': '切换方形网格与自适应行排版',
+    'gallery.justified': '自适应行',
+    'gallery.square': '方形网格',
+    'gallery.yearsLabel': '按年份跳转',
     'lang.label': 'English',
   }
 };
@@ -8827,9 +9221,12 @@ const state = {
   bundleByMsgIdx: new Map(),  // msgIdx -> bundle index in state.bundles
   // Search results side panel
   searchPanelOpen: false,         // visible state
-  searchPanelSort: 'oldest',      // 'oldest' | 'newest' | 'longest' | 'shortest'
+  searchPanelSort: 'oldest',      // 'oldest' | 'newest' | 'relevant' | 'longest' | 'shortest'
   searchPanelFilterSender: 'all', // 'all' or sender name
   searchPanelFilterType: 'all',   // 'all' | 'text' | 'photo' | 'video' | 'audio' | 'link'
+  searchPanelFilterFrom: '',      // 'YYYY-MM-DD' or ''
+  searchPanelFilterTo: '',        // 'YYYY-MM-DD' or ''
+  searchParsed: null,             // parsed Search 2.0 query AST
   searchPanelRendered: 0,         // count of result rows currently in DOM
   searchPanelMatchesView: [],     // sorted copy of state.matches used by the panel
   // Autocomplete: prefix index built from message text
@@ -9570,7 +9967,7 @@ function renderChatList(container, searchInput, all, kept, pane) {
     if (box) box.style.display = 'none';
     return;
   }
-  if (box) box.style.display = all.length >= 3 ? '' : 'none';
+  if (box) box.style.display = (all.length >= 3 || (pane && kept && kept.size >= 1)) ? '' : 'none';
 
   if (filtered.length === 0) {
     container.innerHTML = `<div class="rc-empty">${escapeHtml(t('library.noMatch', { q: query }))}</div>`;
@@ -9753,10 +10150,65 @@ refreshRecentChats();
 
 // Library search box: filter cards as you type
 let _libSearchTimer = null;
+let _crossSearchTimer = null;
+let _crossSearchCtrl = null;
+async function runCrossChatSearch(rawQuery) {
+  const host = $('cl-cross');
+  if (!host) return;
+  const q = String(rawQuery || '').trim();
+  if (_crossSearchCtrl) { _crossSearchCtrl.abort(); _crossSearchCtrl = null; }
+  if (q.length < 2 || typeof searchKeptChats !== 'function') {
+    host.hidden = true;
+    host.replaceChildren();
+    return;
+  }
+  const kept = await keptChatIds();
+  if (!kept || kept.size === 0) {
+    host.hidden = true;
+    host.replaceChildren();
+    return;
+  }
+  const ctrl = new AbortController();
+  _crossSearchCtrl = ctrl;
+  host.hidden = false;
+  host.innerHTML = `<div class="cl-cross-head">${escapeHtml(t('search.crossTitle'))}</div><div class="cl-cross-note">${escapeHtml(t('search.crossSearching'))}</div>`;
+  const hits = await searchKeptChats(q, { signal: ctrl.signal, maxTotal: 30, maxPerChat: 5 });
+  if (ctrl.signal.aborted) return;
+  const frag = document.createDocumentFragment();
+  const head = document.createElement('div');
+  head.className = 'cl-cross-head';
+  head.textContent = hits.length
+    ? t('search.crossMore', { n: hits.length.toLocaleString() })
+    : t('search.crossTitle');
+  frag.appendChild(head);
+  if (!hits.length) {
+    const empty = document.createElement('div');
+    empty.className = 'cl-cross-note';
+    empty.textContent = t('search.crossNone');
+    frag.appendChild(empty);
+  } else {
+    for (const h of hits) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cl-cross-hit';
+      btn.dataset.chatId = h.chatId;
+      btn.innerHTML = `<div class="cl-cross-meta"><span>${escapeHtml(h.chatName)}</span><span class="cl-cross-date">${escapeHtml(h.date)}</span></div><div class="cl-cross-snip">${h.snippetHtml}</div>`;
+      btn.addEventListener('click', () => openKeptChatAtHit(h));
+      frag.appendChild(btn);
+    }
+  }
+  host.replaceChildren(frag);
+}
 for (const id of ['lib-search', 'cl-search']) {
   $(id) && $(id).addEventListener('input', () => {
     clearTimeout(_libSearchTimer);
     _libSearchTimer = setTimeout(() => refreshRecentChats(), 80);
+    if (id === 'cl-search') {
+      clearTimeout(_crossSearchTimer);
+      const val = $(id).value;
+      if (val.trim().length < 2) runCrossChatSearch('');
+      else _crossSearchTimer = setTimeout(() => runCrossChatSearch(val), 260);
+    }
   });
 }
 /* The rail (wide screens): chats, open an export, how it works, settings. */
@@ -9767,7 +10219,6 @@ $('rail-settings').addEventListener('click', () => openSettings());
 /* Narrow screens: back to the chat list, as WhatsApp does (the same as
    "Load a different chat"; a kept chat opens again with one tap). */
 $('back-to-list').addEventListener('click', () => location.reload());
-
 /* ============================================================
    PROFILE MODAL — edit display name, upload avatar, open gallery
    ============================================================ */
@@ -10744,11 +11195,27 @@ document.addEventListener('keydown', e => {
   input.select();  // pre-select existing query so user can overwrite quickly
 });
 
+/* ---------- Alt+Left / Alt+Right → step through jump history ---------- */
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!state.messages || !state.messages.length) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+  for (const [sel] of OVERLAY_PRIORITY) {
+    const el = document.querySelector(sel);
+    if (el && el.classList.contains('open')) return;
+  }
+  const acted = e.key === 'ArrowLeft'
+    ? (typeof navHistoryBack === 'function' && navHistoryBack())
+    : (typeof navHistoryForward === 'function' && navHistoryForward());
+  if (acted) e.preventDefault();
+});
 /* ============================================================
    GALLERY — sortable, filterable grid of all media in the chat
    ============================================================ */
 
-let galleryState = { type: 'all', sort: 'newest', items: [] };
+let galleryState = { type: 'all', sort: 'newest', layout: 'square', items: [], lastSelIdx: -1 };
 
 function getMediaType(filename) {
   const ext = (filename.split('.').pop() || '').toLowerCase();
@@ -10775,6 +11242,8 @@ function closeGallery() {
   if (galleryState.moreIO) galleryState.moreIO.disconnect();
   galleryState.groups = null;
   $('gal-body').innerHTML = '';
+  const yr = $('gal-years');
+  if (yr) { yr.hidden = true; yr.replaceChildren(); }
   // Also exit select-mode if active.
   if (typeof gallerySelection !== 'undefined' && gallerySelection.active) {
     _galToggleSelectMode(false);
@@ -10812,6 +11281,119 @@ function _buildGalleryItemHTML(it) {
   return it.html;
 }
 
+/* Justified row packing (Flickr / Google Photos style).
+   Greedy O(T) pass per .gal-grid: packs tiles into rows targeting
+   `targetH` px height while preserving each photo's true aspect ratio
+   (from _mediaShape or loaded naturalWidth/naturalHeight, fallback 4:3).
+   Full rows scale evenly to fill the exact container width; trailing
+   incomplete rows keep `targetH` so single photos aren't stretched huge. */
+function _layoutJustifiedGrid(grid) {
+  if (!grid || galleryState.layout !== 'justified') return;
+  const items = Array.from(grid.children);
+  if (!items.length) return;
+  const W = grid.clientWidth;
+  if (!(W > 40)) return;
+  const GAP = 6;
+  const targetH = W < 520 ? 132 : 176;
+  let row = [];
+  let sumR = 0;
+
+  const flush = (isLast) => {
+    if (!row.length) return;
+    const avail = Math.max(40, W - GAP * (row.length - 1));
+    let h = isLast ? Math.min(targetH, avail / Math.max(0.1, sumR)) : (avail / sumR);
+    h = Math.max(88, Math.min(targetH * 1.45, h));
+    for (const entry of row) {
+      entry.el.style.height = Math.round(h) + 'px';
+      entry.el.style.width = Math.max(56, Math.round(h * entry.ar)) + 'px';
+    }
+    row = [];
+    sumR = 0;
+  };
+
+  for (const el of items) {
+    let ar = 1;
+    const media = el.querySelector('img, video');
+    if (media) {
+      const fn = (media.dataset.fname || '').toLowerCase();
+      const sh = fn && typeof _mediaShape !== 'undefined' ? _mediaShape.get(fn) : null;
+      if (sh && sh.w > 0 && sh.h > 0) ar = sh.w / sh.h;
+      else if (media.naturalWidth > 0 && media.naturalHeight > 0) ar = media.naturalWidth / media.naturalHeight;
+      else if (media.videoWidth > 0 && media.videoHeight > 0) ar = media.videoWidth / media.videoHeight;
+      else ar = 4 / 3;
+    }
+    ar = Math.max(0.45, Math.min(2.6, ar));
+    row.push({ el, ar });
+    sumR += ar;
+    const rowWidth = sumR * targetH + GAP * (row.length - 1);
+    if (rowWidth >= W * 0.92) flush(false);
+  }
+  flush(true);
+}
+
+function _layoutAllJustified() {
+  const root = $('gallery');
+  if (!root || !root.classList.contains('open')) return;
+  const grids = $('gal-body').querySelectorAll('.gal-grid');
+  if (galleryState.layout === 'justified') {
+    grids.forEach(_layoutJustifiedGrid);
+  } else {
+    grids.forEach(g => {
+      for (const el of g.children) {
+        el.style.width = '';
+        el.style.height = '';
+      }
+    });
+  }
+}
+
+function _renderGalleryYears(groups) {
+  const bar = $('gal-years');
+  if (!bar) return;
+  if (galleryState.sort === 'type' || !groups || !groups.length) {
+    bar.hidden = true;
+    bar.replaceChildren();
+    return;
+  }
+  const seen = new Map(); // year -> first group index
+  for (let i = 0; i < groups.length; i++) {
+    const p = groups[i].date ? dateParts(groups[i].date) : null;
+    if (!p || !p[0]) continue;
+    if (!seen.has(p[0])) seen.set(p[0], i);
+  }
+  if (seen.size < 2) {
+    bar.hidden = true;
+    bar.replaceChildren();
+    return;
+  }
+  bar.setAttribute('aria-label', t('gallery.yearsLabel'));
+  const frag = document.createDocumentFragment();
+  for (const [yr, gIdx] of seen) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gal-year-btn';
+    b.dataset.year = String(yr);
+    b.textContent = String(yr);
+    b.addEventListener('click', () => {
+      bar.querySelectorAll('.gal-year-btn').forEach(x => x.classList.toggle('active', x === b));
+      _jumpToGalleryGroup(gIdx);
+    });
+    frag.appendChild(b);
+  }
+  bar.replaceChildren(frag);
+  bar.hidden = false;
+}
+
+function _jumpToGalleryGroup(targetGroupIdx) {
+  const body = $('gal-body');
+  if (!body || !galleryState.groups) return;
+  while (galleryState.gi <= targetGroupIdx && galleryState.gi < galleryState.groups.length) {
+    _galAppendBatch(body);
+  }
+  const target = body.querySelector(`.gal-date-group[data-gidx="${targetGroupIdx}"]`);
+  if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
 function renderGallery() {
   const body = $('gal-body');
   let items = galleryState.items;
@@ -10824,6 +11406,7 @@ function renderGallery() {
 
   if (items.length === 0) {
     body.innerHTML = `<div class="gal-empty">${escapeHtml(t('gallery.empty'))}</div>`;
+    _renderGalleryYears([]);
     return;
   }
 
@@ -10848,6 +11431,8 @@ function renderGallery() {
   }
   galleryState.groups = groups;
   galleryState.gi = 0; galleryState.ii = 0;
+  galleryState.lastSelIdx = -1;
+  _renderGalleryYears(groups);
   body.replaceChildren();
   _galAppendBatch(body);
 }
@@ -10858,17 +11443,21 @@ function _galAppendBatch(body) {
   const old = body.querySelector('.gal-sentinel');
   if (old) old.remove();
   let budget = GAL_BATCH;
+  const touchedGrids = new Set();
   while (budget > 0 && galleryState.gi < gs.length) {
-    const g = gs[galleryState.gi];
+    const gIdx = galleryState.gi;
+    const g = gs[gIdx];
     const take = g.items.slice(galleryState.ii, galleryState.ii + budget);
     let tiles = '';
     for (const it of take) tiles += _buildGalleryItemHTML(it);
     if (galleryState.ii === 0) {
-      body.insertAdjacentHTML('beforeend', `<div class="gal-date-group"><div class="gal-date-label">${escapeHtml(g.label)}</div><div class="gal-grid">${tiles}</div></div>`);
+      body.insertAdjacentHTML('beforeend', `<div class="gal-date-group" data-gidx="${gIdx}"><div class="gal-date-label">${escapeHtml(g.label)}</div><div class="gal-grid">${tiles}</div></div>`);
     } else {
       const grids = body.querySelectorAll('.gal-grid');
       grids[grids.length - 1].insertAdjacentHTML('beforeend', tiles);
     }
+    const gridsNow = body.querySelectorAll('.gal-grid');
+    if (gridsNow.length) touchedGrids.add(gridsNow[gridsNow.length - 1]);
     budget -= take.length;
     galleryState.ii += take.length;
     if (galleryState.ii >= g.items.length) { galleryState.gi++; galleryState.ii = 0; }
@@ -10876,6 +11465,9 @@ function _galAppendBatch(body) {
   // Tiles built now show the current selection.
   if (gallerySelection.active && gallerySelection.set.size) {
     body.querySelectorAll('.gal-clickable:not(.gal-selected)').forEach(el => { if (gallerySelection.set.has(parseInt(el.dataset.idx, 10))) el.classList.add('gal-selected'); });
+  }
+  if (galleryState.layout === 'justified') {
+    touchedGrids.forEach(_layoutJustifiedGrid);
   }
   _hydrateGallery(body);
   if (galleryState.gi < gs.length) {
@@ -10900,8 +11492,18 @@ function _hydrateGallery(body) {
     el.removeAttribute('data-lazy');
     // Grid tiles show the small cached preview (27), not the full photo.
     getPreviewUrl(el.dataset.fname).then(url => {
-      if (url) el.src = url;
-      else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
+      if (url) {
+        if (galleryState.layout === 'justified' && el.tagName === 'IMG') {
+          el.addEventListener('load', () => {
+            if (el.naturalWidth && el.naturalHeight && typeof _rememberShape === 'function') {
+              _rememberShape(el.dataset.fname, el.naturalWidth, el.naturalHeight);
+            }
+            const grid = el.closest('.gal-grid');
+            if (grid) _layoutJustifiedGrid(grid);
+          }, { once: true });
+        }
+        el.src = url;
+      } else el.closest('.gal-item') && el.closest('.gal-item').classList.add('doc-item');
     });
   };
   if (!('IntersectionObserver' in window)) { lazy.forEach(fill); return; }
@@ -10939,6 +11541,7 @@ function _galRefreshSelectionUI() {
 }
 function _galToggleSelectMode(on) {
   gallerySelection.active = !!on;
+  galleryState.lastSelIdx = -1;
   const root = $('gallery');
   root.classList.toggle('select-mode', !!on);
   gallerySelection.set.clear();
@@ -10954,7 +11557,29 @@ function _galToggleSelectMode(on) {
   // We don't need a full re-render — just remove stale .gal-selected.
   document.querySelectorAll('.gal-clickable.gal-selected').forEach(el => el.classList.remove('gal-selected'));
 }
-function _galToggleTileSelection(target, msgIdx, filename) {
+function _galToggleTileSelection(target, msgIdx, filename, shiftKey) {
+  if (shiftKey && galleryState.lastSelIdx >= 0 && galleryState.groups) {
+    // Shift+Click range selection across displayed gallery order. O(N_visible).
+    const flat = [];
+    for (const g of galleryState.groups) for (const it of g.items) flat.push(it);
+    const a = flat.findIndex(it => it.msgIdx === galleryState.lastSelIdx);
+    const b = flat.findIndex(it => it.msgIdx === msgIdx);
+    if (a >= 0 && b >= 0) {
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      for (let k = lo; k <= hi; k++) {
+        const it = flat[k];
+        gallerySelection.set.add(it.msgIdx);
+        gallerySelection.filenames.set(it.msgIdx, it.filename);
+      }
+      document.querySelectorAll('.gal-clickable').forEach(el => {
+        const i = parseInt(el.dataset.idx, 10);
+        if (gallerySelection.set.has(i)) el.classList.add('gal-selected');
+      });
+      galleryState.lastSelIdx = msgIdx;
+      _galRefreshSelectionUI();
+      return;
+    }
+  }
   if (gallerySelection.set.has(msgIdx)) {
     gallerySelection.set.delete(msgIdx);
     gallerySelection.filenames.delete(msgIdx);
@@ -10964,6 +11589,7 @@ function _galToggleTileSelection(target, msgIdx, filename) {
     gallerySelection.filenames.set(msgIdx, filename);
     target.classList.add('gal-selected');
   }
+  galleryState.lastSelIdx = msgIdx;
   _galRefreshSelectionUI();
 }
 function _currentVisibleGalleryItems() {
@@ -11053,7 +11679,7 @@ $('gal-body').addEventListener('click', e => {
   if (gallerySelection.active) {
     e.preventDefault();
     e.stopPropagation();
-    _galToggleTileSelection(target, idx, msg.attachment);
+    _galToggleTileSelection(target, idx, msg.attachment, e.shiftKey);
     return;
   }
 
@@ -11285,6 +11911,31 @@ $('gal-sort').addEventListener('change', e => {
   galleryState.sort = e.target.value;
   renderGallery();
 });
+if ($('gal-layout-btn') && !$('gal-layout-btn')._wired) {
+  const lb = $('gal-layout-btn');
+  lb._wired = true;
+  lb.addEventListener('click', () => {
+    const next = galleryState.layout === 'justified' ? 'square' : 'justified';
+    galleryState.layout = next;
+    const isJust = next === 'justified';
+    $('gallery').classList.toggle('gal-justified', isJust);
+    lb.setAttribute('aria-pressed', isJust ? 'true' : 'false');
+    const use = lb.querySelector('use');
+    if (use) use.setAttribute('href', isJust ? '#i-layout-grid' : '#i-layout-rows');
+    const sp = lb.querySelector('span');
+    if (sp) sp.textContent = t(isJust ? 'gallery.square' : 'gallery.justified');
+    _layoutAllJustified();
+  });
+}
+if (window.ResizeObserver && $('gal-body')) {
+  let _galLastW = -1;
+  new ResizeObserver(entries => {
+    const w = Math.round(entries[0].contentRect.width);
+    if (w === _galLastW) return;
+    _galLastW = w;
+    if (galleryState.layout === 'justified') _layoutAllJustified();
+  }).observe($('gal-body'));
+}
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('gallery').classList.contains('open')) closeGallery();
 });
@@ -12860,6 +13511,28 @@ function openBundleGallery(bundle) {
 function closeBundleGallery() { releaseFocusFrom($('bundle-gallery')); $('bundle-gallery').classList.remove('open'); }
 $('bg-close').addEventListener('click', closeBundleGallery);
 
+/* CJK-aware word count for Numbers analytics.
+   Latin/space-delimited text uses fast whitespace splitting; messages with
+   Han characters use Intl.Segmenter('zh', { granularity: 'word' }) (reusing
+   _memSegmenter() from 11-memories.js), falling back to Han-char + Latin-word
+   counting when Segmenter is absent. O(|text|). */
+function _countWords(text) {
+  const s = String(text || '').trim();
+  if (!s) return 0;
+  if (typeof _MEM_HAN !== 'undefined' && _MEM_HAN.test(s)) {
+    const seg = typeof _memSegmenter === 'function' ? _memSegmenter() : null;
+    if (seg) {
+      let n = 0;
+      for (const g of seg.segment(s)) if (g.isWordLike) n++;
+      return n;
+    }
+    const han = (s.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length;
+    const rest = s.replace(/[\u3400-\u9FFF\uF900-\uFAFF]+/g, ' ').trim();
+    return han + (rest ? rest.split(/\s+/).filter(Boolean).length : 0);
+  }
+  return s.split(/\s+/).filter(Boolean).length;
+}
+
 function renderAnalytics() {
   // Messages people said — system lines, calls, notices and pins excluded
   // (they used to inflate the total and skew the averages/percentages).
@@ -13010,8 +13683,7 @@ function renderAnalytics() {
     if (text.length) {
       totalLen += text.length;
 
-      const textWords = text.trim().split(/\s+/).filter(w => w.length > 0);
-      totalWords += textWords.length;
+      totalWords += _countWords(text);
 
       if (links) {
         linksShared += links.length;
@@ -15349,6 +16021,14 @@ function resetState() {
   state.matches = [];
   state.currentMatch = -1;
   state.highlightedMsgs = new Set();
+  state.searchParsed = null;
+  state.searchPanelFilterFrom = '';
+  state.searchPanelFilterTo = '';
+  if ($('sp-filter-from')) $('sp-filter-from').value = '';
+  if ($('sp-filter-to')) $('sp-filter-to').value = '';
+  if (typeof clearSearchHighlights === 'function') clearSearchHighlights();
+  if (typeof stopVoicePlayer === 'function') stopVoicePlayer();
+  if (typeof resetNavHistory === 'function') resetNavHistory();
   state.chatArea = null;
   state.renderStartIdx = 0;
   state.renderEndIdx = 0;
@@ -18271,6 +18951,7 @@ async function openCombinedSources(srcs) {
   showLoading(t('combine.reading', { n: srcs.length }));
   try {
     await lexiconReady;
+    await t2sReady;
     const parsed = [];
     for (const src of srcs) {
       const text = await readSourceText(src);
@@ -18414,6 +19095,7 @@ async function parseAndRender(text, filename) {
   // meanwhile (a few ms, once per page).
   await new Promise(r => setTimeout(r, 30));
   await lexiconReady;
+  await t2sReady;
   const { messages, mediaCount } = await parseChatText(text);
   // Fingerprints are taken from the parsed lines BEFORE any correction, so a
   // correction finds its message again on every load (see CORRECTIONS).
@@ -19077,6 +19759,47 @@ async function buildIndices(opts = {}) {
    position marked the wrong letters and cut emoji in half (torture K3/K5).
    searchFold: O(length). foldedRanges: O(length), for the few texts shown. */
 const _SEARCH_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+/* OpenCC 1-to-1 Traditional → Simplified BMP map (Apache-2.0, tools/opencc/).
+   Inflated once via DecompressionStream into a Uint16Array(65536) for O(1)
+   per-character folding without allocating Maps. 1-to-1 mapping keeps
+   foldedRanges() character indices exact so 简体 highlights 繁體 and vice versa. */
+const OPENCC_T2S_DATA = /* @opencc:begin */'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'/* @opencc:end */;
+let _t2sTable = null;
+const t2sReady = (async () => {
+  if (!OPENCC_T2S_DATA || typeof DecompressionStream !== 'function') return null;
+  try {
+    const bin = Uint8Array.from(atob(OPENCC_T2S_DATA), c => c.charCodeAt(0));
+    const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const nl = txt.indexOf('\n');
+    if (nl > 0) {
+      const trad = txt.slice(0, nl), simp = txt.slice(nl + 1);
+      const tbl = new Uint16Array(65536);
+      for (let i = 0, n = Math.min(trad.length, simp.length); i < n; i++) tbl[trad.charCodeAt(i)] = simp.charCodeAt(i);
+      _t2sTable = tbl;
+    }
+    return _t2sTable;
+  } catch (e) {
+    console.warn('[opencc] unavailable:', e);
+    return null;
+  }
+})();
+function _foldT2S(s) {
+  if (!_t2sTable) return s;
+  let out = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0x3400) {
+      const m = _t2sTable[c];
+      if (m) {
+        if (!out) out = s.slice(0, i);
+        out += String.fromCharCode(m);
+        continue;
+      }
+    }
+    if (out) out += s[i];
+  }
+  return out || s;
+}
 /* Accents are ignored too (2026-11-27, MARKET idea 1): "cafe" finds "café",
    "sao paulo" "São Paulo" — what people type on a phone. NFD, drop the
    combining accents U+0300–036F, then NFC again: plain NFD would leave
@@ -19087,16 +19810,75 @@ const _SEARCH_ACCENTS = /[\u0300-\u036f]/g;
 const _SEARCH_LETTERS = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ħ': 'h', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
 const _SEARCH_LETTER_RE = /[łøđħßæœ]/g;
 function _foldAccents(low) {
-  return low.normalize('NFD').replace(_SEARCH_ACCENTS, '').normalize('NFC').replace(_SEARCH_LETTER_RE, c => _SEARCH_LETTERS[c]);
+  return _foldT2S(low.normalize('NFD').replace(_SEARCH_ACCENTS, '').normalize('NFC').replace(_SEARCH_LETTER_RE, c => _SEARCH_LETTERS[c]));
 }
 function searchFold(s) {
   const low = String(s || '').toLowerCase().replace(_SEARCH_MARKS, '').replace(/ς/g, 'σ');
   return /[^\x00-\x7f]/.test(low) ? _foldAccents(low) : low;
 }
-/* → [[start, end), …] in the ORIGINAL text, whole characters, at most `max`. */
+/* Parse a YYYY / YYYY-MM / YYYY-MM-DD bound for before:/after: search modifiers.
+   endOfPeriod=true returns the exclusive upper bound (first ms after the date). */
+function _searchDateBound(s, endOfPeriod) {
+  const m = /^(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/.exec(String(s || '').trim());
+  if (!m) return null;
+  const y = +m[1], mo = m[2] ? +m[2] - 1 : (endOfPeriod ? 11 : 0);
+  if (mo < 0 || mo > 11) return null;
+  const maxD = new Date(y, mo + 1, 0).getDate();
+  const d = m[3] ? +m[3] : (endOfPeriod ? maxD : 1);
+  if (d < 1 || d > maxD) return null;
+  return endOfPeriod ? new Date(y, mo, d + 1).getTime() : new Date(y, mo, d).getTime();
+}
+/* Search 2.0 query parser: supports structured operators (from:, has:, before:,
+   after:, is:bookmarked), quoted phrases ("exact phrase"), multi-word AND,
+   negation (-word, -"phrase"), and explicit OR between clauses. O(|query|). */
+function parseSearchQuery(raw) {
+  const s = String(raw || '').trim();
+  const q = { raw: s, clauses: [[]], neg: [], from: null, has: [], beforeMs: null, afterMs: null, bookmarked: false, terms: [], phrase: '' };
+  if (!s) return q;
+  // Tokenise respecting quoted strings and operator:value pairs.
+  const tokRe = /(-?(?:from|has|before|after|is):(?:"[^"]*"|'[^']*'|[^\s]+)|-"[^"]*"|"[^"]*"|[^\s]+)/gi;
+  let m;
+  const bareWords = [];
+  while ((m = tokRe.exec(s)) !== null) {
+    const tok = m[1];
+    const op = /^(-?)(from|has|before|after|is):(.*)$/i.exec(tok);
+    if (op) {
+      const k = op[2].toLowerCase();
+      let v = op[3].replace(/^["']|["']$/g, '').trim();
+      if (!v) continue;
+      if (k === 'from') q.from = searchFold(v);
+      else if (k === 'has') q.has.push(v.toLowerCase());
+      else if (k === 'before') { const ms = _searchDateBound(v, false); if (ms != null) q.beforeMs = ms; }
+      else if (k === 'after') { const ms = _searchDateBound(v, true); if (ms != null) q.afterMs = ms; }
+      else if (k === 'is' && /^(bookmarked|bookmark|starred|star)$/i.test(v)) q.bookmarked = true;
+      continue;
+    }
+    if (tok === 'OR' && q.clauses[q.clauses.length - 1].length > 0) {
+      q.clauses.push([]);
+      continue;
+    }
+    const neg = tok.startsWith('-') && tok.length > 1;
+    const body = (neg ? tok.slice(1) : tok).replace(/^"|"$/g, '');
+    const folded = searchFold(body).trim();
+    if (!folded) continue;
+    if (neg) {
+      q.neg.push(folded);
+    } else {
+      q.clauses[q.clauses.length - 1].push(folded);
+      if (!q.terms.includes(folded)) q.terms.push(folded);
+      bareWords.push(folded);
+    }
+  }
+  q.clauses = q.clauses.filter(c => c.length > 0);
+  q.phrase = bareWords.length > 1 && q.clauses.length === 1 ? bareWords.join(' ') : (q.terms[0] || '');
+  return q;
+}
+/* → [[start, end), …] in the ORIGINAL text, whole characters, at most `max`.
+   `q` may be a folded string OR an array of folded strings (multi-word search). */
 function foldedRanges(text, q, max = Infinity) {
   text = String(text || '');
-  if (!q) return [];
+  const terms = Array.isArray(q) ? q.filter(Boolean) : (q ? [q] : []);
+  if (!terms.length) return [];
   let fs = '';
   const starts = [], ends = [];
   for (let i = 0; i < text.length;) {
@@ -19110,11 +19892,21 @@ function foldedRanges(text, q, max = Infinity) {
     }
     i += n;
   }
+  const raw = [];
+  for (const term of terms) {
+    let from = 0, at;
+    while (raw.length < max * 4 && (at = fs.indexOf(term, from)) !== -1) {
+      raw.push([graphemeFloor(text, starts[at]), graphemeCeil(text, ends[at + term.length - 1])]);
+      from = at + term.length;
+    }
+  }
+  if (raw.length <= 1) return raw.slice(0, max);
+  raw.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const out = [];
-  let from = 0, at;
-  while (out.length < max && (at = fs.indexOf(q, from)) !== -1) {
-    out.push([graphemeFloor(text, starts[at]), graphemeCeil(text, ends[at + q.length - 1])]);
-    from = at + q.length;
+  for (const r of raw) {
+    const prev = out[out.length - 1];
+    if (prev && r[0] < prev[1]) { if (r[1] > prev[1]) prev[1] = r[1]; }
+    else { out.push([r[0], r[1]]); if (out.length >= max) break; }
   }
   return out;
 }
@@ -19285,16 +20077,16 @@ async function buildWordIndex() {
     }
     const text = m.text;
     if (text) {
-      const lower = text.toLowerCase();
+      const folded = searchFold(text);
       LATIN_RE.lastIndex = 0;
       let lm;
-      while ((lm = LATIN_RE.exec(lower)) !== null) {
+      while ((lm = LATIN_RE.exec(folded)) !== null) {
         const w = lm[0];
         freq.set(w, (freq.get(w) || 0) + 1);
       }
       CJK_RE.lastIndex = 0;
       let cm;
-      while ((cm = CJK_RE.exec(text)) !== null) {
+      while ((cm = CJK_RE.exec(folded)) !== null) {
         const run = cm[0];
         if (run.length === 1) {
           freq.set(run, (freq.get(run) || 0) + 1);
@@ -19344,7 +20136,7 @@ function scheduleWordIndex() {
    insensitive for Latin). Falls back to substring match if no prefix hits. */
 function getSuggestions(prefix, limit = 6) {
   if (!prefix || !state.wordList) return [];
-  const p = prefix.toLowerCase();
+  const p = searchFold(prefix);
   // Skip suggesting the query itself.
   const out = [];
   for (let i = 0; i < state.wordList.length && out.length < limit; i++) {
@@ -19475,9 +20267,52 @@ function buildSearchPanelView() {
     });
   }
 
+  // Date range filter in the search panel (From / To).
+  const fromMs = state.searchPanelFilterFrom ? _searchDateBound(state.searchPanelFilterFrom, false) : null;
+  const toMs = state.searchPanelFilterTo ? _searchDateBound(state.searchPanelFilterTo, true) : null;
+  if (fromMs != null || toMs != null) {
+    arr = arr.filter(idx => {
+      const msg = state.messages[idx];
+      const ts = msg ? parseDateMs(msg.date) : 0;
+      if (!ts) return false;
+      if (fromMs != null && ts < fromMs) return false;
+      if (toMs != null && ts >= toMs) return false;
+      return true;
+    });
+  }
+
   const sort = state.searchPanelSort || 'oldest';
   if (sort === 'newest') arr.reverse();
-  else if (sort === 'longest') {
+  else if (sort === 'relevant') {
+    // BM25-inspired relevance ranking O(|matches| * |terms|): term frequency
+    // saturation + inverse document frequency + exact phrase bonus.
+    const parsed = state.searchParsed;
+    const terms = parsed && parsed.terms.length ? parsed.terms : [];
+    const phrase = parsed && parsed.phrase ? parsed.phrase : '';
+    if (terms.length) {
+      const N = Math.max(1, state.saidCount || state.messages.length);
+      const idf = terms.map(tm => {
+        const df = (state.wordFreq && state.wordFreq.get(tm)) || 1;
+        return Math.log(1 + (N - df + 0.5) / (df + 0.5));
+      });
+      const scores = new Map();
+      const avgdl = 48, k1 = 1.2, b = 0.75;
+      for (const idx of arr) {
+        const txt = searchFold((state.messages[idx] && state.messages[idx].text) || '');
+        const dl = Math.max(1, txt.length);
+        let sc = 0;
+        for (let t = 0; t < terms.length; t++) {
+          const tm = terms[t];
+          let tf = 0, p = 0;
+          while ((p = txt.indexOf(tm, p)) !== -1) { tf++; p += tm.length; if (tf >= 8) break; }
+          if (tf) sc += idf[t] * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl / avgdl));
+        }
+        if (phrase && terms.length > 1 && txt.includes(phrase)) sc += 3;
+        scores.set(idx, sc);
+      }
+      arr.sort((a, b) => (scores.get(b) - scores.get(a)) || (b - a));
+    }
+  } else if (sort === 'longest') {
     arr.sort((a, b) => {
       const lenA = (state.messages[a] && state.messages[a].text) ? state.messages[a].text.length : 0;
       const lenB = (state.messages[b] && state.messages[b].text) ? state.messages[b].text.length : 0;
@@ -19548,13 +20383,22 @@ function buildResultCard(matchIdx, query) {
   </div>`;
 }
 
-/* Snippet around the FIRST match position, with the matched substring
-   wrapped in <mark>. ~80-char window with a leading "…" if we clipped. */
+/* Highlight terms for a query: prefer the whole phrase if contiguous, else each
+   positive term from parseSearchQuery(). */
+function searchHighlightTerms(query) {
+  const p = (state.searchParsed && state.searchParsed.raw === String(query || '').trim())
+    ? state.searchParsed : parseSearchQuery(query);
+  if (!p.terms.length) return [];
+  return p.phrase && p.terms.length > 1 ? [p.phrase, ...p.terms] : p.terms;
+}
+/* Snippet around the FIRST match position, with matching substrings wrapped in
+   <mark>. ~130-char window with a leading "…" if clipped. */
 function buildResultSnippetHTML(text, query) {
   if (!query) return escapeHtml(text);
-  const r = foldedRanges(text, searchFold(query), 1)[0];
-  if (!r) return escapeHtml(text);
-  const [hit, hitEnd] = r;
+  const terms = searchHighlightTerms(query);
+  const ranges = foldedRanges(text, terms.length ? terms : searchFold(query), 8);
+  if (!ranges.length) return escapeHtml(text);
+  const [hit, hitEnd] = ranges[0];
   const before = 50, after = 80;
   let start = Math.max(0, hit - before);
   let end = Math.min(text.length, hitEnd + after);
@@ -19566,12 +20410,19 @@ function buildResultSnippetHTML(text, query) {
   // Never start or end the window inside an emoji (L-23).
   start = graphemeFloor(text, start);
   end = graphemeCeil(text, end);
-  const prefix = start > 0 ? '…' : '';
-  const suffix = end < text.length ? '…' : '';
-  const head = text.slice(start, hit);
-  const match = text.slice(hit, hitEnd);
-  const tail = text.slice(hitEnd, end);
-  return prefix + escapeHtml(head) + '<mark>' + escapeHtml(match) + '</mark>' + escapeHtml(tail) + suffix;
+  let html = start > 0 ? '…' : '';
+  let cur = start;
+  for (const [rs, re] of ranges) {
+    if (re <= start) continue;
+    if (rs >= end) break;
+    const a = Math.max(cur, rs), b = Math.min(end, re);
+    if (a > cur) html += escapeHtml(text.slice(cur, a));
+    if (b > a) html += '<mark>' + escapeHtml(text.slice(a, b)) + '</mark>';
+    cur = Math.max(cur, b);
+  }
+  if (cur < end) html += escapeHtml(text.slice(cur, end));
+  if (end < text.length) html += '…';
+  return html;
 }
 
 /* Initial render: clear the list, drop in first SP_PAGE results. Called on
@@ -19966,6 +20817,14 @@ function wireToolbar() {
     const q = ($('search-input').value || '').trim();
     renderSearchPanel(q);
   });
+  for (const [id, prop] of [['sp-filter-from', 'searchPanelFilterFrom'], ['sp-filter-to', 'searchPanelFilterTo']]) {
+    const el = $(id);
+    if (el) el.addEventListener('change', e => {
+      state[prop] = e.target.value || '';
+      const q = ($('search-input').value || '').trim();
+      renderSearchPanel(q);
+    });
+  }
   // Click a result card → jump to that message in the chat. Event-delegated
   // so cards added by lazy-load also work without re-wiring.
   $('sp-list').addEventListener('click', e => {
@@ -20248,6 +21107,118 @@ function searchCandidates(ql) {
   return candidates;
 }
 
+function _matchHasFilter(m, h) {
+  if (h === 'media') return !!m.attachment;
+  if (h === 'photo' || h === 'image') return !!m.attachment && getMediaType(m.attachment) === 'photo';
+  if (h === 'video') return !!m.attachment && getMediaType(m.attachment) === 'video';
+  if (h === 'voice' || h === 'audio') return !!m.attachment && getMediaType(m.attachment) === 'audio';
+  if (h === 'sticker') return !!m.attachment && getMediaType(m.attachment) === 'sticker';
+  if (h === 'doc' || h === 'file' || h === 'document') return !!m.attachment && getMediaType(m.attachment) === 'document';
+  if (h === 'link') return !!m.text && /https?:\/\/|www\./i.test(m.text);
+  if (h === 'poll') return m.kind === 'poll';
+  if (h === 'location') return m.kind === 'location';
+  if (h === 'contact') return m.kind === 'contact';
+  return true;
+}
+function _candidatesForParsed(parsed) {
+  if (!parsed.clauses.length) return null;
+  let union = null;
+  for (const clause of parsed.clauses) {
+    let cl = null;
+    for (const term of clause) {
+      const c = searchCandidates(term);
+      if (c === null) continue;
+      if (c.length === 0) { cl = []; break; }
+      cl = cl === null ? c : (cl.length <= c.length ? gallopIntersect(cl, c) : gallopIntersect(c, cl));
+      if (!cl.length) break;
+    }
+    if (cl === null) return null;     // an unindexable clause requires a full scan
+    if (!union) union = cl;
+    else if (cl.length) {
+      // Sorted merge deduplicating ascending indices: O(|union| + |cl|).
+      const merged = [];
+      let i = 0, j = 0;
+      while (i < union.length && j < cl.length) {
+        if (union[i] < cl[j]) merged.push(union[i++]);
+        else if (cl[j] < union[i]) merged.push(cl[j++]);
+        else { merged.push(union[i++]); j++; }
+      }
+      while (i < union.length) merged.push(union[i++]);
+      while (j < cl.length) merged.push(cl[j++]);
+      union = merged;
+    }
+  }
+  return union;
+}
+function _cssHighlightSupported() {
+  return typeof Highlight === 'function' && typeof CSS !== 'undefined' && !!CSS.highlights;
+}
+function clearSearchHighlights() {
+  if (_cssHighlightSupported()) {
+    CSS.highlights.delete('wa-search-all');
+    CSS.highlights.delete('wa-search-current');
+  }
+}
+/* Map foldedRanges() over the live formatted DOM of `textEl` into Range objects
+   without mutating a single node — preserving *bold*, links, @mentions and chips. */
+function _collectTextRanges(textEl, terms) {
+  if (!textEl || !terms || !terms.length) return [];
+  const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT);
+  const nodes = [], starts = [];
+  let joined = '', n;
+  while ((n = walker.nextNode())) {
+    const v = n.nodeValue || '';
+    if (!v.length) continue;
+    starts.push(joined.length);
+    nodes.push(n);
+    joined += v;
+  }
+  if (!joined) return [];
+  const hits = foldedRanges(joined, terms, 32);
+  if (!hits.length) return [];
+  const locate = pos => {
+    let lo = 0, hi = starts.length - 1, at = 0;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (starts[mid] <= pos) { at = mid; lo = mid + 1; } else hi = mid - 1; }
+    return [nodes[at], Math.min(nodes[at].nodeValue.length, pos - starts[at])];
+  };
+  const out = [];
+  for (const [a, b] of hits) {
+    if (b <= a) continue;
+    const [sn, so] = locate(a);
+    const [en, eo] = locate(b);
+    try {
+      const r = new Range();
+      r.setStart(sn, so);
+      r.setEnd(en, eo);
+      out.push(r);
+    } catch (_) { /* ignore out-of-bounds range */ }
+  }
+  return out;
+}
+/* Refresh CSS Custom Highlights across every currently-rendered matching row.
+   O(rendered matching rows); zero DOM mutation. */
+function refreshSearchHighlights() {
+  if (!_cssHighlightSupported()) return;
+  const q = state.searchParsed;
+  const terms = q && q.terms.length ? searchHighlightTerms(q.raw) : [];
+  if (!terms.length || !state.highlightedMsgs.size) { clearSearchHighlights(); return; }
+  const curIdx = state.currentMatch >= 0 ? state.matches[state.currentMatch] : -1;
+  const allRanges = [], curRanges = [];
+  forEachRenderedRow((el, _m, idx) => {
+    if (!state.highlightedMsgs.has(idx)) return;
+    const textEl = el.querySelector('.msg-text');
+    if (!textEl) return;
+    const ranges = _collectTextRanges(textEl, terms);
+    if (!ranges.length) return;
+    if (idx === curIdx) curRanges.push(...ranges);
+    else allRanges.push(...ranges);
+  });
+  if (allRanges.length) CSS.highlights.set('wa-search-all', new Highlight(...allRanges));
+  else CSS.highlights.delete('wa-search-all');
+  if (curRanges.length) CSS.highlights.set('wa-search-current', new Highlight(...curRanges));
+  else CSS.highlights.delete('wa-search-current');
+}
+
 function doSearch(query, opts = {}) {
   // Clear previous row-level highlights
   for (const idx of state.highlightedMsgs) {
@@ -20255,23 +21226,25 @@ function doSearch(query, opts = {}) {
     if (el) el.classList.remove('has-match', 'current-match');
   }
   state.highlightedMsgs.clear();
-  // Restore plain text on the previously-highlighted current bubble (if any).
-  // Use renderRichText so URLs stay clickable after search exit.
+  clearSearchHighlights();
+  // Restore plain text on the previously-highlighted current bubble (fallback path).
   if (state._inlineHighlightedIdx !== undefined && state._inlineHighlightedIdx !== null) {
-    const prevEl = state.messageEls[state._inlineHighlightedIdx];
-    if (prevEl) {
-      const t = prevEl.querySelector('.msg-text');
-      if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+    if (!_cssHighlightSupported()) {
+      const prevEl = state.messageEls[state._inlineHighlightedIdx];
+      if (prevEl) {
+        const t = prevEl.querySelector('.msg-text');
+        if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+      }
     }
     state._inlineHighlightedIdx = null;
   }
   state.matches = [];
   state.currentMatch = -1;
+  state.searchParsed = null;
 
-  if (!query) {
+  if (!query || !String(query).trim()) {
     updateSearchUI('');
-    // Clear panel state and close it on empty search. A fresh query later
-    // is allowed to auto-open again, so reset the userClosed flag too.
+    if (typeof riverSearchHits === 'function') riverSearchHits([]);
     state.searchPanelUserClosed = false;
     renderSearchPanel('');
     closeSearchPanel();
@@ -20279,76 +21252,67 @@ function doSearch(query, opts = {}) {
     return;
   }
 
-  let ql = searchFold(query).trim();
+  const parsed = parseSearchQuery(query);
+  state.searchParsed = parsed;
   const seenBundle = new Set();
+  const hasFilters = !!(parsed.from || parsed.has.length || parsed.beforeMs != null || parsed.afterMs != null || parsed.bookmarked || parsed.neg.length);
 
-  let filterSender = null;
-  let filterHasLink = false;
-  let filterHasMedia = false;
-  
-  ql = ql.replace(/from:([^\s]+)/, (m, p1) => { filterSender = p1.toLowerCase(); return ''; });
-  ql = ql.replace(/has:link/, () => { filterHasLink = true; return ''; });
-  ql = ql.replace(/has:media/, () => { filterHasMedia = true; return ''; });
-  ql = ql.trim();
-
-  const hasFilters = filterSender || filterHasLink || filterHasMedia;
-
-  if (ql || hasFilters) {
-    let candidates = searchCandidates(ql);
+  if (parsed.clauses.length || hasFilters) {
+    let candidates = _candidatesForParsed(parsed);
     if (!candidates) {
-      // No index yet (it builds right after the chat appears), one
-      // character, or two that are not CJK: scan everything. O(N), ~tens
-      // of ms at 123k.
       candidates = new Array(state.messages.length);
       for (let i = 0; i < candidates.length; i++) candidates[i] = i;
     }
+    const bm = (state.chatMeta && state.chatMeta.bookmarks) || {};
+    for (let k = 0; k < candidates.length; k++) {
+      const i = candidates[k];
+      const m = state.messages[i];
+      if (!isSearchable(m)) continue;
 
-    if (candidates) {
-      for (let k = 0; k < candidates.length; k++) {
-        const i = candidates[k];
-        const m = state.messages[i];
-        if (!isSearchable(m)) continue;
+      if (parsed.bookmarked && !bm[i]) continue;
+      if (parsed.from) {
+        const rawSender = searchFold(m.sender || '');
+        const dispSender = searchFold(getResolvedDisplayName(m.sender) || '');
+        if (!rawSender.includes(parsed.from) && !dispSender.includes(parsed.from)) continue;
+      }
+      if (parsed.has.length && !parsed.has.every(h => _matchHasFilter(m, h))) continue;
+      if (parsed.beforeMs != null || parsed.afterMs != null) {
+        const ts = parseDateMs(m.date);
+        if (!ts) continue;
+        if (parsed.beforeMs != null && ts >= parsed.beforeMs) continue;
+        if (parsed.afterMs != null && ts < parsed.afterMs) continue;
+      }
 
-        if (filterSender && !(m.sender || '').toLowerCase().includes(filterSender)) continue;
-        if (filterHasMedia && !m.attachment) continue;
-        if (filterHasLink) {
-          if (!m.text || !m.text.match(/(https?:\/\/[^\s]+)/)) continue;
-        }
+      if (parsed.clauses.length || parsed.neg.length) {
+        const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
+        if (parsed.neg.length && parsed.neg.some(nt => hay.includes(nt))) continue;
+        if (parsed.clauses.length && !parsed.clauses.some(cl => cl.every(tm => hay.includes(tm)))) continue;
+      }
 
-        if (ql) {
-          const hay = searchFold((m.text || '') + ' ' + (m.sender || ''));
-          if (!hay.includes(ql)) continue;
-        }
-        
-        if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
-          const bIdx = state.bundleByMsgIdx[i];
-          if (seenBundle.has(bIdx)) continue;
-          seenBundle.add(bIdx);
-          state.matches.push(state.bundles[bIdx].firstIdx);
-        } else {
-          state.matches.push(i);
-        }
+      if (state.bundleByMsgIdx && state.bundleByMsgIdx[i] !== undefined && state.bundleByMsgIdx[i] !== -1) {
+        const bIdx = state.bundleByMsgIdx[i];
+        if (seenBundle.has(bIdx)) continue;
+        seenBundle.add(bIdx);
+        state.matches.push(state.bundles[bIdx].firstIdx);
+      } else {
+        state.matches.push(i);
       }
     }
   }
 
-  // Row-level highlight on ALL matches (cheap — just class toggling).
-  // For unrendered messages, just track the index — the render code applies
-  // the class when those messages later come into the DOM.
   for (const idx of state.matches) {
     state.highlightedMsgs.add(idx);
     const el = state.messageEls[idx];
     if (el) el.classList.add('has-match');
   }
+  if (typeof riverSearchHits === 'function') riverSearchHits(state.matches);
+  refreshSearchHighlights();
 
-  // Inline text highlight ONLY on the current match (avoids freezing on 50k-result searches)
   if (state.matches.length && !opts.keepPosition) {
     goToMatch(0);
   }
   updateSearchUI(query);
 
-  // Sync the side panel: rebuild rows from the new matches and pop it open
-  // (unless the user has actively closed it for this session).
   if (query) {
     const senderSelect = $('sp-filter-sender');
     if (senderSelect) {
@@ -20375,19 +21339,27 @@ function doSearch(query, opts = {}) {
   }
 
   renderSearchPanel(query);
-  // Open the panel iff we have matches AND the user hasn't turned the
-  // setting off in Settings. The old per-session searchPanelUserClosed
-  // flag is no longer the gate — the toolbar toggle and panel × are
-  // hidden, so Settings is the single source of truth.
   if (state.matches.length && settings.showSearchPanel !== false) {
     openSearchPanel();
   }
 }
 
 function applyInlineHighlight(textEl, text, query) {
+  if (_cssHighlightSupported()) {
+    if (state.highlightedMsgs.size) {
+      refreshSearchHighlights();
+    } else if (query) {
+      const terms = searchHighlightTerms(query);
+      const ranges = _collectTextRanges(textEl, terms.length ? terms : [searchFold(query)]);
+      if (ranges.length) CSS.highlights.set('wa-search-current', new Highlight(...ranges));
+    }
+    return;
+  }
+  const terms = searchHighlightTerms(query);
+  const ranges = foldedRanges(text, terms.length ? terms : searchFold(query));
   textEl.innerHTML = '';
   let last = 0;
-  for (const [i, end] of foldedRanges(text, searchFold(query))) {   // exact letters, whole characters
+  for (const [i, end] of ranges) {   // exact letters, whole characters
     if (i > last) textEl.appendChild(document.createTextNode(text.slice(last, i)));
     const span = document.createElement('span');
     span.className = 'highlight';
@@ -20679,16 +21651,24 @@ function enqueueDomOp(taskFn, opts = {}) {
 async function navigateTo(idx, opts = {}) {
   return enqueueDomOp(async (isCurrent) => {
     const targetIdx = getDisplayableIdx(idx);
+    if (!opts.fromHistory && typeof navHistoryPush === 'function') {
+      const fromIdx = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
+      if (fromIdx >= 0) navHistoryPush(fromIdx, targetIdx);
+    }
 
     // Clear any previous current-match highlight + inline-highlighted text.
     // Safe to do even if we end up bailing — the next nav will re-apply
-    // (and clearing twice is a no-op).
+    // (and clearing twice is a no-op). When CSS Custom Highlight API is used,
+    // the DOM was never mutated, so skip re-rendering rich text.
+    const useCssHl = typeof _cssHighlightSupported === 'function' && _cssHighlightSupported();
     if (state._inlineHighlightedIdx !== undefined && state._inlineHighlightedIdx !== null) {
       const prevEl = state.messageEls[state._inlineHighlightedIdx];
       if (prevEl) {
         prevEl.classList.remove('current-match');
-        const t = prevEl.querySelector('.msg-text');
-        if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+        if (!useCssHl) {
+          const t = prevEl.querySelector('.msg-text');
+          if (t) renderRichText(t, state.messages[state._inlineHighlightedIdx].text || '');
+        }
       }
       state._inlineHighlightedIdx = null;
     }
@@ -20709,6 +21689,9 @@ async function navigateTo(idx, opts = {}) {
     }
 
     if (el && el.isConnected) {
+      if (state.chatArea) {
+        state.chatArea.querySelectorAll('.msg-row.current-match').forEach(r => { if (r !== el) r.classList.remove('current-match'); });
+      }
       el.classList.add('current-match');
       const textEl = el.querySelector('.msg-text');
       const persist = !!(opts.query || opts.persistHighlight);
@@ -20720,6 +21703,9 @@ async function navigateTo(idx, opts = {}) {
       if (!persist) {
         const elRef = el;
         setTimeout(() => { elRef.classList.remove('current-match'); }, opts.flashMs || 900);
+      }
+      if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+        refreshSearchHighlights();
       }
       if (!scrollMsgIntoView(targetIdx, opts.block || 'center')) {
         requestAnimationFrame(() => scrollMsgIntoView(targetIdx, opts.block || 'center'));
@@ -21035,6 +22021,9 @@ async function renderForward(start, end) {
       }
     });
   }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
+  }
 }
 
 /* Build elements for [newStart, oldStart) and prepend to top.
@@ -21119,6 +22108,9 @@ async function renderBackward(newStart, oldStart) {
         el.dataset.observed = '1';
       }
     });
+  }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
   }
 }
 
@@ -21219,6 +22211,9 @@ async function renderForwardAppend(oldEnd, newEnd) {
         el.dataset.observed = '1';
       }
     });
+  }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
   }
 }
 
@@ -21471,6 +22466,9 @@ async function renderWindowAround(centreIdx, isCurrent, opts = {}) {
     chatArea.querySelectorAll('.media-wrap, .album-tile').forEach(el => {
       if (el.dataset.observed !== '1') { state.observer.observe(el); el.dataset.observed = '1'; }
     });
+  }
+  if (state.highlightedMsgs.size && typeof refreshSearchHighlights === 'function') {
+    refreshSearchHighlights();
   }
 }
 
@@ -21738,6 +22736,7 @@ function buildMessageEl(msg, idx) {
     }
     const qt = document.createElement('div');
     qt.className = 'quoted-text';
+    qt.dir = 'auto';
     // Truncate visually but keep the full text in title for hover.
     const fullQ = msg.quotedText;
     // Strip any attachment placeholder out of the visible preview — show a
@@ -21757,6 +22756,7 @@ function buildMessageEl(msg, idx) {
     if (msg.quotedIdx != null) {
       qDiv.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (typeof idx === 'number') showChatBackPill('reply', { returnIdx: idx });
         goToMessageByIdx(msg.quotedIdx);
       });
     }
@@ -21784,6 +22784,7 @@ function buildMessageEl(msg, idx) {
   } else if (text && (!kindEl || msg.kind === 'contact')) {
     const textDiv = document.createElement('div');
     textDiv.className = msg.attachment ? 'media-caption msg-text' : 'msg-text';
+    textDiv.dir = 'auto';
     // Linkify URLs so http(s) links and www. links are clickable, matching
     // WhatsApp's behaviour. Plain text portions are added as text nodes so
     // user content cannot inject HTML.
@@ -22236,16 +23237,18 @@ function _rememberShapeSeen(filename, w, h) {
 function buildMediaPlaceholder(filename) {
   const wrap = document.createElement('div');
   const isSticker = /STICKER/i.test(filename);
-  wrap.className = isSticker ? 'media-wrap sticker-wrap' : 'media-wrap';
+  const isAudio = isAudioExt(filename);
+  wrap.className = isSticker ? 'media-wrap sticker-wrap' : isAudio ? 'media-wrap audio-wrap' : 'media-wrap';
   wrap.dataset.fname = filename;
 
   const ph = document.createElement('div');
   if (isImageExt(filename)) ph.className = isSticker ? 'media-placeholder sticker' : 'media-placeholder image';
   else if (isVideoExt(filename)) ph.className = 'media-placeholder video';
+  else if (isAudio) ph.className = 'media-placeholder audio';
   else ph.className = 'media-placeholder';
   // Seen before: the placeholder takes the picture's exact box (the same
   // rule as .media-img / .media-video: its own width up to 320 / 360 px).
-  const shape = !isSticker && _mediaShape.get(filename.toLowerCase());
+  const shape = !isSticker && !isAudio && _mediaShape.get(filename.toLowerCase());
   if (shape) {
     ph.style.width = Math.min(shape.w, isVideoExt(filename) ? 360 : 320) + 'px';
     ph.style.maxWidth = '100%';
@@ -22325,6 +23328,417 @@ function keepReaderPlace(el, change) {
   if (delta) ca.scrollTop += delta;
 }
 
+/* ============================================================
+   VOICE NOTE PLAYER 2.0
+   Single shared Audio controller with WhatsApp-style 32-bar waveform,
+   1x / 1.5x / 2x speed pill, click/keyboard scrub, consecutive voice-note
+   auto-play, floating mini-player bar, IndexedDB peak caching, and
+   Media Session API integration. All O(1) per playback tick.
+   ============================================================ */
+const VN_BARS = 32;
+const VN_RATES = [1, 1.5, 2];
+const _vn = {
+  audio: new Audio(),
+  msgIdx: -1,
+  fname: '',
+  rate: 1,
+  playing: false,
+  wfCache: new Map(), // fname.toLowerCase() -> { wf: number[], dur: number }
+  cards: new Map(),   // msgIdx -> cardEl
+  raf: 0,
+};
+
+function _vnFmtDur(sec) {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const s = Math.floor(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function _vnHashPeaks(name) {
+  let h = 2166136261;
+  const s = String(name || '');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const out = new Array(VN_BARS);
+  for (let i = 0; i < VN_BARS; i++) {
+    h ^= (h >>> 13); h = Math.imul(h, 1274126177); h ^= (h >>> 16);
+    // Gentle speech-like envelope (tapered ends, varied middle)
+    const env = Math.sin(((i + 0.5) / VN_BARS) * Math.PI);
+    out[i] = Math.round(20 + ((h >>> 0) % 72) * (0.45 + 0.55 * env));
+  }
+  return out;
+}
+
+function _vnApplyPeaks(card, peaks, dur) {
+  if (!card || !card.isConnected) return;
+  const bars = card.querySelectorAll('.vn-bar');
+  for (let i = 0; i < bars.length && i < peaks.length; i++) {
+    bars[i].style.setProperty('--p', String(Math.max(16, Math.min(100, peaks[i]))));
+  }
+  if (dur > 0 && (_vn.msgIdx !== +card.dataset.msgIdx || !_vn.playing)) {
+    const timeEl = card.querySelector('.vn-time');
+    if (timeEl) timeEl.textContent = _vnFmtDur(dur);
+  }
+}
+
+async function _vnDecodeWaveform(filename, card) {
+  const key = filename.toLowerCase();
+  const mem = _vn.wfCache.get(key);
+  if (mem) { _vnApplyPeaks(card, mem.wf, mem.dur); return mem; }
+  if (typeof cachedWaveform === 'function') {
+    const hit = await cachedWaveform(filename);
+    if (hit && hit.wf && hit.wf.length) {
+      _vn.wfCache.set(key, hit);
+      _vnApplyPeaks(card, hit.wf, hit.dur);
+      return hit;
+    }
+  }
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  let ctx = null;
+  try {
+    const blob = await getMediaBlob(filename, { keep: false });
+    if (!blob || blob.size > 25 * 1024 * 1024) return null;
+    const buf = await blob.arrayBuffer();
+    ctx = new AudioCtx();
+    const decoded = await ctx.decodeAudioData(buf.slice(0));
+    const ch = decoded.getChannelData(0);
+    const step = Math.max(1, Math.floor(ch.length / VN_BARS));
+    const raw = new Float32Array(VN_BARS);
+    let peak = 0.001;
+    for (let i = 0; i < VN_BARS; i++) {
+      let sum = 0, cnt = 0;
+      const start = i * step, end = Math.min(ch.length, start + step);
+      const stride = Math.max(1, Math.floor((end - start) / 256));
+      for (let j = start; j < end; j += stride) { sum += ch[j] * ch[j]; cnt++; }
+      const rms = cnt ? Math.sqrt(sum / cnt) : 0;
+      raw[i] = rms;
+      if (rms > peak) peak = rms;
+    }
+    const wf = new Array(VN_BARS);
+    for (let i = 0; i < VN_BARS; i++) wf[i] = Math.round(18 + (raw[i] / peak) * 82);
+    const rec = { wf, dur: decoded.duration || 0 };
+    _vn.wfCache.set(key, rec);
+    if (typeof storeWaveform === 'function') storeWaveform(filename, wf, rec.dur);
+    _vnApplyPeaks(card, wf, rec.dur);
+    return rec;
+  } catch (_) {
+    return null;
+  } finally {
+    if (ctx && typeof ctx.close === 'function') ctx.close().catch(() => {});
+  }
+}
+
+function _vnRateLabel(r) {
+  return (r === 1.5 ? '1.5' : String(r)) + '×';
+}
+
+function _vnSyncAllCards() {
+  const dur = _vn.audio.duration;
+  const cur = _vn.audio.currentTime || 0;
+  const pct = (isFinite(dur) && dur > 0) ? Math.max(0, Math.min(1, cur / dur)) : 0;
+  const lit = Math.round(pct * VN_BARS);
+  const rateTxt = _vnRateLabel(_vn.rate);
+
+  for (const [idx, card] of _vn.cards) {
+    if (!card.isConnected) { _vn.cards.delete(idx); continue; }
+    const active = idx === _vn.msgIdx;
+    const playing = active && _vn.playing;
+    card.classList.toggle('playing', playing);
+    const use = card.querySelector('.vn-play use');
+    if (use) use.setAttribute('href', playing ? '#i-pause' : '#i-play');
+    const sp = card.querySelector('.vn-speed');
+    if (sp) sp.textContent = rateTxt;
+    const wave = card.querySelector('.vn-wave');
+    const bars = card.querySelectorAll('.vn-bar');
+    if (active) {
+      for (let i = 0; i < bars.length; i++) bars[i].classList.toggle('played', i < lit);
+      if (wave) wave.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+      const timeEl = card.querySelector('.vn-time');
+      if (timeEl) timeEl.textContent = isFinite(dur) && dur > 0 ? `${_vnFmtDur(cur)} / ${_vnFmtDur(dur)}` : _vnFmtDur(cur);
+    } else {
+      for (let i = 0; i < bars.length; i++) bars[i].classList.remove('played');
+      if (wave) wave.setAttribute('aria-valuenow', '0');
+    }
+  }
+
+  // Floating mini-player bar
+  const bar = $('voice-mini-bar');
+  if (bar) {
+    if (_vn.msgIdx >= 0 && state.messages[_vn.msgIdx]) {
+      const m = state.messages[_vn.msgIdx];
+      bar.hidden = false;
+      const playUse = $('vn-mini-play') && $('vn-mini-play').querySelector('use');
+      if (playUse) playUse.setAttribute('href', _vn.playing ? '#i-pause' : '#i-play');
+      if ($('vn-mini-sender')) $('vn-mini-sender').textContent = getResolvedDisplayName(m.sender) || m.sender || displayFileName(_vn.fname);
+      if ($('vn-mini-time')) $('vn-mini-time').textContent = isFinite(dur) && dur > 0 ? `${_vnFmtDur(cur)} / ${_vnFmtDur(dur)}` : _vnFmtDur(cur);
+      if ($('vn-mini-fill')) $('vn-mini-fill').style.width = (pct * 100).toFixed(2) + '%';
+      if ($('vn-mini-speed')) $('vn-mini-speed').textContent = rateTxt;
+    } else {
+      bar.hidden = true;
+    }
+  }
+}
+
+function _vnTick() {
+  _vn.raf = 0;
+  _vnSyncAllCards();
+  if (_vn.playing) _vn.raf = requestAnimationFrame(_vnTick);
+}
+
+function _vnUpdateMediaSession() {
+  if (!('mediaSession' in navigator) || _vn.msgIdx < 0 || !state.messages[_vn.msgIdx]) return;
+  try {
+    const m = state.messages[_vn.msgIdx];
+    const sender = getResolvedDisplayName(m.sender) || m.sender || '';
+    if (typeof MediaMetadata === 'function') {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: displayFileName(_vn.fname),
+        artist: sender,
+        album: $('contact-name') ? $('contact-name').textContent : '',
+      });
+    }
+    navigator.mediaSession.playbackState = _vn.playing ? 'playing' : 'paused';
+  } catch (_) {}
+}
+
+function stopVoicePlayer() {
+  if (_vn.raf) { cancelAnimationFrame(_vn.raf); _vn.raf = 0; }
+  try { _vn.audio.pause(); _vn.audio.removeAttribute('src'); _vn.audio.load(); } catch (_) {}
+  _vn.playing = false;
+  _vn.msgIdx = -1;
+  _vn.fname = '';
+  _vnSyncAllCards();
+}
+
+function _vnCycleSpeed() {
+  const pos = VN_RATES.indexOf(_vn.rate);
+  _vn.rate = VN_RATES[(pos + 1) % VN_RATES.length];
+  _vn.audio.playbackRate = _vn.rate;
+  _vnSyncAllCards();
+}
+
+async function _vnStart(msgIdx, filename, url, card, seekPct) {
+  const mediaUrl = url || getMediaUrl(filename) || await getMediaUrlAsync(filename);
+  if (!mediaUrl) return;
+  const same = _vn.msgIdx === msgIdx && _vn.fname === filename;
+  if (!same) {
+    _vn.msgIdx = msgIdx;
+    _vn.fname = filename;
+    _vn.audio.src = mediaUrl;
+    _vn.audio.playbackRate = _vn.rate;
+  }
+  if (typeof seekPct === 'number' && isFinite(seekPct)) {
+    const applySeek = () => {
+      if (isFinite(_vn.audio.duration) && _vn.audio.duration > 0) {
+        _vn.audio.currentTime = Math.max(0, Math.min(1, seekPct)) * _vn.audio.duration;
+      }
+    };
+    if (isFinite(_vn.audio.duration) && _vn.audio.duration > 0) applySeek();
+    else _vn.audio.addEventListener('loadedmetadata', applySeek, { once: true });
+  }
+  _vnDecodeWaveform(filename, card);
+  try {
+    await _vn.audio.play();
+    _vn.playing = true;
+  } catch (_) {
+    _vn.playing = false;
+  }
+  _vnUpdateMediaSession();
+  _vnSyncAllCards();
+  if (_vn.playing && !_vn.raf) _vn.raf = requestAnimationFrame(_vnTick);
+}
+
+function _vnToggle(msgIdx, filename, url, card) {
+  if (_vn.msgIdx === msgIdx && _vn.fname === filename) {
+    if (_vn.playing) {
+      _vn.audio.pause();
+      _vn.playing = false;
+      if (_vn.raf) { cancelAnimationFrame(_vn.raf); _vn.raf = 0; }
+      _vnUpdateMediaSession();
+      _vnSyncAllCards();
+    } else {
+      _vnStart(msgIdx, filename, url, card);
+    }
+    return;
+  }
+  _vnStart(msgIdx, filename, url, card);
+}
+
+function _vnSeekPct(pct) {
+  if (!isFinite(_vn.audio.duration) || !(_vn.audio.duration > 0)) return;
+  _vn.audio.currentTime = Math.max(0, Math.min(1, pct)) * _vn.audio.duration;
+  _vnSyncAllCards();
+}
+
+function buildVoiceCard(filename, url, msgIdx) {
+  const card = document.createElement('div');
+  card.className = 'vn-player';
+  card.dataset.fname = filename;
+  if (msgIdx >= 0) card.dataset.msgIdx = String(msgIdx);
+
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'vn-play';
+  playBtn.title = t('voice.playPause');
+  playBtn.setAttribute('aria-label', t('voice.playPause'));
+  playBtn.appendChild(iconEl('play'));
+  playBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    _vnToggle(msgIdx, filename, url, card);
+  });
+
+  const mid = document.createElement('div');
+  mid.className = 'vn-mid';
+
+  const wave = document.createElement('div');
+  wave.className = 'vn-wave';
+  wave.tabIndex = 0;
+  wave.setAttribute('role', 'slider');
+  wave.setAttribute('aria-label', t('voice.seek'));
+  wave.setAttribute('aria-valuemin', '0');
+  wave.setAttribute('aria-valuemax', '100');
+  wave.setAttribute('aria-valuenow', '0');
+
+  const key = filename.toLowerCase();
+  const cached = _vn.wfCache.get(key);
+  const peaks = cached ? cached.wf : _vnHashPeaks(filename);
+  for (let i = 0; i < VN_BARS; i++) {
+    const bar = document.createElement('span');
+    bar.className = 'vn-bar';
+    bar.style.setProperty('--p', String(peaks[i]));
+    wave.appendChild(bar);
+  }
+  const scrubAt = (clientX) => {
+    const rect = wave.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    if (_vn.msgIdx === msgIdx && _vn.fname === filename) _vnSeekPct(pct);
+    else _vnStart(msgIdx, filename, url, card, pct);
+  };
+  wave.addEventListener('click', e => { e.stopPropagation(); scrubAt(e.clientX); });
+  wave.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (_vn.msgIdx !== msgIdx || !isFinite(_vn.audio.duration) || !(_vn.audio.duration > 0)) return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowRight' ? 5 : -5;
+    _vn.audio.currentTime = Math.max(0, Math.min(_vn.audio.duration, _vn.audio.currentTime + delta));
+    _vnSyncAllCards();
+  });
+
+  const foot = document.createElement('div');
+  foot.className = 'vn-foot';
+  const timeEl = document.createElement('span');
+  timeEl.className = 'vn-time';
+  timeEl.textContent = cached && cached.dur > 0 ? _vnFmtDur(cached.dur) : '0:00';
+  const speedBtn = document.createElement('button');
+  speedBtn.type = 'button';
+  speedBtn.className = 'vn-speed';
+  speedBtn.textContent = _vnRateLabel(_vn.rate);
+  speedBtn.title = t('voice.speed');
+  speedBtn.setAttribute('aria-label', t('voice.speed'));
+  speedBtn.addEventListener('click', e => { e.stopPropagation(); _vnCycleSpeed(); });
+
+  foot.append(timeEl, speedBtn);
+  mid.append(wave, foot);
+  card.append(playBtn, mid);
+
+  if (msgIdx >= 0) _vn.cards.set(msgIdx, card);
+  // Load cached waveform from IndexedDB if already decoded in a prior visit
+  if (!cached && typeof cachedWaveform === 'function') {
+    cachedWaveform(filename).then(hit => {
+      if (hit && hit.wf) {
+        _vn.wfCache.set(key, hit);
+        _vnApplyPeaks(card, hit.wf, hit.dur);
+      }
+    }).catch(() => {});
+  }
+  if (_vn.msgIdx === msgIdx && _vn.fname === filename) _vnSyncAllCards();
+  return card;
+}
+
+(function wireVoicePlayer() {
+  if (_vn._wired) return;
+  _vn._wired = true;
+  _vn.audio.addEventListener('ended', () => {
+    const prevIdx = _vn.msgIdx;
+    _vn.playing = false;
+    if (_vn.raf) { cancelAnimationFrame(_vn.raf); _vn.raf = 0; }
+    // Auto-advance to the next consecutive voice note within 3 messages / 5 min
+    if (prevIdx >= 0 && state.messages.length) {
+      const prevMsg = state.messages[prevIdx];
+      const prevTs = typeof _msgTimestampMs === 'function' ? _msgTimestampMs(prevMsg) : 0;
+      for (let k = prevIdx + 1; k <= Math.min(state.messages.length - 1, prevIdx + 3); k++) {
+        const m = state.messages[k];
+        if (!m || m.isSystem || m.hiddenCopy) continue;
+        if (prevTs && typeof _msgTimestampMs === 'function') {
+          const dt = _msgTimestampMs(m) - prevTs;
+          if (dt > 5 * 60 * 1000) break;
+        }
+        if (m.attachment && isAudioExt(m.attachment) && hasMedia(m.attachment)) {
+          _vnStart(k, m.attachment, null, _vn.cards.get(k) || null);
+          return;
+        }
+      }
+    }
+    _vnUpdateMediaSession();
+    _vnSyncAllCards();
+  });
+  _vn.audio.addEventListener('pause', () => {
+    if (_vn.playing) {
+      _vn.playing = false;
+      if (_vn.raf) { cancelAnimationFrame(_vn.raf); _vn.raf = 0; }
+      _vnUpdateMediaSession();
+      _vnSyncAllCards();
+    }
+  });
+  _vn.audio.addEventListener('loadedmetadata', () => _vnSyncAllCards());
+  _vn.audio.addEventListener('error', () => {
+    _vn.playing = false;
+    if (_vn.raf) { cancelAnimationFrame(_vn.raf); _vn.raf = 0; }
+    if (_vn.fname && /\.opus$/i.test(_vn.fname) && _vn.audio.canPlayType('audio/ogg; codecs=opus') === '') {
+      showCorrToast(t('voice.opusHint'));
+    }
+    _vnSyncAllCards();
+  });
+
+  // Wire floating mini-player controls
+  const mp = $('vn-mini-play');
+  if (mp) mp.addEventListener('click', () => {
+    if (_vn.msgIdx < 0) return;
+    _vnToggle(_vn.msgIdx, _vn.fname, null, _vn.cards.get(_vn.msgIdx) || null);
+  });
+  const mj = $('vn-mini-jump');
+  if (mj) mj.addEventListener('click', () => {
+    if (_vn.msgIdx >= 0) navigateTo(_vn.msgIdx, { block: 'center', flashMs: 700 });
+  });
+  const mt = $('vn-mini-track');
+  if (mt) mt.addEventListener('click', e => {
+    const r = mt.getBoundingClientRect();
+    if (r.width) _vnSeekPct((e.clientX - r.left) / r.width);
+  });
+  const ms = $('vn-mini-speed');
+  if (ms) ms.addEventListener('click', () => _vnCycleSpeed());
+  const mc = $('vn-mini-close');
+  if (mc) mc.addEventListener('click', () => stopVoicePlayer());
+
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (_vn.msgIdx >= 0 && !_vn.playing) _vnStart(_vn.msgIdx, _vn.fname, null, _vn.cards.get(_vn.msgIdx) || null);
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (_vn.playing) { _vn.audio.pause(); _vn.playing = false; _vnSyncAllCards(); }
+      });
+      navigator.mediaSession.setActionHandler('seekto', d => {
+        if (d && typeof d.seekTime === 'number' && isFinite(_vn.audio.duration)) {
+          _vn.audio.currentTime = Math.max(0, Math.min(_vn.audio.duration, d.seekTime));
+          _vnSyncAllCards();
+        }
+      });
+    } catch (_) {}
+  }
+})();
+
 async function mountMedia(wrap) {
   if (wrap.dataset.mounted === '1') return;
   wrap.dataset.mounted = '1';
@@ -22348,7 +23762,7 @@ async function mountMedia(wrap) {
     el.src = url;
     el.alt = filename;
     el.className = /STICKER/i.test(filename) ? 'sticker' : 'media-img';
-    el.addEventListener('click', () => openLightboxFor(filename));
+    el.addEventListener('click', () => openLightboxFor(filename, { sourceEl: el }));
     // Decoded BEFORE it replaces the placeholder: the row changes size once,
     // straight to the photo's real shape (it used to collapse to an empty
     // image first, then grow — two jumps per photo).
@@ -22360,21 +23774,56 @@ async function mountMedia(wrap) {
       return;
     }
   } else if (isVideoExt(filename)) {
-    el = document.createElement('video');
-    el.controls = true;
-    el.preload = 'metadata';
-    el.src = url;
-    // A video note (WhatsApp's round video message) is named …PTV…: drawn round.
-    el.className = /(^|[-_ ])PTV([-_ .]|$)/i.test(displayFileName(filename)) ? 'media-video video-note' : 'media-video';
-    // Its height is known only once the metadata has arrived.
-    await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
-    _rememberShapeSeen(filename, el.videoWidth, el.videoHeight);
+    const shown = displayFileName(filename);
+    const isGifMp4 = /(^|[-_ ])GIF([-_ .]|$)/i.test(shown);
+    if (isGifMp4) {
+      // WhatsApp exports animated GIFs as silent .mp4 loops.
+      const box = document.createElement('div');
+      box.className = 'media-gif-box';
+      box.tabIndex = 0;
+      box.setAttribute('role', 'button');
+      box.setAttribute('aria-label', t('media.gifToggle'));
+      const v = document.createElement('video');
+      v.className = 'media-video';
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.preload = 'metadata';
+      v.src = url;
+      const badge = document.createElement('span');
+      badge.className = 'gif-badge';
+      badge.textContent = 'GIF';
+      box.append(v, badge);
+      await new Promise(r => { v.addEventListener('loadedmetadata', r, { once: true }); v.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
+      _rememberShapeSeen(filename, v.videoWidth, v.videoHeight);
+      const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (calm) {
+        box.classList.add('paused');
+      } else {
+        v.play().catch(() => box.classList.add('paused'));
+      }
+      const toggleGif = () => {
+        if (v.paused) { v.play().then(() => box.classList.remove('paused')).catch(() => {}); }
+        else { v.pause(); box.classList.add('paused'); }
+      };
+      box.addEventListener('click', e => { e.stopPropagation(); toggleGif(); });
+      box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGif(); } });
+      el = box;
+    } else {
+      el = document.createElement('video');
+      el.controls = true;
+      el.preload = 'metadata';
+      el.src = url;
+      // A video note (WhatsApp's round video message) is named …PTV…: drawn round.
+      el.className = /(^|[-_ ])PTV([-_ .]|$)/i.test(shown) ? 'media-video video-note' : 'media-video';
+      // Its height is known only once the metadata has arrived.
+      await new Promise(r => { el.addEventListener('loadedmetadata', r, { once: true }); el.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
+      _rememberShapeSeen(filename, el.videoWidth, el.videoHeight);
+    }
   } else if (isAudioExt(filename)) {
-    el = document.createElement('audio');
-    el.controls = true;
-    el.preload = 'none';
-    el.src = url;
-    el.className = 'media-audio';
+    const row = wrap.closest('.msg-row');
+    const msgIdx = row && row.dataset.msgIdx != null ? parseInt(row.dataset.msgIdx, 10) : -1;
+    el = buildVoiceCard(filename, url, msgIdx);
   } else {
     // Generic file
     el = document.createElement('a');
@@ -22438,7 +23887,7 @@ async function getMediaUrlAsync(filename) {
   })();
 }
 
-/* ---------- Lightbox ---------- */
+/* ---------- Lightbox 2.0 (Zoom, Pan, Rotate, Swipe, EXIF, Filmstrip) ---------- */
 const lightbox = $('lightbox');
 const lbContent = $('lb-content');
 const lbTitle = $('lb-title');
@@ -22448,6 +23897,212 @@ const lbDownload = $('lb-download');
 const lbPrev = $('lb-prev');
 const lbNext = $('lb-next');
 let lbIdx = -1;
+const _lbView = { scale: 1, tx: 0, ty: 0, rot: 0, exifOpen: false, dragged: false };
+
+/* Pure-JS JPEG APP1 EXIF parser: reads at most the first 64 KB of a JPEG
+   blob (O(1) bounded memory), extracts IFD0 Make/Model/DateTime and
+   ExifIFD DateTimeOriginal/ExposureTime/FNumber/ISO/FocalLength. */
+async function parseJpegExif(blob) {
+  if (!blob || blob.size < 16) return null;
+  let buf;
+  try { buf = await blob.slice(0, 65536).arrayBuffer(); } catch (_) { return null; }
+  const v = new DataView(buf);
+  if (v.byteLength < 12 || v.getUint16(0) !== 0xFFD8) return null;
+  let off = 2;
+  let tiffStart = -1;
+  while (off + 4 <= v.byteLength) {
+    const marker = v.getUint16(off);
+    if ((marker & 0xFF00) !== 0xFF00) break;
+    if (marker === 0xFFDA || marker === 0xFFD9) break;
+    const len = v.getUint16(off + 2);
+    if (len < 2 || off + 2 + len > v.byteLength) break;
+    if (marker === 0xFFE1 && off + 10 <= v.byteLength &&
+        v.getUint32(off + 4) === 0x45786966 && v.getUint16(off + 8) === 0x0000) {
+      tiffStart = off + 10;
+      break;
+    }
+    off += 2 + len;
+  }
+  if (tiffStart < 0 || tiffStart + 8 > v.byteLength) return null;
+  const endian = v.getUint16(tiffStart);
+  if (endian !== 0x4949 && endian !== 0x4D4D) return null;
+  const le = endian === 0x4949;
+  if (v.getUint16(tiffStart + 2, le) !== 42) return null;
+  const ifd0Off = v.getUint32(tiffStart + 4, le);
+
+  const readAscii = (entryOff, count) => {
+    const start = count <= 4 ? entryOff + 8 : tiffStart + v.getUint32(entryOff + 8, le);
+    if (start < 0 || start + count > v.byteLength) return '';
+    let s = '';
+    for (let i = 0; i < count; i++) {
+      const ch = v.getUint8(start + i);
+      if (ch === 0) break;
+      s += String.fromCharCode(ch);
+    }
+    return s.trim();
+  };
+  const readRational = (entryOff) => {
+    const start = tiffStart + v.getUint32(entryOff + 8, le);
+    if (start < 0 || start + 8 > v.byteLength) return null;
+    const num = v.getUint32(start, le), den = v.getUint32(start + 4, le);
+    return den ? [num, den] : null;
+  };
+  const readIfd = (relOff) => {
+    const start = tiffStart + relOff;
+    if (start < tiffStart || start + 2 > v.byteLength) return {};
+    const count = v.getUint16(start, le);
+    const out = {};
+    for (let i = 0; i < count; i++) {
+      const e = start + 2 + i * 12;
+      if (e + 12 > v.byteLength) break;
+      const tag = v.getUint16(e, le);
+      const type = v.getUint16(e + 2, le);
+      const cnt = v.getUint32(e + 4, le);
+      if (type === 2) out[tag] = readAscii(e, cnt);
+      else if (type === 3) out[tag] = v.getUint16(e + 8, le);
+      else if (type === 4) out[tag] = v.getUint32(e + 8, le);
+      else if (type === 5) out[tag] = readRational(e);
+    }
+    return out;
+  };
+
+  const ifd0 = readIfd(ifd0Off);
+  const exif = typeof ifd0[0x8769] === 'number' ? readIfd(ifd0[0x8769]) : {};
+  const make = ifd0[0x010F] || '';
+  const model = ifd0[0x0110] || '';
+  const taken = exif[0x9003] || ifd0[0x0132] || '';
+  let exposure = '';
+  if (Array.isArray(exif[0x829A])) {
+    const [n, d] = exif[0x829A];
+    exposure = n < d ? `1/${Math.round(d / Math.max(1, n))} s` : `${(n / d).toFixed(1).replace(/\.0$/, '')} s`;
+  }
+  const fNumber = Array.isArray(exif[0x829D]) ? `f/${(exif[0x829D][0] / exif[0x829D][1]).toFixed(1).replace(/\.0$/, '')}` : '';
+  const iso = typeof exif[0x8827] === 'number' ? `ISO ${exif[0x8827]}` : '';
+  const focal = Array.isArray(exif[0x920A]) ? `${(exif[0x920A][0] / exif[0x920A][1]).toFixed(1).replace(/\.0$/, '')} mm` : '';
+  if (!make && !model && !taken && !exposure && !fNumber && !iso && !focal) return null;
+  return { make, model, taken, exposure, fNumber, iso, focal };
+}
+
+function _lbImg() {
+  return lbContent ? lbContent.querySelector('img') : null;
+}
+
+function _lbApplyTransform() {
+  const img = _lbImg();
+  if (img) {
+    img.style.transform = `translate3d(${_lbView.tx.toFixed(1)}px, ${_lbView.ty.toFixed(1)}px, 0) scale(${_lbView.scale.toFixed(3)}) rotate(${_lbView.rot}deg)`;
+  }
+  lbContent.classList.toggle('is-zoomed', _lbView.scale > 1.01);
+  const pct = $('lb-zoom-reset');
+  if (pct) pct.textContent = `${Math.round(_lbView.scale * 100)}%`;
+}
+
+function _lbResetView() {
+  _lbView.scale = 1;
+  _lbView.tx = 0;
+  _lbView.ty = 0;
+  _lbView.rot = 0;
+  _lbApplyTransform();
+}
+
+function _lbSetZoom(nextScale) {
+  const s = Math.max(1, Math.min(5, nextScale));
+  _lbView.scale = Math.abs(s - 1) < 0.03 ? 1 : s;
+  if (_lbView.scale === 1) { _lbView.tx = 0; _lbView.ty = 0; }
+  _lbApplyTransform();
+}
+
+function _lbRotate() {
+  _lbView.rot = (_lbView.rot + 90) % 360;
+  _lbApplyTransform();
+}
+
+function _lbFmtBytes(b) {
+  if (!(b > 0)) return '';
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+
+async function _lbRenderExif() {
+  const box = $('lb-exif');
+  if (!box) return;
+  if (!_lbView.exifOpen || lbIdx < 0 || !state.imageList[lbIdx]) {
+    box.hidden = true;
+    return;
+  }
+  const idx = lbIdx;
+  const item = state.imageList[idx];
+  const msg = state.messages[item.msgIdx];
+  const img = _lbImg();
+  const blob = await getMediaBlob(item.filename, { keep: false });
+  if (lbIdx !== idx || !_lbView.exifOpen) return;
+  const exif = blob ? await parseJpegExif(blob) : null;
+  if (lbIdx !== idx || !_lbView.exifOpen) return;
+
+  const rows = [];
+  if (msg) {
+    rows.push([t('lb.exifSender'), getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system')]);
+    rows.push([t('lb.exifSent'), `${formatDate(msg.date)} ${formatTime(msg.time)}`]);
+  }
+  const dims = img && img.naturalWidth ? `${img.naturalWidth} × ${img.naturalHeight}` : '';
+  const sz = blob ? _lbFmtBytes(blob.size) : '';
+  if (dims || sz) rows.push([t('lb.exifSize'), [dims, sz].filter(Boolean).join(' · ')]);
+  rows.push([t('lb.exifFile'), displayFileName(item.filename)]);
+  if (exif) {
+    if (exif.taken) rows.push([t('lb.exifTaken'), exif.taken.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3')]);
+    const cam = [exif.make, exif.model].filter(Boolean).filter((v, i, a) => i === 0 || !v.toLowerCase().startsWith(a[0].toLowerCase())).join(' ');
+    if (cam) rows.push([t('lb.exifCamera'), cam]);
+    const exp = [exif.focal, exif.fNumber, exif.exposure, exif.iso].filter(Boolean).join(' · ');
+    if (exp) rows.push([t('lb.exifExposure'), exp]);
+  }
+
+  let html = `<div class="lb-exif-h">${escapeHtml(t('lb.exifTitle'))}</div><div class="lb-exif-grid">`;
+  for (const [k, val] of rows) {
+    html += `<div class="lb-exif-k">${escapeHtml(k)}</div><div class="lb-exif-v">${escapeHtml(val)}</div>`;
+  }
+  html += '</div>';
+  if (!exif) html += `<div class="lb-exif-none">${escapeHtml(t('lb.exifNone'))}</div>`;
+  box.innerHTML = html;
+  box.hidden = false;
+}
+
+function _lbToggleExif(force) {
+  _lbView.exifOpen = typeof force === 'boolean' ? force : !_lbView.exifOpen;
+  const btn = $('lb-exif-btn');
+  if (btn) btn.setAttribute('aria-expanded', _lbView.exifOpen ? 'true' : 'false');
+  _lbRenderExif();
+}
+
+function _lbRenderStrip(idx) {
+  const strip = $('lb-strip');
+  if (!strip) return;
+  const total = state.imageList.length;
+  if (total <= 1) { strip.hidden = true; strip.replaceChildren(); return; }
+  strip.hidden = false;
+  const HALF = 10;
+  let lo = Math.max(0, idx - HALF);
+  let hi = Math.min(total - 1, lo + HALF * 2);
+  lo = Math.max(0, hi - HALF * 2);
+  const frag = document.createDocumentFragment();
+  for (let k = lo; k <= hi; k++) {
+    const it = state.imageList[k];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lb-thumb' + (k === idx ? ' active' : '');
+    b.dataset.lbIdx = String(k);
+    b.title = displayFileName(it.filename);
+    const im = document.createElement('img');
+    im.alt = '';
+    im.decoding = 'async';
+    b.appendChild(im);
+    getPreviewUrl(it.filename).then(u => { if (u) im.src = u; }).catch(() => {});
+    b.addEventListener('click', e => { e.stopPropagation(); showLightboxAt(k); });
+    frag.appendChild(b);
+  }
+  strip.replaceChildren(frag);
+  const active = strip.querySelector('.lb-thumb.active');
+  if (active && active.scrollIntoView) active.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
 
 /* MIME guesses for the save dialog's "Save as type" filter. Browsers will
    still respect the actual blob's MIME if it's set; this is just so the
@@ -22565,34 +24220,67 @@ function openLightboxFor(filename, opts) {
   if (idx < 0) return;
   lbReturnTo    = (opts && opts.returnTo) || null;
   lbReturnBundle = (opts && opts.returnBundle) || null;
-  showLightboxAt(idx);
+  showLightboxAt(idx, opts && opts.sourceEl);
 }
 
-async function showLightboxAt(idx) {
+async function showLightboxAt(idx, sourceEl) {
   if (idx < 0 || idx >= state.imageList.length) return;
   lbIdx = idx;
   const item = state.imageList[idx];
   const url = getMediaUrl(item.filename) || await getMediaUrlAsync(item.filename);
   if (!url || lbIdx !== idx) return;   // missing, or the user already stepped on
-  // Clear previous media (keep nav buttons)
-  Array.from(lbContent.querySelectorAll('img, video')).forEach(n => n.remove());
 
-  const img = document.createElement('img');
-  img.src = url;
-  img.alt = displayFileName(item.filename);
-  lbContent.appendChild(img);
+  const mountImg = () => {
+    Array.from(lbContent.querySelectorAll('img, video')).forEach(n => n.remove());
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = displayFileName(item.filename);
+    img.draggable = false;
+    img.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      if (_lbView.scale > 1.05) _lbResetView();
+      else _lbSetZoom(2.5);
+    });
+    lbContent.appendChild(img);
 
-  const msg = state.messages[item.msgIdx];
-  lbTitle.textContent = msg ? `${getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
-  lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
-  lbInfo.textContent = displayFileName(item.filename);
-  lbDownload.href = url;
-  lbDownload.download = displayFileName(item.filename);
+    const msg = state.messages[item.msgIdx];
+    lbTitle.textContent = msg ? `${getResolvedDisplayName(msg.sender) || msg.sender || t('lightbox.system')} · ${formatDate(msg.date)} ${formatTime(msg.time)}` : displayFileName(item.filename);
+    lbCounter.textContent = t('lightbox.counter', { i: (idx + 1).toLocaleString(), n: state.imageList.length.toLocaleString() });
+    lbInfo.textContent = displayFileName(item.filename);
+    lbDownload.href = url;
+    lbDownload.download = displayFileName(item.filename);
 
-  lbPrev.disabled = idx === 0;
-  lbNext.disabled = idx === state.imageList.length - 1;
+    lbPrev.disabled = idx === 0;
+    lbNext.disabled = idx === state.imageList.length - 1;
 
-  lightbox.classList.add('open');
+    _lbResetView();
+    lightbox.classList.add('open');
+    _lbRenderStrip(idx);
+    if (_lbView.exifOpen) _lbRenderExif();
+    return img;
+  };
+
+  // Optional View Transitions API hero zoom when opening from a visible image
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (sourceEl && sourceEl.isConnected && !lightbox.classList.contains('open') &&
+      typeof document.startViewTransition === 'function' && !calm) {
+    sourceEl.style.viewTransitionName = 'lb-hero';
+    try {
+      let lbImg = null;
+      const vt = document.startViewTransition(() => {
+        sourceEl.style.viewTransitionName = '';
+        lbImg = mountImg();
+        if (lbImg) lbImg.style.viewTransitionName = 'lb-hero';
+      });
+      vt.finished.finally(() => {
+        if (lbImg) lbImg.style.viewTransitionName = '';
+      });
+      return;
+    } catch (_) {
+      sourceEl.style.viewTransitionName = '';
+    }
+  }
+  mountImg();
 }
 
 function closeLightbox() {
@@ -22607,6 +24295,8 @@ function closeLightbox() {
   if (!returnTo && settings && settings.lightboxLocate && lbIdx >= 0 && state.imageList[lbIdx]) {
     locateIdx = state.imageList[lbIdx].msgIdx;
   }
+  _lbToggleExif(false);
+  _lbResetView();
   lightbox.classList.remove('open');
   Array.from(lbContent.querySelectorAll('img, video')).forEach(n => n.remove());
   lbIdx = -1;
@@ -22628,10 +24318,90 @@ function closeLightbox() {
 
 $('lb-close').addEventListener('click', closeLightbox);
 lightbox.addEventListener('click', e => {
+  if (_lbView.dragged) { _lbView.dragged = false; return; }
   if (e.target === lightbox || e.target === lbContent) closeLightbox();
 });
 lbPrev.addEventListener('click', e => { e.stopPropagation(); if (lbIdx > 0) showLightboxAt(lbIdx - 1); });
 lbNext.addEventListener('click', e => { e.stopPropagation(); if (lbIdx < state.imageList.length - 1) showLightboxAt(lbIdx + 1); });
+if ($('lb-zoom-in')) $('lb-zoom-in').addEventListener('click', e => { e.stopPropagation(); _lbSetZoom(_lbView.scale * 1.35); });
+if ($('lb-zoom-out')) $('lb-zoom-out').addEventListener('click', e => { e.stopPropagation(); _lbSetZoom(_lbView.scale / 1.35); });
+if ($('lb-zoom-reset')) $('lb-zoom-reset').addEventListener('click', e => { e.stopPropagation(); _lbResetView(); });
+if ($('lb-rotate')) $('lb-rotate').addEventListener('click', e => { e.stopPropagation(); _lbRotate(); });
+if ($('lb-exif-btn')) $('lb-exif-btn').addEventListener('click', e => { e.stopPropagation(); _lbToggleExif(); });
+
+/* Lightbox wheel zoom, pointer pan (when zoomed), and touch pinch / swipe. */
+lbContent.addEventListener('wheel', e => {
+  if (!lightbox.classList.contains('open')) return;
+  if (e.target && e.target.closest && e.target.closest('.lb-exif')) return;
+  e.preventDefault();
+  _lbSetZoom(_lbView.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+}, { passive: false });
+
+(function wireLightboxGestures() {
+  const ptrs = new Map();
+  let startX = 0, startY = 0, baseTx = 0, baseTy = 0;
+  let pinchDist = 0, pinchScale = 1;
+  let moved = false;
+
+  const dist = () => {
+    const [a, b] = [...ptrs.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+
+  lbContent.addEventListener('pointerdown', e => {
+    if (e.target && e.target.closest && e.target.closest('.lb-nav, .lb-exif')) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) {
+      startX = e.clientX; startY = e.clientY;
+      baseTx = _lbView.tx; baseTy = _lbView.ty;
+      moved = false;
+      if (_lbView.scale > 1.01) lbContent.classList.add('is-dragging');
+    } else if (ptrs.size === 2) {
+      pinchDist = dist();
+      pinchScale = _lbView.scale;
+      lbContent.classList.add('is-dragging');
+    }
+  });
+
+  lbContent.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2 && pinchDist > 10) {
+      moved = true;
+      _lbSetZoom(pinchScale * (dist() / pinchDist));
+    } else if (ptrs.size === 1 && _lbView.scale > 1.01) {
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      _lbView.tx = baseTx + dx;
+      _lbView.ty = baseTy + dy;
+      _lbApplyTransform();
+    }
+  });
+
+  const endPtr = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    const wasSingle = ptrs.size === 1;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size === 0) {
+      lbContent.classList.remove('is-dragging');
+      if (moved) _lbView.dragged = true;
+      // 1-finger touch swipe at 1x zoom: left/right navigates, down closes
+      if (wasSingle && _lbView.scale <= 1.01 && e.pointerType === 'touch') {
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && lbIdx < state.imageList.length - 1) showLightboxAt(lbIdx + 1);
+          else if (dx > 0 && lbIdx > 0) showLightboxAt(lbIdx - 1);
+        } else if (dy > 90 && dy > Math.abs(dx) * 1.4) {
+          closeLightbox();
+        }
+      }
+      moved = false;
+    }
+  };
+  lbContent.addEventListener('pointerup', endPtr);
+  lbContent.addEventListener('pointercancel', endPtr);
+})();
+
 $('lb-locate').addEventListener('click', e => {
   e.stopPropagation();
   if (lbIdx < 0 || !state.imageList[lbIdx]) return;
@@ -22649,6 +24419,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeLightbox();
   else if (e.key === 'ArrowLeft' && lbIdx > 0) showLightboxAt(lbIdx - 1);
   else if (e.key === 'ArrowRight' && lbIdx < state.imageList.length - 1) showLightboxAt(lbIdx + 1);
+  else if (e.key === '+' || e.key === '=') { e.preventDefault(); _lbSetZoom(_lbView.scale * 1.35); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); _lbSetZoom(_lbView.scale / 1.35); }
+  else if (e.key === '0') { e.preventDefault(); _lbResetView(); }
+  else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); _lbRotate(); }
+  else if (e.key === 'i' || e.key === 'I') { e.preventDefault(); _lbToggleExif(); }
 });
 
 /* ============================================================
@@ -22794,16 +24569,64 @@ function closeMediaPlayer() {
      - Hidden when the user clicks it (returning to source), dismisses it,
        opens the source overlay manually, or resets the chat. */
 let _backPillContext = null;
+let _backPillReturnIdx = -1;
 
-function showChatBackPill(context) {
+/* In-chat navigation history ring buffer (cap 32, O(1) per push/step).
+   Records significant jumps (|from - to| >= 15) from search, quotes,
+   bookmarks, river, or Memories so Alt+Left / Alt+Right step back and
+   forward through reading positions without touching browser history. */
+const _NAV_HIST_MAX = 32;
+const _navHist = { stack: [], pos: -1 };
+function resetNavHistory() {
+  _navHist.stack.length = 0;
+  _navHist.pos = -1;
+}
+function navHistoryPush(fromIdx, toIdx) {
+  if (typeof fromIdx !== 'number' || typeof toIdx !== 'number') return;
+  if (Math.abs(fromIdx - toIdx) < 15) return;
+  if (_navHist.pos < _navHist.stack.length - 1) {
+    _navHist.stack.length = _navHist.pos + 1;
+  }
+  if (!_navHist.stack.length || Math.abs(_navHist.stack[_navHist.pos] - fromIdx) >= 15) {
+    _navHist.stack.push(fromIdx);
+  }
+  _navHist.stack.push(toIdx);
+  while (_navHist.stack.length > _NAV_HIST_MAX) _navHist.stack.shift();
+  _navHist.pos = _navHist.stack.length - 1;
+}
+function navHistoryBack() {
+  if (_navHist.pos <= 0 || !state.messages.length) return false;
+  _navHist.pos--;
+  const idx = _navHist.stack[_navHist.pos];
+  if (idx >= 0 && idx < state.messages.length) {
+    navigateTo(idx, { block: 'center', flashMs: 700, fromHistory: true });
+    return true;
+  }
+  return false;
+}
+function navHistoryForward() {
+  if (_navHist.pos < 0 || _navHist.pos >= _navHist.stack.length - 1 || !state.messages.length) return false;
+  _navHist.pos++;
+  const idx = _navHist.stack[_navHist.pos];
+  if (idx >= 0 && idx < state.messages.length) {
+    navigateTo(idx, { block: 'center', flashMs: 700, fromHistory: true });
+    return true;
+  }
+  return false;
+}
+
+function showChatBackPill(context, opts) {
   const pill = $('chat-back-pill');
   if (!pill) return;
   _backPillContext = context;
+  _backPillReturnIdx = (opts && typeof opts.returnIdx === 'number') ? opts.returnIdx : -1;
   const label = pill.querySelector('.cbp-label');
   if (context === 'memories') {
     label.textContent = t('rewindBackPill');
   } else if (context === 'search') {
     label.textContent = t('pill.backToResults');
+  } else if (context === 'reply') {
+    label.textContent = t('pill.backToReply');
   } else {
     label.textContent = t('pill.back');
   }
@@ -22814,6 +24637,7 @@ function showChatBackPill(context) {
 
 function hideChatBackPill() {
   _backPillContext = null;
+  _backPillReturnIdx = -1;
   const pill = $('chat-back-pill');
   if (pill) pill.hidden = true;
   document.documentElement.style.setProperty('--pill-h', '0px');
@@ -22833,6 +24657,7 @@ function hideChatBackPill() {
       return;
     }
     const ctx = _backPillContext;
+    const retIdx = _backPillReturnIdx;
     hideChatBackPill();
     if (ctx === 'memories') {
       openAnalytics();
@@ -22840,6 +24665,8 @@ function hideChatBackPill() {
       openSearchPanel();
       const card = document.querySelector(`#sp-list .sp-result[data-match-idx="${_spReturnTo}"]`);
       if (card) card.scrollIntoView({ block: 'center' });
+    } else if (ctx === 'reply' && retIdx >= 0 && retIdx < state.messages.length) {
+      navigateTo(retIdx, { block: 'center', flashMs: 700, fromHistory: true });
     }
   });
 })();
@@ -24231,6 +26058,15 @@ async function cachedCopyThumb(name) {
 }
 function storeCopyThumb(name, th) {
   if (th) _pvMerge(name, { g: th.g, c: th.c, ar: th.ar, size: th.size, cw: th.w, ch: th.h });
+}
+
+/* ---- voice-note waveform peaks cache (32 Uint8 peaks + duration) ---- */
+async function cachedWaveform(name) {
+  const rec = await _pvGet(name);
+  return rec && rec.wf ? { wf: rec.wf, dur: rec.dur || 0 } : null;
+}
+function storeWaveform(name, wf, dur) {
+  if (wf && wf.length) _pvMerge(name, { wf: Array.from(wf), dur: dur || 0, at: Date.now() });
 }
 
 /* ---- photo shapes: remembered as the chat shows them, read on open ---- */
@@ -25890,6 +27726,124 @@ async function chooseExportAgain() {
   }
   (IS_IOS ? $('in-zip') : $('in-folder')).click();
 }
+
+/* ---- Cross-chat search across kept exports (Search 2.0) ----
+   Streams text blobs from `wa-viewer-texts-v1` (texts store), folds with
+   `searchFold()` (case, accents, OpenCC T2S), yields every ~1500 lines so
+   typing stays responsive, and returns up to `maxPerChat` hits per chat
+   (capped at `maxTotal` overall). O(total stored lines) worst-case, bounded
+   early once `maxTotal` hits are found. */
+let _pendingCrossJump = null;
+async function searchKeptChats(query, opts = {}) {
+  const raw = String(query || '').trim();
+  if (raw.length < 2) return [];
+  if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) {} }
+  const qFold = typeof searchFold === 'function' ? searchFold(raw) : raw.toLowerCase();
+  if (!qFold) return [];
+  const maxTotal = opts.maxTotal || 30;
+  const maxPerChat = opts.maxPerChat || 5;
+  const signal = opts.signal;
+
+  const metas = await dbGetAll();
+  const metaById = new Map();
+  for (const m of metas) metaById.set(m.chatId, m);
+
+  const recs = await _txRun('readonly', (st, done) => {
+    st.getAll().onsuccess = e => done(e.target.result || []);
+  });
+  if (!recs || !recs.length) return [];
+  recs.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+
+  const hits = [];
+  const dateRe = /^[\u200E\u200F\[]*(\d{1,4}[-/.年]\d{1,2}[-/.月]\d{1,4}日?)/;
+  let scanned = 0;
+
+  for (const rec of recs) {
+    if (signal && signal.aborted) return hits;
+    const meta = metaById.get(rec.chatId);
+    if (meta && (meta.hiddenFromRecents || meta.linkedTo)) continue;
+    const chatName = meta ? recentChatName(meta) : ((rec.parts && rec.parts[0] && rec.parts[0].name) || rec.chatId);
+    let perChat = 0;
+
+    for (const part of (rec.parts || [])) {
+      if (signal && signal.aborted) return hits;
+      if (!part || !part.blob || typeof part.blob.text !== 'function') continue;
+      let txt = '';
+      try { txt = await part.blob.text(); } catch (_) { continue; }
+      const lines = txt.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        if ((++scanned & 0x5FF) === 0) {
+          await yieldToUI();
+          if (signal && signal.aborted) return hits;
+        }
+        const line = lines[i];
+        if (!line || line.length < raw.length) continue;
+        const lf = typeof searchFold === 'function' ? searchFold(line) : line.toLowerCase();
+        if (lf.indexOf(qFold) < 0) continue;
+        // Extract date prefix & message body after "sender: " if present
+        const dm = dateRe.exec(line);
+        const dateStr = dm ? dm[1] : '';
+        let body = line;
+        const sep = line.indexOf(': ', dm ? dm[0].length : 0);
+        if (sep > 0 && sep < 140) body = line.slice(sep + 2);
+        const bodyFold = typeof searchFold === 'function' ? searchFold(body) : body.toLowerCase();
+        if (bodyFold.indexOf(qFold) < 0) continue;
+        const snippetHtml = typeof buildResultSnippetHTML === 'function'
+          ? buildResultSnippetHTML(body, [raw])
+          : escapeHtml(truncateText(body, 120));
+        hits.push({
+          chatId: rec.chatId,
+          chatName,
+          date: dateStr,
+          lineText: body,
+          lineFold: bodyFold,
+          query: raw,
+          snippetHtml,
+        });
+        perChat++;
+        if (perChat >= maxPerChat || hits.length >= maxTotal) break;
+      }
+      if (perChat >= maxPerChat || hits.length >= maxTotal) break;
+    }
+    if (hits.length >= maxTotal) break;
+  }
+  return hits;
+}
+
+async function openKeptChatAtHit(hit) {
+  if (!hit || !hit.chatId) return;
+  _pendingCrossJump = { chatId: hit.chatId, query: hit.query, lineFold: hit.lineFold };
+  if (state.chatId === hit.chatId && state.messages.length) {
+    _applyPendingCrossJump();
+    return;
+  }
+  const ok = await openKeptChat(hit.chatId);
+  if (ok) _applyPendingCrossJump();
+}
+
+function _applyPendingCrossJump() {
+  const p = _pendingCrossJump;
+  _pendingCrossJump = null;
+  if (!p || !state.messages.length) return;
+  const targetFold = p.lineFold || '';
+  const targetShort = targetFold.slice(0, 60);
+  const qFold = typeof searchFold === 'function' ? searchFold(p.query || '') : (p.query || '').toLowerCase();
+  let best = -1, fallback = -1;
+  for (let i = 0; i < state.messages.length; i++) {
+    const m = state.messages[i];
+    if (!m || !m.text) continue;
+    const tf = typeof searchFold === 'function' ? searchFold(m.text) : m.text.toLowerCase();
+    if (targetFold && tf === targetFold) { best = i; break; }
+    if (best < 0 && targetShort && tf.includes(targetShort)) best = i;
+    if (fallback < 0 && qFold && tf.includes(qFold)) fallback = i;
+  }
+  const hitIdx = best >= 0 ? best : fallback;
+  if (hitIdx >= 0) {
+    if ($('search-input')) $('search-input').value = p.query || '';
+    navigateTo(hitIdx, { query: p.query || '', block: 'center' });
+  }
+}
+
 /* ============================================================
    OPTION E STEP 2 (Lai, 2026-11-25): the time river and "This day".
 
@@ -25960,6 +27914,9 @@ function buildRiver() {
     bar.style.setProperty('--h', h.toFixed(3));
     const label = memMonthLabel(mo.y, mo.mo, true);
     bar.title = t(mo.photos ? 'river.monthPhotos' : 'river.month', { month: label, n: mo.said.toLocaleString(), p: mo.photos.toLocaleString() });
+    bar.dataset.baseTitle = bar.title;
+    bar.dataset.monthLabel = label;
+    bar.dataset.monthSaid = String(mo.said);
     bar.setAttribute('aria-label', bar.title);
     bar.dataset.idx = firstOf[k];
     if (mo.y !== lastYear) { years.push({ y: mo.y, pct: a }); lastYear = mo.y; }
@@ -25976,8 +27933,70 @@ function buildRiver() {
   host.appendChild(frag);
   _river = { first, bars, years, yearRow, cur: -1, stop: -1, gen: state.loadGen, marks };
   riverMarks();                  // lays the years out too, after the ★
+  if (state.matches && state.matches.length) riverSearchHits(state.matches);
   const top = typeof getTopVisibleMsgIdx === 'function' ? getTopVisibleMsgIdx() : -1;
   riverFollow(top >= 0 ? top : state.messages.length - 1);
+}
+/* Search heatmap on the Time River: buckets `matches` into month bars via
+   binary search over `_river.first`. O(|matches| log M + M). Clicking a
+   lit bar jumps directly to its first search hit. */
+function riverSearchHits(matches) {
+  const host = $('tl-river');
+  if (!host || !_river || _river.gen !== state.loadGen) return;
+  const bars = _river.bars, first = _river.first, M = bars.length;
+  const active = Array.isArray(matches) && matches.length > 0;
+  host.classList.toggle('has-search', active);
+  if (!active) {
+    for (let j = 0; j < M; j++) {
+      const b = bars[j];
+      b.classList.remove('has-hits');
+      b.style.removeProperty('--hit-h');
+      delete b.dataset.hitMatchPos;
+      if (b.dataset.baseTitle) {
+        b.title = b.dataset.baseTitle;
+        b.setAttribute('aria-label', b.dataset.baseTitle);
+      }
+    }
+    return;
+  }
+  const counts = new Int32Array(M);
+  const firstPos = new Int32Array(M).fill(-1);
+  let maxCnt = 0;
+  for (let p = 0; p < matches.length; p++) {
+    const idx = matches[p];
+    let lo = 0, hi = M - 1, at = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (first[mid] <= idx) { at = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    counts[at]++;
+    if (firstPos[at] < 0) firstPos[at] = p;
+    if (counts[at] > maxCnt) maxCnt = counts[at];
+  }
+  for (let j = 0; j < M; j++) {
+    const b = bars[j], cnt = counts[j];
+    if (cnt > 0) {
+      b.classList.add('has-hits');
+      const hh = Math.max(0.22, Math.sqrt(cnt / maxCnt));
+      b.style.setProperty('--hit-h', hh.toFixed(3));
+      b.dataset.hitMatchPos = String(firstPos[j]);
+      const title = t(cnt === 1 ? 'river.monthHitOne' : 'river.monthHits', {
+        month: b.dataset.monthLabel || '',
+        hits: cnt.toLocaleString(),
+        n: (+(b.dataset.monthSaid || 0)).toLocaleString(),
+      });
+      b.title = title;
+      b.setAttribute('aria-label', title);
+    } else {
+      b.classList.remove('has-hits');
+      b.style.removeProperty('--hit-h');
+      delete b.dataset.hitMatchPos;
+      if (b.dataset.baseTitle) {
+        b.title = b.dataset.baseTitle;
+        b.setAttribute('aria-label', b.dataset.baseTitle);
+      }
+    }
+  }
 }
 /* A line where each year starts (≥ 44 px apart; the first year is the start
    date beside the river) and its number under the slider, like an axis —
@@ -26121,6 +28140,10 @@ $('tl-river').addEventListener('click', e => {
   const el = e.target.closest('.tl-bar, .tl-mark');
   if (!el || !state.messages.length) return;
   if (el.classList.contains('tl-mark')) { e.stopPropagation(); _riverOpenGroup(el); return; }
+  if (el.classList.contains('has-hits') && el.dataset.hitMatchPos != null && typeof goToMatch === 'function') {
+    goToMatch(+el.dataset.hitMatchPos);
+    return;
+  }
   const i = +el.dataset.idx;
   if (i >= 0) navigateTo(i, { block: 'start', flashMs: 700 });
 });
@@ -26482,6 +28505,24 @@ function _cmdkBuild(q) {
     if (meta.chatId === state.chatId && chat) continue;
     out.push({ icon: 'chats', label: t('cmdk.chat', { name }), run: async () => { if (!(await openKeptChat(meta.chatId))) (IS_IOS ? $('in-zip') : $('in-folder')).click(); } });
     if (!ql && out.length > 12) break;
+  }
+  if (ql.length >= 2 && typeof runCrossChatSearch === 'function') {
+    const rawQ = q.trim();
+    out.push({
+      icon: 'chats',
+      label: t('cmdk.searchAllChats', { q: truncateText(rawQ, 32) }),
+      run: () => {
+        setImmersive(false);
+        const inp = $('cl-search');
+        if (inp) {
+          if (inp.parentNode) inp.parentNode.style.display = '';
+          inp.value = rawQ;
+          inp.focus();
+          refreshRecentChats();
+        }
+        runCrossChatSearch(rawQ);
+      },
+    });
   }
   if (chat && ql.length >= 1) out.push({ icon: 'search', label: t('cmdk.searchFor', { q: truncateText(q.trim(), 40) }), run: () => { $('search-input').value = q.trim(); doSearch(q.trim()); } });
   return out;

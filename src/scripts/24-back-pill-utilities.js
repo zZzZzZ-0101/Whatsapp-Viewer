@@ -16,16 +16,64 @@
      - Hidden when the user clicks it (returning to source), dismisses it,
        opens the source overlay manually, or resets the chat. */
 let _backPillContext = null;
+let _backPillReturnIdx = -1;
 
-function showChatBackPill(context) {
+/* In-chat navigation history ring buffer (cap 32, O(1) per push/step).
+   Records significant jumps (|from - to| >= 15) from search, quotes,
+   bookmarks, river, or Memories so Alt+Left / Alt+Right step back and
+   forward through reading positions without touching browser history. */
+const _NAV_HIST_MAX = 32;
+const _navHist = { stack: [], pos: -1 };
+function resetNavHistory() {
+  _navHist.stack.length = 0;
+  _navHist.pos = -1;
+}
+function navHistoryPush(fromIdx, toIdx) {
+  if (typeof fromIdx !== 'number' || typeof toIdx !== 'number') return;
+  if (Math.abs(fromIdx - toIdx) < 15) return;
+  if (_navHist.pos < _navHist.stack.length - 1) {
+    _navHist.stack.length = _navHist.pos + 1;
+  }
+  if (!_navHist.stack.length || Math.abs(_navHist.stack[_navHist.pos] - fromIdx) >= 15) {
+    _navHist.stack.push(fromIdx);
+  }
+  _navHist.stack.push(toIdx);
+  while (_navHist.stack.length > _NAV_HIST_MAX) _navHist.stack.shift();
+  _navHist.pos = _navHist.stack.length - 1;
+}
+function navHistoryBack() {
+  if (_navHist.pos <= 0 || !state.messages.length) return false;
+  _navHist.pos--;
+  const idx = _navHist.stack[_navHist.pos];
+  if (idx >= 0 && idx < state.messages.length) {
+    navigateTo(idx, { block: 'center', flashMs: 700, fromHistory: true });
+    return true;
+  }
+  return false;
+}
+function navHistoryForward() {
+  if (_navHist.pos < 0 || _navHist.pos >= _navHist.stack.length - 1 || !state.messages.length) return false;
+  _navHist.pos++;
+  const idx = _navHist.stack[_navHist.pos];
+  if (idx >= 0 && idx < state.messages.length) {
+    navigateTo(idx, { block: 'center', flashMs: 700, fromHistory: true });
+    return true;
+  }
+  return false;
+}
+
+function showChatBackPill(context, opts) {
   const pill = $('chat-back-pill');
   if (!pill) return;
   _backPillContext = context;
+  _backPillReturnIdx = (opts && typeof opts.returnIdx === 'number') ? opts.returnIdx : -1;
   const label = pill.querySelector('.cbp-label');
   if (context === 'memories') {
     label.textContent = t('rewindBackPill');
   } else if (context === 'search') {
     label.textContent = t('pill.backToResults');
+  } else if (context === 'reply') {
+    label.textContent = t('pill.backToReply');
   } else {
     label.textContent = t('pill.back');
   }
@@ -36,6 +84,7 @@ function showChatBackPill(context) {
 
 function hideChatBackPill() {
   _backPillContext = null;
+  _backPillReturnIdx = -1;
   const pill = $('chat-back-pill');
   if (pill) pill.hidden = true;
   document.documentElement.style.setProperty('--pill-h', '0px');
@@ -55,6 +104,7 @@ function hideChatBackPill() {
       return;
     }
     const ctx = _backPillContext;
+    const retIdx = _backPillReturnIdx;
     hideChatBackPill();
     if (ctx === 'memories') {
       openAnalytics();
@@ -62,6 +112,8 @@ function hideChatBackPill() {
       openSearchPanel();
       const card = document.querySelector(`#sp-list .sp-result[data-match-idx="${_spReturnTo}"]`);
       if (card) card.scrollIntoView({ block: 'center' });
+    } else if (ctx === 'reply' && retIdx >= 0 && retIdx < state.messages.length) {
+      navigateTo(retIdx, { block: 'center', flashMs: 700, fromHistory: true });
     }
   });
 })();

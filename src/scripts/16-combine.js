@@ -275,6 +275,7 @@ async function openCombinedSources(srcs) {
   showLoading(t('combine.reading', { n: srcs.length }));
   try {
     await lexiconReady;
+    await t2sReady;
     const parsed = [];
     for (const src of srcs) {
       const text = await readSourceText(src);

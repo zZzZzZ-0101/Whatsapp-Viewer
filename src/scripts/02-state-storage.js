@@ -47,9 +47,12 @@ const state = {
   bundleByMsgIdx: new Map(),  // msgIdx -> bundle index in state.bundles
   // Search results side panel
   searchPanelOpen: false,         // visible state
-  searchPanelSort: 'oldest',      // 'oldest' | 'newest' | 'longest' | 'shortest'
+  searchPanelSort: 'oldest',      // 'oldest' | 'newest' | 'relevant' | 'longest' | 'shortest'
   searchPanelFilterSender: 'all', // 'all' or sender name
   searchPanelFilterType: 'all',   // 'all' | 'text' | 'photo' | 'video' | 'audio' | 'link'
+  searchPanelFilterFrom: '',      // 'YYYY-MM-DD' or ''
+  searchPanelFilterTo: '',        // 'YYYY-MM-DD' or ''
+  searchParsed: null,             // parsed Search 2.0 query AST
   searchPanelRendered: 0,         // count of result rows currently in DOM
   searchPanelMatchesView: [],     // sorted copy of state.matches used by the panel
   // Autocomplete: prefix index built from message text
