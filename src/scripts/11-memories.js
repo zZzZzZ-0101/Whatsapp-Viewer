@@ -15,7 +15,7 @@ const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGe
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null });
+    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
 function _memDayNo(y, mo, d) { return Math.round(Date.UTC(y, mo, d) / MEM_DAY); }
@@ -364,8 +364,11 @@ function memLabelBursts(model) {
 }
 
 /* On this day: the same date in each earlier year (Feb 29 → Feb 28), or the
-   nearest day within ±3 that has messages. O(years · 7). */
-function memOnThisDay(model, today) {
+   nearest day within ±3 that has messages (±`reach`: Today widens to the
+   whole week when the date itself has nothing — 2026-12-03). O(years · reach). */
+function memOnThisDay(model, today, reach) {
+  const offs = [0];
+  for (let k = 1; k <= (reach || 3); k++) offs.push(-k, k);
   const out = [];
   if (!model.D) return out;
   const mo = today.getMonth(), da = today.getDate(), yNow = today.getFullYear();
@@ -377,7 +380,7 @@ function memOnThisDay(model, today) {
     // a day next to it.
     if (target >= model.d0 && target <= model.d1 && model.muted[target - model.d0]) continue;
     let found = null;
-    for (const off of [0, -1, 1, -2, 2, -3, 3]) {
+    for (const off of offs) {
       const n = target + off - model.d0;
       if (n >= 0 && n < model.D && model.muted[n]) break;      // the reader hid a day near this date: none (S3)
       if (n < 0 || n >= model.D || !model.said[n] || model.hid[n]) continue;
@@ -968,9 +971,13 @@ function memPageToday() {
   const today = _mem.otd || new Date();
   const dateLabel = new Intl.DateTimeFormat(_memLocale(), { month: 'long', day: 'numeric' }).format(today);
   const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  let h = `<div class="mem-head"><h2>${_ME(t(_mem.otd ? 'mem.otd.titleOther' : 'mem.otd.title', { date: dateLabel }))}</h2>` +
+  // Today's memory first: a different real moment every morning (38-memories-daily.js).
+  const daily = _mem.otd ? '' : memDailyCard();
+  let h = daily ? `<div class="mem-head"><h2>${_ME(t('mem.daily.title'))}</h2></div>${daily}` : '';
+  h += `<div class="mem-head"><h2>${_ME(t(_mem.otd ? 'mem.otd.titleOther' : 'mem.otd.title', { date: dateLabel }))}</h2>` +
     `<label class="mem-otd-pick">${_ME(t('mem.otd.another'))} <input type="date" id="mem-otd-date" value="${iso}"></label></div>`;
-  const list = memOnThisDay(model, today);
+  let list = memOnThisDay(model, today);
+  if (!list.length) list = memOnThisDay(model, today, 7);      // nothing on the date: the same week
   if (!list.length) h += `<div class="mem-empty">${_ME(t('mem.otd.none'))}</div>`;
   else {
     h += '<div class="mem-otd-grid">';
@@ -985,6 +992,11 @@ function memPageToday() {
     }
     h += '</div>';
   }
+  // What never changes (firsts, milestones, important days) folds under one
+  // heading, open or closed as this reader left it.
+  let glance = true;
+  try { glance = localStorage.getItem('wa-mem-glance') !== '0'; } catch (_) { /* no storage: open */ }
+  h += `<details class="mem-glance"${glance ? ' open' : ''}><summary>${_ME(t('mem.glance'))}</summary>`;
   if (model.firsts.length) {
     h += `<h3 class="mem-h3">${_ME(t('mem.firsts'))}</h3><div class="mem-firsts">`;
     for (const f of model.firsts) {
@@ -1010,6 +1022,7 @@ function memPageToday() {
     for (const b of model.bursts.slice(0, 3)) h += memBurstChip(b, true);
     h += `<button type="button" class="mem-link" data-mem-page="days">${_ME(t('mem.allImportant'))} →</button></div>`;
   }
+  h += '</details>';
   h += `<div class="an-card" id="an-rewind-card"><div class="an-rewind-header"><h4 style="margin-bottom:0">${_ME(t('analytics.rewind'))}</h4>` +
     `<button class="an-rewind-shuffle" id="an-rewind-shuffle">${icon('shuffle')} ${_ME(t('analytics.rewindShuffle'))}</button></div>` +
     `<div id="an-rewind-body">${buildRewindBodyHTML()}</div></div>`;
@@ -1505,10 +1518,11 @@ function memGoTo(idx, day) {
   body.addEventListener('click', e => {
     if (e.target.closest('a[href]')) return;              // links open as links
     if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !body.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
+    if (d.memAnother !== undefined) { memDailyAnother(); return; }
     if (d.memKeep !== undefined) {
       const i = parseInt(d.memKeep, 10);
       // Un-keeping removes the bookmark: never silently lose the user's own
@@ -1588,6 +1602,10 @@ function memGoTo(idx, day) {
     e.preventDefault();
     openWordMenu(topic.dataset.memTopic, e.clientX, e.clientY);
   });
+  // "Your chat at a glance" stays as this reader left it (toggle doesn't bubble).
+  body.addEventListener('toggle', e => {
+    if (e.target.classList && e.target.classList.contains('mem-glance')) { try { localStorage.setItem('wa-mem-glance', e.target.open ? '1' : '0'); } catch (_) { /* no storage */ } }
+  }, true);
   // Cards and bubbles that open something work from the keyboard too (S6).
   body.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-mem-go], [role="button"][data-mem-day]')) {
