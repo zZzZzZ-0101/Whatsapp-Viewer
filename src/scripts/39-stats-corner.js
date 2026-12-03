@@ -13,18 +13,17 @@
      facts      — big friendly tiles (span, streak with its dates, busiest
                   day, favourite hour, who says the first word of the day,
                   quickest reply, laughs, calls, longest message, words);
-     words      — the most used words (stop words out, the reader's hidden
-                  words out), everyone and each person, a tap searches;
-     emoji      — the same, per person;
+     what is said most — words, phrases, whole messages sent again and
+                  again, emoji and expressions (41-word-stats.js), everyone
+                  and each person, a tap searches;
      side by side — one row per measure, one column per person (≤ 6).
    Event lines never count (isEventKind), except calls in their own tile;
    hidden periods and hidden copies are left out, as everywhere.
 
    Cost: one O(n) pass over the messages + O(D) over the days (memModel's,
-   cached), plus computeTopWords once for everyone and once per person
-   shown (≤ 3 people: O(4n)). Cached per data generation and language.
+   cached); the words are read in the background (41-word-stats.js).
+   Cached per data generation and language.
    ============================================================ */
-const _ST_LAUGH = /(?<!\p{L})(?:(?:a?ha){2,}h?|(?:he){2,}h?|(?:hi){2,}|l+o+l+|lmao+|rofl|(?:ja){2,}|k{4,})(?!\p{L})|哈{2,}|呵{2,}|嘻{2,}|嘿{2,}|ㅋ{2,}|ㅎ{2,}|😂|🤣|😆|😹/giu;
 /* A call's length as WhatsApp writes it ("12 min", "1:02:03", "1 小时 5 分钟",
    "45 sec") → seconds, or 0 when it can't be read. */
 function _stCallSecs(s) {
@@ -80,9 +79,8 @@ function statsCornerData(ctx) {
     p.words += w; p.textN++; words += w;
     const e = tx.match(EMOJI_RE);
     if (e) p.emoji += e.length;
-    _ST_LAUGH.lastIndex = 0;
-    const l = tx.match(_ST_LAUGH);
-    if (l) { p.laughs += l.length; laughs += l.length; }
+    const l = wsLaughCount(tx);
+    if (l) { p.laughs += l; laughs += l; }
     if (tx.length > longestLen && m.kind === 'text') { longestLen = tx.length; longest = i; }
   }
   // The longest run of days in a row, and the busiest day (memModel's days:
@@ -98,15 +96,10 @@ function statsCornerData(ctx) {
   ctx.dowCounts.forEach((v, d) => { if (v > dowN) { dowN = v; dow = d; } });
   const people = [...per.values()].filter(p => p.n).sort((a, b) => b.n - a.n);
   const reply = new Map(ctx.responseStats.map(r => [r.sender, r.medianMs]));
-  const shown = people.slice(0, 3);
   const d = {
     total, words, talked, photos, voice, stickers, videos, laughs, calls, callSecs, longest, longestLen, hour, dow, people, reply,
     streak: best, streakFrom: bestEnd >= 0 ? bestEnd - best + 1 + model.d0 : -1, streakTo: bestEnd + model.d0,
     busy: busy >= 0 ? busy + model.d0 : -1, busyN,
-    wordsAll: computeTopWords(12),
-    wordsBy: people.length > 1 ? shown.map(p => ({ name: p.name, list: computeTopWords(10, p.name) })) : [],
-    emojiAll: ctx.emojiList.slice(0, 12),
-    emojiBy: people.length > 1 ? shown.map(p => ({ name: p.name, list: ctx.senderEmojiCounts[p.name] ? [...ctx.senderEmojiCounts[p.name].entries()].sort((a, b) => b[1] - a[1]).slice(0, 8) : [] })) : [],
   };
   _mem.stats = { key, d };
   return d;
@@ -115,14 +108,6 @@ function statsCornerData(ctx) {
 function _stTile(num, sub, attr) {
   const inner = `<div class="an-stat-num">${_ME(num)}</div><div class="an-stat-sub">${_ME(sub)}</div>`;
   return attr ? `<button type="button" class="an-card st-tile" ${attr}>${inner}</button>` : `<div class="an-card st-tile">${inner}</div>`;
-}
-function _stWordList(list) {
-  if (!list.length) return `<div class="mem-dim">${_ME(t('st.noWords'))}</div>`;
-  return '<ol class="st-wl">' + list.map(([w, n]) => `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(w)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(w)}</button><span class="mem-dim">${n.toLocaleString()}</span></li>`).join('') + '</ol>';
-}
-function _stEmojiList(list) {
-  if (!list.length) return `<div class="mem-dim">${_ME(t('st.noEmoji'))}</div>`;
-  return '<div class="st-emoji">' + list.map(([e, n]) => `<span class="st-e" title="${_ME(t('analytics.wordTitle', { n: n.toLocaleString() }))}"><span>${e}</span><span class="mem-dim">${n.toLocaleString()}</span></span>`).join('') + '</div>';
 }
 /* The top of the Numbers page. '' when nothing was said. */
 function statsCorner(ctx) {
@@ -155,15 +140,8 @@ function statsCorner(ctx) {
     h += _stTile(d.photos.toLocaleString(), [t('st.photos')].concat(more).join(' · '), 'data-mem-page="collections"');
   }
   h += '</div>';
-  // Most used words and emoji: everyone, then each of the (up to 3) people who said most.
-  const cols = (title, all, by, fn) => {
-    let s = `<h3 class="mem-h3">${_ME(title)}</h3><div class="st-cols">`;
-    s += `<div class="an-card st-col"><h4>${_ME(t('mem.words.tabAll'))}</h4>${fn(all)}</div>`;
-    for (const b of by) s += `<div class="an-card st-col"><h4>${_ME(_stName(b.name))}</h4>${fn(b.list)}</div>`;
-    return s + '</div>';
-  };
-  h += cols(t('st.topWords'), d.wordsAll, d.wordsBy, _stWordList);
-  if (d.emojiAll.length) h += cols(t('st.topEmoji'), d.emojiAll, d.emojiBy, _stEmojiList);
+  // What is said most: words, phrases, whole messages, emoji, laughs (41-word-stats.js).
+  h += statsSay();
   // Side by side: one column per person (≤ 6), one row per measure.
   if (!solo) {
     const ps = d.people.slice(0, 6);
