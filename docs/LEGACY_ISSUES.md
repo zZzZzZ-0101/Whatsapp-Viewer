@@ -1302,8 +1302,8 @@ emoji, the most used 'bla bla bla' … very advanced algorithms may be required"
 - **Found, test-only:** a frozen test clock (`setFixedTime`) keeps
   `isDomBusy()` true forever (`Date.now()` never passes the settle window), so
   every `settle` waits 20 s; `test:memedges` uses `setSystemTime`. Not a product
-  bug (a reader's clock moves); `test:memories` still freezes it and is slower
-  than it needs to be.
+  bug (a reader's clock moves). `test:memories` and `test:story` now use it
+  too: 9 min 7 s → 26 s and 1 min 54 s → 16 s, same results.
 - `test:memedges` (110 checks): 1 message, 1 day, one voice, photos only, emoji
   only, 中文 + 日本語, Singlish, 25 years, 29 Feb, 40 people, all hidden, calls,
   100k characters, hard text, Year in review by hand at 360 px and in Chinese,

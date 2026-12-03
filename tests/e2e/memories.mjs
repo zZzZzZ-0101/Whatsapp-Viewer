@@ -106,7 +106,7 @@ const invariant = page => page.evaluate(() => {
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout });
 
 const { browser, page, net, errors } = await openViewer();
-await page.clock.setFixedTime(new Date(2026, 9, 11, 10, 0, 0));
+await page.clock.setSystemTime(new Date(2026, 9, 11, 10, 0, 0));
 await open(page);
 
 /* ---------------------------------------------------------------- T1 */
@@ -402,7 +402,7 @@ console.log('\nMR  regression scenarios from the independent review');
     check(`MR1 "${th} + ${sk} + ${ac}" survives a reload`, r.s === [th, sk, ac].join('+') && r.cls.includes(cls), JSON.stringify(r));
   }
   await page.evaluate(() => { settings.theme = 'light'; settings.skin = 'panda'; settings.accent = 'bamboo'; applySettings(settings); saveSettings(settings); });
-  await page.clock.setFixedTime(new Date(2026, 9, 11, 10, 0, 0));
+  await page.clock.setSystemTime(new Date(2026, 9, 11, 10, 0, 0));
   await open(page);
   // MR2 the keepsake page offers no ♥ (a click there must not delete a note);
   //     un-keeping a bookmark that has a note asks first and offers Undo.

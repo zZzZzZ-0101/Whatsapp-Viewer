@@ -57,13 +57,13 @@ chat's Memories — private, never kept; every test and image uses synthetic cha
 **Known / honest:**
 - `test:a11y` once reported color-contrast on `#info-close` in the dark manual; three reruns passed. Likely a capture
   mid theme transition (pre-existing, not from this round). If it recurs, wait for transitions before axe runs.
-- `test:memories` still uses `page.clock.setFixedTime`, which freezes `Date.now` so `isDomBusy()` never settles and each
-  settle waits its 20 s timeout. memedges uses `setSystemTime` (X1: 142 s → 3 s). Switching memories over is a
-  test-only speed-up worth doing.
+- A frozen test clock (`page.clock.setFixedTime`) stops `Date.now`, so `isDomBusy()` never settles and each settle
+  waits its 20 s timeout. memedges, memories and story now use `setSystemTime` (time flows from the set moment):
+  memories 9 min 7 s → 26 s, story 1 min 54 s → 16 s, same results (63/63, 15/15). Use `setSystemTime` in new suites.
 - The 123k bench's ~110 ms frame gap is the idle search-index build, not the word engine.
 - Lai's message "The edge cases you need to take into acco…" arrived cut off — ask what it was meant to say.
 
-**Next:** merge, release v2.2.0 (Actions → release). Then: switch test:memories to `setSystemTime`; Plan stretch items
+**Next:** merge, release v2.2.0 (Actions → release). Then the plan's stretch items
 (album first photo / date divider over hidden copies; CSS fallbacks for `color-mix()` / `:has()`).
 
 ---

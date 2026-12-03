@@ -25,7 +25,7 @@ if (!fs.existsSync(FX + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.
 const { browser, page, net, errors } = await openViewer();
 const DAY0 = new Date('2026-11-02T10:00:00');
 const at = k => new Date(DAY0.getTime() + k * 86400000);
-await page.clock.setFixedTime(at(0));
+await page.clock.setSystemTime(at(0));
 await loadFixture(page, FX);
 await settle(page, 600);
 
@@ -60,7 +60,7 @@ check('S1 each quote carries a lens label (busiest days / a date / a first)', w0
 
 // S2 + S4 — the next day.
 console.log('\nS2  the next day');
-await page.clock.setFixedTime(at(1));
+await page.clock.setSystemTime(at(1));
 const w1 = await wall(); await close();
 const multi = pools.filter(p => p.q > 1).map(p => p.k);
 const changed = w0.filter((m, i) => m.q !== w1[i].q || m.p !== w1[i].p).length;
@@ -75,7 +75,7 @@ console.log('\nS3  unseen first');
 const rich = pools.find(p => p.q >= 8);
 const seq = [];
 for (let d = 2; d < 7; d++) {
-  await page.clock.setFixedTime(at(d));
+  await page.clock.setSystemTime(at(d));
   const w = await wall(); await close();
   seq.push(w.find(m => m.label.startsWith(w0[pools.indexOf(rich)].label.split(' ')[0]) && m.label === w0[pools.indexOf(rich)].label).q);
 }
@@ -84,30 +84,30 @@ check(`S3 a month with ${rich ? rich.q : 0} candidates shows 5 different lines o
 // S5 — pin.
 console.log('\nS5  📌 keeps a line');
 const mi = pools.indexOf(rich);
-await page.clock.setFixedTime(at(7));
+await page.clock.setSystemTime(at(7));
 await wall();
 const pinnedQ = await page.evaluate(i => { const b = document.querySelectorAll('#an-body .mem-month')[i].querySelector('[data-mem-pin]'); b.click(); return parseInt(b.dataset.memPinIdx, 10); }, mi);
 await settle(page, 200);
 const after = await page.evaluate(i => { const el = document.querySelectorAll('#an-body .mem-month')[i]; return { lens: el.querySelector('.mem-month-lens').textContent, on: el.querySelector('[data-mem-pin]').classList.contains('on') }; }, mi);
 await close();
 const pinDays = [];
-for (let d = 8; d < 11; d++) { await page.clock.setFixedTime(at(d)); pinDays.push((await wall())[mi].q); await close(); }
+for (let d = 8; d < 11; d++) { await page.clock.setSystemTime(at(d)); pinDays.push((await wall())[mi].q); await close(); }
 check('S5 a pinned line stays on later days, marked "Kept by you"', pinDays.every(q => q === pinnedQ) && after.on && /Kept by you/.test(after.lens), JSON.stringify({ pinnedQ, pinDays, after }));
 await wall();
 await page.evaluate(i => document.querySelectorAll('#an-body .mem-month')[i].querySelector('[data-mem-pin]').click(), mi);
 await settle(page, 200); await close();
 const freed = [];
-for (let d = 11; d < 14; d++) { await page.clock.setFixedTime(at(d)); freed.push((await wall())[mi].q); await close(); }
+for (let d = 11; d < 14; d++) { await page.clock.setSystemTime(at(d)); freed.push((await wall())[mi].q); await close(); }
 check('S5 unpinned, the month changes again', freed.some(q => q !== pinnedQ), JSON.stringify(freed));
 
 // S6 — hide for good.
 console.log('\nS6  ✕ hides for good');
-await page.clock.setFixedTime(at(14));
+await page.clock.setSystemTime(at(14));
 await wall();
 const hidden = await page.evaluate(i => { const el = document.querySelectorAll('#an-body .mem-month')[i]; const q = parseInt(el.querySelector('[data-mem-pin-idx]').dataset.memPinIdx, 10); el.querySelector('[data-mem-hide-idx]').click(); return q; }, mi);
 await settle(page, 400); await close();
 let back = false;
-for (let d = 15; d < 15 + Math.min(rich.q, 25); d++) { await page.clock.setFixedTime(at(d)); if ((await wall())[mi].q === hidden) back = true; await close(); }
+for (let d = 15; d < 15 + Math.min(rich.q, 25); d++) { await page.clock.setSystemTime(at(d)); if ((await wall())[mi].q === hidden) back = true; await close(); }
 check('S6 a hidden line never comes back (checked over as many days as the month has lines, up to 25)', !back, `hidden=${hidden}`);
 
 // S7 — the switch.

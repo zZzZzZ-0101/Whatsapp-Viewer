@@ -141,7 +141,7 @@ npm run test:corrections # real Chromium: every correction type, undo, re-open,
 npm run test:combine # real Chromium: two exports of one chat → one timeline,
                      #   offsets, names, media, "which one are you?"          (~3 min)
 npm run test:memories # real Chromium: On this day, firsts, bursts, Our words,
-                     #   Story, Days jump, hiding, keepsake, ZH, groups       (~3 min)
+                     #   Story, Days jump, hiding, keepsake, ZH, groups       (~30 s)
 npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, one voice, photos /
                      #   emoji only, 中文 + 日本語, Singlish, 25 years, 29 Feb, 40 people, all hidden,
                      #   calls, 100k chars; the word engine on hard text (laughs, repeats, skin
@@ -173,7 +173,7 @@ npm run test:truth   # what the screen (and the manual) says, it does: ⓘ in th
 npm run test:ai      # Copy for AI (AI_BRIDGE Step 0): nothing identifying in the text,
                      #   exactly what is previewed is copied, limits, no network (~1 min)
 npm run test:story   # Memories → Story: same wall all day, other real moments the next,
-                     #   unseen first, 📌 pin, ✕ for good, the fixed-wall switch (~2 min)
+                     #   unseen first, 📌 pin, ✕ for good, the fixed-wall switch (~20 s)
 npm run test:cache   # cached previews: second visit unpacks nothing for grids, shapes known,
                      #   copies search instant, 30-day forget, Settings, no backup (~1 min)
 npm run test:audit   # the 2026-10-17 outside audit: album "where am I", bookmark
