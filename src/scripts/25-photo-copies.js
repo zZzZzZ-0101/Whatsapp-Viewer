@@ -507,15 +507,22 @@ function floatNote(note) {
     host = document.createElement('div');
     host.id = 'float-notes';
     mainStage.appendChild(host);
-    if (window.ResizeObserver) new ResizeObserver(() => {
-      const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
-      // At the very bottom the newest message stays in sight, above the notes.
-      const atEnd = ca && state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
-      if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
-      if (atEnd) ca.scrollTop = ca.scrollHeight;
-      // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
-      document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
-    }).observe(host);
+    if (window.ResizeObserver) {
+      let _fnRaf = 0;
+      new ResizeObserver(() => {
+        if (_fnRaf) return;
+        _fnRaf = requestAnimationFrame(() => {
+          _fnRaf = 0;
+          const ca = state.chatArea, h = host.isConnected && host.childElementCount ? host.offsetHeight : 0;
+          // At the very bottom the newest message stays in sight, above the notes.
+          const atEnd = ca && state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
+          if (ca) ca.style.paddingBottom = h ? (h + 28) + 'px' : '';
+          if (atEnd) ca.scrollTop = ca.scrollHeight;
+          // "Back to …", "Undo" and ↓ stack above the notes (33-river-day.js).
+          document.documentElement.style.setProperty('--float-h', h ? (h + 8) + 'px' : '0px');
+        });
+      }).observe(host);
+    }
   }
   host.appendChild(note);
 }

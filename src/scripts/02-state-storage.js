@@ -25,6 +25,7 @@ const state = {
   corrTouched: [],        // indices whose originals are saved in m._orig
   derivedGen: 0,          // bumps when corrections rebuild the derived model
   trigramIndex: null,    // { ids, off, post } — CSR trigram index (buildSearchIndex), null until built
+  _indexWorkerUsed: false, // true when the inline Blob Worker built trigramIndex/wordFreq off-thread
   dateIndex: new Map(),  // dateStr -> first message index with that date
   dateOrder: [],         // sorted [{date, idx, ts}] for nearest-date lookup
   matches: [],           // indices of messages matching current query

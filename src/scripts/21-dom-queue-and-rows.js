@@ -576,10 +576,10 @@ async function renderAllMessages() {
     paintTimelineFill();
     updateScrollDateIndicator();
     // Now that the chat is on screen and scrolled into position, kick off
-    // the autocomplete word/bigram index in the background. Heaviest part
-    // of loading — deferred so the chat is interactive immediately.
-    scheduleWordIndex();
-    scheduleSearchIndex();
+    // the CSR search index and autocomplete word index together off-thread
+    // (inline Blob Web Worker with zero-copy Transferables, falling back to
+    // main-thread idle slices if Workers are unavailable).
+    scheduleSearchIndex({ withWords: true });
   });
 }
 

@@ -77,6 +77,13 @@ async function savedTextStats() {
   return out;
 }
 
+function _partBlob(p) {
+  if (!p) return null;
+  if (p.blob instanceof Blob) return p.blob;
+  if (p.data) return new Blob([p.data], { type: p.type || 'text/plain' });
+  return null;
+}
+
 /* The open chat's text(s), after it has been drawn. A chat opened from
    this copy is not written again (nothing changed). */
 async function keepOpenChatText() {
@@ -93,8 +100,22 @@ async function keepOpenChatText() {
     parts.push({ name: s.textName || '_chat.txt', blob });
   }
   if (state.loadGen !== gen) return;
-  const rec = { chatId, parts, bytes: parts.reduce((n, p) => n + p.blob.size, 0), savedAt: Date.now() };
-  const stored = await _txRun('readwrite', (st, done) => { st.put(rec); done(true); });   // null when refused (a full disk)
+  const bytes = parts.reduce((n, p) => n + p.blob.size, 0);
+  const savedAt = Date.now();
+  let stored = await _txRun('readwrite', (st, done) => { st.put({ chatId, parts, bytes, savedAt }); done(true); });   // null when refused
+  // WebKit/Safari on file:// rejects Blob values inside IndexedDB, while
+  // Uint8Array succeeds. Retry once with typed bytes (a true quota refusal
+  // refuses this write too, preserving test:review V6).
+  if (!stored && state.loadGen === gen) {
+    try {
+      const byteParts = [];
+      for (const p of parts) {
+        byteParts.push({ name: p.name, data: new Uint8Array(await p.blob.arrayBuffer()), type: p.blob.type || 'text/plain' });
+      }
+      if (state.loadGen !== gen) return;
+      stored = await _txRun('readwrite', (st, done) => { st.put({ chatId, parts: byteParts, bytes, savedAt }); done(true); });
+    } catch (_) { stored = null; }
+  }
   // The linked export's own copy goes only once this one is really kept —
   // both used to be gone after a refused write (test:review V6).
   if (stored && linkedFrom) forgetChatText(linkedFrom);
@@ -110,7 +131,8 @@ async function openKeptChat(chatId) {
   const rec = await getChatText(chatId);
   if (!rec || !rec.parts || !rec.parts.length) return false;
   markLoadStart();
-  const srcs = rec.parts.map(p => ({ text: p.blob, textName: p.name, media: new Map(), stored: true }));
+  const srcs = rec.parts.map(p => ({ text: _partBlob(p), textName: p.name, media: new Map(), stored: true })).filter(s => s.text);
+  if (!srcs.length) return false;
   chatSources.list = srcs.length === 1 ? srcs : [];
   if (srcs.length === 1) await openChatSource(srcs[0]);
   else await openCombinedSources(srcs);
@@ -286,9 +308,10 @@ async function searchKeptChats(query, opts = {}) {
 
     for (const part of (rec.parts || [])) {
       if (signal && signal.aborted) return hits;
-      if (!part || !part.blob || typeof part.blob.text !== 'function') continue;
+      const blob = _partBlob(part);
+      if (!blob || typeof blob.text !== 'function') continue;
       let txt = '';
-      try { txt = await part.blob.text(); } catch (_) { continue; }
+      try { txt = await blob.text(); } catch (_) { continue; }
       const lines = txt.split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
         if ((++scanned & 0x5FF) === 0) {
