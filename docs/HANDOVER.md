@@ -51,7 +51,7 @@ chat's Memories — private, never kept; every test and image uses synthetic cha
 - 180 mornings: old build — no headline any morning; new build — a headline every morning, 168 distinct of 180, the
   same lens never twice in a row. memedges X18: 30 distinct mornings over two years, ≥ 4 lenses, stable within a day.
 - `wordStats` at 123k messages: ~2 s in the background in ~25 ms slices, no long task (> 50 ms); the stats corner's
-  pass 890 → 25 ms (per-message counts read in idle time after a chat opens).
+  pass 890 → 25 ms (per-message counts read in idle time once Memories opens).
 - Size: 4,203,435 → 4,300,212 bytes (+96,777, +2.3 %) before the merge of main (v2.1.1).
 - memories 63/63, memedges 122/122, story 15/15, truth 23/23, extremes 35/35, spacing 53/53, a11y 3/3, phone 36/36,
   review 24/24, smoke 43/43, walk 36/36, features 22/22; check + lint clean.

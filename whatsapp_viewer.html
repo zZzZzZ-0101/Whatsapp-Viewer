@@ -14273,6 +14273,7 @@ function openAnalytics(page) {
   // time we're rendering Memories again the affordance is redundant.
   hideChatBackPill();
   if (page) _mem.page = page;
+  statsPrefill();                           // Numbers' per-message counts, in idle time while Memories is read (39)
   $('an-body').innerHTML = '<div class="an-loading">' + escapeHtml(t('analytics.computing')) + '</div>';
   $('analytics').classList.add('open');
   holdFocusIn($('analytics'));            // keyboard stays in Memories (audit UI-03)
@@ -20984,7 +20985,6 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   // Photos the export contains twice: looked for once per chat, when idle.
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
   else setTimeout(scanPhotoCopiesOnce, 1500);
-  statsPrefill();                            // Numbers: each message's words, emoji, laughs, when idle (39)
 }
 
 /* ---------- Index building ---------- */
@@ -31006,9 +31006,10 @@ function memDailyAnother() {
    cached); the words are read in the background (41-word-stats.js).
    Cached per data generation. What a message's own text gives (words,
    emoji, laughs) is kept per message (_stTextOf) — it does not change with
-   a correction or the language — and is read in idle time after a chat
-   opens (statsPrefill), so the page doesn't count 100k messages' words
-   while the reader waits (measured at 123k: ~0.8 s each open before).
+   a correction or the language — and is read in idle time once Memories
+   is opened (statsPrefill: never while the chat itself is being read or
+   dragged), so Numbers doesn't count 100k messages' words while the
+   reader waits (measured at 123k: ~0.8 s each open before).
    ============================================================ */
 /* A call's length as WhatsApp writes it ("12 min", "1:02:03", "1 小时 5 分钟",
    "45 sec") → seconds, or 0 when it can't be read. */
@@ -31047,8 +31048,12 @@ function _stTextOf(m) {
   }
   return c;
 }
-/* After a chat opens: the same, in idle slices of ~8 ms (a newer chat stops it). */
+/* Once per chat, from the first Memories open: the same, in idle slices of
+   ~8 ms (a newer chat stops it; Numbers finishes what is left itself). */
+let _stPrefillGen = -1;
 function statsPrefill() {
+  if (_stPrefillGen === state.loadGen) return;
+  _stPrefillGen = state.loadGen;
   const gen = state.loadGen, msgs = state.messages;
   let i = 0;
   const later = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200));

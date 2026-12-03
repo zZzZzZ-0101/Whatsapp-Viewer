@@ -1313,8 +1313,8 @@ emoji, the most used 'bla bla bla' … very advanced algorithms may be required"
   each with an X19 check that fails on the earlier build:
   1. Numbers froze ~0.9 s at 123k on every open, ✕ and language switch (laughs,
      words, emoji counted again for every message) → kept per message
-     (`_stTextOf`, a WeakMap checked against the text), read in idle time after
-     a chat opens (`statsPrefill`), cache key without the language: 890 → 25 ms.
+     (`_stTextOf`, a WeakMap checked against the text), read in idle time once
+     Memories opens (`statsPrefill`), cache key without the language: 890 → 25 ms.
   2. ✕ did nothing on repeats ("bye bye", "blablabla"), stretched words and
      little words, and each ✕ read the whole chat again → ✕ is applied when the
      lists are made (`_wsBoards`), the reading is kept per chat + corrections

@@ -13,6 +13,7 @@ function openAnalytics(page) {
   // time we're rendering Memories again the affordance is redundant.
   hideChatBackPill();
   if (page) _mem.page = page;
+  statsPrefill();                           // Numbers' per-message counts, in idle time while Memories is read (39)
   $('an-body').innerHTML = '<div class="an-loading">' + escapeHtml(t('analytics.computing')) + '</div>';
   $('analytics').classList.add('open');
   holdFocusIn($('analytics'));            // keyboard stays in Memories (audit UI-03)
