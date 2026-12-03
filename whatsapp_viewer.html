@@ -2679,9 +2679,18 @@
   .mem-phrase:hover { color: var(--accent-ink, var(--accent-2)); text-decoration: underline; }
   .mem-cal-y { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
   .mem-cal-yn { width: 40px; flex-shrink: 0; font-size: 12px; color: var(--text-dim); padding-top: 16px; }
-  .mem-cal-svg { flex: 1; min-width: 0; max-width: 760px; height: auto; display: block; }
+  .mem-cal-svg { flex: 1; min-width: 0; max-width: 980px; height: auto; display: block; }
   .mem-cal-l { fill: var(--text-faint); font-size: 9px; }
-  .mem-cal-svg rect[data-mem-day] { cursor: pointer; }
+  .mem-cal-svg rect[data-mem-peek] { cursor: pointer; }
+  .mem-cal-svg rect[data-mem-peek]:focus { outline: none; }
+  .mem-cal-svg rect[data-mem-peek]:focus-visible, .mem-cal-svg rect.mem-csel { stroke: var(--text); stroke-width: 2; }
+  .mem-peek[hidden] { display: none; }
+  .an-card.mem-peek { margin-top: 12px; }
+  .mem-peek-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .mem-peek-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
+  .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
+  .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
+  .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }
   .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
   .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
   .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -3184,6 +3193,56 @@
 
   /* Storage health status (P2 #11) */
   #storage-health-line.storage-health-ok { color: var(--accent-ink, var(--accent)); }
+
+  /* Year in review (40-year-review.js): one card at a time, inside Memories. */
+  .mem-yr-strip { margin: 4px 0 14px; }
+  .mem-yr-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .mem-yr-btn .ic { width: 14px; height: 14px; }
+  .mem-year-head .mem-yr-btn { margin-top: 6px; }
+  .yr-view { position: absolute; inset: 0; z-index: 2; background: var(--bg); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) clamp(12px, 4vw, 28px) max(12px, env(safe-area-inset-bottom)); }
+  .yr-top { display: flex; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .yr-segs { flex: 1; display: flex; gap: 4px; min-width: 0; }
+  .yr-seg { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
+  .yr-seg i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--border); }
+  .yr-seg.done i, .yr-seg.on i { background: var(--accent); }
+  .yr-seg.on i { box-shadow: 0 0 0 1px var(--accent); }
+  .yr-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .yr-stage { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .yr-nav { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+  .yr-nav:disabled { opacity: 0.35; cursor: default; }
+  .yr-nav:hover:not(:disabled) { border-color: var(--accent); }
+  .yr-card { flex: 1; min-width: 0; max-height: 100%; overflow: auto; padding: 22px clamp(14px, 4vw, 30px); border-radius: 18px; background: var(--panel); border: 1px solid var(--border); outline: none; cursor: pointer; min-height: min(440px, 100%); display: flex; flex-direction: column; justify-content: center; }
+  .yr-card .mem-bubbles, .yr-card button, .yr-card img { cursor: auto; }
+  .yr-card button { cursor: pointer; }
+  .yr-year { font-size: 15px; font-weight: 600; color: var(--accent-ink, var(--accent)); letter-spacing: 0.08em; }
+  .yr-big { font-size: clamp(30px, 8vw, 52px); font-weight: 700; line-height: 1.1; margin: 8px 0 6px; overflow-wrap: anywhere; }
+  .yr-sub { color: var(--text-dim); font-size: 14px; margin: 4px 0; }
+  .yr-h { margin: 0 0 6px; font-size: 18px; }
+  .yr-when { margin-bottom: 10px; }
+  .yr-card .mem-bubbles { margin-top: 12px; }
+  .yr-card .mem-acts { margin-top: 12px; }
+  .yr-bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin-top: 18px; }
+  .yr-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+  .yr-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--border-2, var(--border)); }
+  .yr-bar.on i { background: var(--accent); }
+  .yr-bar b { font-weight: 400; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
+  .yr-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .yr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--panel-2); cursor: zoom-in; }
+  .yr-wl { margin-top: 10px; }
+  .yr-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; min-height: 40px; }
+  .yr-foot .mem-link { display: inline-flex; align-items: center; gap: 6px; }
+  .yr-all { display: none; }
+  @media (max-width: 520px) {
+    .yr-nav { display: none; }
+    .yr-card { padding: 18px 14px; }
+  }
+  @media print {
+    body.print-year #analytics > *:not(.yr-view), body.print-year .yr-top, body.print-year .yr-stage, body.print-year .yr-foot { display: none !important; }
+    body.print-year .yr-view { position: static !important; padding: 0 !important; display: block !important; }
+    body.print-year .yr-all { display: block !important; }
+    body.print-year .yr-all .yr-card { break-inside: avoid; margin: 0 0 14px; max-height: none; overflow: visible; }
+    body.print-year .yr-all .mem-acts { display: none !important; }
+  }
   /* ---------- Mobile ---------- */
   .system .bubble {
     background: var(--bg-2);
@@ -8125,6 +8184,26 @@ const STRINGS = {
     'st.row.voice': "Voice messages",
     'st.row.stickers': "Stickers",
     'st.all': "All the numbers",
+    'yr.title': "Your {y}",
+    'yr.stripSub': "the year as a story, card by card",
+    'yr.introSub': "messages — you talked on {talked} of its {days} days",
+    'yr.first': "The first message of {y}",
+    'yr.month': "{month} talked most",
+    'yr.busiest': "The busiest day",
+    'yr.streak': "The longest run of days in a row",
+    'yr.words': "The words of {y}",
+    'yr.photos': "Photos of {y}",
+    'yr.burst': "The day that mattered most",
+    'yr.people': "Who talked most",
+    'yr.joined': "New this year: {names}",
+    'yr.last': "The last message of {y}",
+    'yr.readOn': "Read on in the chat",
+    'yr.card': "Card {i} of {n}",
+    'yr.prev': "Previous card",
+    'yr.next': "Next card",
+    'yr.print': "Save as PDF",
+    'cmd.year': "Memories: your year in review",
+    'cmd.numbers': "Memories: the chat in numbers",
     'st.call1': "call",
     'st.callTime1': "call · {time} on the phone together",
     'st.photos': "photos",
@@ -8174,7 +8253,10 @@ const STRINGS = {
     'mem.words.hide': 'Hide this word or phrase everywhere',
     'mem.words.note': 'Click a phrase to find it in the chat. Scored by how unusual it is in this chat (log-likelihood), worked out on this device. Chinese is split into words by your browser itself — nothing is downloaded.',
     'mem.days.title': 'Days',
-    'mem.days.lead': 'Every day of the chat, one row per year. Click a day to open it in the chat.',
+    'mem.days.lead': 'Every day of the chat, one row per year. Click a day (or use the arrow keys) to read it here.',
+    'mem.peek.prev': "The day before with messages",
+    'mem.peek.next': "The next day with messages",
+    'mem.peek.random': "A random day",
     'mem.days.aria': 'Messages per day in {y}',
     'mem.days.less': 'less',
     'mem.days.more': 'more',
@@ -9184,6 +9266,26 @@ const STRINGS = {
     'st.row.voice': "语音",
     'st.row.stickers': "贴纸",
     'st.all': "全部数据",
+    'yr.title': "你们的 {y}",
+    'yr.stripSub': "把这一年讲成一个故事，一张一张看",
+    'yr.introSub': "条消息——这一年的 {days} 天里，有 {talked} 天在聊",
+    'yr.first': "{y} 年的第一条消息",
+    'yr.month': "{month}聊得最多",
+    'yr.busiest': "最热闹的一天",
+    'yr.streak': "连续聊天最长的一段",
+    'yr.words': "{y} 年的词",
+    'yr.photos': "{y} 年的照片",
+    'yr.burst': "最重要的一天",
+    'yr.people': "谁说得最多",
+    'yr.joined': "今年加入：{names}",
+    'yr.last': "{y} 年的最后一条消息",
+    'yr.readOn': "在聊天里接着读",
+    'yr.card': "第 {i} 张，共 {n} 张",
+    'yr.prev': "上一张",
+    'yr.next': "下一张",
+    'yr.print': "存为 PDF",
+    'cmd.year': "回忆：年度回顾",
+    'cmd.numbers': "回忆：聊天里的数字",
     'st.call1': "次通话",
     'st.callTime1': "次通话 · 一共聊了 {time}",
     'st.photos': "张照片",
@@ -9233,7 +9335,10 @@ const STRINGS = {
     'mem.words.hide': '在所有地方隐藏这个词或短语',
     'mem.words.note': '点击一个短语可以在聊天里找到它。按它在这个聊天里有多不寻常来排序（对数似然），全部在本机计算。中文由浏览器自己分词 — 不需要下载任何东西。',
     'mem.days.title': '每一天',
-    'mem.days.lead': '聊天里的每一天，每年一行。点击某一天可以在聊天里打开它。',
+    'mem.days.lead': '聊天里的每一天，每年一行。点击某一天（或者用方向键）就能在这里读它。',
+    'mem.peek.prev': "上一个有消息的日子",
+    'mem.peek.next': "下一个有消息的日子",
+    'mem.peek.random': "随便看一天",
     'mem.days.aria': '{y} 年每天的消息数',
     'mem.days.less': '少',
     'mem.days.more': '多',
@@ -14113,6 +14218,7 @@ function openAnalytics(page) {
 }
 function closeAnalytics() {
   if ($('analytics').classList.contains('open')) _mem.scroll[_mem.page] = $('an-body').scrollTop;
+  if (typeof yrClose === 'function') yrClose(true);    // Year in review: reopened on "Back to Memories" when left for the chat
   releaseFocusFrom($('analytics'));
   $('analytics').classList.remove('open');
   if (_memIO) _memIO.disconnect();
@@ -15077,11 +15183,11 @@ function wireRewindCardClicks() {
    ============================================================ */
 const MEM_DAY = 86400000;
 const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1 };
+  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null });
+    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
 function _memDayNo(y, mo, d) { return Math.round(Date.UTC(y, mo, d) / MEM_DAY); }
@@ -15956,6 +16062,7 @@ function renderMemPage() {
     : memPageKeepsake();
   if (p === 'today') setupRewindHandlers();
   memHydrate(p === 'keepsake');
+  yrResume();
 }
 /* Re-render a page once "Our words" is ready — if the reader is still on it. */
 function memWhenWords(page) {
@@ -16040,6 +16147,9 @@ function memPageToday() {
   // Today's memory first: a different real moment every morning (38-memories-daily.js).
   const daily = _mem.otd ? '' : memDailyCard();
   let h = daily ? `<div class="mem-head"><h2>${_ME(t('mem.daily.title'))}</h2></div>${daily}` : '';
+  // December and January: the year that is ending (or just ended), as a story.
+  const now = new Date(), ry = now.getMonth() === 11 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : null;
+  if (!_mem.otd && ry != null && model.years.some(y => y.y === ry && y.said)) h += `<div class="mem-chips mem-yr-strip"><button type="button" class="mem-chip mem-yr-btn" data-mem-year="${ry}">${icon('play')} <b>${_ME(t('yr.title', { y: ry }))}</b> <span class="mem-dim">· ${_ME(t('yr.stripSub'))}</span></button></div>`;
   h += `<div class="mem-head"><h2>${_ME(t(_mem.otd ? 'mem.otd.titleOther' : 'mem.otd.title', { date: dateLabel }))}</h2>` +
     `<label class="mem-otd-pick">${_ME(t('mem.otd.another'))} <input type="date" id="mem-otd-date" value="${iso}"></label></div>`;
   let list = memOnThisDay(model, today);
@@ -16109,7 +16219,8 @@ function memPageStory() {
   const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
-      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div></div><div class="mem-months">`;
+      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div>` +
+      (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
     for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
   }
@@ -16295,6 +16406,41 @@ function memPageWords() {
 }
 
 /* ---------- Days ---------- */
+/* The nearest day with messages from `n` in steps of `step` (±1 a day, ±7 the
+   same weekday), or -1. O(D / |step|). */
+function memTalkedDay(model, n, step) {
+  for (let m = n + step; m >= model.d0 && m <= model.d1; m += step) {
+    const k = m - model.d0;
+    if (model.said[k] > 0 && !model.hid[k]) return m;
+  }
+  return -1;
+}
+/* A day read in place, under the calendar (2026-12-03: a click used to leave
+   Memories). */
+function memPeekHtml(model, n) {
+  const k = n - model.d0, prev = memTalkedDay(model, n, -1), next = memTalkedDay(model, n, 1);
+  const nav = (to, key, ch) => `<button type="button" class="mem-x mem-peek-nav" ${to < 0 ? 'disabled' : `data-mem-peek="${to}"`} title="${_ME(t(key))}" aria-label="${_ME(t(key))}">${ch}</button>`;
+  return `<div class="mem-peek-h">${nav(prev, 'mem.peek.prev', '‹')}<div class="mem-peek-t"><b>${_ME(memDayLabel(n, true))}</b> <span class="mem-dim">· ${_ME(memNMsgs(model.said[k]))}</span></div>${nav(next, 'mem.peek.next', '›')}</div>` +
+    '<div class="mem-bubbles">' + memDayItems(model, n, 6).map(i => memBubble(i)).join('') + '</div>' +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${n}">${_ME(t('mem.openDay'))} →</button>` +
+    `<button type="button" class="mem-link" data-mem-peek-random="1">${icon('shuffle')} ${_ME(t('mem.peek.random'))}</button></div>`;
+}
+function memPeek(n, focusCell) {
+  const model = memModel(), el = $('mem-peek'), body = $('an-body');
+  const k = n - model.d0;
+  if (!el || k < 0 || k >= model.D || !model.said[k] || model.hid[k]) return;
+  _mem.peekDay = n;
+  el.hidden = false;
+  el.innerHTML = memPeekHtml(model, n);
+  for (const r of body.querySelectorAll('rect[data-mem-peek]')) {
+    const on = +r.dataset.memPeek === n;
+    r.classList.toggle('mem-csel', on);
+    r.setAttribute('tabindex', on ? '0' : '-1');
+    if (on && focusCell) r.focus();
+  }
+  memHydrate();
+  if (el.scrollIntoView && !focusCell) el.scrollIntoView({ block: 'nearest' });
+}
 function memPageDays() {
   const model = memModel();
   let h = `<div class="mem-head"><h2>${_ME(t('mem.days.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.days.lead'))}</p>`;
@@ -16305,6 +16451,9 @@ function memPageDays() {
   const burstDay = new Set();
   for (const b of model.bursts) for (let n = b.from; n <= b.to; n++) burstDay.add(n);
   const C = 12, G = 2, X0 = 28, Y0 = 16;
+  const okPeek = n => { const k = n - model.d0; return k >= 0 && k < model.D && model.said[k] > 0 && !model.hid[k]; };
+  if (_mem.peekDay != null && !okPeek(_mem.peekDay)) _mem.peekDay = null;
+  const focusDay = _mem.peekDay != null ? _mem.peekDay : memTalkedDay(model, model.d1 + 1, -1);
   h += '<div class="an-card mem-cal"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="mem-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="mem-hatch-bg"/><rect width="2" height="4" class="mem-hatch-fg"/></pattern></defs></svg>';
   const [yA] = _memYMD(model.d0), [yB] = _memYMD(model.d1);
   // Mon / Wed / Fri in the reader's language (1 Jan 2024 was a Monday).
@@ -16327,13 +16476,17 @@ function memPageDays() {
       let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
       if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
       const tip = model.hid[k] ? `${memDayLabel(n)}: ${t('mem.hiddenByYou')}` : `${memDayLabel(n, true)}: ${memNMsgs(v)}`;
-      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}"${v && !model.hid[k] ? ` data-mem-day="${n}"` : ''}><title>${_ME(tip)}</title></rect>`;
+      // A day with messages opens its peek below (click, Enter); the arrow keys
+      // walk the days with one tab stop for the whole calendar (roving tabindex).
+      const talk = v && !model.hid[k];
+      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === focusDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
     }
     h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="img" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
   }
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +
     `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-ch"/></svg><span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
+  h += `<div class="an-card mem-peek" id="mem-peek" aria-live="polite"${_mem.peekDay != null ? '' : ' hidden'}>${_mem.peekDay != null ? memPeekHtml(model, _mem.peekDay) : ''}</div>`;
   h += `<h3 class="mem-h3">${_ME(t('mem.important'))}</h3>`;
   if (!model.bursts.length) h += `<div class="mem-empty">${_ME(t('mem.days.noBursts'))}</div>`;
   else h += '<div class="mem-chips">' + model.bursts.slice().sort((a, b) => a.from - b.from).map(b => memBurstChip(b, true)).join('') + '</div>';
@@ -16581,14 +16734,22 @@ function memGoTo(idx, day) {
     const b = e.target.closest('[data-mem-page]');
     if (b) memShowPage(b.dataset.memPage);
   });
-  body.addEventListener('click', e => {
+  const onClick = e => {
     if (e.target.closest('a[href]')) return;              // links open as links
     if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
-    const el = e.target.closest('[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
-    if (!el || !body.contains(el)) return;
+    const el = e.target.closest('[data-mem-year],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
+    if (!el || !e.currentTarget.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
     if (d.memAnother !== undefined) { memDailyAnother(); return; }
+    if (d.memYear !== undefined) { yrOpen(parseInt(d.memYear, 10)); return; }
+    if (d.memPeek !== undefined) { memPeek(parseInt(d.memPeek, 10), el.tagName === 'rect'); return; }
+    if (d.memPeekRandom !== undefined) {
+      const model = memModel(), days = [];
+      for (let k = 0; k < model.D; k++) if (model.said[k] > 0 && !model.hid[k] && k + model.d0 !== _mem.peekDay) days.push(k + model.d0);
+      if (days.length) memPeek(days[Math.floor(Math.random() * days.length)], false);
+      return;
+    }
     if (d.memKeep !== undefined) {
       const i = parseInt(d.memKeep, 10);
       // Un-keeping removes the bookmark: never silently lose the user's own
@@ -16605,7 +16766,7 @@ function memGoTo(idx, day) {
           if ($('analytics').classList.contains('open')) { const y = body.scrollTop; renderMemPage(); body.scrollTop = y; }
         });
         if (_mem.page === 'keepsake') { const y = body.scrollTop; renderMemPage(); body.scrollTop = y; return; }
-        for (const btn of body.querySelectorAll(`[data-mem-keep="${i}"]`)) btn.outerHTML = memKeepBtn(i);
+        for (const btn of $('analytics').querySelectorAll(`[data-mem-keep="${i}"]`)) btn.outerHTML = memKeepBtn(i);
       });
       return;
     }
@@ -16659,7 +16820,9 @@ function memGoTo(idx, day) {
       return;
     }
     if (d.memGo !== undefined) memGoTo(parseInt(d.memGo, 10));
-  });
+  };
+  body.addEventListener('click', onClick);
+  _mem.click = onClick;          // the Year in review viewer (40-year-review.js) shares it
   // Right-clicking an auto-titled burst topic opens the word menu so the
   // reader can search it or hide it as a correction.
   body.addEventListener('contextmenu', e => {
@@ -16674,6 +16837,19 @@ function memGoTo(idx, day) {
   }, true);
   // Cards and bubbles that open something work from the keyboard too (S6).
   body.addEventListener('keydown', e => {
+    // The calendar: ← → the day before / after with messages, ↑ ↓ the same
+    // weekday a week earlier / later, Home / End the first / last day.
+    if (e.target.matches && e.target.matches('rect[data-mem-peek]')) {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      const model = memModel(), n = parseInt(e.target.dataset.memPeek, 10);
+      let to = -1;
+      if (step) to = memTalkedDay(model, n, step);
+      else if (e.key === 'Home') to = memTalkedDay(model, model.d0 - 1, 1);
+      else if (e.key === 'End') to = memTalkedDay(model, model.d1 + 1, -1);
+      else if (e.key === 'Enter' || e.key === ' ') to = n;
+      if (to >= 0 || step) { e.preventDefault(); if (to >= 0) memPeek(to, true); }
+      return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-mem-go], [role="button"][data-mem-day]')) {
       e.preventDefault();
       e.target.click();
@@ -29525,6 +29701,8 @@ const CMDK_COMMANDS = [
   { id: 'day', key: 'cmd.day', icon: 'calendar', chat: true, run: () => { setImmersive(false); openDayPanel(); } },
   { id: 'otd', key: 'cmd.otd', icon: 'memories', chat: true, run: () => openAnalytics('today') },
   { id: 'memories', key: 'cmd.memories', icon: 'memories', chat: true, run: () => openAnalytics() },
+  { id: 'year', key: 'cmd.year', icon: 'memories', chat: true, run: () => yrOpenLatest() },
+  { id: 'numbers', key: 'cmd.numbers', icon: 'numbers', chat: true, run: () => openAnalytics('numbers') },
   { id: 'gallery', key: 'cmd.gallery', icon: 'gallery', chat: true, run: () => openGallery() },
   { id: 'bookmarks', key: 'cmd.bookmarks', icon: 'star', chat: true, run: () => openBookmarks() },
   { id: 'immersive', key: 'cmd.immersive', icon: 'expand', chat: true, run: () => toggleImmersive() },
@@ -30584,6 +30762,223 @@ function statsCorner(ctx) {
       rows.map(([k, f]) => `<tr><th scope="row">${_ME(t(k))}</th>${ps.map(p => `<td>${_ME(f(p))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
   }
   return h + `<h3 class="mem-h3 st-all">${_ME(t('st.all'))}</h3>`;
+}
+/* ============================================================
+   YEAR IN REVIEW (2026-12-03). Lai asked for a yearly recap, then: "the
+   whole memory thing needs a boost in experience". One year of the chat as
+   a short story, one card at a time, at the reader's pace (never moving by
+   itself): the year in numbers, its first message, the month that talked
+   most, the busiest day, the longest run of days, the year's own words, its
+   photos, the day that mattered most, who talked (groups) and the last
+   message of the year. Cards with nothing to show are left out.
+
+   Every number is the same as Story's and Days' (memModel: hidden periods
+   out, events not counted); muted days are not offered as a memory. The
+   photos and the busiest day's lines are drawn afresh on each visit, so a
+   reader who comes back meets other moments; the numbers stay put.
+
+   Cost: O(days of the year + photos of the year) per open; nothing is
+   computed until a year is opened. Opened from Story (each year), from
+   Today in December and January, and from Ctrl+K ("year").
+   ============================================================ */
+const _yr = { y: null, i: 0, cards: [], resume: false, el: null };
+
+function memYearData(y) {
+  const model = memModel();
+  if (!model.D) return null;
+  const a = Math.max(_memDayNo(y, 0, 1), model.d0), b = Math.min(_memDayNo(y, 11, 31), model.d1);
+  if (a > b) return null;
+  let total = 0, talked = 0, run = 0, best = 0, bestEnd = -1, busy = -1, busyN = 0, firstDay = -1, lastDay = -1;
+  for (let n = a; n <= b; n++) {
+    const k = n - model.d0, v = model.hid[k] ? 0 : model.said[k];
+    total += v;
+    if (v) { talked++; run++; if (run > best) { best = run; bestEnd = n; } if (firstDay < 0) firstDay = n; lastDay = n; } else run = 0;
+    if (v > busyN && !model.muted[k]) { busyN = v; busy = n; }
+  }
+  if (!total) return null;
+  const months = model.months.filter(m => m.y === y);
+  let photos = 0, voice = 0, topMonth = null;
+  const pool = [];
+  for (const m of months) {
+    photos += m.photos; voice += m.voice;
+    if (!topMonth || m.said > topMonth.said) topMonth = m;
+    for (const i of m.photoPool) if (hasMedia(state.messages[i].attachment)) pool.push(i);
+  }
+  const bursts = model.bursts.filter(x => _memYMD(x.from)[0] === y && !model.muted[x.from - model.d0]);
+  const people = model.people.map(p => ({ name: p.name, n: p.years.get(y) || 0 })).filter(p => p.n).sort((p, q) => q.n - p.n);
+  const [yFirst] = _memYMD(model.d0);
+  const joined = y > yFirst ? model.people.filter(p => _memYMD(model.msgDay[p.first])[0] === y).map(p => p.name) : [];
+  const days = Math.round((_memDayNo(y + 1, 0, 1) - _memDayNo(y, 0, 1)));
+  return { y, model, total, talked, days, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
+}
+/* A few in a row from a list, starting somewhere new each visit. */
+function _yrSome(list, n) {
+  if (list.length <= n) return list.slice();
+  const out = [], used = new Set();
+  while (out.length < n) { const k = Math.floor(Math.random() * list.length); if (!used.has(k)) { used.add(k); out.push(list[k]); } }
+  return out.sort((p, q) => p - q);
+}
+function memYearCards(d) {
+  const { y, model } = d, cards = [];
+  const big = (n, sub) => `<div class="yr-big">${_ME(n)}</div><div class="yr-sub">${_ME(sub)}</div>`;
+  const head = s => `<h3 class="yr-h">${_ME(s)}</h3>`;
+  const media = [];
+  if (d.photos) media.push(`${d.photos.toLocaleString()} ${t('st.photos')}`);
+  if (d.voice) media.push(`${t('st.row.voice')} ${d.voice.toLocaleString()}`);
+  cards.push(`<div class="yr-year">${y}</div>` + big(d.total.toLocaleString(), t('yr.introSub', { talked: d.talked.toLocaleString(), days: d.days })) +
+    (media.length ? `<div class="yr-sub">${_ME(media.join(' · '))}</div>` : ''));
+  const first = memDayItems(model, d.firstDay, 1)[0];
+  if (first !== undefined) cards.push(head(t('yr.first', { y })) + `<div class="mem-dim yr-when">${_ME(memDayLabel(d.firstDay, true))}</div>` +
+    `<div class="mem-bubbles">${memAround(model, first, 0, 2).map(i => memBubble(i)).join('')}</div>`);
+  if (d.months.length > 1 && d.topMonth && d.topMonth.said) {
+    const max = Math.max(...d.months.map(m => m.said));
+    const bars = Array.from({ length: 12 }, (_, mo) => {
+      const m = d.months.find(x => x.mo === mo), v = m ? m.said : 0;
+      return `<span class="yr-bar${m === d.topMonth ? ' on' : ''}"><i style="height:${v ? Math.max(4, Math.round(v / max * 100)) : 0}%"></i><b>${_ME(memMonthLabel(y, mo).slice(0, 3))}</b></span>`;
+    }).join('');
+    cards.push(head(t('yr.month', { month: memMonthLabel(y, d.topMonth.mo, true) })) + `<div class="yr-sub">${_ME(memNMsgs(d.topMonth.said))}</div><div class="yr-bars" aria-hidden="true">${bars}</div>`);
+  }
+  if (d.busy >= 0) {
+    const items = memDayItems(model, d.busy, 40);
+    const start = items.length > 3 ? Math.floor(Math.random() * (items.length - 2)) : 0;
+    cards.push(head(t('yr.busiest')) + big(memDayLabel(d.busy), memNMsgs(d.busyN)) +
+      `<div class="mem-bubbles">${items.slice(start, start + 3).map(i => memBubble(i)).join('')}</div>` +
+      `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.busy}">${_ME(t('mem.openDay'))} →</button></div>`);
+  }
+  if (d.streak > 1) cards.push(head(t('yr.streak')) + big(t('st.nDays', { n: d.streak.toLocaleString() }),
+    t('mem.range', { from: memDayLabel(d.streakTo - d.streak + 1), to: memDayLabel(d.streakTo) })) +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.streakTo - d.streak + 1}">${_ME(t('mem.openDay'))} →</button></div>`);
+  const w = memWordsReady(), part = w && w.parts.find(p => p.kind === 'year' && p.label === String(y));
+  if (part && part.items.length) cards.push(head(t('yr.words', { y })) + '<ol class="st-wl yr-wl">' + part.items.slice(0, 5).map(it =>
+    `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button></li>`).join('') + '</ol>');
+  if (d.pool.length) cards.push(head(t('yr.photos', { y })) + '<div class="yr-photos">' + _yrSome(d.pool, 6).map(i => {
+    const f = state.messages[i].attachment;
+    return `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
+  }).join('') + '</div>');
+  if (d.burst) cards.push(head(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: d.burst.ratio >= 10 ? Math.round(d.burst.ratio) : d.burst.ratio.toFixed(1) })) +
+    (d.burst.topics && d.burst.topics.length ? `<div class="yr-sub">${_ME(d.burst.topics.join(' · '))}</div>` : '') +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.burst.from}">${_ME(t('mem.openDay'))} →</button></div>`);
+  if (isGroupChat() && d.people.length > 1) cards.push(head(t('yr.people')) + '<ol class="st-wl yr-wl">' + d.people.slice(0, 5).map(p =>
+    `<li><span class="mem-phrase">${_ME(getResolvedDisplayName(p.name) || p.name)}</span><span class="mem-dim">${p.n.toLocaleString()}</span></li>`).join('') + '</ol>' +
+    (d.joined.length ? `<div class="yr-sub">${_ME(t('yr.joined', { names: d.joined.slice(0, 8).map(n => getResolvedDisplayName(n) || n).join(', ') }))}</div>` : ''));
+  const lastItems = memDayItems(model, d.lastDay, 1e6);
+  if (lastItems.length && d.lastDay !== d.firstDay) {
+    const last = lastItems[lastItems.length - 1];
+    cards.push(head(t('yr.last', { y })) + `<div class="mem-dim yr-when">${_ME(memDayLabel(d.lastDay, true))}</div>` +
+      `<div class="mem-bubbles">${memAround(model, last, 2, 0).map(i => memBubble(i)).join('')}</div>` +
+      `<div class="mem-acts"><button type="button" class="mem-link" data-mem-go="${last}">${_ME(t('yr.readOn'))} →</button></div>`);
+  }
+  return cards;
+}
+/* Years that have something said, newest first. */
+function memReviewYears() {
+  const model = memModel();
+  return model.years.filter(y => y.said > 0).map(y => y.y).reverse();
+}
+function yrOpen(y, at) {
+  const d = memYearData(y);
+  if (!d) return;
+  memWords();                                  // warm "Our words" for the words card next time
+  const host = $('analytics');
+  yrClose(true);
+  _yr.y = y; _yr.cards = memYearCards(d); _yr.i = Math.min(Math.max(0, at || 0), _yr.cards.length - 1); _yr.resume = false;
+  const v = _yr.el = document.createElement('div');
+  v.className = 'yr-view';
+  v.dataset.ownEsc = '1';                     // Esc closes the year, not Memories (06-focus-and-keys.js)
+  v.setAttribute('role', 'dialog');
+  v.setAttribute('aria-modal', 'true');
+  v.setAttribute('aria-label', t('yr.title', { y }));
+  v.innerHTML = `<div class="yr-top"><div class="yr-segs">${_yr.cards.map((_, k) => `<button type="button" class="yr-seg" data-yr-to="${k}" aria-label="${_ME(t('yr.card', { i: k + 1, n: _yr.cards.length }))}"><i></i></button>`).join('')}</div>` +
+    `<button type="button" class="icon-btn yr-close" data-yr-close="1" title="${_ME(t('btn.close'))}" aria-label="${_ME(t('btn.close'))}">${icon('close')}</button></div>` +
+    `<div class="yr-stage"><button type="button" class="yr-nav" data-yr-step="-1" aria-label="${_ME(t('yr.prev'))}">‹</button>` +
+    `<section class="yr-card" id="yr-card" tabindex="-1" aria-live="polite"></section>` +
+    `<button type="button" class="yr-nav" data-yr-step="1" aria-label="${_ME(t('yr.next'))}">›</button></div>` +
+    `<div class="yr-foot"><span class="mem-dim" id="yr-count"></span><button type="button" class="mem-link" data-yr-print="1">${icon('print')} ${_ME(t('yr.print'))}</button></div>`;
+  for (const el of host.children) if (el !== v) el.inert = true;      // the rest of Memories waits underneath
+  host.appendChild(v);
+  v.addEventListener('click', yrClick);
+  v.addEventListener('keydown', yrKey);
+  v.addEventListener('pointerdown', e => { _yr.px = e.clientX; _yr.py = e.clientY; });
+  v.addEventListener('pointerup', e => {
+    if (_yr.px == null || e.pointerType === 'mouse') return;
+    const dx = e.clientX - _yr.px, dy = e.clientY - _yr.py;
+    _yr.px = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { _yr.swiped = true; yrShow(_yr.i + (dx < 0 ? 1 : -1)); }
+  });
+  yrShow(_yr.i);
+}
+function yrShow(i) {
+  if (!_yr.el) return;
+  _yr.i = Math.min(Math.max(0, i), _yr.cards.length - 1);
+  const card = _yr.el.querySelector('#yr-card');
+  card.innerHTML = _yr.cards[_yr.i];
+  card.dataset.card = String(_yr.i);
+  _yr.el.querySelectorAll('.yr-seg').forEach((s, k) => { s.classList.toggle('done', k < _yr.i); s.classList.toggle('on', k === _yr.i); s.setAttribute('aria-current', k === _yr.i ? 'step' : 'false'); });
+  _yr.el.querySelector('[data-yr-step="-1"]').disabled = _yr.i === 0;
+  _yr.el.querySelector('[data-yr-step="1"]').disabled = _yr.i === _yr.cards.length - 1;
+  $('yr-count').textContent = t('yr.card', { i: _yr.i + 1, n: _yr.cards.length });
+  card.querySelectorAll('img[data-mem-src], video[data-mem-video]').forEach(_memLoadImg);
+  if (!card.contains(document.activeElement) && !_yr.el.contains(document.activeElement)) card.focus({ preventScroll: true });
+}
+function yrClose(quiet) {
+  if (!_yr.el) return;
+  const host = $('analytics');
+  _yr.el.remove();
+  _yr.el = null;
+  for (const el of host.children) el.inert = false;
+  if (!quiet) { const b = $('an-body').querySelector(`[data-mem-year="${_yr.y}"]`); if (b) b.focus(); }
+}
+function yrClick(e) {
+  const el = e.target.closest('button, a, [data-mem-go], [data-mem-day], [data-mem-photo], video, audio');
+  if (el && el.dataset) {
+    const d = el.dataset;
+    if (d.yrClose) { yrClose(); return; }
+    if (d.yrStep) { yrShow(_yr.i + parseInt(d.yrStep, 10)); return; }
+    if (d.yrTo) { yrShow(parseInt(d.yrTo, 10)); return; }
+    if (d.yrPrint) { yrPrint(); return; }
+    // A door to the chat: "Back to Memories" comes back to this card.
+    if (d.memGo !== undefined || d.memDay !== undefined) _yr.resume = true;
+    if (typeof _mem.click === 'function') _mem.click(e);
+    return;
+  }
+  if (_yr.swiped) { _yr.swiped = false; return; }
+  // A tap on the card itself: the left third goes back, the rest forward (as stories do).
+  const card = e.target.closest('.yr-card');
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  yrShow(_yr.i + (e.clientX < r.left + r.width / 3 ? -1 : 1));
+}
+function yrKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); yrClose(); return; }
+  if (e.target.matches && e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight' || (e.key === ' ' && !e.target.closest('button, a'))) { e.preventDefault(); yrShow(_yr.i + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); yrShow(_yr.i - 1); }
+  else if (e.key === 'Home') { e.preventDefault(); yrShow(0); }
+  else if (e.key === 'End') { e.preventDefault(); yrShow(_yr.cards.length - 1); }
+}
+/* Save as PDF: every card, one after another. */
+async function yrPrint() {
+  if (!_yr.el) return;
+  const all = document.createElement('div');
+  all.className = 'yr-all';
+  all.innerHTML = _yr.cards.map(c => `<section class="yr-card">${c}</section>`).join('');
+  _yr.el.appendChild(all);
+  await Promise.all([...all.querySelectorAll('img[data-mem-src]')].map(_memLoadImg));
+  document.body.classList.add('print-analytics', 'print-year');
+  window.addEventListener('afterprint', () => { document.body.classList.remove('print-analytics', 'print-year'); all.remove(); }, { once: true });
+  window.print();
+}
+/* Memories opening again after "Open in the chat" from a card: back to that card. */
+function yrResume() {
+  if (_yr.resume && _yr.y != null) { const y = _yr.y, i = _yr.i; _yr.resume = false; yrOpen(y, i); }
+}
+/* Ctrl+K "year": the newest year with something said (last year in January). */
+function yrOpenLatest() {
+  openAnalytics('story');
+  const ys = memReviewYears();
+  const now = new Date();
+  const y = ys.includes(now.getFullYear()) && now.getMonth() >= 11 ? now.getFullYear() : ys.find(v => v < now.getFullYear()) || ys[0];
+  if (y != null) setTimeout(() => yrOpen(y), 80);
 }
 </script>
 </body>

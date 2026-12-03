@@ -565,9 +565,18 @@
   .mem-phrase:hover { color: var(--accent-ink, var(--accent-2)); text-decoration: underline; }
   .mem-cal-y { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
   .mem-cal-yn { width: 40px; flex-shrink: 0; font-size: 12px; color: var(--text-dim); padding-top: 16px; }
-  .mem-cal-svg { flex: 1; min-width: 0; max-width: 760px; height: auto; display: block; }
+  .mem-cal-svg { flex: 1; min-width: 0; max-width: 980px; height: auto; display: block; }
   .mem-cal-l { fill: var(--text-faint); font-size: 9px; }
-  .mem-cal-svg rect[data-mem-day] { cursor: pointer; }
+  .mem-cal-svg rect[data-mem-peek] { cursor: pointer; }
+  .mem-cal-svg rect[data-mem-peek]:focus { outline: none; }
+  .mem-cal-svg rect[data-mem-peek]:focus-visible, .mem-cal-svg rect.mem-csel { stroke: var(--text); stroke-width: 2; }
+  .mem-peek[hidden] { display: none; }
+  .an-card.mem-peek { margin-top: 12px; }
+  .mem-peek-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .mem-peek-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
+  .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
+  .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
+  .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }
   .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
   .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
   .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -1070,3 +1079,53 @@
 
   /* Storage health status (P2 #11) */
   #storage-health-line.storage-health-ok { color: var(--accent-ink, var(--accent)); }
+
+  /* Year in review (40-year-review.js): one card at a time, inside Memories. */
+  .mem-yr-strip { margin: 4px 0 14px; }
+  .mem-yr-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .mem-yr-btn .ic { width: 14px; height: 14px; }
+  .mem-year-head .mem-yr-btn { margin-top: 6px; }
+  .yr-view { position: absolute; inset: 0; z-index: 2; background: var(--bg); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) clamp(12px, 4vw, 28px) max(12px, env(safe-area-inset-bottom)); }
+  .yr-top { display: flex; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .yr-segs { flex: 1; display: flex; gap: 4px; min-width: 0; }
+  .yr-seg { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
+  .yr-seg i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--border); }
+  .yr-seg.done i, .yr-seg.on i { background: var(--accent); }
+  .yr-seg.on i { box-shadow: 0 0 0 1px var(--accent); }
+  .yr-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .yr-stage { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .yr-nav { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+  .yr-nav:disabled { opacity: 0.35; cursor: default; }
+  .yr-nav:hover:not(:disabled) { border-color: var(--accent); }
+  .yr-card { flex: 1; min-width: 0; max-height: 100%; overflow: auto; padding: 22px clamp(14px, 4vw, 30px); border-radius: 18px; background: var(--panel); border: 1px solid var(--border); outline: none; cursor: pointer; min-height: min(440px, 100%); display: flex; flex-direction: column; justify-content: center; }
+  .yr-card .mem-bubbles, .yr-card button, .yr-card img { cursor: auto; }
+  .yr-card button { cursor: pointer; }
+  .yr-year { font-size: 15px; font-weight: 600; color: var(--accent-ink, var(--accent)); letter-spacing: 0.08em; }
+  .yr-big { font-size: clamp(30px, 8vw, 52px); font-weight: 700; line-height: 1.1; margin: 8px 0 6px; overflow-wrap: anywhere; }
+  .yr-sub { color: var(--text-dim); font-size: 14px; margin: 4px 0; }
+  .yr-h { margin: 0 0 6px; font-size: 18px; }
+  .yr-when { margin-bottom: 10px; }
+  .yr-card .mem-bubbles { margin-top: 12px; }
+  .yr-card .mem-acts { margin-top: 12px; }
+  .yr-bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin-top: 18px; }
+  .yr-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+  .yr-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--border-2, var(--border)); }
+  .yr-bar.on i { background: var(--accent); }
+  .yr-bar b { font-weight: 400; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
+  .yr-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .yr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--panel-2); cursor: zoom-in; }
+  .yr-wl { margin-top: 10px; }
+  .yr-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; min-height: 40px; }
+  .yr-foot .mem-link { display: inline-flex; align-items: center; gap: 6px; }
+  .yr-all { display: none; }
+  @media (max-width: 520px) {
+    .yr-nav { display: none; }
+    .yr-card { padding: 18px 14px; }
+  }
+  @media print {
+    body.print-year #analytics > *:not(.yr-view), body.print-year .yr-top, body.print-year .yr-stage, body.print-year .yr-foot { display: none !important; }
+    body.print-year .yr-view { position: static !important; padding: 0 !important; display: block !important; }
+    body.print-year .yr-all { display: block !important; }
+    body.print-year .yr-all .yr-card { break-inside: avoid; margin: 0 0 14px; max-height: none; overflow: visible; }
+    body.print-year .yr-all .mem-acts { display: none !important; }
+  }

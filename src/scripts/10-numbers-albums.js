@@ -29,6 +29,7 @@ function openAnalytics(page) {
 }
 function closeAnalytics() {
   if ($('analytics').classList.contains('open')) _mem.scroll[_mem.page] = $('an-body').scrollTop;
+  if (typeof yrClose === 'function') yrClose(true);    // Year in review: reopened on "Back to Memories" when left for the chat
   releaseFocusFrom($('analytics'));
   $('analytics').classList.remove('open');
   if (_memIO) _memIO.disconnect();

@@ -11,11 +11,11 @@
    ============================================================ */
 const MEM_DAY = 86400000;
 const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1 };
+  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null });
+    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
 function _memDayNo(y, mo, d) { return Math.round(Date.UTC(y, mo, d) / MEM_DAY); }
@@ -890,6 +890,7 @@ function renderMemPage() {
     : memPageKeepsake();
   if (p === 'today') setupRewindHandlers();
   memHydrate(p === 'keepsake');
+  yrResume();
 }
 /* Re-render a page once "Our words" is ready — if the reader is still on it. */
 function memWhenWords(page) {
@@ -974,6 +975,9 @@ function memPageToday() {
   // Today's memory first: a different real moment every morning (38-memories-daily.js).
   const daily = _mem.otd ? '' : memDailyCard();
   let h = daily ? `<div class="mem-head"><h2>${_ME(t('mem.daily.title'))}</h2></div>${daily}` : '';
+  // December and January: the year that is ending (or just ended), as a story.
+  const now = new Date(), ry = now.getMonth() === 11 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : null;
+  if (!_mem.otd && ry != null && model.years.some(y => y.y === ry && y.said)) h += `<div class="mem-chips mem-yr-strip"><button type="button" class="mem-chip mem-yr-btn" data-mem-year="${ry}">${icon('play')} <b>${_ME(t('yr.title', { y: ry }))}</b> <span class="mem-dim">· ${_ME(t('yr.stripSub'))}</span></button></div>`;
   h += `<div class="mem-head"><h2>${_ME(t(_mem.otd ? 'mem.otd.titleOther' : 'mem.otd.title', { date: dateLabel }))}</h2>` +
     `<label class="mem-otd-pick">${_ME(t('mem.otd.another'))} <input type="date" id="mem-otd-date" value="${iso}"></label></div>`;
   let list = memOnThisDay(model, today);
@@ -1043,7 +1047,8 @@ function memPageStory() {
   const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
-      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div></div><div class="mem-months">`;
+      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div>` +
+      (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
     for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
   }
@@ -1229,6 +1234,41 @@ function memPageWords() {
 }
 
 /* ---------- Days ---------- */
+/* The nearest day with messages from `n` in steps of `step` (±1 a day, ±7 the
+   same weekday), or -1. O(D / |step|). */
+function memTalkedDay(model, n, step) {
+  for (let m = n + step; m >= model.d0 && m <= model.d1; m += step) {
+    const k = m - model.d0;
+    if (model.said[k] > 0 && !model.hid[k]) return m;
+  }
+  return -1;
+}
+/* A day read in place, under the calendar (2026-12-03: a click used to leave
+   Memories). */
+function memPeekHtml(model, n) {
+  const k = n - model.d0, prev = memTalkedDay(model, n, -1), next = memTalkedDay(model, n, 1);
+  const nav = (to, key, ch) => `<button type="button" class="mem-x mem-peek-nav" ${to < 0 ? 'disabled' : `data-mem-peek="${to}"`} title="${_ME(t(key))}" aria-label="${_ME(t(key))}">${ch}</button>`;
+  return `<div class="mem-peek-h">${nav(prev, 'mem.peek.prev', '‹')}<div class="mem-peek-t"><b>${_ME(memDayLabel(n, true))}</b> <span class="mem-dim">· ${_ME(memNMsgs(model.said[k]))}</span></div>${nav(next, 'mem.peek.next', '›')}</div>` +
+    '<div class="mem-bubbles">' + memDayItems(model, n, 6).map(i => memBubble(i)).join('') + '</div>' +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${n}">${_ME(t('mem.openDay'))} →</button>` +
+    `<button type="button" class="mem-link" data-mem-peek-random="1">${icon('shuffle')} ${_ME(t('mem.peek.random'))}</button></div>`;
+}
+function memPeek(n, focusCell) {
+  const model = memModel(), el = $('mem-peek'), body = $('an-body');
+  const k = n - model.d0;
+  if (!el || k < 0 || k >= model.D || !model.said[k] || model.hid[k]) return;
+  _mem.peekDay = n;
+  el.hidden = false;
+  el.innerHTML = memPeekHtml(model, n);
+  for (const r of body.querySelectorAll('rect[data-mem-peek]')) {
+    const on = +r.dataset.memPeek === n;
+    r.classList.toggle('mem-csel', on);
+    r.setAttribute('tabindex', on ? '0' : '-1');
+    if (on && focusCell) r.focus();
+  }
+  memHydrate();
+  if (el.scrollIntoView && !focusCell) el.scrollIntoView({ block: 'nearest' });
+}
 function memPageDays() {
   const model = memModel();
   let h = `<div class="mem-head"><h2>${_ME(t('mem.days.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.days.lead'))}</p>`;
@@ -1239,6 +1279,9 @@ function memPageDays() {
   const burstDay = new Set();
   for (const b of model.bursts) for (let n = b.from; n <= b.to; n++) burstDay.add(n);
   const C = 12, G = 2, X0 = 28, Y0 = 16;
+  const okPeek = n => { const k = n - model.d0; return k >= 0 && k < model.D && model.said[k] > 0 && !model.hid[k]; };
+  if (_mem.peekDay != null && !okPeek(_mem.peekDay)) _mem.peekDay = null;
+  const focusDay = _mem.peekDay != null ? _mem.peekDay : memTalkedDay(model, model.d1 + 1, -1);
   h += '<div class="an-card mem-cal"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="mem-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="mem-hatch-bg"/><rect width="2" height="4" class="mem-hatch-fg"/></pattern></defs></svg>';
   const [yA] = _memYMD(model.d0), [yB] = _memYMD(model.d1);
   // Mon / Wed / Fri in the reader's language (1 Jan 2024 was a Monday).
@@ -1261,13 +1304,17 @@ function memPageDays() {
       let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
       if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
       const tip = model.hid[k] ? `${memDayLabel(n)}: ${t('mem.hiddenByYou')}` : `${memDayLabel(n, true)}: ${memNMsgs(v)}`;
-      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}"${v && !model.hid[k] ? ` data-mem-day="${n}"` : ''}><title>${_ME(tip)}</title></rect>`;
+      // A day with messages opens its peek below (click, Enter); the arrow keys
+      // walk the days with one tab stop for the whole calendar (roving tabindex).
+      const talk = v && !model.hid[k];
+      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === focusDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
     }
     h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="img" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
   }
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +
     `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-ch"/></svg><span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
+  h += `<div class="an-card mem-peek" id="mem-peek" aria-live="polite"${_mem.peekDay != null ? '' : ' hidden'}>${_mem.peekDay != null ? memPeekHtml(model, _mem.peekDay) : ''}</div>`;
   h += `<h3 class="mem-h3">${_ME(t('mem.important'))}</h3>`;
   if (!model.bursts.length) h += `<div class="mem-empty">${_ME(t('mem.days.noBursts'))}</div>`;
   else h += '<div class="mem-chips">' + model.bursts.slice().sort((a, b) => a.from - b.from).map(b => memBurstChip(b, true)).join('') + '</div>';
@@ -1515,14 +1562,22 @@ function memGoTo(idx, day) {
     const b = e.target.closest('[data-mem-page]');
     if (b) memShowPage(b.dataset.memPage);
   });
-  body.addEventListener('click', e => {
+  const onClick = e => {
     if (e.target.closest('a[href]')) return;              // links open as links
     if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
-    const el = e.target.closest('[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
-    if (!el || !body.contains(el)) return;
+    const el = e.target.closest('[data-mem-year],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
+    if (!el || !e.currentTarget.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
     if (d.memAnother !== undefined) { memDailyAnother(); return; }
+    if (d.memYear !== undefined) { yrOpen(parseInt(d.memYear, 10)); return; }
+    if (d.memPeek !== undefined) { memPeek(parseInt(d.memPeek, 10), el.tagName === 'rect'); return; }
+    if (d.memPeekRandom !== undefined) {
+      const model = memModel(), days = [];
+      for (let k = 0; k < model.D; k++) if (model.said[k] > 0 && !model.hid[k] && k + model.d0 !== _mem.peekDay) days.push(k + model.d0);
+      if (days.length) memPeek(days[Math.floor(Math.random() * days.length)], false);
+      return;
+    }
     if (d.memKeep !== undefined) {
       const i = parseInt(d.memKeep, 10);
       // Un-keeping removes the bookmark: never silently lose the user's own
@@ -1539,7 +1594,7 @@ function memGoTo(idx, day) {
           if ($('analytics').classList.contains('open')) { const y = body.scrollTop; renderMemPage(); body.scrollTop = y; }
         });
         if (_mem.page === 'keepsake') { const y = body.scrollTop; renderMemPage(); body.scrollTop = y; return; }
-        for (const btn of body.querySelectorAll(`[data-mem-keep="${i}"]`)) btn.outerHTML = memKeepBtn(i);
+        for (const btn of $('analytics').querySelectorAll(`[data-mem-keep="${i}"]`)) btn.outerHTML = memKeepBtn(i);
       });
       return;
     }
@@ -1593,7 +1648,9 @@ function memGoTo(idx, day) {
       return;
     }
     if (d.memGo !== undefined) memGoTo(parseInt(d.memGo, 10));
-  });
+  };
+  body.addEventListener('click', onClick);
+  _mem.click = onClick;          // the Year in review viewer (40-year-review.js) shares it
   // Right-clicking an auto-titled burst topic opens the word menu so the
   // reader can search it or hide it as a correction.
   body.addEventListener('contextmenu', e => {
@@ -1608,6 +1665,19 @@ function memGoTo(idx, day) {
   }, true);
   // Cards and bubbles that open something work from the keyboard too (S6).
   body.addEventListener('keydown', e => {
+    // The calendar: ← → the day before / after with messages, ↑ ↓ the same
+    // weekday a week earlier / later, Home / End the first / last day.
+    if (e.target.matches && e.target.matches('rect[data-mem-peek]')) {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      const model = memModel(), n = parseInt(e.target.dataset.memPeek, 10);
+      let to = -1;
+      if (step) to = memTalkedDay(model, n, step);
+      else if (e.key === 'Home') to = memTalkedDay(model, model.d0 - 1, 1);
+      else if (e.key === 'End') to = memTalkedDay(model, model.d1 + 1, -1);
+      else if (e.key === 'Enter' || e.key === ' ') to = n;
+      if (to >= 0 || step) { e.preventDefault(); if (to >= 0) memPeek(to, true); }
+      return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-mem-go], [role="button"][data-mem-day]')) {
       e.preventDefault();
       e.target.click();
