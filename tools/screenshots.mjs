@@ -149,6 +149,16 @@ const goTo = (page, text) => page.evaluate(async t => { const i = state.messages
   await page.evaluate(() => openAnalytics('today'));
   await page.waitForSelector('.an-card', { timeout: 60000 }); await settle(page, 900);
   await shoot(page, 'memories.png');
+  // Numbers: what you say most (read on the device, then shown).
+  await page.evaluate(() => openAnalytics('numbers'));
+  await page.waitForFunction(() => document.querySelector('#st-say [data-st-tab]'), null, { timeout: 60000 });
+  await page.evaluate(() => { const b = $('an-body'), c = $('st-say'); b.scrollTop = c.offsetTop - b.offsetTop - 140; }); await settle(page, 500);
+  await shoot(page, 'numbers.png');
+  // A year in review, on its busiest-day card.
+  await page.evaluate(() => { yrOpen(memReviewYears()[0]); const k = _yr.cards.findIndex(c => c.includes('data-mem-day')); yrShow(Math.max(0, k)); });
+  await settle(page, 700);
+  await shoot(page, 'year.png');
+  await page.evaluate(() => yrClose(true));
   await page.keyboard.press('Escape'); await settle(page, 400);
   // The river: several bookmarks in one month become one ★ with a number.
   await page.evaluate(async () => {

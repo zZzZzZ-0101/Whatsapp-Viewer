@@ -363,6 +363,7 @@ async function _wsBuild(gen) {
   for (let n = 2; n <= 4; n++) {
     let q = 0, g = msgG[0], cs = 0;          // cs: start of the current clause
     for (let x = 0; x < len; x++) {
+      if ((x & 0x1FFFF) === 0x1FFFF) { await yieldToUI(); if (gen !== dataGen()) return null; }   // ~130k tokens a slice
       const v = stream[x];
       if (v === -2) { g = msgG[++q]; cs = x + 1; continue; }
       if (v === -1) { cs = x + 1; continue; }

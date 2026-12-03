@@ -1309,7 +1309,7 @@ function memPageDays() {
       const talk = v && !model.hid[k];
       cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === focusDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
     }
-    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="img" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
+    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="group" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
   }
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +

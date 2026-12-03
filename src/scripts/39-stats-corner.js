@@ -155,7 +155,10 @@ function statsCorner(ctx) {
       ['st.row.photos', p => p.photos.toLocaleString()],
       ['st.row.voice', p => p.voice.toLocaleString()],
       ['st.row.stickers', p => p.stickers.toLocaleString()],
-    ];
+    ].filter(([k]) => { // a count nobody has ("Laughs 0 · 0") is left out
+      const f = { 'st.row.laughs': 'laughs', 'st.row.emoji': 'emoji', 'st.row.photos': 'photos', 'st.row.voice': 'voice', 'st.row.stickers': 'stickers' }[k];
+      return !f || ps.some(p => p[f]);
+    });
     h += `<h3 class="mem-h3">${_ME(t('st.side'))}</h3><div class="an-card st-side"><table><thead><tr><th scope="col"><span class="sr-only">${_ME(t('st.side'))}</span></th>` +
       ps.map(p => `<th scope="col">${_ME(_stName(p.name))}</th>`).join('') + '</tr></thead><tbody>' +
       rows.map(([k, f]) => `<tr><th scope="row">${_ME(t(k))}</th>${ps.map(p => `<td>${_ME(f(p))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';

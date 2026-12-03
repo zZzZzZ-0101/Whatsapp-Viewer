@@ -1,5 +1,41 @@
 # Release notes
 
+## v2.2.0 — December 2026
+
+Memories, for reading every day — not just once.
+
+**Today's memory**
+- One real moment from your chat, different every morning and the same all
+  day: on this day, this week years ago, a day that mattered, a first, a
+  photo, the first time you said something you still say, a quiet ordinary
+  day — and the messages you kept with ♡ come back a week, a month, three
+  months and a year later.
+- Never the same kind two days running; nothing comes back until everything
+  else has been shown. **Another memory** for the next one, ✕ to hide one.
+- No streaks, badges or reminders. Prefer a page that stays put? One switch.
+
+**Your year in review**
+- ▶ Your 2025 on every year of Story (and on Today in December and January):
+  the year as cards — its first and last message, the month you talked most,
+  the busiest day, the longest run of days, its words and photos.
+- At your pace: tap, swipe, arrow keys. Save it as a PDF.
+
+**The chat in numbers**
+- At the top of Numbers: messages, the longest run of days, the busiest day,
+  your favourite hour, who says good morning first, who replies fastest,
+  laughs, calls, the longest message — each one a door to its day.
+- **What you say most**, worked out on your device: words (in about twelve
+  languages, Chinese and Thai cut into real words, "soooo" counted as "so"),
+  phrases ("on my way", "我们去老地方"), the messages you send again and again,
+  emoji as you see them (skin tones, flags, families) and the ones you send
+  together, laughs in every spelling (haha, 哈哈哈, lol, ㅋㅋ, wkwk, 555…),
+  "bla bla bla", and the little words (lah, 啦, よ). For the whole chat or
+  each person.
+
+**Days**
+- Click a day to read it right there; ‹ › to the next day you talked; a
+  random day; arrow keys move through the calendar.
+
 ## v2.1.0 — November 2026
 
 Same promise as always: one file, nothing installed, nothing leaves the device.
@@ -129,6 +165,33 @@ nothing leaves the device.
   `docs/EDGE_CASES.md` §4.2b.
 
 ---
+
+## v2.2.0 — 2026 年 12 月
+
+回忆，适合每天看，而不只是看一次。
+
+**今天的回忆**
+- 每天早上一个来自你们聊天的真实瞬间，一整天不变：那年今日、往年的这一周、重要的一天、
+  第一次、一张照片、你第一次说那句到现在还在说的话、一个平常的日子——你用 ♡ 留下的消息，
+  一周、一个月、三个月和一年后会回来。
+- 连续两天不会是同一种；其他的都出现过以前，看过的不会再来。**换一个** 看下一个，✕ 隐藏。
+- 没有连续打卡、徽章或提醒。想让页面保持不变？一个开关。
+
+**你们的年度回顾**
+- 故事里每一年都有 ▶ 你们的 2025（十二月和一月也在“今天”）：把一年做成卡片——第一条和
+  最后一条消息、聊得最多的月份、最热闹的一天、连续最久的一段、这一年的词和照片。
+- 按你的节奏：点、滑、方向键。可以存为 PDF。
+
+**聊天里的数字**
+- 在“数据”最上面：消息数、连续聊天最久的一段、最热闹的一天、最常聊的时间、谁先说早安、
+  谁回得最快、笑了多少次、通话、最长的一条消息——每一个都能点进那一天。
+- **最常说的**，在你的设备上算出来：词（大约十二种语言，中文和泰文切成真正的词，“soooo”
+  算作 “so”）、短语（“on my way”、“我们去老地方”）、一遍又一遍发的消息、按你看到的样子
+  数的表情（肤色、旗帜、一家人）和一起发的组合、各种写法的笑（haha、哈哈哈、lol、ㅋㅋ、
+  wkwk、555……）、“bla bla bla”，还有语气词（lah、啦、よ）。整个聊天或每个人各自的。
+
+**每一天**
+- 点一天就在原地读；‹ › 到下一个聊过的日子；随便看一天；方向键在日历里移动。
 
 ## v2.1.0 — 2026 年 11 月
 

@@ -6950,7 +6950,7 @@
           <h3 class="book-h" data-i18n="man.welcome.t">Welcome</h3>
           <div class="man-body" data-i18n-html="man.welcome"></div>
           <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
-          <p class="info-version" data-i18n="info.version">Version 2.1.0 · November 2026</p>
+          <p class="info-version" data-i18n="info.version">Version 2.2.0 · December 2026</p>
         </section>
         <section class="book-page" role="tabpanel" id="man-open" aria-labelledby="man-tab-open" tabindex="-1">
           <h3 class="book-h" data-i18n="man.open.t">Opening a chat</h3>
@@ -7306,7 +7306,7 @@
         <section class="book-page" role="tabpanel" id="st-about" aria-labelledby="st-tab-about" tabindex="-1">
           <h3 class="book-h" data-i18n="set.p.about">About</h3>
           <p class="book-lede" data-i18n="set.l.about">What this is, and what it promises.</p>
-          <p class="book-version" data-i18n="info.version">Version 2.1.0 · November 2026</p>
+          <p class="book-version" data-i18n="info.version">Version 2.2.0 · December 2026</p>
           <p data-i18n-html="set.aboutWhat">One file that turns a WhatsApp export back into a chat you can read.</p>
           <ul class="book-list" data-i18n-html="set.aboutPromises"><li>Nothing leaves this device.</li></ul>
           <div class="data-row">
@@ -7706,7 +7706,7 @@ const STRINGS = {
     'info.title': 'How this viewer works',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.signoff': '<strong>~ Lai</strong>',
-    'info.version': 'Version 2.1.0 · November 2026',
+    'info.version': 'Version 2.2.0 · December 2026',
     'book.settingsPages': "Settings pages",
     'book.chapters': "Chapters",
     'man.prev': "‹ {t}",
@@ -8799,7 +8799,7 @@ const STRINGS = {
     'info.title': '这个查看器怎么用？',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>：字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置（名字、照片、书签）只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.signoff': '<strong>~ Lai</strong>',
-    'info.version': '版本 2.1.0 · 2026 年 11 月',
+    'info.version': '版本 2.2.0 · 2026 年 12 月',
     'book.settingsPages': "设置的各页",
     'book.chapters': "章节",
     'man.prev': "‹ {t}",
@@ -16523,7 +16523,7 @@ function memPageDays() {
       const talk = v && !model.hid[k];
       cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === focusDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
     }
-    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="img" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
+    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="group" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
   }
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +
@@ -30776,7 +30776,10 @@ function statsCorner(ctx) {
       ['st.row.photos', p => p.photos.toLocaleString()],
       ['st.row.voice', p => p.voice.toLocaleString()],
       ['st.row.stickers', p => p.stickers.toLocaleString()],
-    ];
+    ].filter(([k]) => { // a count nobody has ("Laughs 0 · 0") is left out
+      const f = { 'st.row.laughs': 'laughs', 'st.row.emoji': 'emoji', 'st.row.photos': 'photos', 'st.row.voice': 'voice', 'st.row.stickers': 'stickers' }[k];
+      return !f || ps.some(p => p[f]);
+    });
     h += `<h3 class="mem-h3">${_ME(t('st.side'))}</h3><div class="an-card st-side"><table><thead><tr><th scope="col"><span class="sr-only">${_ME(t('st.side'))}</span></th>` +
       ps.map(p => `<th scope="col">${_ME(_stName(p.name))}</th>`).join('') + '</tr></thead><tbody>' +
       rows.map(([k, f]) => `<tr><th scope="row">${_ME(t(k))}</th>${ps.map(p => `<td>${_ME(f(p))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
@@ -31365,6 +31368,7 @@ async function _wsBuild(gen) {
   for (let n = 2; n <= 4; n++) {
     let q = 0, g = msgG[0], cs = 0;          // cs: start of the current clause
     for (let x = 0; x < len; x++) {
+      if ((x & 0x1FFFF) === 0x1FFFF) { await yieldToUI(); if (gen !== dataGen()) return null; }   // ~130k tokens a slice
       const v = stream[x];
       if (v === -2) { g = msgG[++q]; cs = x + 1; continue; }
       if (v === -1) { cs = x + 1; continue; }

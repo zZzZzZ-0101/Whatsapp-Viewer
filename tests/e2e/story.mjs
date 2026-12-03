@@ -140,7 +140,7 @@ const zh = await page.evaluate(async () => {
   closeAnalytics(); setLanguage('en');
   return r;
 });
-check('S9 lens labels and the switch in Chinese', zh.lens.length && zh.lens.every(s => /[一-鿿]/.test(s)) && zh.sw === '故事每天展示不同的瞬间', JSON.stringify(zh));
+check('S9 lens labels and the switch in Chinese', zh.lens.length && zh.lens.every(s => /[一-鿿]/.test(s)) && zh.sw === '回忆每天展示不同的内容', JSON.stringify(zh));
 check('S9 zero network requests', net.length === 0, net.join(', '));
 check('S9 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();
