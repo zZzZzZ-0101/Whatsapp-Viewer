@@ -1,0 +1,355 @@
+#!/usr/bin/env node
+/* ============================================================
+   Memories at the edges (real Chromium) — 2026-12-04.
+
+   Lai: "run edge cases as much as possible". Every chat below is opened
+   and every Memories page is walked (Today, Story, Our words, Days,
+   Collections, People, Numbers, Keepsake), the Year in review of every
+   year is stepped through card by card, and the word engine's lists are
+   read — on a computer and on a 360 px phone. For each: no page error, no
+   "undefined" / "NaN" / "[object", nothing wider than the screen, a
+   headline that is never empty when there is something to show, and the
+   numbers the chat was built to produce.
+
+     X1  one message                     X11 everything in a hidden period
+     X2  one day, 40 messages            X12 calls: odd lengths, missed, video
+     X3  only one person ever writes     X13 one 100,000-character message
+     X4  photos only, no words           X14 the word engine on hard text:
+     X5  emoji only                          laughs in 12 spellings, repeats,
+     X6  Chinese without spaces + 日本語      stretched words, skin tones,
+     X7  Singlish, mixed in one line          flags, families, keycaps,
+     X8  25 years, one message a month        @mentions, links, Thai, Arabic
+     X9  29 February on a non-leap year  X15 the words card while it reads
+     X10 a group of 40                   X16 ✕ leaves a word out everywhere
+                                         X17 Year in review: keys, taps, Esc,
+                                             360 px, Chinese, Back to a card
+                                         X18 30 mornings on a 2-week chat:
+                                             never empty, never the same
+                                             lens twice running, stable all
+                                             day; setting off = no headline
+   Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
+   ============================================================ */
+import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
+
+const { results, check } = makeChecker();
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const pad = n => String(n).padStart(2, '0');
+const L = (t, who, body) => `[${t.getDate()}/${t.getMonth() + 1}/${t.getFullYear()}, ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}] ${who}: ${body}`;
+const at = (y, mo, d, h = 12, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s);
+const files = (lines, media = []) => [{ name: '_chat.txt', data: Buffer.from(lines.join('\n') + '\n') }, ...media.map(n => ({ name: n, data: PNG }))];
+const BAD = /undefined|NaN|\[object|Invalid Date/;
+
+async function openChat(lines, { media = [], clock = new Date(2026, 9, 11, 10), viewport } = {}) {
+  const v = await openViewer(viewport ? { viewport } : undefined);
+  await v.page.clock.setSystemTime(clock);
+  await dropFiles(v.page, files(lines, media));
+  await waitForChat(v.page, { timeout: 60000 });
+  await settle(v.page, 300);
+  return v;
+}
+async function memOpen(page, p) {
+  await page.evaluate(p => openAnalytics(p), p);
+  await page.waitForFunction(p => document.getElementById('an-body').dataset.page === p && !document.getElementById('mem-progress'), p, { timeout: 60000 });
+  await settle(page, 150);
+}
+/* Every page, every year card, every words tab. Returns what went wrong. */
+async function walk(page, label) {
+  const bad = [];
+  const pages = await page.evaluate(() => { openAnalytics('today'); return null; }).then(() => page.waitForFunction(() => document.getElementById('an-body').dataset.page === 'today', null, { timeout: 60000 }))
+    .then(() => page.evaluate(() => [...document.querySelectorAll('#mem-nav [data-mem-page]')].map(b => b.dataset.memPage)));
+  for (const p of pages.length ? pages : ['today']) {
+    await memOpen(page, p);
+    if (p === 'numbers') await page.evaluate(async () => { await wordStats(); });
+    const r = await page.evaluate(() => {
+      const b = document.getElementById('an-body');
+      return { txt: b.innerText, wide: b.scrollWidth - b.clientWidth, doc: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    if (BAD.test(r.txt)) bad.push(`${p}: "${r.txt.match(BAD)[0]}"`);
+    if (r.wide > 1 || r.doc > 1) bad.push(`${p}: ${Math.max(r.wide, r.doc)} px too wide`);
+    if (p === 'numbers') {
+      for (const tab of ['words', 'phrases', 'sent', 'emoji', 'expr']) {
+        const has = await page.evaluate(tab => { const b = document.querySelector(`[data-st-tab="${tab}"]`); if (b) b.click(); return !!b; }, tab);
+        if (!has) continue;
+        const t = await page.evaluate(() => { const b = document.getElementById('st-say'); return { txt: b.innerText, wide: b.scrollWidth - b.clientWidth }; });
+        if (BAD.test(t.txt)) bad.push(`numbers/${tab}: "${t.txt.match(BAD)[0]}"`);
+        if (t.wide > 1) bad.push(`numbers/${tab}: ${t.wide} px too wide`);
+      }
+      await page.evaluate(() => { const b = document.querySelector('[data-st-tab="words"]'); if (b) b.click(); });
+    }
+  }
+  // Today's headline: when there is one, it is never empty.
+  await memOpen(page, 'today');
+  const d = await page.evaluate(() => { const c = document.querySelector('.mem-daily'); return c ? { eyebrow: (c.querySelector('.mem-daily-eye') || c).innerText.trim(), body: c.innerText.trim().length } : null; });
+  if (d && (!d.eyebrow || d.body < 8)) bad.push('today: an empty headline');
+  // Year in review: every year, every card.
+  const years = await page.evaluate(() => memReviewYears());
+  for (const y of years) {
+    const r = await page.evaluate(y => {
+      yrOpen(y);
+      if (!_yr.el) return { none: true };
+      const out = [];
+      for (let i = 0; i < _yr.cards.length; i++) {
+        yrShow(i);
+        const c = document.getElementById('yr-card');
+        out.push({ txt: c.innerText, wide: c.scrollWidth - c.clientWidth, view: _yr.el.scrollWidth - _yr.el.clientWidth });
+      }
+      yrClose(true);
+      return { cards: out };
+    }, y);
+    if (r.none) { bad.push(`year ${y}: offered but did not open`); continue; }
+    r.cards.forEach((c, i) => {
+      if (!c.txt.trim()) bad.push(`year ${y} card ${i + 1}: empty`);
+      if (BAD.test(c.txt)) bad.push(`year ${y} card ${i + 1}: "${c.txt.match(BAD)[0]}"`);
+      if (c.wide > 1 || c.view > 1) bad.push(`year ${y} card ${i + 1}: too wide`);
+    });
+  }
+  await page.evaluate(() => closeAnalytics());
+  return bad;
+}
+async function scenario(name, lines, opts = {}, extra) {
+  for (const viewport of [undefined, { width: 360, height: 760 }]) {
+    const v = await openChat(lines, { ...opts, viewport });
+    const where = viewport ? '360 px' : 'computer';
+    let bad = [];
+    try { bad = await walk(v.page, name); if (extra && !viewport) await extra(v.page); }
+    catch (e) { bad.push('threw: ' + String(e.message || e).split('\n')[0]); }
+    check(`${name} — every page, every year card (${where})`, bad.length === 0, bad.slice(0, 4).join(' | '));
+    check(`${name} — no page error, no request (${where})`, v.errors.length === 0 && v.net.length === 0, v.errors.slice(0, 2).join(' | ') + v.net.slice(0, 2).join(' '));
+    await v.browser.close();
+  }
+}
+const engine = page => page.evaluate(async () => { const r = await wordStats(); return r; });
+
+/* ---------------------------------------------------------------- X1–X3 */
+console.log('\nX1–X3  the smallest chats');
+await scenario('X1 one message', [L(at(2026, 3, 1), 'Ana', 'hello')]);
+await scenario('X2 one day', Array.from({ length: 40 }, (_, k) => L(at(2025, 6, 7, 9, k), k % 2 ? 'Ana' : 'Ben', `line ${k} about the picnic`)));
+await scenario('X3 one person writes', Array.from({ length: 200 }, (_, k) => L(at(2024, 1, 1 + Math.floor(k / 3), 8 + (k % 3)), 'Ana', ['are you there?', 'hello??', 'call me back', 'miss you'][k % 4])), {}, async page => {
+  const r = await page.evaluate(async () => { await wordStats(); return { by: wordStatsReady().by.length, top: wordStatsReady().all.sent[0] }; });
+  check('X3 one voice: no per-person tabs, the most sent message is found', r.by === 0 && r.top && r.top[1] === 50, JSON.stringify(r));
+});
+
+/* ---------------------------------------------------------------- X4–X7 */
+console.log('\nX4–X7  photos, emoji, scripts');
+{
+  const media = [], lines = [];
+  for (let k = 0; k < 60; k++) { const n = `000000${pad(k)}-PHOTO-2025-0${1 + (k % 9)}-10-10-00-00.jpg`; media.push(n); lines.push(L(at(2025, 1 + (k % 9), 10, 10, k), k % 2 ? 'Ana' : 'Ben', `‎<attached: ${n}>`)); }
+  await scenario('X4 photos only', lines, { media }, async page => {
+    const r = await page.evaluate(async () => { const x = await wordStats(); return x.all.words.length + x.all.phrases.length + x.all.sent.length; });
+    check('X4 no words where there are only photos', r === 0, String(r));
+  });
+}
+await scenario('X5 emoji only', Array.from({ length: 120 }, (_, k) => L(at(2025, 2, 1 + (k % 27), 9 + (k % 9)), k % 2 ? 'Ana' : 'Ben', ['😂😂😂', '❤️', '👍🏽', '🇸🇬🇸🇬', '👨‍👩‍👧', '🙏🏻❤️'][k % 6])), {}, async page => {
+  const r = await engine(page);
+  const em = Object.fromEntries(r.all.emoji);
+  check('X5 emoji counted as the pictures they are', em['😂'] === 60 && em['❤️'] === 40 && em['👍🏽'] === 20 && em['🇸🇬'] === 40 && em['👨‍👩‍👧'] === 20 && em['🙏🏻'] === 20, JSON.stringify(r.all.emoji));
+  check('X5 emoji-only messages are not "words" or "sent most"', r.all.words.length === 0 && r.all.sent.length === 0, JSON.stringify([r.all.words, r.all.sent]));
+});
+await scenario('X6 Chinese + Japanese', Array.from({ length: 90 }, (_, k) => L(at(2024, 5, 1 + (k % 28), 20, k % 59), k % 2 ? '小明' : '美玲', ['我们去老地方吃饭吧', '今天好累啊', '明天见啦', 'カレーを食べたい', '哈哈哈哈', '好好好'][k % 6])), {}, async page => {
+  const r = await engine(page);
+  const ph = r.all.phrases.map(x => x[0]), w = r.all.words.map(x => x[0]);
+  check('X6 a Chinese phrase is found and written without spaces', ph.some(p => /^我们去老地方/.test(p)), JSON.stringify(ph));
+  check('X6 single characters and particles are not words', !w.some(x => [...x].length < 2) && !w.includes('啊'), JSON.stringify(w));
+  check('X6 哈哈哈哈 is a laugh, 好好好 a repeat', r.all.laughs.n === 15 && r.all.repeats.some(x => x[0] === '好好好' && x[1] === 15), JSON.stringify([r.all.laughs, r.all.repeats]));
+});
+await scenario('X7 Singlish mixed', Array.from({ length: 140 }, (_, k) => L(at(2025, 3, 1 + (k % 28), 12, k % 59), k % 2 ? 'Wei' : 'Siti', ['ok lah', 'later leh', 'can or not', 'jialat sia', 'wah so shiok', 'eat already?', 'paiseh ah', '我们 makan 先'][k % 8])), {}, async page => {
+  const r = await engine(page);
+  const pt = Object.fromEntries(r.all.particles);
+  check('X7 lah / leh / sia are little words, not lost', pt.lah === 18 && pt.leh === 18 && pt.sia === 18, JSON.stringify(r.all.particles));
+  check('X7 Singlish words are words', ['jialat', 'shiok', 'paiseh', 'makan'].every(x => r.all.words.some(w => w[0] === x)), JSON.stringify(r.all.words.slice(0, 12)));
+});
+
+/* ---------------------------------------------------------------- X8–X10 */
+console.log('\nX8–X10  long, leap, large');
+{
+  const lines = [];
+  for (let y = 2001; y <= 2026; y++) for (let m = 1; m <= 12; m++) if (y < 2026 || m <= 9) lines.push(L(at(y, m, 15, 20), m % 2 ? 'Ana' : 'Ben', `month ${m} of ${y}`));
+  await scenario('X8 25 years', lines, {}, async page => {
+    const r = await page.evaluate(() => ({ years: memReviewYears().length, first: memReviewYears().slice(-1)[0] }));
+    check('X8 a review for every one of the 26 years', r.years === 26 && r.first === 2001, JSON.stringify(r));
+  });
+}
+await scenario('X9 29 February', [L(at(2024, 2, 29, 9), 'Ana', 'a leap day!'), L(at(2024, 2, 29, 9, 5), 'Ben', 'only every four years'), L(at(2024, 3, 1, 9), 'Ana', 'march now')], { clock: new Date(2025, 1, 28, 9) }, async page => {
+  await memOpen(page, 'today');
+  const r = await page.evaluate(() => document.getElementById('an-body').innerText);
+  check('X9 the leap day comes back on 28 February the year after', /leap day/.test(r), r.slice(0, 160));
+});
+{
+  const people = Array.from({ length: 40 }, (_, k) => `Member ${k + 1}`), lines = [];
+  for (let k = 0; k < 2400; k++) lines.push(L(at(2025, 1 + (k % 12), 1 + (k % 28), 8 + (k % 12), k % 60), people[(k * 7) % 40], ['meeting at 8', 'who is coming?', 'thanks all', 'see you there 👍'][k % 4]));
+  await scenario('X10 a group of 40', lines, {}, async page => {
+    const r = await engine(page);
+    check('X10 three people shown by name, not forty', r.by.length === 3, String(r.by.length));
+  });
+}
+
+/* ---------------------------------------------------------------- X11–X13 */
+console.log('\nX11–X13  hidden, calls, a huge message');
+{
+  const lines = Array.from({ length: 80 }, (_, k) => L(at(2025, 4, 1 + (k % 20), 10, k % 59), k % 2 ? 'Ana' : 'Ben', 'something private'));
+  const v = await openChat(lines);
+  await v.page.evaluate(() => changeCorrections(c => { c.periods.push({ from: '2025-01-01', to: '2025-12-31', at: Date.now() }); }));
+  await settle(v.page, 400);
+  const bad = await walk(v.page, 'X11');
+  const r = await engine(v.page);
+  check('X11 everything hidden: every page still opens', bad.length === 0, bad.slice(0, 4).join(' | '));
+  check('X11 nothing hidden is counted', r.all.words.length === 0 && r.all.sent.length === 0, JSON.stringify(r.all.sent));
+  check('X11 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+await scenario('X12 calls', [
+  L(at(2025, 5, 1, 9), 'Ana', '‎Voice call, ‎1:02:03'), L(at(2025, 5, 1, 10), 'Ben', '‎Video call, ‎45 sec'),
+  L(at(2025, 5, 2, 9), 'Ana', '‎Missed voice call'), L(at(2025, 5, 2, 9, 30), 'Ben', '‎Voice call, ‎No answer'),
+  L(at(2025, 5, 3, 9), 'Ana', 'call me later'), L(at(2025, 5, 3, 9, 1), 'Ben', 'ok'),
+], {}, async page => {
+  await memOpen(page, 'numbers');
+  const txt = await page.evaluate(() => document.getElementById('an-body').innerText);
+  check('X12 two answered calls, an hour and more together', /\b2\b[\s\S]{0,40}call/i.test(txt) && /1 h|1h|1:03|63 min/i.test(txt), (txt.match(/.{0,30}call.{0,40}/i) || [''])[0]);
+});
+await scenario('X13 one huge message', [L(at(2025, 7, 1, 9), 'Ana', 'start'), L(at(2025, 7, 1, 9, 1), 'Ben', ('long story '.repeat(9000)) + 'end'), L(at(2025, 7, 1, 9, 2), 'Ana', 'wow')], {}, async page => {
+  const r = await engine(page);
+  check('X13 a 100k-character message is read in full', (r.all.words.find(w => w[0] === 'story') || [0, 0])[1] === 9000, JSON.stringify(r.all.words.slice(0, 3)));
+});
+
+/* ---------------------------------------------------------------- X14 */
+console.log('\nX14  the word engine on hard text');
+{
+  const S = [];
+  let t = at(2024, 1, 1, 9);
+  const say = (who, body) => { t = new Date(t.getTime() + 7 * 60000); S.push(L(t, who, body)); };
+  const R = (n, f) => { for (let i = 0; i < n; i++) f(i); };
+  R(40, i => say('Mei Ling', ['hahaha ok lah', 'HAHAHAHA', 'hahahahaha so funny', '哈哈哈哈哈', 'lol', 'ok', 'Ok.', 'okkk'][i % 8]));
+  R(32, i => say('Alex Tan', ['on my way', 'On my way!', 'good night 😴', 'see you tomorrow', 'sooo tired', 'soooooo hungry', 'noooo way', 'so tired'][i % 8]));
+  R(36, i => say('Siti', ['bla bla bla', 'no no no', 'bye bye', '好好好', 'wkwkwk', 'blablabla', 'jajaja', 'ㅋㅋㅋㅋ', 'ไปกินข้าวกันไหม 555'][i % 9]));
+  R(24, i => say('Mei Ling', ['👍🏽👍🏽', '🇸🇬 national day!', '👨‍👩‍👧 family dinner', '❤️❤', '😂😂😂😂', '1️⃣ first', '🙏🏻❤️ thank you', 'thank you so much'][i % 8]));
+  R(24, i => say('Alex Tan', ['https://example.com/a?b=1 check this', '@Mei Ling see this', '@⁨Siti⁩ look', 'mail me at a@b.com', 'مرحبا صديقي', 'שלום חבר', 'ههههه', 'חחחח'][i % 8]));
+  await scenario('X14 hard text', S, {}, async page => {
+    const r = await engine(page);
+    const A = r.all, get = (list, k) => (list.find(x => x[0] === k) || [0, 0])[1];
+    check('X14 every laugh, in every spelling, is a laugh', A.laughs.n === 25 + 12 + 16 + 6, `${A.laughs.n} ${JSON.stringify(A.laughs.top)}`);
+    check('X14 laughs never become words', !A.words.some(w => /^(ha)+|lol|wk|jaja|ㅋ|555|هه|חח/.test(w[0])), JSON.stringify(A.words.slice(0, 10)));
+    check('X14 "bla bla bla", "no no no", "bye bye", "blablabla", "好好好" are repeats', get(A.repeats, 'bla bla bla') === 4 && get(A.repeats, 'no no no') === 4 && get(A.repeats, 'bye bye') === 4 && get(A.repeats, 'blablabla') === 4 && get(A.repeats, '好好好') === 4, JSON.stringify(A.repeats));
+    check('X14 stretched spellings are listed, and count as the plain word', get(A.stretched, 'sooo') === 4 && get(A.sent, 'so tired') === 8 && get(A.sent, 'ok') === 15 && !A.words.some(w => w[0] === 'soo'), JSON.stringify([A.stretched, A.sent.slice(0, 6)]));
+    check('X14 the phrase "on my way" (any case, any punctuation)', get(A.phrases, 'on my way') === 8 && get(A.sent, 'on my way') === 8, JSON.stringify(A.phrases.slice(0, 6)));
+    check('X14 skin tone, flag, family and keycap are one picture each', get(A.emoji, '👍🏽') === 6 && get(A.emoji, '🇸🇬') === 3 && get(A.emoji, '👨‍👩‍👧') === 3 && get(A.emoji, '1️⃣') === 3 && !A.emoji.some(e => e[0] === '🏽' || e[0] === '‍'), JSON.stringify(A.emoji));
+    check('X14 emoji sent together are counted as combinations', get(A.combos, '👍🏽👍🏽') === 3 && get(A.combos, '😂😂😂') === 3 && get(A.combos, '🙏🏻❤️') === 3, JSON.stringify(A.combos));
+    check('X14 links, e-mail addresses and @mentions are not words', !A.words.some(w => /example|https|com|ling|siti|mail/.test(w[0]) && w[0] !== 'mail'), JSON.stringify(A.words));
+    check('X14 Arabic, Hebrew and Thai words are words', ['مرحبا', 'שלום', 'กิน'].every(x => A.words.some(w => w[0] === x)), JSON.stringify(A.words));
+    check('X14 each person has their own lists', r.by.length === 3 && r.by.every(p => p.b.sent.length || p.b.laughs.n), r.by.map(p => p.name).join(', '));
+    // X15 the card while it reads, then filled in place.
+    await page.evaluate(() => { _mem.ws = null; _mem.wsGen = -1; });
+    await page.evaluate(() => openAnalytics('numbers'));
+    await page.waitForFunction(() => document.getElementById('an-body').dataset.page === 'numbers', null, { timeout: 30000 });
+    const filled = await page.waitForFunction(() => document.querySelector('#st-say [data-st-tab]'), null, { timeout: 30000 }).then(() => true, () => false);
+    check('X15 the words card fills itself in when the reading is done', filled);
+    // X16 ✕ leaves a word out of every list.
+    await page.evaluate(() => { document.querySelector('[data-st-tab="sent"]').click(); });
+    await page.click('#st-say [data-mem-hide-word="on my way"]');
+    await page.waitForFunction(() => wordStatsReady() === null || !wordStatsReady().all.sent.some(x => x[0] === 'on my way'), null, { timeout: 15000 });
+    const after = await engine(page);
+    check('X16 ✕ leaves "on my way" out (a correction, the export untouched)', !after.all.sent.some(x => x[0] === 'on my way') && !after.all.phrases.some(x => x[0] === 'on my way') && await page.evaluate(() => state.messages.some(m => m.text === 'on my way')), JSON.stringify(after.all.sent.slice(0, 4)));
+  });
+}
+
+/* ---------------------------------------------------------------- X17 */
+console.log('\nX17  Year in review by hand');
+{
+  const lines = [];
+  for (let d = 0; d < 400; d++) { const t = new Date(2024, 0, 1 + d, 9); for (let k = 0; k < 1 + (d % 4); k++) lines.push(L(new Date(t.getTime() + k * 600000), k % 2 ? 'Ana' : 'Ben', ['morning!', 'lunch?', 'on my way', 'good night'][k])); }
+  for (const viewport of [undefined, { width: 360, height: 740 }]) {
+    const v = await openChat(lines, { viewport, clock: new Date(2025, 11, 20, 9) });
+    const page = v.page, where = viewport ? '360 px' : 'computer';
+    await memOpen(page, 'today');
+    const strip = await page.$('.mem-yr-strip [data-mem-year="2025"]');
+    check(`X17 December offers "Your 2025" on Today (${where})`, !!strip);
+    await page.click('.mem-yr-strip [data-mem-year="2025"]');
+    await page.waitForSelector('.yr-view');
+    const n = await page.evaluate(() => _yr.cards.length);
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    check(`X17 → steps through the cards (${where})`, (await page.evaluate(() => _yr.i)) === 2);
+    await page.keyboard.press('End');
+    check(`X17 End goes to the last card, › is then disabled (${where})`, await page.evaluate(n => _yr.i === n - 1 && document.querySelector('[data-yr-step="1"]').disabled, n));
+    await page.keyboard.press('Home');
+    const box = await page.$eval('#yr-card', el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    await page.mouse.click(box.x + box.w * 0.8, box.y + box.h / 2);
+    await page.mouse.click(box.x + box.w * 0.8, box.y + box.h / 2);
+    await page.mouse.click(box.x + box.w * 0.1, box.y + box.h / 2);
+    check(`X17 a tap on the right goes on, on the left goes back (${where})`, (await page.evaluate(() => _yr.i)) === 1);
+    const segs = await page.evaluate(() => document.querySelectorAll('.yr-seg').length);
+    check(`X17 one segment per card (${where})`, segs === n, `${segs} / ${n}`);
+    const wide = await page.evaluate(() => document.querySelector('.yr-view').scrollWidth - document.querySelector('.yr-view').clientWidth);
+    check(`X17 nothing wider than the screen (${where})`, wide <= 1, String(wide));
+    // "Open this day" → the chat → "Back to Memories" → the same card.
+    const at0 = await page.evaluate(() => { for (let i = 0; i < _yr.cards.length; i++) { yrShow(i); if (document.querySelector('#yr-card [data-mem-day]')) return i; } return -1; });
+    if (at0 >= 0) {
+      await page.click('#yr-card [data-mem-day]');
+      await page.waitForFunction(() => !document.getElementById('analytics').classList.contains('open'), null, { timeout: 15000 });
+      await settle(page, 400);
+      await page.click('#chat-back-pill');
+      await page.waitForSelector('.yr-view', { timeout: 15000 });
+      check(`X17 Back to Memories returns to the same card (${where})`, (await page.evaluate(() => _yr.i)) === at0, String(await page.evaluate(() => _yr.i)));
+    }
+    await page.keyboard.press('Escape');
+    check(`X17 Esc closes the year, Memories stays open (${where})`, await page.evaluate(() => !_yr.el && document.getElementById('analytics').classList.contains('open')));
+    await page.evaluate(() => { closeAnalytics(); setLanguage('zh'); });
+    await page.evaluate(() => { openAnalytics('story'); });
+    await page.waitForFunction(() => document.querySelector('[data-mem-year="2024"]'), null, { timeout: 30000 });
+    await page.click('[data-mem-year="2024"]');
+    const zh = await page.evaluate(() => document.querySelector('.yr-view').innerText);
+    check(`X17 in Chinese (${where})`, /你们的 2024|条消息/.test(zh) && !BAD.test(zh), zh.slice(0, 80));
+    check(`X17 no page error (${where})`, v.errors.length === 0, v.errors.join(' | '));
+    await v.browser.close();
+  }
+}
+
+/* ---------------------------------------------------------------- X18 */
+console.log('\nX18  mornings: a two-week chat, then two years');
+{
+  // Every morning at 9, then the same day at 21: what Today's memory is.
+  const mornings = async (page, from, n) => {
+    const out = [];
+    for (let d = 0; d < n; d++) {
+      await page.clock.setSystemTime(new Date(from.getFullYear(), from.getMonth(), from.getDate() + d, 9));
+      const a = await page.evaluate(() => { const p = memDailyPick(memModel()); return p ? p.lens + '|' + p.key : null; });
+      await page.clock.setSystemTime(new Date(from.getFullYear(), from.getMonth(), from.getDate() + d, 21));
+      const b = await page.evaluate(() => { const p = memDailyPick(memModel()); return p ? p.lens + '|' + p.key : null; });
+      out.push({ a, b });
+    }
+    return out;
+  };
+  const lines = [];
+  for (let d = 0; d < 14; d++) for (let k = 0; k < 6; k++) lines.push(L(at(2026, 3, 1 + d, 9 + k), k % 2 ? 'Ana' : 'Ben', ['morning', 'how was it', 'lunch at the hawker?', 'yes!', 'see you', 'night'][k]));
+  const v = await openChat(lines, { clock: new Date(2026, 3, 1, 9) });
+  const m = await mornings(v.page, new Date(2026, 3, 1), 30);
+  const picks = m.map(x => x.a), P = new Set(picks.filter(Boolean)).size;
+  const firstP = picks.slice(0, P);
+  check('X18 two weeks: a headline every morning for 30 days', picks.every(Boolean), String(picks.filter(x => !x).length));
+  check('X18 two weeks: the same memory all day (morning = evening)', m.every(x => x.a === x.b));
+  check('X18 two weeks: nothing repeats until every moment has been shown', P >= 14 && new Set(firstP).size === firstP.length, `${P} moments, first ${firstP.length} mornings: ${new Set(firstP).size} different`);
+  await v.page.evaluate(() => { settings.storyChanges = false; });
+  await memOpen(v.page, 'today');
+  check('X18 with "Memories show something different each day" off: no headline', await v.page.evaluate(() => !document.querySelector('.mem-daily')));
+  check('X18 no page error (two weeks)', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+  // Two years with photos: several kinds of memory to choose from every day.
+  const L2 = [], media = [];
+  for (let d = 0; d < 730; d++) {
+    const t = new Date(2024, 0, 1 + d, 9);
+    const n = d % 97 === 0 ? 60 : 2 + (d % 5);
+    for (let k = 0; k < n; k++) L2.push(L(new Date(t.getTime() + k * 300000), k % 2 ? 'Ana' : 'Ben', ['morning!', 'lunch?', 'on my way', 'the old bridge again', 'good night', 'haha ok'][k % 6]));
+    if (d % 30 === 3) { const f = `0000${String(d).padStart(4, '0')}-PHOTO-${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}-12-00-00.jpg`; media.push(f); L2.push(L(new Date(t.getTime() + 3 * 3600000), 'Ana', `‎<attached: ${f}>`)); }
+  }
+  const w = await openChat(L2, { media, clock: new Date(2026, 1, 1, 9) });
+  const m2 = await mornings(w.page, new Date(2026, 1, 1), 30);
+  const lens = m2.map(x => x.a && x.a.split('|')[0]);
+  const twice = lens.filter((l, i) => i && l === lens[i - 1]).length;
+  check('X18 two years: never the same kind of memory two days running', twice === 0 && lens.every(Boolean), lens.join(' '));
+  check('X18 two years: 30 different moments in 30 mornings', new Set(m2.map(x => x.a)).size === 30, String(new Set(m2.map(x => x.a)).size));
+  check('X18 two years: at least four kinds of memory in a month', new Set(lens).size >= 4, [...new Set(lens)].join(', '));
+  check('X18 no page error (two years)', w.errors.length === 0, w.errors.join(' | '));
+  await w.browser.close();
+}
+
+const failed = results.filter(r => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} passed`);
+process.exit(failed.length ? 1 : 0);

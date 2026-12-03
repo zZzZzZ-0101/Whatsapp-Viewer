@@ -256,7 +256,7 @@ async function _wsBuild(gen) {
     if (s.length <= 30) {
       const k0 = s.toLowerCase().replace(/\s+/g, ' ').replace(_WS_PUNCT_ENDS, ''), key = _wsFold(k0);
       if (key !== k0) sentStretched.add(key);
-      if (key && !/https?:|www\./.test(key) && key.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{M}\u200D\u20E3\s]/gu, '') && !hidden.has(key)) _wsAdd(sent, g, key);
+      if (key && !/https?:|www\./.test(key) && key.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\p{M}\u200D\u20E3\s]/gu, '') && !hidden.has(key)) _wsAdd(sent, g, key);
     }
     s = s.toLowerCase();
     if (s.indexOf('@') >= 0) for (const nm of names) if (s.indexOf(nm) >= 0) s = s.split(nm).join(' ');

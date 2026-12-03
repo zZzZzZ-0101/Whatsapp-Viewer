@@ -142,6 +142,10 @@ npm run test:combine # real Chromium: two exports of one chat → one timeline,
                      #   offsets, names, media, "which one are you?"          (~3 min)
 npm run test:memories # real Chromium: On this day, firsts, bursts, Our words,
                      #   Story, Days jump, hiding, keepsake, ZH, groups       (~3 min)
+npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, one voice, photos /
+                     #   emoji only, 中文 + 日本語, Singlish, 25 years, 29 Feb, 40 people, all hidden,
+                     #   calls, 100k chars; the word engine on hard text (laughs, repeats, skin
+                     #   tones, flags, @mentions); Year in review by hand; 30 mornings (~6 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)
