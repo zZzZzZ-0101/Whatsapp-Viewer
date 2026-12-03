@@ -79,6 +79,10 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/34-immersive-cmdk.js` | option E step 3: immersive reading (F) and the Ctrl/⌘K box (dates, words, chats, commands) |
 | `scripts/35-copies-panel.js` | Photos sent twice: the panel — the rule (strict / balanced / loose, how far apart, same person), filters, groups with who stays, Compare (side by side, slider, differences) |
 | `scripts/36-book-pages.js` | Settings and the manual in pages: the tab list beside one page (a row of tabs on a phone), ↑ ↓ Home End, ‹ › under the manual's chapters (`bookShow`, `showSettingsPage`, `showManualPage`) |
+| `scripts/38-memories-daily.js` | Today's memory: eight lenses, least-recently-seen, kept messages on a widening schedule, one pick a day (`memDailyPick`, `memDailyCard`) |
+| `scripts/39-stats-corner.js` | The chat in numbers at the top of Numbers: tiles, side by side (`statsCornerData`, `statsCorner`) |
+| `scripts/40-year-review.js` | Year in review: a year as cards at the reader's pace (`yrOpen`, `yrShow`, `yrClose`, `yrPrint`) |
+| `scripts/41-word-stats.js` | What you say most: the word engine — words, phrases, messages sent most, emoji, laughs, repeats, stretched and little words (`wordStats`, `statsSay`) |
 | `scripts/37-resume-reading.js` | Continue where you left off: the reading place (a fingerprint) saved as the reading stops; a chat reopens there, with Newest ↓ (`noteReadingPlace`, `resumeReading`) |
 | `scripts/26-copy-for-ai.js` | Copy for AI (AI_BRIDGE Step 0): an anonymised excerpt in a preview; copies, never sends |
 

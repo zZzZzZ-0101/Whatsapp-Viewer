@@ -2557,7 +2557,7 @@
   .mem-empty { color: var(--text-dim); font-size: 13px; padding: 18px; text-align: center; background: var(--panel); border: 1px dashed var(--border); border-radius: 12px; margin-bottom: 12px; }
   .mem-otd-pick { color: var(--text-dim); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
   .mem-otd-pick input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 3px 6px; }
-  .mem-otd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+  .mem-otd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
   .an-card.mem-otd, .an-card.mem-first, .an-card.mem-person { position: relative; margin-bottom: 0; }
   .mem-otd-when { font-size: 12.5px; color: var(--text-dim); margin: 0 24px 8px 0; }
   .mem-otd-when b { color: var(--accent-ink, var(--accent-2)); }
@@ -2588,7 +2588,30 @@
   .mem-month-lens { font-size: 11.5px; color: var(--text-faint); margin: 6px 0 -2px; }
   .mem-pin { opacity: 0.55; }
   .mem-pin.on { opacity: 1; color: var(--accent-ink, var(--accent)); }
-  .mem-firsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .mem-firsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; align-items: start; }
+  /* Today's memory (38-memories-daily.js, 2026-12-03): one real moment a day. */
+  .an-card.mem-daily { position: relative; margin-bottom: 18px; border-left: 3px solid var(--accent); }
+  .mem-daily-eye { display: flex; align-items: center; gap: 6px; margin: 0 28px 2px 0; font-size: 13.5px; color: var(--accent-ink, var(--accent-2)); }
+  .mem-daily-eye .ic { width: 16px; height: 16px; flex: none; }
+  .mem-daily > .mem-dim { font-size: 12.5px; margin-bottom: 10px; }
+  .mem-daily .mem-bubbles { max-width: 680px; }
+  .mem-daily .mem-b-img { max-height: 320px; }
+  .mem-daily-x { font-size: 12.5px; color: var(--text-dim); margin: 2px 0 8px; }
+  details.mem-glance > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text); margin: 22px 0 2px; padding: 4px 0; }
+  details.mem-glance > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  /* ♡ appears with the moment it belongs to (hover, focus, or kept), always on
+     touch screens — a heart beside every line was noise (the chat list's 📌 / ✕
+     lesson, L-70). Invisible ones still take keyboard focus, which shows them. */
+  .mem-row > .mem-keep:not(.on), .mem-first > .mem-keep:not(.on), .an-rewind-card > .mem-keep:not(.on) { opacity: 0; transition: opacity .12s; }
+  .mem-row:hover > .mem-keep, .mem-row:focus-within > .mem-keep, .mem-first:hover > .mem-keep, .mem-first:focus-within > .mem-keep,
+  .an-rewind-card:hover > .mem-keep, .an-rewind-card:focus-within > .mem-keep { opacity: 1; }
+  @media (hover: none) {
+    .mem-row > .mem-keep:not(.on), .mem-first > .mem-keep:not(.on), .an-rewind-card > .mem-keep:not(.on) { opacity: 1; }
+    .mem-keep { min-width: 40px; min-height: 40px; }
+  }
+  #an-body > * { animation: mem-in .12s ease-out; }
+  @keyframes mem-in { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #an-body > * { animation: none; } .mem-row > .mem-keep { transition: none; } }
   .an-card.mem-first { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 14px; }
   .mem-first-ic { font-size: 20px; width: 26px; text-align: center; }
   .mem-first-body { flex: 1; min-width: 0; }
@@ -2631,15 +2654,62 @@
   .mem-month.mem-hidden { cursor: default; color: var(--text-faint);
     background: repeating-linear-gradient(45deg, var(--panel), var(--panel) 6px, var(--panel-2) 6px, var(--panel-2) 12px); }
   .mem-wl { list-style: none; padding: 0; margin: 0; counter-reset: memw; }
+  /* The chat in numbers (39-stats-corner.js, 2026-12-03). */
+  .st-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: start; }
+  .st-facts .an-card { margin-bottom: 0; }
+  button.st-tile { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  button.st-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .st-tile .an-stat-num { font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+  .st-wl { list-style: none; padding: 0; margin: 0; counter-reset: stw; }
+  .st-wl li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border-2); counter-increment: stw; min-height: 32px; }
+  .st-wl li:last-child { border-bottom: 0; }
+  .st-wl li::before { content: counter(stw); color: var(--text-faint); font-size: 11px; width: 16px; text-align: right; flex: none; }
+  .st-wl .mem-phrase { font-size: 13.5px; min-height: 28px; }
+  .st-emoji { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .st-e { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; min-height: 40px; border: 1px solid transparent; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .st-e:hover, .st-e:focus-visible { border-color: var(--border); background: var(--panel-2); }
+  .st-e-g { font-size: 26px; line-height: 1.2; }
+  .st-e .mem-dim { font-size: 11.5px; }
+  .st-say .st-tabs { margin: 0 0 10px; flex-wrap: wrap; }
+  .st-say .st-who { margin: 0 0 12px; }
+  .st-sub { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--text); text-transform: none; letter-spacing: 0; }
+  .st-sub:first-child { margin-top: 0; }
+  .st-rank { list-style: none; padding: 0; margin: 0; counter-reset: str; columns: 2 300px; column-gap: 28px; }
+  .st-rank li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 2px 0; border-bottom: 1px solid var(--border-2); counter-increment: str; break-inside: avoid; }
+  .st-rank li::before { content: counter(str); color: var(--text-faint); font-size: 11px; width: 18px; text-align: right; flex: none; }
+  .st-rank .mem-phrase { font-size: 14px; min-height: 32px; flex: 0 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  .st-rank-emoji .mem-phrase { font-size: 20px; }
+  .st-bar { flex: 1 1 40px; min-width: 24px; height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+  .st-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); opacity: 0.7; }
+  .st-n { flex: none; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+  .st-rank .mem-x { flex: none; opacity: 0; }
+  .st-rank li:hover .mem-x, .st-rank li:focus-within .mem-x { opacity: 1; }
+  @media (hover: none) { .st-rank .mem-x { opacity: 0.6; } }
+  .st-side { overflow-x: auto; }
+  .st-side table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .st-side th, .st-side td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border-2); white-space: nowrap; }
+  .st-side thead th { color: var(--text); font-weight: 600; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  .st-side tbody th { text-align: left; color: var(--text-dim); font-weight: 400; white-space: normal; }
+  .st-side tr:last-child > * { border-bottom: 0; }
+  .mem-h3.st-all { margin-top: 28px; }
   .mem-wl li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-2); counter-increment: memw; }
   .mem-wl li::before { content: counter(memw); color: var(--text-faint); font-size: 11px; width: 18px; text-align: right; }
   .mem-phrase { flex: 1; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; padding: 0; overflow-wrap: anywhere; }
   .mem-phrase:hover { color: var(--accent-ink, var(--accent-2)); text-decoration: underline; }
   .mem-cal-y { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
   .mem-cal-yn { width: 40px; flex-shrink: 0; font-size: 12px; color: var(--text-dim); padding-top: 16px; }
-  .mem-cal-svg { flex: 1; min-width: 0; max-width: 760px; height: auto; display: block; }
+  .mem-cal-svg { flex: 1; min-width: 0; max-width: 980px; height: auto; display: block; }
   .mem-cal-l { fill: var(--text-faint); font-size: 9px; }
-  .mem-cal-svg rect[data-mem-day] { cursor: pointer; }
+  .mem-cal-svg rect[data-mem-peek] { cursor: pointer; }
+  .mem-cal-svg rect[data-mem-peek]:focus { outline: none; }
+  .mem-cal-svg rect[data-mem-peek]:focus-visible, .mem-cal-svg rect.mem-csel { stroke: var(--text); stroke-width: 2; }
+  .mem-peek[hidden] { display: none; }
+  .an-card.mem-peek { margin-top: 12px; }
+  .mem-peek-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .mem-peek-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
+  .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
+  .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
+  .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }
   .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
   .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
   .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -3143,6 +3213,57 @@
 
   /* Storage health status (P2 #11) */
   #storage-health-line.storage-health-ok { color: var(--accent-ink, var(--accent)); }
+
+  /* Year in review (40-year-review.js): one card at a time, inside Memories. */
+  .mem-yr-strip { margin: 4px 0 14px; }
+  .mem-yr-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .mem-yr-btn .ic { width: 14px; height: 14px; }
+  .mem-year-head .mem-yr-btn { margin-top: 6px; }
+  .yr-view { position: absolute; inset: 0; z-index: 2; background: var(--bg); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) clamp(12px, 4vw, 28px) max(12px, env(safe-area-inset-bottom)); }
+  .yr-top { display: flex; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .yr-segs { flex: 1; display: flex; gap: 4px; min-width: 0; }
+  .yr-seg { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
+  .yr-seg i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--border); }
+  .yr-seg.done i, .yr-seg.on i { background: var(--accent); }
+  .yr-seg.on i { box-shadow: 0 0 0 1px var(--accent); }
+  .yr-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .yr-stage { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .yr-nav { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+  .yr-nav:disabled { opacity: 0.35; cursor: default; }
+  .yr-nav:hover:not(:disabled) { border-color: var(--accent); }
+  .yr-card { flex: 1; min-width: 0; max-height: 100%; overflow: auto; padding: 22px clamp(14px, 4vw, 30px); border-radius: 18px; background: var(--panel); border: 1px solid var(--border); outline: none; cursor: pointer; min-height: min(440px, 100%); display: flex; flex-direction: column; justify-content: center; }
+  .yr-card .mem-bubbles, .yr-card button, .yr-card img { cursor: auto; }
+  .yr-card button { cursor: pointer; }
+  .yr-year { font-size: 15px; font-weight: 600; color: var(--accent-ink, var(--accent)); letter-spacing: 0.08em; }
+  .yr-big { font-size: clamp(30px, 8vw, 52px); font-weight: 700; line-height: 1.1; margin: 8px 0 6px; overflow-wrap: anywhere; }
+  .yr-sub { color: var(--text-dim); font-size: 14px; margin: 4px 0; }
+  .yr-h { margin: 0 0 6px; font-size: 18px; }
+  .yr-when { margin-bottom: 10px; }
+  .yr-card .mem-bubbles { margin-top: 12px; }
+  .yr-card .mem-acts { margin-top: 12px; }
+  .yr-bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin-top: 18px; }
+  .yr-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+  .yr-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--border-2, var(--border)); }
+  .yr-bar.on i { background: var(--accent); }
+  .yr-bar b { font-weight: 400; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
+  .yr-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .yr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--panel-2); cursor: zoom-in; }
+  .yr-wl { margin-top: 10px; }
+  .yr-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; min-height: 40px; }
+  .yr-foot .mem-link { display: inline-flex; align-items: center; gap: 6px; }
+  .yr-all { display: none; }
+  @media (max-width: 520px) {
+    .yr-nav { display: none; }
+    .yr-card { padding: 18px 14px; }
+  }
+  @media print {
+    body.print-year #analytics > *:not(.yr-view), body.print-year .yr-top, body.print-year .yr-stage, body.print-year .yr-foot { display: none !important; }
+    body.print-year .yr-view { position: static !important; padding: 0 !important; display: block !important; }
+    body.print-year .yr-all { display: block !important; }
+    body.print-year .yr-all .yr-card { break-inside: avoid; margin: 0 0 14px; max-height: none; overflow: visible; }
+    body.print-year .yr-all .mem-acts { display: none !important; }
+  }
+  .mem-chip[aria-pressed="true"] { background: var(--accent-fill, var(--accent-2)); border-color: var(--accent-fill, var(--accent-2)); color: #fff; }
   /* ---------- Mobile ---------- */
   .system .bubble {
     background: var(--bg-2);
@@ -6860,7 +6981,7 @@
           <h3 class="book-h" data-i18n="man.welcome.t">Welcome</h3>
           <div class="man-body" data-i18n-html="man.welcome"></div>
           <div class="info-signoff" data-i18n-html="info.signoff"><strong>~ Lai</strong></div>
-          <p class="info-version" data-i18n="info.version">Version 2.1.1 · November 2026</p>
+          <p class="info-version" data-i18n="info.version">Version 2.2.0 · December 2026</p>
         </section>
         <section class="book-page" role="tabpanel" id="man-open" aria-labelledby="man-tab-open" tabindex="-1">
           <h3 class="book-h" data-i18n="man.open.t">Opening a chat</h3>
@@ -7179,10 +7300,10 @@
           </div>
           <p class="setting-hint" data-i18n="set.h.searchPanel">A list of every match with a little context, beside the chat.</p>
           <div class="setting-row">
-            <label for="set-story-changes" data-i18n="settings.storyChanges">Story shows different moments each day</label>
+            <label for="set-story-changes" data-i18n="settings.storyChanges">Memories show something different each day</label>
             <input type="checkbox" id="set-story-changes" />
           </div>
-          <p class="setting-hint" data-i18n="set.h.story">On: Memories → Story picks other real moments every day. Off: the same wall, always.</p>
+          <p class="setting-hint" data-i18n="set.h.story">On: Today opens with a different real moment every morning, and Story shows other moments each day. Off: the same page, always.</p>
           <div class="setting-row">
             <label for="set-auto-copies" data-i18n="set.autoCopies">Hide photos the export holds twice</label>
             <input type="checkbox" id="set-auto-copies" />
@@ -7216,7 +7337,7 @@
         <section class="book-page" role="tabpanel" id="st-about" aria-labelledby="st-tab-about" tabindex="-1">
           <h3 class="book-h" data-i18n="set.p.about">About</h3>
           <p class="book-lede" data-i18n="set.l.about">What this is, and what it promises.</p>
-          <p class="book-version" data-i18n="info.version">Version 2.1.1 · November 2026</p>
+          <p class="book-version" data-i18n="info.version">Version 2.2.0 · December 2026</p>
           <p data-i18n-html="set.aboutWhat">One file that turns a WhatsApp export back into a chat you can read.</p>
           <ul class="book-list" data-i18n-html="set.aboutPromises"><li>Nothing leaves this device.</li></ul>
           <div class="data-row">
@@ -7616,7 +7737,7 @@ const STRINGS = {
     'info.title': 'How this viewer works',
     'info.network': 'Your chats never leave this file \u2014 no chat text, media, name or note is ever uploaded, and there is no analytics or tracking of any kind. The viewer makes <strong>zero</strong> outside requests: it uses your system\u2019s own fonts, and its ZIP reader is built into this file, so a <code>.zip</code> export opens the same with or without Wi-Fi. What you customise (names, photos, bookmarks) is kept only in this browser on this device. <strong>Copy for AI</strong> only copies an anonymised excerpt you have seen — you decide where to paste it.',
     'info.signoff': '<strong>~ Lai</strong>',
-    'info.version': 'Version 2.1.1 · November 2026',
+    'info.version': 'Version 2.2.0 · December 2026',
     'book.settingsPages': "Settings pages",
     'book.chapters': "Chapters",
     'man.prev': "‹ {t}",
@@ -7641,7 +7762,7 @@ const STRINGS = {
     'set.h.themeFollow': "On: Dark while your device is in dark mode, Light while it isn’t — changing along with it. Off (how you start): the theme you tap stays yours.",
     'set.h.autoLocate': "Close a photo and the chat is waiting at the spot where it was sent.",
     'set.h.searchPanel': "While you type a search, a panel beside the chat lists every match with a little context.",
-    'set.h.story': "On: Memories → Story shows other real moments each day. Off: the same wall, always.",
+    'set.h.story': "On: Today opens with a different real moment every morning, and Story shows other moments each day. Off: the same page, always.",
     'set.backupH': "Backup",
     'set.keptH': "Kept on this device",
     'set.aboutWhat': "<strong>WhatsApp Viewer-Zzz</strong> is one file that turns a WhatsApp “Export chat” back into a chat you can read — on a big screen, searchable, privately, for years.",
@@ -7669,7 +7790,7 @@ const STRINGS = {
     'man.read': "<h4>The layout</h4><p>Like WhatsApp on a computer: the <strong>chat list</strong> on the left, the conversation in the middle, the <strong>header</strong> on top and the <strong>timeline</strong> at the bottom, where the typing box would be. (You can’t type here. It’s a museum, not a chat room.)</p><h4>The header</h4><p>Click the <strong>photo or name</strong> to open <strong>This day</strong>: how much was said that day, its photos, the same day in earlier years, and your bookmarks of that day. It follows you as you read. The buttons: <strong>Gallery</strong>, <strong>Memories</strong> (♡), <strong>Bookmarks</strong> (★) and <strong>⚙</strong>, which holds everything else.</p><h4>The timeline and the time river</h4><p>Drag the slider and the chat follows, with the date beside your finger. Above it runs the <strong>time river</strong>: one bar per month, taller when more was said, the month you’re reading in colour. A <strong>★</strong> marks a bookmark; several close together become one ★ with a number — click it to choose. Years are written under the slider, like an axis.</p><h4>Other ways to move</h4><ul><li><strong>Jump to a date</strong> — the date box beside the timeline (on a phone: ⚙ → Jump to a date…).</li><li><strong>Ctrl+K</strong> (⌘K) — one box for dates, words, chats and commands.</li><li><strong>↓</strong> at the bottom right — back to the newest message.</li><li>The little strip at the top always tells you which day you’re on.</li><li><strong>Where you left off</strong> — a chat reopens at the message you were reading last time; <strong>Newest ↓</strong> in the little notice takes you to the end.</li></ul><h4>Immersive reading</h4><p>Press <strong>F</strong> (or ⚙ → Immersive reading): everything steps aside and only the chat stays. <strong>F</strong> or <strong>Esc</strong> brings it all back. Best enjoyed with tea.</p><h4>What you’ll see</h4><p>Your messages on the right, everyone else’s on the left. WhatsApp’s formatting (<code>*bold*</code>, <code>_italic_</code>, <code>~strike~</code>, <code>`code`</code>, lists and quotes), @mentions, replies, reactions, polls, places, contact cards, calls and notices — each drawn the way WhatsApp draws it. Calls and notices are <em>events</em>: they never count as anyone talking. A very long message folds behind <strong>Read more</strong>.</p>",
     'man.find': "<h4>Search</h4><p>Type in the search box in the header (<strong>Ctrl+F</strong> / ⌘F gets you there). It searches the <em>whole</em> chat, not just what’s on screen. <strong>Enter</strong> and <strong>Shift+Enter</strong> step through the matches; the results panel lists them all, each with a little context.</p><ul><li><strong>Accents don’t matter:</strong> <code>cafe</code> finds “café”, <code>sao paulo</code> finds “São Paulo”, <code>lodz</code> finds “Łódź”. (Korean, Japanese kana and Hindi are matched as typed — there the marks change the word.)</li><li><strong>Typos are forgiven:</strong> find nothing and it suggests close words from your own chat — “Did you mean <em>restaurant</em>?”</li><li><strong>Chinese, Japanese and Korean</strong> work from two characters.</li><li>The panel filters by <strong>who</strong>, <strong>what kind</strong> (photos, links…) and <strong>length</strong>, and sorts by date.</li></ul><h4>Ctrl+K — one box for everything</h4><p>Type a date (<code>2024-09-27</code>, <code>2024年9月</code>, or <code>27/9/2024</code> in the chat’s own order) to go there, a word to search for it, a chat’s name to open it, or a wish — “photos”, “settings”, “PDF”. ↑ ↓ to choose, Enter to go, Esc to change your mind.</p><h4>Days, words and people</h4><p><strong>Memories → Days</strong> lists every day and how much was said. <strong>Memories → Our words</strong> finds the phrases that are yours. In a group, <strong>Memories → People</strong> shows who said what. Right-click (long-press) a word there to search for it everywhere.</p>",
     'man.marks': "<h4>Bookmark a message</h4><p>Hover a message and tap <strong>☆</strong>, press <strong>B</strong> for the message in the middle of the screen, or right-click it (long-press on a phone) → <strong>Bookmark</strong>. That’s all. No folders, no tags, no productivity guilt.</p><h4>Notes</h4><p>Every bookmark can carry a note — why it matters, what happened next, the joke only the two of you get. <strong>Enter</strong> saves, <strong>Esc</strong> cancels.</p><h4>Finding them again</h4><ul><li>The <strong>★</strong> button in the header opens Bookmarks — this chat’s, or every chat’s.</li><li>The <strong>★</strong> on the time river show where they are; several close together are one ★ with a number.</li><li><strong>This day</strong> lists that day’s bookmarks with their notes.</li></ul><p>Removing a bookmark is one ✕ (and an Undo, in case your finger slipped). There is deliberately no “delete all”.</p><h4>The Keepsake</h4><p><strong>Memories → Keepsake</strong> turns your bookmarks and notes into a small book you can print or save as a PDF. For birthdays, anniversaries, or a Tuesday.</p><h4>Save a stretch as PDF</h4><p>⚙ → <strong>Save chat as PDF…</strong> prints the whole chat, or just the days from … to … you choose.</p>",
-    'man.memories': "<p>The <strong>♡ Memories</strong> button looks back on the whole chat. Nothing in there opens by itself or pops up uninvited — it waits until you ask.</p><ul><li><strong>Today</strong> — what you said on this date in earlier years, firsts, milestones, a few moments picked at random.</li><li><strong>Story</strong> — the chat as chapters, month by month. It shows other moments each day (Settings → Behaviour switches that off); 📌 keeps one for its month, ✕ hides one for good.</li><li><strong>Our words</strong> — phrases that are yours: the nicknames, the inside jokes, “hahaha” in seven spellings.</li><li><strong>Days</strong> — every day, and the ones that mattered.</li><li><strong>Collections</strong> — photos, voice messages, places and links.</li><li><strong>People</strong> (in groups) and <strong>Numbers</strong> — who talked, when and how much. Calls and notices never count.</li><li><strong>Keepsake</strong> — your bookmarks as a printable book.</li></ul><p>✕ hides any memory (undo it in My corrections); ♡ keeps one as a bookmark. A hard stretch can stay out of Memories altogether: right-click a message → <strong>Hide from Memories</strong>.</p>",
+    'man.memories': "<p>The <strong>♡ Memories</strong> button looks back on the whole chat. Nothing in there opens by itself or pops up uninvited — it waits until you ask.</p><ul><li><strong>Today</strong> — <em>Today's memory</em>: one real moment, a different one every morning (on this day, this week years ago, a first, a quiet day, the first time you said something, a message you kept coming back…), the same all day; <strong>Another memory</strong> for the next. Then this date in earlier years and the chat at a glance. Settings → Behaviour keeps the page the same instead.</li><li><strong>Story</strong> — the chat as chapters, month by month; 📌 keeps a moment for its month, ✕ hides one for good. <strong>▶ Your year</strong> plays a year as cards at your pace (→ ← Space, a tap, a swipe; Esc closes).</li><li><strong>Our words</strong> — phrases that are yours: the nicknames, the inside jokes, “hahaha” in seven spellings.</li><li><strong>Days</strong> — every day; click one (or Enter) to read it right there, ← → a day, ↑ ↓ a week.</li><li><strong>Collections</strong> — photos, voice messages, places and links.</li><li><strong>People</strong> (in groups) and <strong>Numbers</strong> — who talked, when and how much, and <em>what you say most</em>: words, phrases, whole messages, emoji (skin tones and flags as they look), laughs in every spelling, “bla bla bla”. Calls and notices never count.</li><li><strong>Keepsake</strong> — your bookmarks as a printable book.</li></ul><p>✕ hides any memory (undo it in My corrections); ♡ keeps one as a bookmark. A hard stretch can stay out of Memories altogether: right-click a message → <strong>Hide from Memories</strong>.</p>",
     'man.media': "<h4>Photos and videos</h4><p>They sit in the chat as they did in WhatsApp, albums grouped. Click one to open it: <strong>← →</strong> step through, <strong>Esc</strong> closes. The <strong>Gallery</strong> button shows every photo, video, sticker, voice message and document, to filter and sort.</p><p>Photos load as they come near the screen and keep their place while they do, so the chat never jumps under your eyes.</p><h4>“Media not included in this export”</h4><p>WhatsApp left that file out — usually because it is older than the last ~10,000 messages, or the export was made without media. The viewer can’t conjure it back, but it says so plainly instead of leaving a hole.</p><h4>Photos sent twice</h4><p>Exports often hold the same picture twice (sent again, forwarded back). The viewer compares pictures by their pixels — on your device, nobody else looks. When it is certain (the same file, or the same picture sent again by the same person seconds later) it simply shows it once and says how many it tidied away, with <strong>See them</strong> and <strong>Show them again</strong>; look-alikes it is less sure about, it only asks about (<strong>Let me check</strong>). Settings → Behaviour turns the tidying off. The panel shows each group side by side, with <strong>Compare</strong> (side by side, a slider, or just the differences), <strong>Strict / Balanced / Loose</strong>, and <strong>Stop</strong> for very big chats. A hidden copy is a correction: undo it any time; the export is never changed.</p><h4>Keeping a file</h4><p>Right-click (long-press) a photo or file → <strong>Save file</strong>.</p>",
     'man.people': "<h4>Names and photos</h4><p>Click the chat’s name: <strong>This day</strong> opens, and at its bottom <strong>Contact info…</strong> (or <strong>Group info…</strong>) — also in the ⚙ menu. Give anyone a display name and a photo, rename the group, set a background for this chat. These are your notes on top of the export; the export itself is never touched.</p><h4>Which one is me</h4><p>⚙ → <strong>Which one is me</strong> flips sides in a chat of two, or lets you pick anyone in a group — read it from their side, if you like.</p><h4>When the viewer guesses wrong</h4><p>Right-click a message (long-press on a phone) → <strong>Not right?</strong> Tell it that a “call” was really a message, a message has the wrong sender, two names are one person, a reply points to the wrong message, an album isn’t one, or the day and month are swapped. Every correction:</p><ul><li>is kept as your note — the export is <strong>never changed</strong>;</li><li>can be undone in <strong>My corrections</strong> (⚙ menu);</li><li>travels in your backup, and to a newer export of the same chat.</li></ul><p>The same menu also has <strong>Copy text</strong>, <strong>Save file</strong>, <strong>Copy for AI</strong> (a version without names or numbers, for pasting into an AI — you see exactly what is copied first) and <strong>Copy line for a report</strong>.</p>",
     'man.look': "<p>⚙ → <strong>Settings</strong>. Every change applies at once; nothing needs saving. Its pages:</p><ul><li><strong>Reading</strong> — language, text size, font (System, or a bookish Serif), bubble width, chat column width, density.</li><li><strong>Look</strong> — <strong>Theme</strong> (the surfaces: Bright, Light, Clean, Dark), <strong>Skin</strong> (the decoration: None, Panda, Pig — with its pattern), <strong>Accent</strong> (a palette of fourteen colours — or any colour of your own from its last swatch), and a <strong>wallpaper</strong> behind every chat.</li><li><strong>Behaviour</strong> — small habits: reopen a chat where you left off, hide photos the export holds twice, find a photo’s place when you close it, the search panel, a new Story every day.</li><li><strong>Your data</strong> — backups, kept chat text, cached previews.</li><li><strong>About</strong> — the version, the promises, this manual.</li></ul><h4>The panda</h4><p>You start on <strong>Light + Panda + Bamboo</strong> — the green one, with the panda. Prefer the viewer to go dark when your device does? Tick <strong>Follow this device’s dark mode</strong> under Theme. Every one of the 168 mixes keeps text readable (we checked; the panda insisted).</p><h4>Emoji</h4><p>Emoji are drawn in Noto Color Emoji, built into the file, so they look the same on every computer and Android phone. Safari shows Apple’s own.</p>",
@@ -7716,7 +7837,7 @@ const STRINGS = {
     'profile.you': 'You',
     'profile.changePhoto': 'Change photo',
     'profile.removePhoto': 'Remove photo',
-    'settings.storyChanges': 'Story shows different moments each day',
+    'settings.storyChanges': 'Memories show something different each day',
     'mem.story.lensBusy': 'From its busiest days',
     'mem.story.lensDate': 'On {date}',
     'mem.story.lensFirst': 'A first: {what}',
@@ -8057,6 +8178,93 @@ const STRINGS = {
     'mem.allImportant': 'All important days',
     'mem.burstSub': '{n} messages, {x}× a usual day',
     'mem.gentleNote': 'Nothing here opens by itself. ✕ hides a memory everywhere (undo it in My corrections). ♡ keeps one as a bookmark for your keepsake; tapping it again removes the bookmark, with Undo. The export is never changed.',
+    'mem.daily.title': "Today's memory",
+    'mem.daily.otd': "On this day · {ago}",
+    'mem.daily.week': "This week · {ago}",
+    'mem.daily.keptWeek': "You kept this a week ago",
+    'mem.daily.keptMonth': "You kept this a month ago",
+    'mem.daily.kept3': "You kept this a few months ago",
+    'mem.daily.keptYears': "You kept this — back once a year",
+    'mem.daily.burst': "A day that mattered",
+    'mem.daily.photo': "A photo from {month}",
+    'mem.daily.said': "The first time “{w}” was said",
+    'mem.daily.saidSince': "Said {n} more times since",
+    'mem.daily.quiet': "An ordinary day",
+    'mem.daily.quietSub': "Most days were like this one.",
+    'mem.daily.open': "Open in the chat",
+    'mem.daily.another': "Another memory",
+    'mem.glance': "Your chat at a glance",
+    'st.title': "The chat in numbers",
+    'st.lead': "What the chat-stats apps count, counted here on your device — tap a number to go to its moment.",
+    'st.messages': "messages, on {days} days (about {rate} a day)",
+    'st.nDays': "{n} days",
+    'st.streak': "in a row, the longest run: {range}",
+    'st.busiest': "the busiest day: {n} messages",
+    'st.hour': "your favourite hour — {part}; {dow} most",
+    'st.morning': "mornings",
+    'st.afternoon': "afternoons",
+    'st.evening': "evenings",
+    'st.night': "late at night",
+    'st.firstWord': "says the first word of the day most ({pct}% of days)",
+    'st.reply': "{name} usually replies within this",
+    'st.laughs': "laughs — haha, 哈哈, 😂 and friends",
+    'st.calls': "calls",
+    'st.callsTime': "calls · {time} on the phone together",
+    'st.hm': "{h} h {m} min",
+    'st.m': "{m} min",
+    'st.chars': "{n} characters",
+    'st.longest': "the longest message — {name}, {date}",
+    'st.words': "words — about {pages} pages of a book",
+    'st.noWords': "No words to count yet.",
+    'st.side': "Side by side",
+    'st.row.msgs': "Messages",
+    'st.row.wpm': "Words per message",
+    'st.row.first': "First word of the day",
+    'st.row.reply': "Usual reply time",
+    'st.row.laughs': "Laughs",
+    'st.row.emoji': "Emoji",
+    'st.row.photos': "Photos",
+    'st.row.voice': "Voice messages",
+    'st.row.stickers': "Stickers",
+    'st.all': "All the numbers",
+    'st.say.title': "What you say most",
+    'st.say.lead': "Read on this device, every message: words without the little ones (the, 的, que…), phrases of 2–4 words, whole messages sent again and again, emoji as they look (skin tones, flags, families), and how you laugh. Tap one to find it in the chat; ✕ leaves it out.",
+    'st.say.reading': "Reading every message… {pct}%",
+    'st.say.words': "Words",
+    'st.say.phrases': "Phrases",
+    'st.say.sent': "Sent most",
+    'st.say.emoji': "Emoji",
+    'st.say.expr': "Expressions",
+    'st.say.none': "Not enough yet to say.",
+    'st.say.combos': "Sent together",
+    'st.say.laughs': "Laughs: {n}, in these spellings",
+    'st.say.repeats': "Said again and again",
+    'st.say.stretched': "Stretched out",
+    'st.say.particles': "Little words",
+    'yr.title': "Your {y}",
+    'yr.stripSub': "the year as a story, card by card",
+    'yr.introSub': "messages — you talked on {talked} of its {days} days",
+    'yr.first': "The first message of {y}",
+    'yr.month': "{month} talked most",
+    'yr.busiest': "The busiest day",
+    'yr.streak': "The longest run of days in a row",
+    'yr.words': "The words of {y}",
+    'yr.photos': "Photos of {y}",
+    'yr.burst': "The day that mattered most",
+    'yr.people': "Who talked most",
+    'yr.joined': "New this year: {names}",
+    'yr.last': "The last message of {y}",
+    'yr.readOn': "Read on in the chat",
+    'yr.card': "Card {i} of {n}",
+    'yr.prev': "Previous card",
+    'yr.next': "Next card",
+    'yr.print': "Save as PDF",
+    'cmd.year': "Memories: your year in review",
+    'cmd.numbers': "Memories: the chat in numbers",
+    'st.call1': "call",
+    'st.callTime1': "call · {time} on the phone together",
+    'st.photos': "photos",
+    'st.row.videos': "Videos",
     'mem.otd.title': 'On this day · {date}',
     'mem.otd.titleOther': 'On {date}',
     'mem.otd.another': 'Another day',
@@ -8102,7 +8310,10 @@ const STRINGS = {
     'mem.words.hide': 'Hide this word or phrase everywhere',
     'mem.words.note': 'Click a phrase to find it in the chat. Scored by how unusual it is in this chat (log-likelihood), worked out on this device. Chinese is split into words by your browser itself — nothing is downloaded.',
     'mem.days.title': 'Days',
-    'mem.days.lead': 'Every day of the chat, one row per year. Click a day to open it in the chat.',
+    'mem.days.lead': 'Every day of the chat, one row per year. Click a day (or use the arrow keys) to read it here.',
+    'mem.peek.prev': "The day before with messages",
+    'mem.peek.next': "The next day with messages",
+    'mem.peek.random': "A random day",
     'mem.days.aria': 'Messages per day in {y}',
     'mem.days.less': 'less',
     'mem.days.more': 'more',
@@ -8620,7 +8831,7 @@ const STRINGS = {
     'info.title': '这个查看器怎么用？',
     'info.network': '你的聊天记录永远不会离开这个文件 \u2014 任何聊天内容、媒体、姓名或备注都不会被上传，也没有任何统计或跟踪。本查看器发出的外部请求为<strong>零</strong>：字体使用你系统自带的字体，ZIP 解压功能也内置在这个文件里，所以无论是否联网，<code>.zip</code> 导出文件都能同样打开。你的个性化设置（名字、照片、书签）只保存在这台设备的这个浏览器里。<strong>复制给 AI</strong> 只会复制一段你看过的匿名摘录——粘贴到哪里由你决定。',
     'info.signoff': '<strong>~ Lai</strong>',
-    'info.version': '版本 2.1.1 · 2026 年 11 月',
+    'info.version': '版本 2.2.0 · 2026 年 12 月',
     'book.settingsPages': "设置的各页",
     'book.chapters': "章节",
     'man.prev': "‹ {t}",
@@ -8645,7 +8856,7 @@ const STRINGS = {
     'set.h.themeFollow': "打开：设备是深色模式时用深色，不是时用浅色，并跟着设备一起变。关闭（一开始就是关闭）：你点的主题就一直是它。",
     'set.h.autoLocate': "关掉一张照片时，聊天已经停在它被发出的地方等你。",
     'set.h.searchPanel': "输入搜索时，聊天旁边的面板列出每一处结果，并带一点上下文。",
-    'set.h.story': "打开：回忆 → 故事每天展示别的真实瞬间。关闭：永远是同一面墙。",
+    'set.h.story': "打开：“今天”每天早上换一个真实的瞬间，“故事”每天也展示别的瞬间。关闭：永远是同一页。",
     'set.backupH': "备份",
     'set.keptH': "保存在这台设备上的",
     'set.aboutWhat': "<strong>WhatsApp Viewer-Zzz</strong> 是一个文件：把 WhatsApp 的“导出聊天”变回一段可以读的对话——大屏幕上、可搜索、私密，读很多年。",
@@ -8673,7 +8884,7 @@ const STRINGS = {
     'man.read': "<h4>布局</h4><p>跟电脑版 WhatsApp 一样：左边是<strong>聊天列表</strong>，中间是对话，上面是<strong>顶栏</strong>，下面是<strong>时间线</strong>——就在本来是输入框的位置。（这里不能打字。这是博物馆，不是聊天室。）</p><h4>顶栏</h4><p>点<strong>头像或名字</strong>打开<strong>这一天</strong>：那天说了多少话、那天的照片、往年的同一天，还有你那天的收藏。你读到哪，它跟到哪。按钮有：<strong>画廊</strong>、<strong>回忆</strong>（♡）、<strong>收藏</strong>（★）和 <strong>⚙</strong>——其余的都在 ⚙ 里。</p><h4>时间线与时间河</h4><p>拖动滑块，聊天跟着走，手指旁边显示日期。滑块上面流着<strong>时间河</strong>：每个月一根柱子，话越多越高，你正在读的那个月是彩色的。<strong>★</strong> 表示收藏；离得很近的几个会合成一个带数字的 ★——点它再选。年份写在滑块下面，像坐标轴一样。</p><h4>其他移动方式</h4><ul><li><strong>跳到日期</strong>——时间线旁边的日期框（手机上：⚙ → 跳转到日期…）。</li><li><strong>Ctrl+K</strong>（⌘K）——一个框搞定日期、词语、聊天和命令。</li><li>右下角的 <strong>↓</strong>——回到最新的消息。</li><li>顶部的小条永远告诉你正在读哪一天。</li><li><strong>上次读到的地方</strong>——重新打开聊天时，会停在你上次读的那条消息；小提示里的<strong>最新 ↓</strong> 带你到最后。</li></ul><h4>沉浸阅读</h4><p>按 <strong>F</strong>（或 ⚙ → 沉浸阅读）：其他东西都让开，只留下聊天。再按 <strong>F</strong> 或 <strong>Esc</strong> 全部回来。建议配茶。</p><h4>你会看到什么</h4><p>你的消息在右边，其他人的在左边。WhatsApp 的格式（<code>*粗体*</code>、<code>_斜体_</code>、<code>~删除线~</code>、<code>`代码`</code>、列表和引用）、@提及、回复、表情回应、投票、位置、联系人名片、通话和通知——都照 WhatsApp 的样子画出来。通话和通知是<em>事件</em>：永远不算谁在说话。特别长的消息会折起来，点<strong>阅读更多</strong>再看。</p>",
     'man.find': "<h4>搜索</h4><p>在顶栏的搜索框里输入（<strong>Ctrl+F</strong> / ⌘F 直接跳过去）。它搜的是<em>整个</em>聊天，不只是屏幕上的部分。<strong>Enter</strong> 和 <strong>Shift+Enter</strong> 在结果之间前后移动；结果面板把它们全列出来，每条带一点上下文。</p><ul><li><strong>不用管重音符号：</strong><code>cafe</code> 能找到 “café”，<code>sao paulo</code> 能找到 “São Paulo”，<code>lodz</code> 能找到 “Łódź”。（韩文、日文假名和印地文按原样匹配——在那些语言里，符号会改变词义。）</li><li><strong>打错字也没关系：</strong>什么都没找到时，它会从你自己的聊天里推荐相近的词——“你是不是要找 <em>restaurant</em>？”</li><li><strong>中文、日文、韩文</strong>两个字起就能搜。</li><li>面板可以按<strong>谁说的</strong>、<strong>什么类型</strong>（照片、链接…）和<strong>长短</strong>筛选，按日期排序。</li></ul><h4>Ctrl+K——一个框搞定一切</h4><p>输入日期（<code>2024-09-27</code>、<code>2024年9月</code>，或按这个聊天自己的顺序写 <code>27/9/2024</code>）就跳过去；输入词语就搜索；输入聊天名就打开它；或者直接说你想要什么——“照片”、“设置”、“PDF”。↑ ↓ 选择，Enter 前往，Esc 反悔。</p><h4>日子、词语和人</h4><p><strong>回忆 → 每一天</strong>列出每一天和那天说了多少。<strong>回忆 → 我们的话</strong>找出只属于你们的说法。群聊里，<strong>回忆 → 成员</strong>看谁说了什么。在那里右键（长按）一个词，就能在整个聊天里搜它。</p>",
     'man.marks': "<h4>收藏一条消息</h4><p>鼠标移到消息上点 <strong>☆</strong>，或者按 <strong>B</strong> 收藏屏幕中间那条，或者右键（手机上长按）→ <strong>加书签</strong>。就这样。没有文件夹，没有标签，也没有效率焦虑。</p><h4>笔记</h4><p>每条收藏都可以带一段笔记——它为什么重要、后来发生了什么、只有你们俩才懂的梗。<strong>Enter</strong> 保存，<strong>Esc</strong> 取消。</p><h4>再找到它们</h4><ul><li>顶栏的 <strong>★</strong> 按钮打开收藏——这个聊天的，或者所有聊天的。</li><li>时间河上的 <strong>★</strong> 告诉你它们在哪；离得近的几个合成一个带数字的 ★。</li><li><strong>这一天</strong>会列出那天的收藏和笔记。</li></ul><p>删掉一条收藏只要点一下 ✕（还有“撤销”，万一手滑）。故意没有“全部删除”。</p><h4>纪念册</h4><p><strong>回忆 → 纪念册</strong>把你的收藏和笔记做成一本小书，可以打印或存成 PDF。生日、纪念日，或者随便一个星期二都行。</p><h4>把一段存成 PDF</h4><p>⚙ → <strong>保存聊天为 PDF…</strong>：整个聊天，或者你选的某天到某天。</p>",
-    'man.memories': "<p><strong>♡ 回忆</strong>按钮回顾整个聊天。里面的东西不会自己打开，也不会不请自来地弹出——它等你来找它。</p><ul><li><strong>今天</strong>——往年的今天你们说了什么、各种“第一次”、里程碑，还有几个随机挑出的瞬间。</li><li><strong>故事</strong>——按月把聊天写成一章一章。每天展示别的瞬间（设置 → 习惯里可以关掉）；📌 为那个月留住一个，✕ 永久隐藏一个。</li><li><strong>我们的话</strong>——只属于你们的说法：昵称、梗、七种拼法的“哈哈哈”。</li><li><strong>每一天</strong>——每一天，以及那些重要的日子。</li><li><strong>合集</strong>——照片、语音、地点和链接。</li><li><strong>成员</strong>（群聊）和<strong>数据</strong>——谁在说、什么时候、说了多少。通话和通知永远不算。</li><li><strong>纪念册</strong>——把收藏做成可以打印的书。</li></ul><p>✕ 隐藏任何一段回忆（在“我的更正”里可以撤销）；♡ 把它存成收藏。一段难过的日子可以整个不出现在回忆里：右键一条消息 → <strong>不在回忆中显示</strong>。</p>",
+    'man.memories': "<p><strong>♡ 回忆</strong>按钮回顾整个聊天。里面的东西不会自己打开，也不会不请自来地弹出——它等你来找它。</p><ul><li><strong>今天</strong>——<em>今天的回忆</em>：一个真实的瞬间，每天早上换一个（那年今日、往年的这一周、第一次、平常的一天、第一次说某句话、收藏的消息回来了……），一整天不变；<strong>换一个</strong> 看下一个。然后是往年的今天和聊天一览。设置 → 习惯里可以让页面保持不变。</li><li><strong>故事</strong>——按月把聊天写成一章一章；📌 为那个月留住一个瞬间，✕ 永久隐藏一个。<strong>▶ 你们的这一年</strong> 把一年做成卡片，按你的节奏看（→ ← 空格、点一下、滑动；Esc 关闭）。</li><li><strong>我们的话</strong>——只属于你们的说法：昵称、梗、七种拼法的“哈哈哈”。</li><li><strong>每一天</strong>——每一天；点一下（或按 Enter）就在原地读，← → 一天，↑ ↓ 一周。</li><li><strong>合集</strong>——照片、语音、地点和链接。</li><li><strong>成员</strong>（群聊）和<strong>数据</strong>——谁在说、什么时候、说了多少，还有<em>最常说的</em>：词、短语、整条消息、表情（肤色和旗帜按原样）、各种写法的笑、“bla bla bla”。通话和通知永远不算。</li><li><strong>纪念册</strong>——把收藏做成可以打印的书。</li></ul><p>✕ 隐藏任何一段回忆（在“我的更正”里可以撤销）；♡ 把它存成收藏。一段难过的日子可以整个不出现在回忆里：右键一条消息 → <strong>不在回忆中显示</strong>。</p>",
     'man.media': "<h4>照片和视频</h4><p>它们在聊天里的样子跟 WhatsApp 一样，相册会归在一起。点一张打开：<strong>← →</strong> 前后翻，<strong>Esc</strong> 关闭。<strong>画廊</strong>按钮列出所有照片、视频、贴纸、语音和文件，可以筛选和排序。</p><p>照片快到屏幕上时才加载，加载时先占好位置，所以聊天永远不会在你眼皮底下跳。</p><h4>“此次导出未包含该媒体”</h4><p>WhatsApp 没有把那个文件放进导出——通常是因为它早于最近约 10,000 条消息，或者导出时没选媒体。查看器变不出来，但它会老实告诉你，而不是留一个洞。</p><h4>发了两次的照片</h4><p>导出里常常有同一张照片出现两次（又发了一遍、被转发回来）。查看器按像素比较图片——就在你的设备上，没有别人看。确定的时候（同一个文件，或者同一个人几秒后又发了一次的同一张图），它就只显示一次，并告诉你整理掉了多少张，附上<strong>查看</strong>和<strong>重新显示</strong>；只是看起来像、它拿不准的，才会先问你（<strong>让我看看</strong>）。在设置 → 习惯里可以关掉自动整理。面板把每组并排放好，有<strong>对比</strong>（并排、滑块、或只看差异）、<strong>严格 / 平衡 / 宽松</strong>，聊天特别大时还有<strong>停止</strong>。隐藏的重复照片是一条更正：随时可以撤销，导出文件永远不变。</p><h4>保存文件</h4><p>右键（长按）照片或文件 → <strong>保存文件</strong>。</p>",
     'man.people': "<h4>名字和头像</h4><p>点聊天的名字：<strong>这一天</strong>会打开，最下面有<strong>联系人信息…</strong>（或<strong>群组信息…</strong>）——⚙ 菜单里也有。给任何人起一个显示名、配一张头像，给群改名，给这个聊天设背景。这些都是你写在导出上面的笔记，导出本身永远不会被动。</p><h4>哪一个是我</h4><p>⚙ → <strong>哪一个是我</strong>：两人聊天里左右互换，群聊里可以选任何一个人——想的话，就从他们那一边读一遍。</p><h4>查看器猜错的时候</h4><p>右键一条消息（手机上长按）→ <strong>显示不对？</strong>告诉它：一个“通话”其实是消息、某条消息的发送人不对、两个名字是同一个人、回复指错了消息、一组照片其实不是相册，或者日和月颠倒了。每一条更正：</p><ul><li>都存成你的笔记——导出文件<strong>永远不会被改</strong>；</li><li>都可以在<strong>我的更正</strong>（⚙ 菜单）里撤销；</li><li>都会跟着备份走，也会跟到同一个聊天的更新导出里。</li></ul><p>同一个菜单里还有<strong>复制文字</strong>、<strong>保存文件</strong>、<strong>复制给 AI</strong>（去掉名字和号码的版本，方便粘贴给 AI——复制前你能先看到具体内容）和<strong>复制这一行用于反馈</strong>。</p>",
     'man.look': "<p>⚙ → <strong>设置</strong>。每个改动立刻生效，不用保存。它分成几页：</p><ul><li><strong>阅读</strong>——语言、文字大小、字体（系统字体，或像书一样的衬线）、气泡宽度、聊天列宽、密度。</li><li><strong>外观</strong>——<strong>主题</strong>（底色：明亮、浅色、简洁、深色）、<strong>皮肤</strong>（装饰：无、熊猫、小猪，以及它的图案）、<strong>强调色</strong>（十四种颜色的调色盘——最后一格可以选你自己的任何颜色），还有每个聊天背后的<strong>壁纸</strong>。</li><li><strong>习惯</strong>——一些小习惯：重新打开时回到上次读到的地方、隐藏导出里重复的照片、关掉照片时找到它的位置、搜索面板、每天一个新故事。</li><li><strong>你的数据</strong>——备份、保存的聊天文字、缓存的预览图。</li><li><strong>关于</strong>——版本、承诺，以及这本说明书。</li></ul><h4>熊猫</h4><p>一开始是<strong>浅色 + 熊猫 + 竹林</strong>——绿色的，有熊猫的那个。希望设备变深色时查看器也跟着变？在“主题”下勾选<strong>跟随这台设备的深色模式</strong>。168 种搭配全都保证文字清楚（我们查过，熊猫坚持的）。</p><h4>表情</h4><p>表情用内置在文件里的 Noto Color Emoji 来画，所以在每台电脑和安卓手机上都长得一样。Safari 会显示苹果自己的表情。</p>",
@@ -8720,7 +8931,7 @@ const STRINGS = {
     'profile.you': '你',
     'profile.changePhoto': '更改照片',
     'profile.removePhoto': '移除照片',
-    'settings.storyChanges': '故事每天展示不同的瞬间',
+    'settings.storyChanges': '回忆每天展示不同的内容',
     'mem.story.lensBusy': '来自最热闹的几天',
     'mem.story.lensDate': '{date}',
     'mem.story.lensFirst': '第一次：{what}',
@@ -9061,6 +9272,93 @@ const STRINGS = {
     'mem.allImportant': '所有重要的日子',
     'mem.burstSub': '{n} 条消息，是平常的 {x} 倍',
     'mem.gentleNote': '这里的内容不会自己弹出。✕ 会在所有地方隐藏一条回忆（可在“我的更正”里撤销）。♡ 会把它作为收藏留进纪念册；再点一次会取消收藏，可以撤销。导出文件永远不会被改动。',
+    'mem.daily.title': "今天的回忆",
+    'mem.daily.otd': "那年今日 · {ago}",
+    'mem.daily.week': "同一周 · {ago}",
+    'mem.daily.keptWeek': "一周前你留下了这条",
+    'mem.daily.keptMonth': "一个月前你留下了这条",
+    'mem.daily.kept3': "几个月前你留下了这条",
+    'mem.daily.keptYears': "你留下的，每年回来看看",
+    'mem.daily.burst': "重要的一天",
+    'mem.daily.photo': "{month}的一张照片",
+    'mem.daily.said': "第一次说“{w}”",
+    'mem.daily.saidSince': "之后又说了 {n} 次",
+    'mem.daily.quiet': "平常的一天",
+    'mem.daily.quietSub': "大多数日子都是这样过的。",
+    'mem.daily.open': "在聊天里打开",
+    'mem.daily.another': "换一个",
+    'mem.glance': "你们的聊天一览",
+    'st.title': "聊天里的数字",
+    'st.lead': "各种聊天统计应用会算的，这里都在你自己的设备上算好了——点一个数字，就回到那一刻。",
+    'st.messages': "条消息，聊了 {days} 天（平均每天约 {rate} 条）",
+    'st.nDays': "{n} 天",
+    'st.streak': "连续聊天最长的一段：{range}",
+    'st.busiest': "最热闹的一天：{n} 条消息",
+    'st.hour': "最常聊天的时刻——{part}；{dow}最多",
+    'st.morning': "早上",
+    'st.afternoon': "下午",
+    'st.evening': "晚上",
+    'st.night': "深夜",
+    'st.firstWord': "每天最常先开口（{pct}% 的日子）",
+    'st.reply': "{name} 通常在这么长时间内回复",
+    'st.laughs': "次笑声——haha、哈哈、😂 等等",
+    'st.calls': "次通话",
+    'st.callsTime': "次通话 · 一共聊了 {time}",
+    'st.hm': "{h} 小时 {m} 分钟",
+    'st.m': "{m} 分钟",
+    'st.chars': "{n} 个字符",
+    'st.longest': "最长的一条消息——{name}，{date}",
+    'st.words': "个词——大约相当于 {pages} 页书",
+    'st.noWords': "还没有可以统计的词。",
+    'st.side': "并排比一比",
+    'st.row.msgs': "消息",
+    'st.row.wpm': "每条消息的词数",
+    'st.row.first': "每天先开口",
+    'st.row.reply': "通常回复用时",
+    'st.row.laughs': "笑声",
+    'st.row.emoji': "表情",
+    'st.row.photos': "照片",
+    'st.row.voice': "语音",
+    'st.row.stickers': "贴纸",
+    'st.all': "全部数据",
+    'st.say.title': "最常说的",
+    'st.say.lead': "在本机读完每一条消息：去掉“的、the”这类小词后的词、2 到 4 个词的短语、一遍又一遍发出的整条消息、原样的表情（肤色、旗帜、家庭）、以及你们怎么笑。点一下在聊天里找到它；✕ 把它排除在外。",
+    'st.say.reading': "正在读每一条消息……{pct}%",
+    'st.say.words': "词",
+    'st.say.phrases': "短语",
+    'st.say.sent': "发得最多",
+    'st.say.emoji': "表情",
+    'st.say.expr': "说话方式",
+    'st.say.none': "还不够多，暂时说不出来。",
+    'st.say.combos': "一起发的",
+    'st.say.laughs': "笑：{n} 次，这些写法",
+    'st.say.repeats': "说了又说",
+    'st.say.stretched': "拉长的",
+    'st.say.particles': "语气词",
+    'yr.title': "你们的 {y}",
+    'yr.stripSub': "把这一年讲成一个故事，一张一张看",
+    'yr.introSub': "条消息——这一年的 {days} 天里，有 {talked} 天在聊",
+    'yr.first': "{y} 年的第一条消息",
+    'yr.month': "{month}聊得最多",
+    'yr.busiest': "最热闹的一天",
+    'yr.streak': "连续聊天最长的一段",
+    'yr.words': "{y} 年的词",
+    'yr.photos': "{y} 年的照片",
+    'yr.burst': "最重要的一天",
+    'yr.people': "谁说得最多",
+    'yr.joined': "今年加入：{names}",
+    'yr.last': "{y} 年的最后一条消息",
+    'yr.readOn': "在聊天里接着读",
+    'yr.card': "第 {i} 张，共 {n} 张",
+    'yr.prev': "上一张",
+    'yr.next': "下一张",
+    'yr.print': "存为 PDF",
+    'cmd.year': "回忆：年度回顾",
+    'cmd.numbers': "回忆：聊天里的数字",
+    'st.call1': "次通话",
+    'st.callTime1': "次通话 · 一共聊了 {time}",
+    'st.photos': "张照片",
+    'st.row.videos': "视频",
     'mem.otd.title': '那年今日 · {date}',
     'mem.otd.titleOther': '{date} 这一天',
     'mem.otd.another': '换一天',
@@ -9106,7 +9404,10 @@ const STRINGS = {
     'mem.words.hide': '在所有地方隐藏这个词或短语',
     'mem.words.note': '点击一个短语可以在聊天里找到它。按它在这个聊天里有多不寻常来排序（对数似然），全部在本机计算。中文由浏览器自己分词 — 不需要下载任何东西。',
     'mem.days.title': '每一天',
-    'mem.days.lead': '聊天里的每一天，每年一行。点击某一天可以在聊天里打开它。',
+    'mem.days.lead': '聊天里的每一天，每年一行。点击某一天（或者用方向键）就能在这里读它。',
+    'mem.peek.prev': "上一个有消息的日子",
+    'mem.peek.next': "下一个有消息的日子",
+    'mem.peek.random': "随便看一天",
     'mem.days.aria': '{y} 年每天的消息数',
     'mem.days.less': '少',
     'mem.days.more': '多',
@@ -13972,6 +14273,7 @@ function openAnalytics(page) {
   // time we're rendering Memories again the affordance is redundant.
   hideChatBackPill();
   if (page) _mem.page = page;
+  statsPrefill();                           // Numbers' per-message counts, in idle time while Memories is read (39)
   $('an-body').innerHTML = '<div class="an-loading">' + escapeHtml(t('analytics.computing')) + '</div>';
   $('analytics').classList.add('open');
   holdFocusIn($('analytics'));            // keyboard stays in Memories (audit UI-03)
@@ -13988,6 +14290,7 @@ function openAnalytics(page) {
 }
 function closeAnalytics() {
   if ($('analytics').classList.contains('open')) _mem.scroll[_mem.page] = $('an-body').scrollTop;
+  if (typeof yrClose === 'function') yrClose(true);    // Year in review: reopened on "Back to Memories" when left for the chat
   releaseFocusFrom($('analytics'));
   $('analytics').classList.remove('open');
   if (_memIO) _memIO.disconnect();
@@ -14305,7 +14608,8 @@ function renderAnalytics() {
   // Hour: find max for scaling
   const maxHour = Math.max(...hourCounts);
 
-  let html = '';
+  // The chat in numbers, friendly and clickable, above the detailed charts (39-stats-corner.js).
+  let html = statsCorner({ hourCounts, dowCounts, responseStats: responseStatsFused, emojiList, senderEmojiCounts });
   // Distribution Bar
   const totalTypes = msgTypes.text + msgTypes.media + msgTypes.link + msgTypes.deleted;
   if (totalTypes > 0) {
@@ -14544,9 +14848,19 @@ function renderAnalytics() {
   }
 
   // ----- Word cloud / top words -----
-  // Token-frequency based, with stopwords filtered. Each word is sized
-  // by frequency, coloured deterministically by hash → palette.
-  const topWords = computeTopWords(80);
+  // The word engine's words (41-word-stats.js), the same as "What you say
+  // most" above: filled in when its background reading is done (statsSay),
+  // so the two never disagree and the page doesn't count words twice.
+  const wsr = typeof wordStatsReady === 'function' ? wordStatsReady() : null;
+  html += `<div id="an-cloud">${wsr ? anWordCloud(wsr.all.words.slice(0, 80)) : ''}</div>`;
+
+  // Calendar → the Days page; Rewind → the Today page (Phase 4).
+  return html;
+}
+/* The word cloud: each word sized by frequency, coloured deterministically
+   by hash → palette. '' when there are no words. */
+function anWordCloud(topWords) {
+  let html = '';
   if (topWords.length) {
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.topWords'))}</h4>`;
     html += `<div class="word-cloud">`;
@@ -14563,8 +14877,6 @@ function renderAnalytics() {
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
     html += '</div>';
   }
-
-  // Calendar → the Days page; Rewind → the Today page (Phase 4).
   return html;
 }
 
@@ -14580,7 +14892,12 @@ const WORD_STOP = new Set([
   // Chinese function words (one- and two-char)
   '的','了','是','在','我','你','他','她','它','们','和','或','但','如果','也','就','都','一','不','没','有','要','到','上','下','里','中','这','那','什么','怎么','为什么','谁','哪','吗','呢','吧','啊','哦','呀','嗯','哈','哈哈','好的','可以','可','能','会','已','还','又','再','只','很','非常','一些','一个','这个','那个','以','给','对','向','从','把','被','让','使','所以','因为','虽然','但是','如何','怎样','大家','你们','我们','他们','她们','咱们','自己','别','请','谢谢','不客气','早','晚','今天','明天','昨天',
 ]);
-function computeTopWords(n) {
+function computeTopWords(n, who) {
+  // The word engine's list once it has read the chat (41-word-stats.js):
+  // stretched spellings folded, laughs out, Chinese / Japanese / Thai cut
+  // into real words, ~12 languages' stop words.
+  const ws = who === undefined && typeof wordStatsReady === 'function' ? wordStatsReady() : null;
+  if (ws) return ws.all.words.slice(0, n);
   const STOP = new Set(WORD_STOP);
   const freq = new Map();
   const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
@@ -14589,7 +14906,8 @@ function computeTopWords(n) {
   if (hidden) for (const w of hidden) STOP.add(w);
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text) continue;
+    if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text || m.hiddenCopy) continue;
+    if (who !== undefined && m.sender !== who) continue;     // one person's words (the stats corner)
     if (periods && inHiddenPeriod(m, periods)) continue;
     const t = m.text;
     const low = t.toLowerCase();
@@ -14950,11 +15268,11 @@ function wireRewindCardClicks() {
    ============================================================ */
 const MEM_DAY = 86400000;
 const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1 };
+  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null });
+    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1 });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
 function _memDayNo(y, mo, d) { return Math.round(Date.UTC(y, mo, d) / MEM_DAY); }
@@ -15303,8 +15621,11 @@ function memLabelBursts(model) {
 }
 
 /* On this day: the same date in each earlier year (Feb 29 → Feb 28), or the
-   nearest day within ±3 that has messages. O(years · 7). */
-function memOnThisDay(model, today) {
+   nearest day within ±3 that has messages (±`reach`: Today widens to the
+   whole week when the date itself has nothing — 2026-12-03). O(years · reach). */
+function memOnThisDay(model, today, reach) {
+  const offs = [0];
+  for (let k = 1; k <= (reach || 3); k++) offs.push(-k, k);
   const out = [];
   if (!model.D) return out;
   const mo = today.getMonth(), da = today.getDate(), yNow = today.getFullYear();
@@ -15316,7 +15637,7 @@ function memOnThisDay(model, today) {
     // a day next to it.
     if (target >= model.d0 && target <= model.d1 && model.muted[target - model.d0]) continue;
     let found = null;
-    for (const off of [0, -1, 1, -2, 2, -3, 3]) {
+    for (const off of offs) {
       const n = target + off - model.d0;
       if (n >= 0 && n < model.D && model.muted[n]) break;      // the reader hid a day near this date: none (S3)
       if (n < 0 || n >= model.D || !model.said[n] || model.hid[n]) continue;
@@ -15826,6 +16147,7 @@ function renderMemPage() {
     : memPageKeepsake();
   if (p === 'today') setupRewindHandlers();
   memHydrate(p === 'keepsake');
+  yrResume();
 }
 /* Re-render a page once "Our words" is ready — if the reader is still on it. */
 function memWhenWords(page) {
@@ -15907,9 +16229,16 @@ function memPageToday() {
   const today = _mem.otd || new Date();
   const dateLabel = new Intl.DateTimeFormat(_memLocale(), { month: 'long', day: 'numeric' }).format(today);
   const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  let h = `<div class="mem-head"><h2>${_ME(t(_mem.otd ? 'mem.otd.titleOther' : 'mem.otd.title', { date: dateLabel }))}</h2>` +
+  // Today's memory first: a different real moment every morning (38-memories-daily.js).
+  const daily = _mem.otd ? '' : memDailyCard();
+  let h = daily ? `<div class="mem-head"><h2>${_ME(t('mem.daily.title'))}</h2></div>${daily}` : '';
+  // December and January: the year that is ending (or just ended), as a story.
+  const now = new Date(), ry = now.getMonth() === 11 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : null;
+  if (!_mem.otd && ry != null && model.years.some(y => y.y === ry && y.said)) h += `<div class="mem-chips mem-yr-strip"><button type="button" class="mem-chip mem-yr-btn" data-mem-year="${ry}">${icon('play')} <b>${_ME(t('yr.title', { y: ry }))}</b> <span class="mem-dim">· ${_ME(t('yr.stripSub'))}</span></button></div>`;
+  h += `<div class="mem-head"><h2>${_ME(t(_mem.otd ? 'mem.otd.titleOther' : 'mem.otd.title', { date: dateLabel }))}</h2>` +
     `<label class="mem-otd-pick">${_ME(t('mem.otd.another'))} <input type="date" id="mem-otd-date" value="${iso}"></label></div>`;
-  const list = memOnThisDay(model, today);
+  let list = memOnThisDay(model, today);
+  if (!list.length) list = memOnThisDay(model, today, 7);      // nothing on the date: the same week
   if (!list.length) h += `<div class="mem-empty">${_ME(t('mem.otd.none'))}</div>`;
   else {
     h += '<div class="mem-otd-grid">';
@@ -15924,6 +16253,11 @@ function memPageToday() {
     }
     h += '</div>';
   }
+  // What never changes (firsts, milestones, important days) folds under one
+  // heading, open or closed as this reader left it.
+  let glance = true;
+  try { glance = localStorage.getItem('wa-mem-glance') !== '0'; } catch (_) { /* no storage: open */ }
+  h += `<details class="mem-glance"${glance ? ' open' : ''}><summary>${_ME(t('mem.glance'))}</summary>`;
   if (model.firsts.length) {
     h += `<h3 class="mem-h3">${_ME(t('mem.firsts'))}</h3><div class="mem-firsts">`;
     for (const f of model.firsts) {
@@ -15949,6 +16283,7 @@ function memPageToday() {
     for (const b of model.bursts.slice(0, 3)) h += memBurstChip(b, true);
     h += `<button type="button" class="mem-link" data-mem-page="days">${_ME(t('mem.allImportant'))} →</button></div>`;
   }
+  h += '</details>';
   h += `<div class="an-card" id="an-rewind-card"><div class="an-rewind-header"><h4 style="margin-bottom:0">${_ME(t('analytics.rewind'))}</h4>` +
     `<button class="an-rewind-shuffle" id="an-rewind-shuffle">${icon('shuffle')} ${_ME(t('analytics.rewindShuffle'))}</button></div>` +
     `<div id="an-rewind-body">${buildRewindBodyHTML()}</div></div>`;
@@ -15969,7 +16304,8 @@ function memPageStory() {
   const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
-      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div></div><div class="mem-months">`;
+      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div>` +
+      (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
     for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
   }
@@ -16155,6 +16491,41 @@ function memPageWords() {
 }
 
 /* ---------- Days ---------- */
+/* The nearest day with messages from `n` in steps of `step` (±1 a day, ±7 the
+   same weekday), or -1. O(D / |step|). */
+function memTalkedDay(model, n, step) {
+  for (let m = n + step; m >= model.d0 && m <= model.d1; m += step) {
+    const k = m - model.d0;
+    if (model.said[k] > 0 && !model.hid[k]) return m;
+  }
+  return -1;
+}
+/* A day read in place, under the calendar (2026-12-03: a click used to leave
+   Memories). */
+function memPeekHtml(model, n) {
+  const k = n - model.d0, prev = memTalkedDay(model, n, -1), next = memTalkedDay(model, n, 1);
+  const nav = (to, key, ch) => `<button type="button" class="mem-x mem-peek-nav" ${to < 0 ? 'disabled' : `data-mem-peek="${to}"`} title="${_ME(t(key))}" aria-label="${_ME(t(key))}">${ch}</button>`;
+  return `<div class="mem-peek-h">${nav(prev, 'mem.peek.prev', '‹')}<div class="mem-peek-t"><b>${_ME(memDayLabel(n, true))}</b> <span class="mem-dim">· ${_ME(memNMsgs(model.said[k]))}</span></div>${nav(next, 'mem.peek.next', '›')}</div>` +
+    '<div class="mem-bubbles">' + memDayItems(model, n, 6).map(i => memBubble(i)).join('') + '</div>' +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${n}">${_ME(t('mem.openDay'))} →</button>` +
+    `<button type="button" class="mem-link" data-mem-peek-random="1">${icon('shuffle')} ${_ME(t('mem.peek.random'))}</button></div>`;
+}
+function memPeek(n, focusCell) {
+  const model = memModel(), el = $('mem-peek'), body = $('an-body');
+  const k = n - model.d0;
+  if (!el || k < 0 || k >= model.D || !model.said[k] || model.hid[k]) return;
+  _mem.peekDay = n;
+  el.hidden = false;
+  el.innerHTML = memPeekHtml(model, n);
+  for (const r of body.querySelectorAll('rect[data-mem-peek]')) {
+    const on = +r.dataset.memPeek === n;
+    r.classList.toggle('mem-csel', on);
+    r.setAttribute('tabindex', on ? '0' : '-1');
+    if (on && focusCell) r.focus();
+  }
+  memHydrate();
+  if (el.scrollIntoView && !focusCell) el.scrollIntoView({ block: 'nearest' });
+}
 function memPageDays() {
   const model = memModel();
   let h = `<div class="mem-head"><h2>${_ME(t('mem.days.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.days.lead'))}</p>`;
@@ -16165,6 +16536,9 @@ function memPageDays() {
   const burstDay = new Set();
   for (const b of model.bursts) for (let n = b.from; n <= b.to; n++) burstDay.add(n);
   const C = 12, G = 2, X0 = 28, Y0 = 16;
+  const okPeek = n => { const k = n - model.d0; return k >= 0 && k < model.D && model.said[k] > 0 && !model.hid[k]; };
+  if (_mem.peekDay != null && !okPeek(_mem.peekDay)) _mem.peekDay = null;
+  const focusDay = _mem.peekDay != null ? _mem.peekDay : memTalkedDay(model, model.d1 + 1, -1);
   h += '<div class="an-card mem-cal"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="mem-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="mem-hatch-bg"/><rect width="2" height="4" class="mem-hatch-fg"/></pattern></defs></svg>';
   const [yA] = _memYMD(model.d0), [yB] = _memYMD(model.d1);
   // Mon / Wed / Fri in the reader's language (1 Jan 2024 was a Monday).
@@ -16187,13 +16561,17 @@ function memPageDays() {
       let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
       if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
       const tip = model.hid[k] ? `${memDayLabel(n)}: ${t('mem.hiddenByYou')}` : `${memDayLabel(n, true)}: ${memNMsgs(v)}`;
-      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}"${v && !model.hid[k] ? ` data-mem-day="${n}"` : ''}><title>${_ME(tip)}</title></rect>`;
+      // A day with messages opens its peek below (click, Enter); the arrow keys
+      // walk the days with one tab stop for the whole calendar (roving tabindex).
+      const talk = v && !model.hid[k];
+      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === focusDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
     }
-    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="img" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
+    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="group" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
   }
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +
     `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-ch"/></svg><span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
+  h += `<div class="an-card mem-peek" id="mem-peek" aria-live="polite"${_mem.peekDay != null ? '' : ' hidden'}>${_mem.peekDay != null ? memPeekHtml(model, _mem.peekDay) : ''}</div>`;
   h += `<h3 class="mem-h3">${_ME(t('mem.important'))}</h3>`;
   if (!model.bursts.length) h += `<div class="mem-empty">${_ME(t('mem.days.noBursts'))}</div>`;
   else h += '<div class="mem-chips">' + model.bursts.slice().sort((a, b) => a.from - b.from).map(b => memBurstChip(b, true)).join('') + '</div>';
@@ -16441,13 +16819,22 @@ function memGoTo(idx, day) {
     const b = e.target.closest('[data-mem-page]');
     if (b) memShowPage(b.dataset.memPage);
   });
-  body.addEventListener('click', e => {
+  const onClick = e => {
     if (e.target.closest('a[href]')) return;              // links open as links
     if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
-    const el = e.target.closest('[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
-    if (!el || !body.contains(el)) return;
+    const el = e.target.closest('[data-mem-year],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
+    if (!el || !e.currentTarget.contains(el)) return;
     const d = el.dataset;
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
+    if (d.memAnother !== undefined) { memDailyAnother(); return; }
+    if (d.memYear !== undefined) { yrOpen(parseInt(d.memYear, 10)); return; }
+    if (d.memPeek !== undefined) { memPeek(parseInt(d.memPeek, 10), el.tagName === 'rect'); return; }
+    if (d.memPeekRandom !== undefined) {
+      const model = memModel(), days = [];
+      for (let k = 0; k < model.D; k++) if (model.said[k] > 0 && !model.hid[k] && k + model.d0 !== _mem.peekDay) days.push(k + model.d0);
+      if (days.length) memPeek(days[Math.floor(Math.random() * days.length)], false);
+      return;
+    }
     if (d.memKeep !== undefined) {
       const i = parseInt(d.memKeep, 10);
       // Un-keeping removes the bookmark: never silently lose the user's own
@@ -16464,7 +16851,7 @@ function memGoTo(idx, day) {
           if ($('analytics').classList.contains('open')) { const y = body.scrollTop; renderMemPage(); body.scrollTop = y; }
         });
         if (_mem.page === 'keepsake') { const y = body.scrollTop; renderMemPage(); body.scrollTop = y; return; }
-        for (const btn of body.querySelectorAll(`[data-mem-keep="${i}"]`)) btn.outerHTML = memKeepBtn(i);
+        for (const btn of $('analytics').querySelectorAll(`[data-mem-keep="${i}"]`)) btn.outerHTML = memKeepBtn(i);
       });
       return;
     }
@@ -16518,7 +16905,9 @@ function memGoTo(idx, day) {
       return;
     }
     if (d.memGo !== undefined) memGoTo(parseInt(d.memGo, 10));
-  });
+  };
+  body.addEventListener('click', onClick);
+  _mem.click = onClick;          // the Year in review viewer (40-year-review.js) shares it
   // Right-clicking an auto-titled burst topic opens the word menu so the
   // reader can search it or hide it as a correction.
   body.addEventListener('contextmenu', e => {
@@ -16527,8 +16916,25 @@ function memGoTo(idx, day) {
     e.preventDefault();
     openWordMenu(topic.dataset.memTopic, e.clientX, e.clientY);
   });
+  // "Your chat at a glance" stays as this reader left it (toggle doesn't bubble).
+  body.addEventListener('toggle', e => {
+    if (e.target.classList && e.target.classList.contains('mem-glance')) { try { localStorage.setItem('wa-mem-glance', e.target.open ? '1' : '0'); } catch (_) { /* no storage */ } }
+  }, true);
   // Cards and bubbles that open something work from the keyboard too (S6).
   body.addEventListener('keydown', e => {
+    // The calendar: ← → the day before / after with messages, ↑ ↓ the same
+    // weekday a week earlier / later, Home / End the first / last day.
+    if (e.target.matches && e.target.matches('rect[data-mem-peek]')) {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      const model = memModel(), n = parseInt(e.target.dataset.memPeek, 10);
+      let to = -1;
+      if (step) to = memTalkedDay(model, n, step);
+      else if (e.key === 'Home') to = memTalkedDay(model, model.d0 - 1, 1);
+      else if (e.key === 'End') to = memTalkedDay(model, model.d1 + 1, -1);
+      else if (e.key === 'Enter' || e.key === ' ') to = n;
+      if (to >= 0 || step) { e.preventDefault(); if (to >= 0) memPeek(to, true); }
+      return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-mem-go], [role="button"][data-mem-day]')) {
       e.preventDefault();
       e.target.click();
@@ -29689,6 +30095,8 @@ const CMDK_COMMANDS = [
   { id: 'day', key: 'cmd.day', icon: 'calendar', chat: true, run: () => { setImmersive(false); openDayPanel(); } },
   { id: 'otd', key: 'cmd.otd', icon: 'memories', chat: true, run: () => openAnalytics('today') },
   { id: 'memories', key: 'cmd.memories', icon: 'memories', chat: true, run: () => openAnalytics() },
+  { id: 'year', key: 'cmd.year', icon: 'memories', chat: true, run: () => yrOpenLatest() },
+  { id: 'numbers', key: 'cmd.numbers', icon: 'numbers', chat: true, run: () => openAnalytics('numbers') },
   { id: 'gallery', key: 'cmd.gallery', icon: 'gallery', chat: true, run: () => openGallery() },
   { id: 'bookmarks', key: 'cmd.bookmarks', icon: 'star', chat: true, run: () => openBookmarks() },
   { id: 'immersive', key: 'cmd.immersive', icon: 'expand', chat: true, run: () => toggleImmersive() },
@@ -30342,6 +30750,1236 @@ async function resumeReading() {
   _resumeGen = gen;
   showCorrToast(t('resume.here', { date: formatDate(state.messages[idx].date) }), null, { label: t('resume.newest'), run: () => jumpBtn.click() });
 }
+/* ============================================================
+   TODAY'S MEMORY (2026-12-03). Lai: "people may read it every day, and it
+   feels boring after a few months". On this day is empty on most dates,
+   and Firsts / Milestones never change, so a daily reader met the same
+   page for weeks. Now Today opens with one real moment, different every
+   morning and the same all day:
+
+   - LENSES: eight ways into the past (on this day; this week years ago; a
+     bookmark coming back; a day that mattered; a first; a photo; the first
+     time a phrase of yours was said; an ordinary day). A seeded weighted
+     draw picks one, never yesterday's, so neighbouring days feel different.
+   - LEAST RECENTLY SEEN: inside a lens, a moment never shown wins; once
+     all were shown, the one shown longest ago comes back. "Seen" is the
+     Story's list (chatMeta.story.seen, in order, ≤ STORY_SEEN_MAX), so the
+     headline also avoids what the Story wall already showed.
+   - KEPT, COMING BACK: a bookmark returns about a week, a month, three
+     months and then every year after it was kept (spaced, like flash
+     cards), so loved moments come back without being looked for.
+   - The day's pick is stored (chatMeta.story.today) — stable across visits
+     and in backups. "Another memory" puts it aside (seen) and draws again;
+     ✕ hides it for good (a correction); "Memories show something different
+     each day" off removes the headline (the fixed page some readers chose).
+
+   Everything shown is a real message. Cost: candidates O(days + photos +
+   bookmarks + phrases) once per chat, data generation and day; a draw is
+   O(candidates); the phrase lens scans the messages once for its pick.
+   ============================================================ */
+const DAILY_LENSES = ['otd', 'week', 'kept', 'burst', 'first', 'photo', 'said', 'quiet'];
+const _DAILY_W = { otd: 4, week: 2, kept: 6, burst: 2, first: 1, photo: 2, said: 2, quiet: 2 };
+const _DAILY_ICON = { otd: 'calendar', week: 'calendar', kept: 'heart', burst: 'sparkle', first: 'star', photo: 'camera', said: 'words', quiet: 'chat' };
+function _dailyKey(i) { return 'f' + state.fps[i].toString(36); }
+/* Is a kept moment due today? About 1 week, 1 month, 3 months, then each
+   year after it was kept (windows of a few days, so a reader who skips a
+   day still meets it). */
+function memKeptDue(age) {
+  return (age >= 7 && age <= 9) || (age >= 30 && age <= 33) || (age >= 91 && age <= 97) || (age >= 360 && age % 365 <= 6);
+}
+
+function memDailyCandidates(model, now) {
+  const todayNo = _memDayNo(now.getFullYear(), now.getMonth(), now.getDate());
+  const words = memWordsReady();
+  const bms = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  // Bookmarks don't change the data generation: their keys are part of the key.
+  const ck = `${model.gen}|${todayNo}|${words ? 1 : 0}|${cyrb53(Object.keys(bms).join(','))}`;
+  if (_mem.dailyC && _mem.dailyC.ck === ck) return _mem.dailyC.c;
+  const c = Object.create(null);
+  for (const l of DAILY_LENSES) c[l] = [];
+  const hidFp = i => model.hidFp.size > 0 && model.hidFp.has(state.fps[i]);
+  const dayOk = n => { const k = n - model.d0; return k >= 0 && k < model.D && model.said[k] > 0 && !model.hid[k] && !model.muted[k]; };
+  const dayCand = (lens, n, extra) => {
+    if (!dayOk(n)) return;
+    const it = memDayItems(model, n, 1);
+    if (it.length) c[lens].push({ key: _dailyKey(it[0]), idx: it[0], day: n, ...extra });
+  };
+  const burstDay = new Set();
+  for (const b of model.bursts) { for (let n = b.from; n <= b.to; n++) burstDay.add(n); dayCand('burst', b.from, { burst: b }); }
+  // On this day, and the rest of the same week in earlier years.
+  const otdDays = new Set();
+  for (const e of memOnThisDay(model, now)) { otdDays.add(e.day); dayCand('otd', e.day, { ago: e.ago }); }
+  const [yFirst] = _memYMD(model.d0);
+  for (let y = now.getFullYear() - 1; y >= yFirst; y--) {
+    const target = _memDayNo(y, now.getMonth(), now.getDate());   // Feb 29 in another year: Mar 1, inside the week
+    for (let off = -7; off <= 7; off++) {
+      const n = target + off, k = n - model.d0;
+      if (otdDays.has(n) || k < 0 || k >= model.D || model.said[k] < 3) continue;
+      dayCand('week', n, { ago: now.getFullYear() - y });
+    }
+  }
+  for (const f of model.firsts) if (!hidFp(f.idx) && dayOk(model.msgDay[f.idx])) c.first.push({ key: _dailyKey(f.idx), idx: f.idx, day: model.msgDay[f.idx], first: f.key });
+  for (const mon of model.months) for (const i of mon.photoPool) {
+    if (hasMedia(state.messages[i].attachment) && dayOk(model.msgDay[i])) c.photo.push({ key: _dailyKey(i), idx: i, day: model.msgDay[i] });
+  }
+  for (const k of Object.keys(bms)) {
+    const i = parseInt(k, 10), b = bms[k];
+    if (!b || !b.added || !(i >= 0 && i < model.N) || hidFp(i) || !dayOk(model.msgDay[i])) continue;
+    const age = todayNo - _memDayOfTs(b.added);
+    // One key per return (a week, a month, three months, each year), so a kept
+    // moment is "unseen" again each time it is due.
+    const when = age <= 9 ? 'w' : age <= 33 ? 'm' : age <= 97 ? 'q' : 'y' + Math.floor((age + 6) / 365);
+    if (memKeptDue(age)) c.kept.push({ key: 'k' + when + _dailyKey(i), idx: i, day: model.msgDay[i], age });
+  }
+  if (words) for (const it of words.recurring) c.said.push({ key: 'w:' + it.text, phrase: it.text });
+  // An ordinary day: a real exchange (4–30 lines), not an important day.
+  for (let k = 0; k < model.D; k++) {
+    const n = k + model.d0;
+    if (model.said[k] >= 4 && model.said[k] <= 30 && !burstDay.has(n)) dayCand('quiet', n, {});
+  }
+  _mem.dailyC = { ck, c };
+  return c;
+}
+
+/* A phrase's first use (and how often since): one pass over the messages,
+   kept for the model and phrase (Today asks on every render while it shows). */
+function _memFirstSaid(model, phrase) {
+  const fk = `${model.gen}|${phrase}`;
+  if (_mem.firstSaid && _mem.firstSaid.k === fk) return _mem.firstSaid.r;
+  const r = _memFirstSaidScan(model, phrase);
+  _mem.firstSaid = { k: fk, r };
+  return r;
+}
+function _memFirstSaidScan(model, phrase) {
+  const p = phrase.toLowerCase();
+  let first = -1, n = 0;
+  for (let i = 0; i < model.N; i++) {
+    const m = state.messages[i];
+    if (!m.text || !_memSaid(m) || m.isDeleted || m.text.toLowerCase().indexOf(p) < 0) continue;
+    const k = model.msgDay[i] - model.d0;
+    if (k < 0 || k >= model.D || model.hid[k] || (model.hidFp.size && model.hidFp.has(state.fps[i]))) continue;
+    if (first < 0) first = i;
+    n++;
+  }
+  return first < 0 ? null : { idx: first, day: model.msgDay[first], since: n - 1 };
+}
+/* A day lens's moment must be a real exchange: two people (in a 1-on-1
+   chat), at least 4 lines. */
+function _memTwoVoices(model, day) {
+  const it = memDayItems(model, day, 12);
+  return it.length >= 4 && new Set(it.map(i => state.messages[i].sender)).size >= 2;
+}
+
+/* Today's pick: { lens, key, idx, day, … } or null. `another` puts the
+   current one aside and draws again (same day). */
+function memDailyPick(model, another) {
+  if (!model.D || settings.storyChanges === false) return null;
+  const now = new Date(), today = _memToday();
+  const C = memDailyCandidates(model, now);
+  const meta = state.chatMeta, st = (meta && meta.story) || {};
+  const cur = st.today && typeof st.today === 'object' ? st.today : null;
+  const resolve = (lens, cand) => {
+    if (lens === 'said') { const r = _memFirstSaid(model, cand.phrase); return r ? { ...cand, ...r } : null; }
+    if (lens === 'quiet' && !_memTwoVoices(model, cand.day)) return null;
+    return cand;
+  };
+  if (cur && cur.day === today && !another && C[cur.lens]) {
+    const c = C[cur.lens].find(x => x.key === cur.key);
+    const r = c && resolve(cur.lens, c);
+    if (r) return { lens: cur.lens, ...r };
+  }
+  // What was on show before (yesterday's, or the one put aside) is the most
+  // recently seen.
+  let seen = Array.isArray(st.seen) ? st.seen.filter(k => typeof k === 'string') : [];
+  if (cur && cur.key) { seen = seen.filter(k => k !== cur.key); seen.push(cur.key); seen = seen.slice(-STORY_SEEN_MAX); }
+  const pos = new Map();
+  seen.forEach((k, i) => pos.set(k, i));
+  const n = cur && cur.day === today ? (cur.n || 0) + (another ? 1 : 0) : 0;
+  const rnd = _mulberry32(cyrb53(`${state.chatId}|${today}|daily|${n}`));
+  const avoid = cur ? cur.lens : null;
+  const tried = new Set();
+  for (let guard = 0; guard < 40; guard++) {
+    let lenses = DAILY_LENSES.filter(l => C[l].some(x => !tried.has(l + x.key)));
+    if (!lenses.length) return null;
+    // While anything is still unseen, only lenses with something unseen take
+    // part: nothing repeats until everything was shown once.
+    const fresh = lenses.filter(l => C[l].some(x => !pos.has(x.key) && !tried.has(l + x.key)));
+    if (fresh.length) lenses = fresh;
+    if (lenses.length > 1) lenses = lenses.filter(l => l !== avoid);
+    const w = lenses.map(l => _DAILY_W[l]);
+    let r = rnd() * w.reduce((a, b) => a + b, 0), lens = lenses[lenses.length - 1];
+    for (let k = 0; k < lenses.length; k++) { if ((r -= w[k]) < 0) { lens = lenses[k]; break; } }
+    // Least recently seen (never seen = -1); ties by a seeded reservoir draw.
+    let best = null, bestPos = Infinity, ties = 0;
+    for (const x of C[lens]) {
+      if (tried.has(lens + x.key)) continue;
+      const p = pos.has(x.key) ? pos.get(x.key) : -1;
+      if (p < bestPos) { best = x; bestPos = p; ties = 1; } else if (p === bestPos && rnd() * ++ties < 1) best = x;
+    }
+    tried.add(lens + best.key);
+    const res = resolve(lens, best);
+    if (!res) continue;
+    if (meta) {
+      meta.story = { ...(meta.story || {}), seen, today: { day: today, lens, key: best.key, n } };
+      dbUpdate(meta.chatId, rec => { rec.story = meta.story; });
+    }
+    return { lens, ...res };
+  }
+  return null;
+}
+
+/* The moment and the lines around it, as said that day (≤ before + 1 + after). */
+function memAround(model, idx, before, after) {
+  const day = model.msgDay[idx], out = [idx];
+  const ok = i => { const m = state.messages[i]; return _memSaid(m) && !m.isDeleted && !(model.hidFp.size && model.hidFp.has(state.fps[i])) && (m.text || m.attachment || kindPreview(m)); };
+  for (let i = idx - 1, k = 0; i >= 0 && k < before && model.msgDay[i] === day; i--) if (ok(i)) { out.unshift(i); k++; }
+  for (let i = idx + 1, k = 0; i < model.N && k < after && model.msgDay[i] === day; i++) if (ok(i)) { out.push(i); k++; }
+  return out;
+}
+function _memAgo(n) { return t(n === 1 ? 'mem.otd.yearAgo' : 'mem.otd.yearsAgo', { n }); }
+function memDailyEyebrow(p, model) {
+  switch (p.lens) {
+    case 'otd': return t('mem.daily.otd', { ago: _memAgo(p.ago) });
+    case 'week': return t('mem.daily.week', { ago: _memAgo(p.ago) });
+    case 'kept': return t(p.age < 20 ? 'mem.daily.keptWeek' : p.age < 60 ? 'mem.daily.keptMonth' : p.age < 300 ? 'mem.daily.kept3' : 'mem.daily.keptYears');
+    case 'burst': return t('mem.daily.burst');
+    case 'first': return memFirstLabel(p.first);
+    case 'photo': { const [y, mo] = _memYMD(p.day); return t('mem.daily.photo', { month: memMonthLabel(y, mo, true) }); }
+    case 'said': return t('mem.daily.said', { w: truncateText(p.phrase, 40) });
+    default: return t('mem.daily.quiet');
+  }
+}
+function memDailyCard() {
+  const model = memModel();
+  const p = memDailyPick(model, false);
+  if (!p) return '';
+  const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet';
+  const items = dayLens ? memDayItems(model, p.day, 5) : memAround(model, p.idx, 1, 3);
+  const k = p.day - model.d0;
+  let sub = memDayLabel(p.day, true);
+  if (dayLens && k >= 0 && k < model.D) sub += ' · ' + memNMsgs(model.said[k]);
+  const hide = p.lens === 'said' ? memHideBtn('data-mem-hide-word', p.phrase, 'mem.words.hide')
+    : dayLens ? memHideBtn('data-mem-hide-day', _memIso(p.day), 'mem.hideDay') : memHideBtn('data-mem-hide-idx', p.idx, 'corr.rewindHide');
+  let h = `<section class="an-card mem-daily" data-lens="${p.lens}" aria-labelledby="mem-daily-eye">${hide}` +
+    `<div class="mem-daily-eye" id="mem-daily-eye">${icon(_DAILY_ICON[p.lens])} <b>${_ME(memDailyEyebrow(p, model))}</b></div>` +
+    `<div class="mem-dim">${_ME(sub)}</div>`;
+  if (p.lens === 'burst' && p.burst.topics && p.burst.topics.length) h += `<div class="mem-daily-x">${_ME(p.burst.topics.join(' · '))}</div>`;
+  h += '<div class="mem-bubbles">' + items.map(i => memBubble(i)).join('') + '</div>';
+  if (p.lens === 'said' && p.since > 0) h += `<div class="mem-daily-x">${_ME(t('mem.daily.saidSince', { n: p.since.toLocaleString() }))}</div>`;
+  if (p.lens === 'quiet') h += `<div class="mem-daily-x">${_ME(t('mem.daily.quietSub'))}</div>`;
+  const open = dayLens ? `data-mem-day="${p.day}"` : `data-mem-go="${p.idx}"`;
+  h += `<div class="mem-acts"><button type="button" class="mem-link" ${open}>${_ME(t(dayLens ? 'mem.openDay' : 'mem.daily.open'))} →</button>` +
+    `<button type="button" class="mem-link" data-mem-another="1">${icon('shuffle')} ${_ME(t('mem.daily.another'))}</button></div></section>`;
+  return h;
+}
+function memDailyAnother() {
+  memDailyPick(memModel(), true);
+  const body = $('an-body'), y = body.scrollTop;
+  renderMemPage();
+  body.scrollTop = y;
+  const a = body.querySelector('[data-mem-another]');
+  if (a) a.focus();
+}
+/* ============================================================
+   THE CHAT IN NUMBERS (2026-12-03). Lai: "the chat statistics — research the
+   online tools and do a top-level statistics memory corner, such as the
+   common words". The chat-analyzer apps of 2025–26 (WhatStats, Chatalyzer,
+   Whally, Chatly, WaRecap, the Python analyzers) all lead with the same
+   handful: messages per person, most used words and emoji, who texts
+   first, who replies fastest, the longest streak, the favourite hour, the
+   busiest day, laughs, calls, the longest message, media. Most of them
+   upload the chat or sit behind a paywall; here it is on the device, and
+   every number is a door: a tap goes to the day or the message it counts.
+
+   Above the detailed charts of the Numbers page:
+     facts      — big friendly tiles (span, streak with its dates, busiest
+                  day, favourite hour, who says the first word of the day,
+                  quickest reply, laughs, calls, longest message, words);
+     what is said most — words, phrases, whole messages sent again and
+                  again, emoji and expressions (41-word-stats.js), everyone
+                  and each person, a tap searches;
+     side by side — one row per measure, one column per person (≤ 6).
+   Event lines never count (isEventKind), except calls in their own tile;
+   hidden periods and hidden copies are left out, as everywhere.
+
+   Cost: one O(n) pass over the messages + O(D) over the days (memModel's,
+   cached); the words are read in the background (41-word-stats.js).
+   Cached per data generation. What a message's own text gives (words,
+   emoji, laughs) is kept per message (_stTextOf) — it does not change with
+   a correction or the language — and is read in idle time once Memories
+   is opened (statsPrefill: never while the chat itself is being read or
+   dragged), so Numbers doesn't count 100k messages' words while the
+   reader waits (measured at 123k: ~0.8 s each open before).
+   ============================================================ */
+/* A call's length as WhatsApp writes it ("12 min", "1:02:03", "1 小时 5 分钟",
+   "45 sec") → seconds, or 0 when it can't be read. */
+function _stCallSecs(s) {
+  if (!s) return 0;
+  s = String(s);
+  const c = s.match(/(\d+):(\d{2})(?::(\d{2}))?/);
+  if (c) return c[3] !== undefined ? (+c[1]) * 3600 + (+c[2]) * 60 + (+c[3]) : (+c[1]) * 60 + (+c[2]);
+  let secs = 0;
+  const re = /(\d+(?:[.,]\d+)?)\s*([^\d\s,.·]+)/gu;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const v = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
+    if (/^(h|hr|hour|std|heure|ore|ora|uur|godz|saat|hora|小|時|时|시|ч|tim|óra|jam)/u.test(u)) secs += v * 3600;
+    else if (/^(s|sec|seg|sek|秒|초|сек|det)/u.test(u)) secs += v;
+    else secs += v * 60;
+  }
+  return Math.round(secs);
+}
+function _stHours(secs) {
+  const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+  return h ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.m', { m });
+}
+function _stName(s) { return getResolvedDisplayName(s) || s || ''; }
+/* Words, emoji and laughs of one message's own text, kept on the message
+   (checked against the text, so an edit of the text is seen). O(length) once. */
+const _stText = new WeakMap();
+function _stTextOf(m) {
+  const tx = memOwnText(m);
+  if (!tx) return null;
+  let c = _stText.get(m);
+  if (!c || c.tx !== tx) {
+    const e = tx.match(EMOJI_RE);
+    c = { tx, w: _countWords(tx), e: e ? e.length : 0, l: wsLaughCount(tx) };
+    _stText.set(m, c);
+  }
+  return c;
+}
+/* Once per chat, from the first Memories open: the same, in idle slices of
+   ~8 ms (a newer chat stops it; Numbers finishes what is left itself). */
+let _stPrefillGen = -1;
+function statsPrefill() {
+  if (_stPrefillGen === state.loadGen) return;
+  _stPrefillGen = state.loadGen;
+  const gen = state.loadGen, msgs = state.messages;
+  let i = 0;
+  const later = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200));
+  const step = () => {
+    if (gen !== state.loadGen) return;
+    const t0 = performance.now();
+    while (i < msgs.length && performance.now() - t0 < 8) {
+      for (const end = Math.min(msgs.length, i + 100); i < end; i++) {
+        const m = msgs[i];
+        if (!m.isSystem && !m.isDeleted && !m._isReactionRecord && !isEventKind(m)) _stTextOf(m);
+      }
+    }
+    if (i < msgs.length) later(step);
+  };
+  later(step);
+}
+
+function statsCornerData(ctx) {
+  const key = dataGen();
+  if (_mem.stats && _mem.stats.key === key) return _mem.stats.d;
+  const model = memModel();
+  const msgs = state.messages, N = msgs.length;
+  const periods = hiddenPeriodsMs();
+  const per = new Map();
+  const P = s => { let p = per.get(s); if (!p) { p = { name: s, n: 0, words: 0, textN: 0, emoji: 0, laughs: 0, photos: 0, voice: 0, stickers: 0, videos: 0, firstOfDay: 0 }; per.set(s, p); } return p; };
+  let laughs = 0, calls = 0, callSecs = 0, longest = -1, longestLen = 0, total = 0, words = 0, photos = 0, voice = 0, stickers = 0, videos = 0, lastDay = null;
+  for (let i = 0; i < N; i++) {
+    const m = msgs[i];
+    if (periods && inHiddenPeriod(m, periods)) continue;
+    if (m.kind === 'call') {
+      const o = m.meta && m.meta.outcome;
+      if (o !== 'missed' && o !== 'no-answer' && o !== 'cancelled') { calls++; callSecs += _stCallSecs(m.meta && m.meta.duration); }
+      continue;
+    }
+    if (m.isSystem || isEventKind(m) || m.hiddenCopy || m._isReactionRecord) continue;
+    const p = P(m.sender || '');
+    p.n++; total++;
+    if (m.date !== lastDay) { lastDay = m.date; p.firstOfDay++; }
+    if (m.isDeleted) continue;
+    const mt = memMediaType(m);
+    if (mt === 'photo') { p.photos++; photos++; } else if (mt === 'audio') { p.voice++; voice++; }
+    else if (mt === 'sticker') { p.stickers++; stickers++; } else if (mt === 'video') { p.videos++; videos++; }
+    const c = _stTextOf(m);
+    if (!c) continue;
+    p.words += c.w; p.textN++; words += c.w;
+    p.emoji += c.e;
+    if (c.l) { p.laughs += c.l; laughs += c.l; }
+    if (c.tx.length > longestLen && m.kind === 'text') { longestLen = c.tx.length; longest = i; }
+  }
+  // The longest run of days in a row, and the busiest day (memModel's days:
+  // hidden periods already out).
+  let run = 0, best = 0, bestEnd = -1, busy = -1, busyN = 0, talked = 0;
+  for (let k = 0; k < model.D; k++) {
+    const v = model.hid[k] ? 0 : model.said[k];
+    if (v) { talked++; run++; if (run > best) { best = run; bestEnd = k; } } else run = 0;
+    if (v > busyN) { busyN = v; busy = k; }
+  }
+  let hour = -1, hourN = 0, dow = -1, dowN = 0;
+  ctx.hourCounts.forEach((v, h) => { if (v > hourN) { hourN = v; hour = h; } });
+  ctx.dowCounts.forEach((v, d) => { if (v > dowN) { dowN = v; dow = d; } });
+  const people = [...per.values()].filter(p => p.n).sort((a, b) => b.n - a.n);
+  const reply = new Map(ctx.responseStats.map(r => [r.sender, r.medianMs]));
+  const d = {
+    total, words, talked, photos, voice, stickers, videos, laughs, calls, callSecs, longest, longestLen, hour, dow, people, reply,
+    streak: best, streakFrom: bestEnd >= 0 ? bestEnd - best + 1 + model.d0 : -1, streakTo: bestEnd + model.d0,
+    busy: busy >= 0 ? busy + model.d0 : -1, busyN,
+  };
+  _mem.stats = { key, d };
+  return d;
+}
+
+function _stTile(num, sub, attr) {
+  const inner = `<div class="an-stat-num">${_ME(num)}</div><div class="an-stat-sub">${_ME(sub)}</div>`;
+  return attr ? `<button type="button" class="an-card st-tile" ${attr}>${inner}</button>` : `<div class="an-card st-tile">${inner}</div>`;
+}
+/* The top of the Numbers page. '' when nothing was said. */
+function statsCorner(ctx) {
+  const d = statsCornerData(ctx);
+  if (!d.total) return '';
+  const solo = d.people.length < 2;
+  let h = `<div class="mem-head"><h2>${_ME(t('st.title'))}</h2></div><p class="mem-lead">${_ME(t('st.lead'))}</p><div class="st-facts">`;
+  h += _stTile(d.total.toLocaleString(), t('st.messages', { days: d.talked.toLocaleString(), rate: (d.total / Math.max(1, d.talked)).toFixed(1) }));
+  if (d.streak > 1) h += _stTile(t('st.nDays', { n: d.streak.toLocaleString() }), t('st.streak', { range: t('mem.range', { from: memDayLabel(d.streakFrom), to: memDayLabel(d.streakTo) }) }), `data-mem-day="${d.streakFrom}"`);
+  if (d.busy >= 0) h += _stTile(memDayLabel(d.busy), t('st.busiest', { n: d.busyN.toLocaleString() }), `data-mem-day="${d.busy}"`);
+  if (d.hour >= 0) {
+    const part = d.hour >= 5 && d.hour < 12 ? 'st.morning' : d.hour >= 12 && d.hour < 17 ? 'st.afternoon' : d.hour >= 17 && d.hour < 22 ? 'st.evening' : 'st.night';
+    const dows = [t('analytics.dowSun'), t('analytics.dowMon'), t('analytics.dowTue'), t('analytics.dowWed'), t('analytics.dowThu'), t('analytics.dowFri'), t('analytics.dowSat')];
+    h += _stTile(`${String(d.hour).padStart(2, '0')}:00`, t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
+  }
+  if (!solo) {
+    const first = d.people.slice().sort((a, b) => b.firstOfDay - a.firstOfDay)[0];
+    const days = d.people.reduce((s, p) => s + p.firstOfDay, 0);
+    h += _stTile(_stName(first.name), t('st.firstWord', { pct: Math.round(first.firstOfDay / Math.max(1, days) * 100) }));
+    const fast = ctx.responseStats[0];
+    if (fast) h += _stTile(humaniseDuration(fast.medianMs), t('st.reply', { name: _stName(fast.sender) }));
+  }
+  if (d.laughs) h += _stTile(d.laughs.toLocaleString(), t('st.laughs'));
+  if (d.calls) h += _stTile(d.calls.toLocaleString(), d.callSecs ? t(d.calls === 1 ? 'st.callTime1' : 'st.callsTime', { time: _stHours(d.callSecs) }) : t(d.calls === 1 ? 'st.call1' : 'st.calls'));
+  if (d.longest >= 0 && d.longestLen >= 40) h += _stTile(t('st.chars', { n: d.longestLen.toLocaleString() }), t('st.longest', { name: _stName(state.messages[d.longest].sender), date: memDayLabel(memModel().msgDay[d.longest]) }), `data-mem-go="${d.longest}"`);
+  if (d.words) h += _stTile(d.words.toLocaleString(), t('st.words', { pages: Math.max(1, Math.round(d.words / 300)).toLocaleString() }));
+  if (d.photos + d.voice + d.stickers + d.videos) {
+    // "33 photos · voice messages 1 · videos 2" — the rest only when there are any.
+    const more = [['st.row.voice', d.voice], ['st.row.stickers', d.stickers], ['st.row.videos', d.videos]].filter(x => x[1]).map(([k, n]) => `${t(k)} ${n.toLocaleString()}`);
+    h += _stTile(d.photos.toLocaleString(), [t('st.photos')].concat(more).join(' · '), 'data-mem-page="collections"');
+  }
+  h += '</div>';
+  // What is said most: words, phrases, whole messages, emoji, laughs (41-word-stats.js).
+  h += statsSay();
+  // Side by side: one column per person (≤ 6), one row per measure.
+  if (!solo) {
+    const ps = d.people.slice(0, 6);
+    const rows = [
+      ['st.row.msgs', p => `${p.n.toLocaleString()} · ${Math.round(p.n / d.total * 100)}%`],
+      ['st.row.wpm', p => (p.textN ? (p.words / p.textN).toFixed(1) : '—')],
+      ['st.row.first', p => p.firstOfDay.toLocaleString()],
+      ['st.row.reply', p => (d.reply.has(p.name) ? humaniseDuration(d.reply.get(p.name)) : '—')],
+      ['st.row.laughs', p => p.laughs.toLocaleString()],
+      ['st.row.emoji', p => p.emoji.toLocaleString()],
+      ['st.row.photos', p => p.photos.toLocaleString()],
+      ['st.row.voice', p => p.voice.toLocaleString()],
+      ['st.row.stickers', p => p.stickers.toLocaleString()],
+    ].filter(([k]) => { // a count nobody has ("Laughs 0 · 0") is left out
+      const f = { 'st.row.laughs': 'laughs', 'st.row.emoji': 'emoji', 'st.row.photos': 'photos', 'st.row.voice': 'voice', 'st.row.stickers': 'stickers' }[k];
+      return !f || ps.some(p => p[f]);
+    });
+    h += `<h3 class="mem-h3">${_ME(t('st.side'))}</h3><div class="an-card st-side"><table><thead><tr><th scope="col"><span class="sr-only">${_ME(t('st.side'))}</span></th>` +
+      ps.map(p => `<th scope="col">${_ME(_stName(p.name))}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(([k, f]) => `<tr><th scope="row">${_ME(t(k))}</th>${ps.map(p => `<td>${_ME(f(p))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  }
+  return h + `<h3 class="mem-h3 st-all">${_ME(t('st.all'))}</h3>`;
+}
+/* ============================================================
+   YEAR IN REVIEW (2026-12-03). Lai asked for a yearly recap, then: "the
+   whole memory thing needs a boost in experience". One year of the chat as
+   a short story, one card at a time, at the reader's pace (never moving by
+   itself): the year in numbers, its first message, the month that talked
+   most, the busiest day, the longest run of days, the year's own words, its
+   photos, the day that mattered most, who talked (groups) and the last
+   message of the year. Cards with nothing to show are left out.
+
+   Every number is the same as Story's and Days' (memModel: hidden periods
+   out, events not counted); muted days are not offered as a memory. The
+   photos and the busiest day's lines are drawn afresh on each visit, so a
+   reader who comes back meets other moments; the numbers stay put.
+
+   Cost: O(days of the year + photos of the year) per open; nothing is
+   computed until a year is opened. Opened from Story (each year), from
+   Today in December and January, and from Ctrl+K ("year").
+   ============================================================ */
+const _yr = { y: null, i: 0, cards: [], resume: false, el: null, gen: -1 };
+
+function memYearData(y) {
+  const model = memModel();
+  if (!model.D) return null;
+  const a = Math.max(_memDayNo(y, 0, 1), model.d0), b = Math.min(_memDayNo(y, 11, 31), model.d1);
+  if (a > b) return null;
+  let total = 0, talked = 0, run = 0, best = 0, bestEnd = -1, busy = -1, busyN = 0, firstDay = -1, lastDay = -1;
+  for (let n = a; n <= b; n++) {
+    const k = n - model.d0, v = model.hid[k] ? 0 : model.said[k];
+    total += v;
+    if (v) { talked++; run++; if (run > best) { best = run; bestEnd = n; } if (firstDay < 0) firstDay = n; lastDay = n; } else run = 0;
+    if (v > busyN && !model.muted[k]) { busyN = v; busy = n; }
+  }
+  if (!total) return null;
+  const months = model.months.filter(m => m.y === y);
+  let photos = 0, voice = 0, topMonth = null;
+  const pool = [];
+  for (const m of months) {
+    photos += m.photos; voice += m.voice;
+    if (!topMonth || m.said > topMonth.said) topMonth = m;
+    for (const i of m.photoPool) if (hasMedia(state.messages[i].attachment)) pool.push(i);
+  }
+  const bursts = model.bursts.filter(x => _memYMD(x.from)[0] === y && !model.muted[x.from - model.d0]);
+  const people = model.people.map(p => ({ name: p.name, n: p.years.get(y) || 0 })).filter(p => p.n).sort((p, q) => q.n - p.n);
+  const [yFirst] = _memYMD(model.d0);
+  const joined = y > yFirst ? model.people.filter(p => _memYMD(model.msgDay[p.first])[0] === y).map(p => p.name) : [];
+  const days = Math.round((_memDayNo(y + 1, 0, 1) - _memDayNo(y, 0, 1)));
+  return { y, model, total, talked, days, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
+}
+/* A few in a row from a list, starting somewhere new each visit. */
+function _yrSome(list, n) {
+  if (list.length <= n) return list.slice();
+  const out = [], used = new Set();
+  while (out.length < n) { const k = Math.floor(Math.random() * list.length); if (!used.has(k)) { used.add(k); out.push(list[k]); } }
+  return out.sort((p, q) => p - q);
+}
+function memYearCards(d) {
+  const { y, model } = d, cards = [];
+  const big = (n, sub) => `<div class="yr-big">${_ME(n)}</div><div class="yr-sub">${_ME(sub)}</div>`;
+  const head = s => `<h3 class="yr-h">${_ME(s)}</h3>`;
+  const media = [];
+  if (d.photos) media.push(`${d.photos.toLocaleString()} ${t('st.photos')}`);
+  if (d.voice) media.push(`${t('st.row.voice')} ${d.voice.toLocaleString()}`);
+  cards.push(`<div class="yr-year">${y}</div>` + big(d.total.toLocaleString(), t('yr.introSub', { talked: d.talked.toLocaleString(), days: d.days })) +
+    (media.length ? `<div class="yr-sub">${_ME(media.join(' · '))}</div>` : ''));
+  const first = memDayItems(model, d.firstDay, 1)[0];
+  if (first !== undefined) cards.push(head(t('yr.first', { y })) + `<div class="mem-dim yr-when">${_ME(memDayLabel(d.firstDay, true))}</div>` +
+    `<div class="mem-bubbles">${memAround(model, first, 0, 2).map(i => memBubble(i)).join('')}</div>`);
+  if (d.months.length > 1 && d.topMonth && d.topMonth.said) {
+    const max = Math.max(...d.months.map(m => m.said));
+    const bars = Array.from({ length: 12 }, (_, mo) => {
+      const m = d.months.find(x => x.mo === mo), v = m ? m.said : 0;
+      return `<span class="yr-bar${m === d.topMonth ? ' on' : ''}"><i style="height:${v ? Math.max(4, Math.round(v / max * 100)) : 0}%"></i><b>${_ME(memMonthLabel(y, mo).slice(0, 3))}</b></span>`;
+    }).join('');
+    cards.push(head(t('yr.month', { month: memMonthLabel(y, d.topMonth.mo, true) })) + `<div class="yr-sub">${_ME(memNMsgs(d.topMonth.said))}</div><div class="yr-bars" aria-hidden="true">${bars}</div>`);
+  }
+  if (d.busy >= 0) {
+    const items = memDayItems(model, d.busy, 40);
+    const start = items.length > 3 ? Math.floor(Math.random() * (items.length - 2)) : 0;
+    cards.push(head(t('yr.busiest')) + big(memDayLabel(d.busy), memNMsgs(d.busyN)) +
+      `<div class="mem-bubbles">${items.slice(start, start + 3).map(i => memBubble(i)).join('')}</div>` +
+      `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.busy}">${_ME(t('mem.openDay'))} →</button></div>`);
+  }
+  if (d.streak > 1) cards.push(head(t('yr.streak')) + big(t('st.nDays', { n: d.streak.toLocaleString() }),
+    t('mem.range', { from: memDayLabel(d.streakTo - d.streak + 1), to: memDayLabel(d.streakTo) })) +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.streakTo - d.streak + 1}">${_ME(t('mem.openDay'))} →</button></div>`);
+  const w = memWordsReady(), part = w && w.parts.find(p => p.kind === 'year' && p.label === String(y));
+  if (part && part.items.length) cards.push(head(t('yr.words', { y })) + '<ol class="st-wl yr-wl">' + part.items.slice(0, 5).map(it =>
+    `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button></li>`).join('') + '</ol>');
+  if (d.pool.length) cards.push(head(t('yr.photos', { y })) + '<div class="yr-photos">' + _yrSome(d.pool, 6).map(i => {
+    const f = state.messages[i].attachment;
+    return `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
+  }).join('') + '</div>');
+  if (d.burst) cards.push(head(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: d.burst.ratio >= 10 ? Math.round(d.burst.ratio) : d.burst.ratio.toFixed(1) })) +
+    (d.burst.topics && d.burst.topics.length ? `<div class="yr-sub">${_ME(d.burst.topics.join(' · '))}</div>` : '') +
+    `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.burst.from}">${_ME(t('mem.openDay'))} →</button></div>`);
+  if (isGroupChat() && d.people.length > 1) cards.push(head(t('yr.people')) + '<ol class="st-wl yr-wl">' + d.people.slice(0, 5).map(p =>
+    `<li><span class="mem-phrase">${_ME(getResolvedDisplayName(p.name) || p.name)}</span><span class="mem-dim">${p.n.toLocaleString()}</span></li>`).join('') + '</ol>' +
+    (d.joined.length ? `<div class="yr-sub">${_ME(t('yr.joined', { names: d.joined.slice(0, 8).map(n => getResolvedDisplayName(n) || n).join(', ') }))}</div>` : ''));
+  const lastItems = memDayItems(model, d.lastDay, 1e6);
+  if (lastItems.length && d.lastDay !== d.firstDay) {
+    const last = lastItems[lastItems.length - 1];
+    cards.push(head(t('yr.last', { y })) + `<div class="mem-dim yr-when">${_ME(memDayLabel(d.lastDay, true))}</div>` +
+      `<div class="mem-bubbles">${memAround(model, last, 2, 0).map(i => memBubble(i)).join('')}</div>` +
+      `<div class="mem-acts"><button type="button" class="mem-link" data-mem-go="${last}">${_ME(t('yr.readOn'))} →</button></div>`);
+  }
+  return cards;
+}
+/* Years that have something said, newest first. */
+function memReviewYears() {
+  const model = memModel();
+  return model.years.filter(y => y.said > 0).map(y => y.y).reverse();
+}
+function yrOpen(y, at) {
+  const d = memYearData(y);
+  if (!d) return;
+  memWords();                                  // warm "Our words" for the words card next time
+  const host = $('analytics');
+  yrClose(true);
+  _yr.y = y; _yr.cards = memYearCards(d); _yr.i = Math.min(Math.max(0, at || 0), _yr.cards.length - 1); _yr.resume = false; _yr.gen = state.loadGen;
+  const v = _yr.el = document.createElement('div');
+  v.className = 'yr-view';
+  v.dataset.ownEsc = '1';                     // Esc closes the year, not Memories (06-focus-and-keys.js)
+  v.setAttribute('role', 'dialog');
+  v.setAttribute('aria-modal', 'true');
+  v.setAttribute('aria-label', t('yr.title', { y }));
+  v.innerHTML = `<div class="yr-top"><div class="yr-segs">${_yr.cards.map((_, k) => `<button type="button" class="yr-seg" data-yr-to="${k}" aria-label="${_ME(t('yr.card', { i: k + 1, n: _yr.cards.length }))}"><i></i></button>`).join('')}</div>` +
+    `<button type="button" class="icon-btn yr-close" data-yr-close="1" title="${_ME(t('btn.close'))}" aria-label="${_ME(t('btn.close'))}">${icon('close')}</button></div>` +
+    `<div class="yr-stage"><button type="button" class="yr-nav" data-yr-step="-1" aria-label="${_ME(t('yr.prev'))}">‹</button>` +
+    `<section class="yr-card" id="yr-card" tabindex="-1" aria-live="polite"></section>` +
+    `<button type="button" class="yr-nav" data-yr-step="1" aria-label="${_ME(t('yr.next'))}">›</button></div>` +
+    `<div class="yr-foot"><span class="mem-dim" id="yr-count"></span><button type="button" class="mem-link" data-yr-print="1">${icon('print')} ${_ME(t('yr.print'))}</button></div>`;
+  for (const el of host.children) if (el !== v) el.inert = true;      // the rest of Memories waits underneath
+  host.appendChild(v);
+  v.addEventListener('click', yrClick);
+  v.addEventListener('keydown', yrKey);
+  v.addEventListener('pointerdown', e => { _yr.px = e.clientX; _yr.py = e.clientY; });
+  v.addEventListener('pointerup', e => {
+    if (_yr.px == null || e.pointerType === 'mouse') return;
+    const dx = e.clientX - _yr.px, dy = e.clientY - _yr.py;
+    _yr.px = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { _yr.swiped = true; yrShow(_yr.i + (dx < 0 ? 1 : -1)); }
+  });
+  yrShow(_yr.i);
+}
+function yrShow(i) {
+  if (!_yr.el) return;
+  _yr.i = Math.min(Math.max(0, i), _yr.cards.length - 1);
+  const card = _yr.el.querySelector('#yr-card');
+  card.innerHTML = _yr.cards[_yr.i];
+  card.dataset.card = String(_yr.i);
+  _yr.el.querySelectorAll('.yr-seg').forEach((s, k) => { s.classList.toggle('done', k < _yr.i); s.classList.toggle('on', k === _yr.i); s.setAttribute('aria-current', k === _yr.i ? 'step' : 'false'); });
+  _yr.el.querySelector('[data-yr-step="-1"]').disabled = _yr.i === 0;
+  _yr.el.querySelector('[data-yr-step="1"]').disabled = _yr.i === _yr.cards.length - 1;
+  $('yr-count').textContent = t('yr.card', { i: _yr.i + 1, n: _yr.cards.length });
+  card.querySelectorAll('img[data-mem-src], video[data-mem-video]').forEach(_memLoadImg);
+  // Focus stays in the year: on the card when it was elsewhere, or on a ‹ ›
+  // that has just been disabled at the first / last card (a disabled button
+  // drops focus to <body>, and the keys and Esc would then go to Memories).
+  const ae = document.activeElement;
+  if (!ae || ae.disabled || !_yr.el.contains(ae)) card.focus({ preventScroll: true });
+}
+function yrClose(quiet) {
+  if (!_yr.el) return;
+  const host = $('analytics');
+  _yr.el.remove();
+  _yr.el = null;
+  for (const el of host.children) el.inert = false;
+  if (!quiet) { const b = $('an-body').querySelector(`[data-mem-year="${_yr.y}"]`); if (b) b.focus(); }
+}
+function yrClick(e) {
+  const el = e.target.closest('button, a, [data-mem-go], [data-mem-day], [data-mem-photo], video, audio');
+  if (el && el.dataset) {
+    const d = el.dataset;
+    if (d.yrClose) { yrClose(); return; }
+    if (d.yrStep) { yrShow(_yr.i + parseInt(d.yrStep, 10)); return; }
+    if (d.yrTo) { yrShow(parseInt(d.yrTo, 10)); return; }
+    if (d.yrPrint) { yrPrint(); return; }
+    // A door to the chat: "Back to Memories" comes back to this card.
+    if (d.memGo !== undefined || d.memDay !== undefined) _yr.resume = true;
+    if (typeof _mem.click === 'function') _mem.click(e);
+    if (_yr.el) _yr.resume = false;            // still here: the door went nowhere (memGoTo closes Memories at once)
+    return;
+  }
+  if (_yr.swiped) { _yr.swiped = false; return; }
+  // A tap on the card itself: the left third goes back, the rest forward (as stories do).
+  const card = e.target.closest('.yr-card');
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  yrShow(_yr.i + (e.clientX < r.left + r.width / 3 ? -1 : 1));
+}
+function yrKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); yrClose(); return; }
+  if (e.target.matches && e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight' || (e.key === ' ' && !e.target.closest('button, a'))) { e.preventDefault(); yrShow(_yr.i + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); yrShow(_yr.i - 1); }
+  else if (e.key === 'Home') { e.preventDefault(); yrShow(0); }
+  else if (e.key === 'End') { e.preventDefault(); yrShow(_yr.cards.length - 1); }
+}
+/* Save as PDF: every card, one after another. */
+async function yrPrint() {
+  if (!_yr.el) return;
+  const all = document.createElement('div');
+  all.className = 'yr-all';
+  all.innerHTML = _yr.cards.map(c => `<section class="yr-card">${c}</section>`).join('');
+  _yr.el.appendChild(all);
+  await Promise.all([...all.querySelectorAll('img[data-mem-src]')].map(_memLoadImg));
+  document.body.classList.add('print-analytics', 'print-year');
+  window.addEventListener('afterprint', () => { document.body.classList.remove('print-analytics', 'print-year'); all.remove(); }, { once: true });
+  window.print();
+}
+/* Memories opening again after "Open in the chat" from a card: back to that card. */
+function yrResume() {
+  if (_yr.resume && _yr.y != null && _yr.gen === state.loadGen) { const y = _yr.y, i = _yr.i; _yr.resume = false; yrOpen(y, i); }
+  else _yr.resume = false;                      // another chat since: its own Memories, not this year
+}
+/* Ctrl+K "year": the newest year with something said (last year in January). */
+function yrOpenLatest() {
+  openAnalytics('story');
+  const ys = memReviewYears();
+  const now = new Date();
+  const y = ys.includes(now.getFullYear()) && now.getMonth() >= 11 ? now.getFullYear() : ys.find(v => v < now.getFullYear()) || ys[0];
+  if (y != null) setTimeout(() => yrOpen(y), 80);
+}
+/* ============================================================
+   WHAT YOU SAY MOST (2026-12-04). Lai: "your most commonly used word is too
+   simple … it doesn't recognise the most used word, the most used emoji, or
+   the most used 'bla bla bla' … in a real chat the most used words are not
+   so simple." A real chat is not a book: people laugh in a dozen spellings
+   (haha, hahahaha, 哈哈哈, lol, ㅋㅋㅋ, wkwk, 555), stretch words (sooo,
+   noooo), repeat them (bye bye, bla bla bla, 好好好), say whole messages
+   again and again ("ok", "on my way", "good night"), write Chinese without
+   spaces, mix languages in one line, and put skin tones, flags and joined
+   emoji (👨‍👩‍👧) that are several code points but one picture.
+
+   One sliced pass over the messages, then counting on integer ids:
+     tokens     — clauses (split at punctuation) of lower-cased NFC tokens;
+                  Han, kana, Thai, Lao, Khmer and Myanmar text through
+                  Intl.Segmenter (dictionary word breaks), everything else a
+                  Unicode word pattern. Links, e-mail addresses and @mentions
+                  are not words.
+     laughs     — recognised before anything else and counted as one family
+                  with their spellings; they never become "words".
+     stretched  — a letter run of 3+ folds to 2 ("soooo" → "soo"), so every
+                  stretch of a word counts as that word; the stretched
+                  spellings are listed on their own.
+     words      — total uses; stop words of ~12 languages, the little
+                  particles (lah, leh, 啦, 吧, よ…: listed on their own),
+                  numbers and single Han characters left out.
+     phrases    — 2–4 words in a row inside one clause, counted once per
+                  message (document frequency), Apriori-pruned: a 3-word
+                  phrase is counted only where both of its 2-word halves
+                  occur in ≥ 3 messages, a 4-word phrase only where both
+                  3-word halves do. A shorter phrase is dropped when a
+                  longer one holds ≥ 75 % of its uses ("see you" inside
+                  "see you tomorrow"). A 2-word phrase needs a word that is
+                  not a stop word; a longer one a word that is not a pronoun,
+                  article or preposition ("on my way" yes, "what are you" no).
+     sent most  — whole short messages (≤ 30 characters), normalised (case,
+                  spaces, end punctuation, stretched letters); emoji-only
+                  messages belong to the emoji.
+     emoji      — Intl.Segmenter graphemes: 👍🏽, 🇸🇬, 👨‍👩‍👧, 1️⃣ count as the one
+                  picture they are (variation selectors ignored); emoji next
+                  to each other are counted as combinations ("🙏🏻❤️", "😂😂😂").
+     repeats    — the same word 2+ times in a row ("bye bye", "no no no"),
+                  one word repeating its own syllable ("blablabla"), the
+                  same Han character 3+ times ("好好好"; 2 is ordinary word
+                  formation: 妈妈, 谢谢).
+   Everything for the whole chat and for each of the three people who said
+   most. What is never counted: events (calls, notices…), deleted messages,
+   hidden copies, hidden periods, files' names; the reader's hidden words
+   (✕) are out of every list.
+
+   Cost: O(T) for T tokens (one Map lookup per token, then integer keys),
+   O(B + B₃) for the bigram and Apriori-pruned trigram/4-gram tables, then
+   O(k log k) to rank the k candidates. Memory: an Int32 token stream and
+   the tables; the stream and the tables are dropped when the reading is
+   done (what is kept: the counts per word, the phrases that can be shown).
+   Runs in slices of ~25 ms (the page stays responsive) and only when the
+   Numbers page asks; cached per chat and corrections. The reader's ✕ is
+   applied afterwards, when the lists are made (_wsBoards), so it takes a
+   line away at once without reading the chat again.
+   ============================================================ */
+const _WS_SEGSCRIPT = /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]/;
+const _WS_ONECHAR = /^[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]$/;
+const _WS_NOISE = /https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|@\u2068[^\u2069]*\u2069|@[\p{L}\p{N}_.+-]+|\u2068|\u2069/giu;
+const _WS_EMOJI_ALL = /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3\u200D\u{1F3FB}-\u{1F3FF}]/gu;
+const _WS_HIRA = /^[\u3040-\u309F\u30FC]+$/;
+const _WS_CLAUSE = /[.,!?;:，。！？；：、…"“”()（）\[\]【】{}<>《》\n\r\t|\/\\*_#=+~～·•]+/;
+const _WS_WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}']*/gu;
+/* A token that is a laugh, in the spellings of the chats this viewer has
+   met: haha / hehe / hihi / lol / lmao / rofl / jaja / jeje / jsjs (es) /
+   kkkk (pt) / www (ja) / wkwk (id) / xaxa (el) / ахах (ru) / ههه (ar) /
+   חחח (he) / ㅋㅋ ㅎㅎ (ko) / 555 (th) / xd. */
+const _WS_LAUGH = /^(?:a?(?:h+a+){2,}h*|(?:h+e+){2,}h*|(?:h+i+){2,}h*|l+o+l+[sz]*|lmf?a+o+|rofl+|(?:j+a+){2,}j*|(?:j+e+){2,}j*|(?:js){2,}j?|k{3,}|w{3,}|(?:wk){2,}w?k*|(?:x+a+){2,}|а?(?:х+а+){2,}х*|ه{3,}|ח{3,}|[ㅋㅎ]{2,}|5{3,}|x+d+)$/u;
+const _WS_HANLAUGH = /[哈呵嘻嘿]{2,}/g;
+const _WS_LAUGHMOJI = /\u{1F602}|\u{1F923}|\u{1F606}|\u{1F639}/gu;      // 😂 🤣 😆 😹
+/* Laughs in one message, by the same rules as the word engine (the Laughs
+   tile and the side-by-side table use it, so the numbers agree). O(length). */
+function wsLaughCount(tx) {
+  const s = tx.toLowerCase();
+  let n = (s.match(_WS_HANLAUGH) || []).length + (s.match(_WS_LAUGHMOJI) || []).length;
+  _WS_WORD.lastIndex = 0;
+  let w;
+  while ((w = _WS_WORD.exec(s))) if (_WS_LAUGH.test(w[0].replace(/'+$/, ''))) n++;
+  return n;
+}
+const _WS_PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'yaar', 'yar',
+  '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '囉', '啰', '咧', '喲', '哟', '呐', '嗯', '嘅', '咩', '囖', 'よ', 'ね', 'わ', 'さ', 'な']);
+/* Stop words beyond WORD_STOP (English + Chinese, 10-numbers-albums.js):
+   contractions and chat filler, then compact lists for Malay/Indonesian,
+   Spanish, Portuguese, French, German, Italian, Dutch, Turkish, Russian,
+   Japanese and more Chinese (traditional too). The most frequent function
+   words only: enough that the list is about what a chat is about. */
+const _WS_STOP = new Set(('i\'m im i\'ve i\'ll i\'d you\'re you\'ve you\'ll it\'s that\'s there\'s what\'s don\'t doesn\'t didn\'t can\'t won\'t isn\'t aren\'t wasn\'t haven\'t let\'s ' +
+  'youre thats theres whats doesnt didnt cant wont isnt arent wasnt havent ' +
+  'ha ok okk oki okie okies okey kk k would could there here because cause cos coz gonna wanna gotta like oh ah eh uh um hmm hmmm mm u ur r pls plz thx ya yah yea yeh ' +
+  'something anything nothing much many every ever may might must shall while yet would\'ve got ' +
+  'yang dan di ke dari itu ini aku saya kamu awak dia kita kami mereka tak tidak nak mau dah sudah ada dengan untuk pun lagi je jer kan apa ni tu nya juga sama kalau tapi atau boleh akan masih saja aja gak ga nggak udah ' +
+  'de la que el en los se del las un por con una su para es al lo como más pero sus le ya fue este ha sí porque esta son muy sin ser también me hay todo nos eso esto yo mi te tu qué ' +
+  'do da em um para é com não uma os no na mais as dos ao ele das seu sua ou quando muito já eu só pelo isso ela você vc essa nem meu minha tá pra pq tb ' +
+  'le et les des du une est pour qui dans par plus pas au sur ne ce il je nous vous ils elle mais ou mon ma mes ton ta avec c\'est j\'ai ça ca aux été être fait tout bien oui non moi toi cette ces très ' +
+  'der die das und zu den von ist nicht mit es sich auf für ein eine als auch dem an er sie ich du wir ihr wie aber noch nach bei um aus wenn nur was oder hat haben bin bist sind war mal ja nein doch schon kann mir mich dich dir uns im zum dass hier jetzt ' +
+  'di il che per è non sono mi si ho ma ti con io del della cosa anche più gli sei nel questo poi sì già ' +
+  'het een van ik te dat je niet op aan met voor ook er maar om dan zijn wat nog bij ze al wel we kan als hij mijn jij heb naar dit nu nee hoe ' +
+  've bir bu ne için ben sen biz siz ama çok gibi mi mı daha var yok şey ile evet değil kadar sonra şimdi ' +
+  'и в не на я что он с как а то все она так его но да ты к у же вы за бы по только мне было вот от меня еще нет о из ну ли если уже или там это мы тебя ' +
+  'です ます この その それ これ ない ある いる する から まで こと もの よう ので けど でも だけ ' +
+  '我的 你的 他的 她的 就是 还是 没有 不是 一下 现在 然后 知道 觉得 已经 这样 那样 一样 的话 时候 不要 不会 可能 应该 真的 这么 那么 还有 其实 而且 或者 一起 有点 一点 只是 只有 是不是 有没有 要不要 ' +
+  '這個 那個 什麼 怎麼 為什麼 沒有 這樣 現在 覺得 已經 時候 還是 還有 這麼 那麼 應該 我們 你們 他們 一個').split(' '));
+/* Words that make a phrase hollow when they are all it has ("what are you"). */
+const _WS_FUNC = new Set(('i you he she it we they me him her us them my your his its our their a an the and or but of to in on at for with from by ' +
+  'is are was were be been am do does did have has had will would can could should this that these those what which who how when where why ' +
+  'so not no if then just there here it\'s i\'m don\'t u ur as all any ' +
+  '的 了 是 在 我 你 他 她 它 们 和 也 就 都 不 有 这 那 吗 呢 吧 啊 我们 你们 他们').split(' '));
+const _WS_START_EDGE = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'of', 'that', 'which', 'is', 'are', 'was', 'were', '的', '和']);
+const _WS_END_EDGE = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'my', 'your', 'his', 'her', 'our', 'their', 'is', 'are', 'was', 'were', 'be', 'i', 'if', 'that', 'so', 'the', '的', '和', '在', '是']);
+const _WS_SKIP_KINDS = new Set(['location', 'omitted', 'pending', 'view-once', 'deleted', 'poll', 'contact', 'vcard']);
+const _WS_EMOJI_TEST = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u;
+const _WS_ISEMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
+const _WS_PUNCT_ENDS = /^[\s.!?~,。！？～…'"]+|[\s.!?~,。！？～…'"]+$/g;
+let _wsGraph;
+function _wsGraphemes() {
+  if (_wsGraph === undefined) { try { _wsGraph = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (_) { _wsGraph = null; } }
+  return _wsGraph;
+}
+/* "soooo" → "soo": a letter run of 3+ folds to 2, in scripts that stretch
+   (Latin, Greek, Cyrillic; not digits — 555 is a laugh — and not Han, where
+   好好好 is a repeat). _wsUnstretch then decides "soo" → "so" when the chat
+   itself writes "so" (O(length) per stretched word). */
+const _WS_RUN3 = /([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])\1\1/u;
+const _WS_RUNS = /([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])\1{2,}/gu;
+function _wsFold(w) { return _WS_RUN3.test(w) ? w.replace(_WS_RUNS, '$1$1') : w; }
+/* The spellings a folded word could stand for: every doubled letter singled
+   in turn, then all of them ("noo" → "no"; "goood" → "good" stays "good"). */
+function _wsSingles(w) {
+  const out = [];
+  for (let k = 0; k + 1 < w.length; k++) if (w[k] === w[k + 1] && /\p{L}/u.test(w[k])) out.push(w.slice(0, k) + w.slice(k + 1));
+  const all = w.replace(/(\p{L})\1/gu, '$1');
+  if (all !== w && !out.includes(all)) out.push(all);
+  return out;
+}
+/* Merge stretched keys of a counter into the plain spelling the chat uses
+   more (O(keys × length)). */
+function _wsUnstretch(map, stretchedKeys) {
+  for (const k of stretchedKeys) {
+    if (!map.has(k)) continue;
+    let best = null, bn = 0;
+    for (const c of _wsSingles(k)) { const n = map.get(c) || 0; if (n > bn) { bn = n; best = c; } }
+    if (best) { map.set(best, bn + map.get(k)); map.delete(k); }
+  }
+}
+/* An emoji as it should be drawn: without variation selectors as a key,
+   with U+FE0F back on a lone character that would otherwise be text (❤). */
+function _wsEmojiShow(k) {
+  if (k.indexOf('\u20E3') > 0) return k.replace('\u20E3', '\uFE0F\u20E3');           // keycaps
+  return [...k].length === 1 && !/\p{Emoji_Presentation}/u.test(k) ? k + '\uFE0F' : k;
+}
+/* Words joined back: no space next to Han, kana, Thai… (they are written without). */
+function _wsJoin(ws) {
+  let s = '';
+  for (const w of ws) s += (s && !(_WS_SEGSCRIPT.test(s[s.length - 1]) || _WS_SEGSCRIPT.test(w[0])) ? ' ' : '') + w;
+  return s;
+}
+
+/* A small counter for string keys: the whole chat (all) and up to three people (by). */
+function _wsCtr() { return { all: new Map(), by: [new Map(), new Map(), new Map()] }; }
+function _wsAdd(c, g, key, n = 1) {
+  c.all.set(key, (c.all.get(key) || 0) + n);
+  if (g >= 0) c.by[g].set(key, (c.by[g].get(key) || 0) + n);
+}
+function _wsTop(map, k, min = 1, skip) {
+  const out = [];
+  for (const [key, n] of map) if (n >= min && !(skip && skip(key))) out.push([key, n]);
+  out.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  return out.slice(0, k);
+}
+
+/* The reading depends on the chat and its corrections, but not on the words
+   the reader left out (✕): those are applied when the lists are made
+   (_wsBoards, O(V + phrases)), so a ✕ takes a line away at once instead of
+   reading the chat again. The key: this chat + its corrections without
+   `words` (hashed, O(size of the corrections)). */
+function _wsBaseKey() {
+  const c = corrStore(false);
+  // Empty lists and the format number are left out, so "no corrections yet"
+  // and "an empty store made by the first ✕" are the same key.
+  const rest = {};
+  if (c) for (const k of Object.keys(c)) {
+    const v = c[k];
+    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
+    rest[k] = v;
+  }
+  const s = JSON.stringify(rest);
+  return `${state.loadGen}|${s.length}|${cyrb53(s)}`;
+}
+function wordStatsReady() {
+  const gen = dataGen();
+  if (_mem.ws && _mem.wsGen === gen) return _mem.ws;
+  if (_mem.wsRaw && _mem.wsRawKey === _wsBaseKey()) { _mem.ws = _wsBoards(_mem.wsRaw, hiddenWords() || new Set()); _mem.wsGen = gen; return _mem.ws; }
+  return null;
+}
+function wordStats() {
+  const ready = wordStatsReady();
+  if (ready) return Promise.resolve(ready);
+  const gen = dataGen(), key = _wsBaseKey();
+  if (_mem.wsJob && _mem.wsJobGen === gen) return _mem.wsJob;
+  _mem.wsJobGen = gen; _mem.wsPct = 0;
+  _mem.wsJob = _wsBuild(gen).then(raw => {
+    if (_mem.wsJobGen === gen) _mem.wsJob = null;
+    if (raw && gen === dataGen()) { _mem.wsRaw = raw; _mem.wsRawKey = key; }
+    return raw ? wordStatsReady() : null;
+  }).catch(e => {
+    console.error('[numbers] word statistics failed', e);
+    if (_mem.wsJobGen === gen) _mem.wsJob = null;
+    return null;
+  });
+  return _mem.wsJob;
+}
+
+async function _wsBuild(gen) {
+  const model = memModel();
+  const msgs = state.messages, N = msgs.length;
+  const seg = _memSegmenter(), graph = _wsGraphemes();
+  const pct = p => { _mem.wsPct = p; const el = document.getElementById('st-say-pct'); if (el) el.textContent = t('st.say.reading', { pct: p }); };
+  let t0 = performance.now();
+  const ok = i => {
+    const m = msgs[i];
+    if (!_memSaid(m) || m.isDeleted || _WS_SKIP_KINDS.has(m.kind)) return '';
+    const k = model.msgDay[i] - model.d0;
+    if (k < 0 || k >= model.D || model.hid[k]) return '';
+    return memOwnText(m);
+  };
+  // The three people who said most (by counted messages): O(n).
+  const per = new Map();
+  for (let i = 0; i < N; i++) if (ok(i)) per.set(msgs[i].sender, (per.get(msgs[i].sender) || 0) + 1);
+  const people = [...per.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const shown = people.length > 1 ? people.slice(0, 3) : [];
+  const groupOf = new Map(shown.map((p, g) => [p, g]));
+
+  const laughs = _wsCtr(), repeats = _wsCtr(), stretched = _wsCtr(), particles = _wsCtr(), sent = _wsCtr(), emoji = _wsCtr(), combos = _wsCtr();
+  const laughN = [0, 0, 0, 0];               // all, then per person
+  const sentStretched = new Set(), wordStretched = new Set();
+  // @mentions by name ("@Mei Ling"): the names of this chat, longest first.
+  const names = [...new Set(state.senders.concat(state.senders.map(n => getResolvedDisplayName(n) || n)))].filter(Boolean).map(n => '@' + n.toLowerCase()).sort((a, b) => b.length - a.length);
+  const ids = new Map(), words = [];
+  let stream = new Int32Array(1 << 16), len = 0;
+  const push = v => { if (len === stream.length) { const x = new Int32Array(len * 2); x.set(stream); stream = x; } stream[len++] = v; };
+  const msgG = [];                           // group of each tokenised message (−1: someone else)
+  const idOf = w => { let id = ids.get(w); if (id === undefined) { id = words.length; ids.set(w, id); words.push(w); } return id; };
+
+  for (let i = 0; i < N; i++) {
+    if ((i & 63) === 63 && performance.now() - t0 > 24) {          // slices of ~25 ms, whatever the text
+      pct(Math.round(i / N * 85));
+      await yieldToUI();
+      if (gen !== dataGen()) return null;
+      t0 = performance.now();
+    }
+    const raw = ok(i);
+    if (!raw) continue;
+    const g = groupOf.has(msgs[i].sender) ? groupOf.get(msgs[i].sender) : -1;
+    let s = raw.normalize('NFC');
+    // Emoji, as pictures (graphemes), and the ones sent side by side.
+    if (graph && _WS_EMOJI_TEST.test(s)) {
+      let run = [];
+      const flush = () => {
+        if (run.length >= 2) {
+          const same = run.every(e => e === run[0]);
+          if (same) _wsAdd(combos, g, run[0].repeat(Math.min(3, run.length)));
+          else if (run.length <= 4) _wsAdd(combos, g, run.join(''));
+        }
+        run = [];
+      };
+      for (const { segment: gr } of graph.segment(s)) {
+        if (_WS_ISEMOJI.test(gr) && !/^[0-9#*\u00A9\u00AE\u2122]$/.test(gr)) {   // © ® ™ written as text are not emoji
+          const k = gr.replace(/\uFE0F/g, '');
+          _wsAdd(emoji, g, k);
+          if (_WS_LAUGHMOJI.test(k)) { _wsAdd(laughs, g, k); laughN[0]++; if (g >= 0) laughN[g + 1]++; }
+          _WS_LAUGHMOJI.lastIndex = 0;
+          run.push(_wsEmojiShow(k));
+        } else if (!/^\s$/.test(gr)) flush();
+      }
+      flush();
+    }
+    // The whole message, when short: what is sent again and again.
+    if (s.length <= 30) {
+      const k0 = s.toLowerCase().replace(/\s+/g, ' ').replace(_WS_PUNCT_ENDS, ''), key = _wsFold(k0);
+      if (key !== k0) sentStretched.add(key);
+      if (key && !/https?:|www\./.test(key) && key.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\p{M}\u200D\u20E3\s]/gu, '') ) _wsAdd(sent, g, key);
+    }
+    s = s.toLowerCase();
+    if (s.indexOf('@') >= 0) for (const nm of names) if (s.indexOf(nm) >= 0) s = s.split(nm).join(' ');
+    if (graph && _WS_EMOJI_TEST.test(s)) s = s.replace(_WS_EMOJI_ALL, ' ');
+    if (s.indexOf('@') >= 0 || s.indexOf('http') >= 0 || s.indexOf('www.') >= 0 || s.indexOf('\u2068') >= 0) s = s.replace(_WS_NOISE, ' ');
+    if (s.indexOf('’') >= 0) s = s.replace(/’/g, "'");
+    // Han laughs (哈哈哈) and repeats (好好好) before the segmenter splits them.
+    if (_WS_SEGSCRIPT.test(s)) {
+      s = s.replace(_WS_HANLAUGH, m => { _wsAdd(laughs, g, m); laughN[0]++; if (g >= 0) laughN[g + 1]++; return ' , '; });
+      s = s.replace(/(\p{Script=Han})\1{2,}/gu, (m, c) => { _wsAdd(repeats, g, c + c + c); return ' , '; });
+    }
+    msgG.push(g);
+    for (const part of s.split(_WS_CLAUSE)) {
+      if (!part.trim()) continue;
+      const toks = [];
+      if (seg && _WS_SEGSCRIPT.test(part)) { for (const x of seg.segment(part)) if (x.isWordLike) toks.push(x.segment); }
+      else { _WS_WORD.lastIndex = 0; let w; while ((w = _WS_WORD.exec(part))) toks.push(w[0].replace(/^'+|'+$/g, '')); }
+      let prev = '', reps = 1;
+      const endRun = () => {
+        if (reps >= 2 && prev && !/^\d+$/.test(prev)) _wsAdd(repeats, g, Array(Math.min(3, reps)).fill(prev).join(' '));
+      };
+      for (const w0 of toks) {
+        if (!w0) continue;
+        if (_WS_LAUGH.test(w0)) {
+          _wsAdd(laughs, g, w0); laughN[0]++; if (g >= 0) laughN[g + 1]++;
+          endRun(); prev = ''; reps = 1; push(-1); continue;     // a laugh ends a phrase
+        }
+        const w = _wsFold(w0);
+        if (w !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0); }
+        if (_WS_PARTICLES.has(w)) _wsAdd(particles, g, w);
+        else if (/^(\p{L}{2,4})\1{2,}$/u.test(w)) _wsAdd(repeats, g, w);   // blablabla, nonono
+        if (w === prev) { reps++; continue; }              // "bla bla bla" is one "bla" (and a repeat)
+        endRun(); prev = w; reps = 1;
+        push(idOf(w));
+      }
+      endRun();
+      push(-1);
+    }
+    push(-2);
+  }
+  const V = words.length;
+  // "soo" → "so", "okk" → "ok" where the chat writes the plain spelling more:
+  // every stretched id points at its plain one, in the stream too.
+  const canon = new Int32Array(V);
+  {
+    const raw = new Int32Array(V);
+    for (let x = 0; x < len; x++) if (stream[x] >= 0) raw[stream[x]]++;
+    for (let id = 0; id < V; id++) canon[id] = id;
+    for (const w of wordStretched) {
+      const id = ids.get(w);
+      let best = -1, bn = 0;
+      for (const c of _wsSingles(w)) { const j = ids.get(c); if (j !== undefined && raw[j] > bn) { bn = raw[j]; best = j; } }
+      if (best >= 0) canon[id] = best;
+    }
+    if (wordStretched.size) for (let x = 0; x < len; x++) if (stream[x] >= 0) stream[x] = canon[stream[x]];
+  }
+  // Whole messages: "soo tired" → "so tired" word by word where the chat
+  // writes the plain word, then the whole message's own plain spelling.
+  for (const m of [sent.all, ...sent.by]) {
+    for (const k of sentStretched) {
+      const n = m.get(k);
+      if (!n) continue;
+      const k2 = k.split(' ').map(x => { const id = ids.get(x); return id === undefined ? x : words[canon[id]]; }).join(' ');
+      if (k2 !== k) { m.set(k2, (m.get(k2) || 0) + n); m.delete(k); }
+    }
+    _wsUnstretch(m, sentStretched);
+  }
+  // Words: total uses, everyone and each person.
+  const cnt = [new Int32Array(V), new Int32Array(V), new Int32Array(V), new Int32Array(V)];
+  {
+    let q = 0, g = msgG[0];
+    for (let x = 0; x < len; x++) {
+      const v = stream[x];
+      if (v === -2) { g = msgG[++q]; continue; }
+      if (v < 0) continue;
+      cnt[0][v]++;
+      if (g >= 0) cnt[g + 1][v]++;
+    }
+  }
+  const isStop = new Uint8Array(V), isFunc = new Uint8Array(V), okWord = new Uint8Array(V);
+  for (let id = 0; id < V; id++) {
+    const w = words[id];
+    const stop = WORD_STOP.has(w) || _WS_STOP.has(w);
+    isStop[id] = stop ? 1 : 0;
+    isFunc[id] = _WS_FUNC.has(w) || _MEM_EDGE_STOP.has(w) ? 1 : 0;
+    okWord[id] = !stop && !_WS_PARTICLES.has(w) && !/^[\d']+$/.test(w) && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
+  }
+  if (gen !== dataGen()) return null;
+  pct(86);
+  await yieldToUI();
+  t0 = performance.now();
+
+  // Phrases: document frequency (once per message), Apriori-pruned. Keys
+  // are integers: a 2-word phrase a·V+b, a 3-word one (its first two words'
+  // phrase)·V+c, a 4-word one (its first three's)·V+d — no strings built.
+  const MIN = 3;
+  const K = [null, null, new Map(), new Map(), new Map()];
+  const PH = { toks: [], n: [new Int32Array(1024), new Int32Array(1024), new Int32Array(1024), new Int32Array(1024)], last: new Int32Array(1024) };
+  const tokGood = new Uint8Array(V);
+  for (let id = 0; id < V; id++) tokGood[id] = cnt[0][id] >= MIN && !/^\d+$/.test(words[id]) ? 1 : 0;
+  const freq = p => p !== undefined && PH.n[0][p] >= MIN;
+  const p2 = (a, b) => K[2].get(a * V + b);
+  const p3 = (a, b, c) => { const x = p2(a, b); return x === undefined ? undefined : K[3].get(x * V + c); };
+  const pidOf = tk => (tk.length === 2 ? p2(tk[0], tk[1]) : tk.length === 3 ? p3(tk[0], tk[1], tk[2]) : undefined);
+  for (let n = 2; n <= 4; n++) {
+    let q = 0, g = msgG[0], cs = 0;          // cs: start of the current clause
+    for (let x = 0; x < len; x++) {
+      if ((x & 0xFFF) === 0xFFF && performance.now() - t0 > 24) {
+        pct(86 + Math.round(((n - 2) + x / len) / 3 * 13));
+        await yieldToUI();
+        if (gen !== dataGen()) return null;
+        t0 = performance.now();
+      }
+      const v = stream[x];
+      if (v === -2) { g = msgG[++q]; cs = x + 1; continue; }
+      if (v === -1) { cs = x + 1; continue; }
+      if (x - cs + 1 < n) continue;
+      let good = true;
+      for (let k = x - n + 1; k <= x; k++) if (!tokGood[stream[k]]) { good = false; break; }
+      if (!good) continue;
+      let key;
+      if (n === 2) key = stream[x - 1] * V + v;
+      else if (n === 3) {
+        const ab = p2(stream[x - 2], stream[x - 1]);
+        if (!freq(ab) || !freq(p2(stream[x - 1], v))) continue;
+        key = ab * V + v;
+      } else {
+        const abc = p3(stream[x - 3], stream[x - 2], stream[x - 1]);
+        if (!freq(abc) || !freq(p3(stream[x - 2], stream[x - 1], v))) continue;
+        key = abc * V + v;
+      }
+      let p = K[n].get(key);
+      if (p === undefined) {
+        p = PH.toks.length; K[n].set(key, p); PH.toks.push(Array.from(stream.subarray(x - n + 1, x + 1)));
+        if (p === PH.last.length) {
+          const grow = a => { const y = new Int32Array(a.length * 2); y.set(a); return y; };
+          PH.last = grow(PH.last); PH.n = PH.n.map(grow);
+        }
+        PH.last[p] = -1;
+      }
+      if (PH.last[p] !== q) { PH.last[p] = q; PH.n[0][p]++; if (g >= 0) PH.n[g + 1][p]++; }
+    }
+    if (gen !== dataGen()) return null;
+    await yieldToUI();
+    t0 = performance.now();
+  }
+  stream = null;
+  const phraseOk = toks => {
+    if (_WS_START_EDGE.has(words[toks[0]]) || _WS_END_EDGE.has(words[toks[toks.length - 1]])) return false;
+    if (toks.length === 2) return toks.some(v => !isStop[v]);
+    return toks.some(v => !isFunc[v]);
+  };
+  // Only the phrases that can be shown are kept (the rest, and the key maps,
+  // are let go): each with its counts and, for 3–4 words, the two shorter
+  // phrases inside it (as indexes into the kept list, −1 when not kept).
+  const keep = new Int32Array(PH.toks.length).fill(-1), ph = [];
+  for (let p = 0; p < PH.toks.length; p++) if (PH.n[0][p] >= MIN && phraseOk(PH.toks[p])) { keep[p] = ph.length; ph.push({ toks: PH.toks[p], n: [PH.n[0][p], PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1 }); }
+  for (const x of ph) {
+    if (x.toks.length < 3) continue;
+    const l = pidOf(x.toks.slice(0, -1)), r = pidOf(x.toks.slice(1));
+    if (l !== undefined) x.l = keep[l];
+    if (r !== undefined) x.r = keep[r];
+  }
+  _mem.wsPct = 100;
+  return { V, words, ids, cnt, okWord, ph, shown, sent, emoji, combos, laughs, laughN, repeats, stretched, particles, MIN };
+}
+
+/* The lists, with the words the reader left out (✕) taken away: words,
+   phrases holding one, and any list line that is one. O(V log V + c·L). */
+function _wsBoards(raw, hidden) {
+  const { V, words, ids, cnt, okWord, ph, shown, sent, emoji, combos, laughs, laughN, repeats, stretched, particles, MIN } = raw;
+  const hidId = new Uint8Array(V);
+  for (const w of hidden) { const id = ids.get(w); if (id !== undefined) hidId[id] = 1; }
+  const skip = k => hidden.has(k);
+  const phraseText = toks => _wsJoin(toks.map(v => words[v]));
+  const ok = ph.map(x => !x.toks.some(v => hidId[v]) && !hidden.has(phraseText(x.toks)));
+  // A shorter phrase living ≥ 75 % inside a longer one gives way to it: O(c).
+  const inside = new Uint8Array(ph.length);
+  ph.forEach((x, p) => {
+    if (!ok[p]) return;
+    for (const sub of [x.l, x.r]) if (sub >= 0 && x.n[0] >= 0.75 * ph[sub].n[0]) inside[sub] = 1;
+  });
+  const board = (gi) => {
+    const c = cnt[gi];
+    const w = [];
+    for (let id = 0; id < V; id++) if (okWord[id] && !hidId[id] && c[id] >= (gi ? 2 : MIN)) w.push(id);
+    w.sort((a, b) => c[b] - c[a]);
+    const weight = p => ph[p].n[gi] * (1 + 0.25 * (ph[p].toks.length - 2));
+    const ranked = [];
+    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && ph[p].n[gi] >= MIN) ranked.push(p);
+    ranked.sort((a, b) => weight(b) - weight(a));
+    // Two phrases sharing all but one word ("我们去老地方" / "去老地方吧") are
+    // one phrase said two ways: the one ranked first speaks for both. O(k²·L), k ≤ 15.
+    const top = [];
+    const shares = (x, y) => {
+      const need = Math.min(x.length, y.length) - 1;
+      if (need < 2) return false;
+      for (let i = 0; i + need <= x.length; i++) {
+        const sub = ',' + x.slice(i, i + need).join(',') + ',';
+        if ((',' + y.join(',') + ',').includes(sub)) return true;
+      }
+      return false;
+    };
+    for (const p of ranked) { if (top.length >= 15) break; if (!top.some(q => shares(ph[p].toks, ph[q].toks))) top.push(p); }
+    const sm = gi ? sent.by[gi - 1] : sent.all;
+    const pick = ctr => (gi ? ctr.by[gi - 1] : ctr.all);
+    return {
+      words: w.slice(0, gi ? 15 : 80).map(id => [words[id], c[id]]),   // 80: the word cloud below uses them too
+      phrases: top.map(p => [phraseText(ph[p].toks), ph[p].n[gi]]),
+      sent: _wsTop(sm, 15, MIN, skip),
+      emoji: _wsTop(pick(emoji), 24, 1, skip).map(([k, n]) => [_wsEmojiShow(k), n]),
+      combos: _wsTop(pick(combos), 8, 2),
+      laughs: { n: laughN[gi], top: _wsTop(pick(laughs), 6) },
+      repeats: _wsTop(pick(repeats), 8, 2, skip),
+      stretched: _wsTop(pick(stretched), 8, 2, skip),
+      particles: _wsTop(pick(particles), 8, MIN, skip),
+    };
+  };
+  return { all: board(0), by: shown.map((name, g) => ({ name, b: board(g + 1) })) };
+}
+
+/* ---- The card on the Numbers page -------------------------------------- */
+const _WS_TABS = ['words', 'phrases', 'sent', 'emoji', 'expr'];
+function _wsList(list, opts = {}) {
+  if (!list.length) return '';
+  const max = list[0][1] || 1;
+  return `<ol class="st-rank${opts.cls ? ' ' + opts.cls : ''}">` + list.map(([w, n]) => {
+    const pct = Math.max(4, Math.round(n / max * 100));
+    const show = truncateText(w, 40);
+    return `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(w)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(show)}</button>` +
+      `<span class="st-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="st-n">${n.toLocaleString()}</span>` +
+      (opts.hide === false ? '' : memHideBtn('data-mem-hide-word', w, 'mem.words.hide')) + '</li>';
+  }).join('') + '</ol>';
+}
+function _wsBody(b, tab) {
+  const none = `<p class="mem-dim">${_ME(t('st.say.none'))}</p>`;
+  if (tab === 'words') return _wsList(b.words.slice(0, 15)) || none;
+  if (tab === 'phrases') return _wsList(b.phrases) || none;
+  if (tab === 'sent') return _wsList(b.sent) || none;
+  if (tab === 'emoji') {
+    if (!b.emoji.length) return none;
+    return '<div class="st-emoji">' + b.emoji.map(([e, n]) => `<button type="button" class="st-e" data-mem-search="${_ME(e)}" title="${_ME(t('analytics.wordTitle', { n: n.toLocaleString() }))}"><span class="st-e-g">${_ME(e)}</span><span class="mem-dim">${n.toLocaleString()}</span></button>`).join('') + '</div>' +
+      (b.combos.length ? `<h4 class="st-sub">${_ME(t('st.say.combos'))}</h4>` + _wsList(b.combos, { cls: 'st-rank-emoji', hide: false }) : '');
+  }
+  let h = '';
+  if (b.laughs.n) h += `<h4 class="st-sub">${_ME(t('st.say.laughs', { n: b.laughs.n.toLocaleString() }))}</h4>` + _wsList(b.laughs.top, { hide: false });
+  if (b.repeats.length) h += `<h4 class="st-sub">${_ME(t('st.say.repeats'))}</h4>` + _wsList(b.repeats);
+  if (b.stretched.length) h += `<h4 class="st-sub">${_ME(t('st.say.stretched'))}</h4>` + _wsList(b.stretched);
+  if (b.particles.length) h += `<h4 class="st-sub">${_ME(t('st.say.particles'))}</h4>` + _wsList(b.particles);
+  return h || none;
+}
+function statsSayInner() {
+  const r = wordStatsReady();
+  if (!r) return `<p class="mem-dim" id="st-say-pct" role="status">${_ME(t('st.say.reading', { pct: _mem.wsPct || 0 }))}</p>`;
+  const tab = _WS_TABS.includes(_mem.stTab) ? _mem.stTab : 'words';
+  const who = _mem.stWho >= 0 && _mem.stWho < r.by.length ? _mem.stWho : -1;
+  const labels = { words: 'st.say.words', phrases: 'st.say.phrases', sent: 'st.say.sent', emoji: 'st.say.emoji', expr: 'st.say.expr' };
+  let h = `<div class="mem-tabs st-tabs" role="tablist" aria-label="${_ME(t('st.say.title'))}">` + _WS_TABS.map(k =>
+    `<button type="button" role="tab" class="mem-tab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" data-st-tab="${k}">${_ME(t(labels[k]))}</button>`).join('') + '</div>';
+  if (r.by.length) h += '<div class="mem-chips st-who">' + [-1, ...r.by.map((_, g) => g)].map(g =>
+    `<button type="button" class="mem-chip${g === who ? ' on' : ''}" aria-pressed="${g === who}" data-st-who="${g}">${_ME(g < 0 ? t('mem.words.tabAll') : _stName(r.by[g].name))}</button>`).join('') + '</div>';
+  return h + `<div class="st-say-body" role="tabpanel">${_wsBody(who < 0 ? r.all : r.by[who].b, tab)}</div>`;
+}
+/* The card; starts the reading when it is not done yet, and fills itself in
+   when it is (if the Numbers page is still the one open). */
+function statsSay() {
+  if (!wordStatsReady()) wordStats().then(r => {
+    const el = document.getElementById('st-say');
+    if (el) el.innerHTML = r ? statsSayInner() : `<p class="mem-dim">${_ME(t('st.say.none'))}</p>`;   // a failed reading says so
+    // The word cloud lower on the page: the engine's words, or (if the
+    // reading failed) the plain count.
+    const cloud = document.getElementById('an-cloud');
+    if (cloud && !cloud.firstChild) cloud.innerHTML = anWordCloud(r ? r.all.words.slice(0, 80) : computeTopWords(80));
+  });
+  return `<h3 class="mem-h3">${_ME(t('st.say.title'))}</h3><p class="mem-lead">${_ME(t('st.say.lead'))}</p><div class="an-card st-say" id="st-say">${statsSayInner()}</div>`;
+}
+$('an-body').addEventListener('click', e => {
+  const el = e.target.closest('[data-st-tab],[data-st-who]');
+  if (!el) return;
+  if (el.dataset.stTab) _mem.stTab = el.dataset.stTab;
+  if (el.dataset.stWho !== undefined) _mem.stWho = parseInt(el.dataset.stWho, 10);
+  const box = document.getElementById('st-say');
+  if (!box) return;
+  box.innerHTML = statsSayInner();
+  const again = box.querySelector(el.dataset.stTab ? `[data-st-tab="${el.dataset.stTab}"]` : `[data-st-who="${el.dataset.stWho}"]`);
+  if (again) again.focus();
+});
 </script>
 </body>
 </html>

@@ -1271,6 +1271,69 @@ problems, clean up, update to the latest version".
 - **v2.1.0** (PR #13, Gemini/Antigravity's PR #14, this): package.json, ⓘ,
   RELEASE_NOTES (EN + 中文).
 
+## L-75 Memories feel the same after a few weeks; the most used words are too simple — **FIXED 2026-12-04**
+
+Lai: "not just yearly, but the whole memory thing needs a refinement and a boost
+in experience"; "people will read it every day and it feels boring after a few
+months"; "research the online tools and do a top-level statistics memory corner";
+"your most commonly used word is too simple … the most used word, the most used
+emoji, the most used 'bla bla bla' … very advanced algorithms may be required";
+"run edge cases as much as possible".
+
+- **Today's memory** (38-memories-daily.js): a different real moment every
+  morning, the same all day, never the same kind twice running, nothing again
+  until everything has been shown; kept messages come back after a week, a month,
+  three months, a year. Firsts / Milestones / Important days fold into "Your
+  chat at a glance". On this day widens to a week when empty.
+- **Year in review** (40-year-review.js): Story year heads, Today in Dec/Jan,
+  Ctrl+K "year"; keyboard, taps, swipes, Save as PDF, Back returns to the card.
+- **Days peek** (11-memories.js): read a day without leaving; keyboard grid.
+- **The chat in numbers** (39-stats-corner.js) at the top of Numbers, after a
+  look at WhatStats, Chatalyzer, Whally, Chatly, WaRecap and the Python
+  analyzers (most upload the chat or charge): tiles that open their day, side by
+  side per person.
+- **What you say most** (41-word-stats.js): words, phrases, whole messages sent
+  most, emoji as pictures + combinations, laughs in every spelling, repeats,
+  stretched words, little words — whole chat and each of three people; ✕ hides
+  everywhere; the word cloud uses the same list. Algorithms in DECISIONS.
+- **Found by the edge suite and fixed:** a message of 👍🏽 counted as a "sent
+  most" message (the skin-tone modifier is not a mark); the Laughs tile and the
+  laughs list counted differently (now one definition, `wsLaughCount`).
+- **Found, test-only:** a frozen test clock (`setFixedTime`) keeps
+  `isDomBusy()` true forever (`Date.now()` never passes the settle window), so
+  every `settle` waits 20 s; `test:memedges` uses `setSystemTime`. Not a product
+  bug (a reader's clock moves). `test:memories` and `test:story` now use it
+  too: 9 min 7 s → 26 s and 1 min 54 s → 16 s, same results.
+- `test:memedges` (122 checks): 1 message, 1 day, one voice, photos only, emoji
+  only, 中文 + 日本語, Singlish, 25 years, 29 Feb, 40 people, all hidden, calls,
+  100k characters, hard text, Year in review by hand at 360 px and in Chinese,
+  30 mornings on a two-week chat and on two years. `test:memories` T7 / T15
+  updated (a calendar click reads the day; Today's first heading).
+- **Found by the independent review (reviewer agent, before merge) and fixed**,
+  each with an X19 check that fails on the earlier build:
+  1. Numbers froze ~0.9 s at 123k on every open, ✕ and language switch (laughs,
+     words, emoji counted again for every message) → kept per message
+     (`_stTextOf`, a WeakMap checked against the text), read in idle time once
+     Memories opens (`statsPrefill`), cache key without the language: 890 → 25 ms.
+  2. ✕ did nothing on repeats ("bye bye", "blablabla"), stretched words and
+     little words, and each ✕ read the whole chat again → ✕ is applied when the
+     lists are made (`_wsBoards`), the reading is kept per chat + corrections
+     without the hidden words: a ✕ is instant.
+  3. Year in review: at the first / last card the disabled ‹ › dropped focus to
+     `<body>`, so ← did nothing and Esc closed Memories too → focus to the card.
+  4. Long laughs were one "hahahahaha…" key that searched for nothing; long
+     stretched words were cut with `.slice` → the real spelling is the key.
+  5. Hiding "so tired" came back through the "sooo tired" merge → ✕ after merging.
+  6. The year to go back to outlived its chat → kept only for the same chat.
+  7. A bookmark removed today stayed a "kept, coming back" memory → bookmarks
+     are part of the candidates' key.
+  8. "The first time you said…" scanned every message on each Today render →
+     kept per model and phrase.
+  9–12. Word-engine slices now ~25 ms by the clock (no task > 50 ms at 123k,
+     was 14 of 52–62 ms); the word cloud waits for the engine (the two lists
+     agreed only after a reopen); progress moves through the phrase passes;
+     © ® ™ written as text are not emoji.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

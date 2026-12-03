@@ -65,13 +65,28 @@ another chat.
 
 ### Memories
 
-On this day in earlier years. Your firsts — first message, first photo, first
+A different real moment every morning — on this day, this week years ago, a
+quiet ordinary day, the first time you said something you still say, a message
+you kept coming back a month later — the same all day, never the same kind twice
+running. On this day in earlier years. Your firsts — first message, first photo, first
 call. The chat as a story, month by month. *Our words*: the phrases only you
 two say. Every day on a calendar. Photos, voice notes, places and links in one
 place. And a keepsake book of your bookmarks, ready to print or save as a PDF.
 
 <p align="center">
   <img src="docs/images/memories.png" alt="Memories: on this day, firsts and milestones" width="100%">
+</p>
+
+Every year as a story you step through at your own pace (*▶ Your 2025*). And
+**the chat in numbers**: who says good morning first, who replies fastest, the
+longest run of days, and what you say most — words in a dozen languages,
+phrases, the messages you send again and again, emoji as you see them (skin
+tones, flags), laughs in every spelling from *haha* to 哈哈哈 to *wkwk*, and
+yes, *bla bla bla*.
+
+<p align="center">
+  <img src="docs/images/numbers.png" alt="What you say most: words, phrases, messages sent most, emoji and laughs, for the whole chat or each person" width="49%">
+  <img src="docs/images/year.png" alt="A year in review, one card at a time: the busiest day" width="49%">
 </p>
 
 ### Photos sent twice, quietly tidied

@@ -6,6 +6,83 @@ years from now with a different model.
 
 ---
 
+<<<<<<< HEAD
+## 2026-12-04 · v2.2.0: Memories that stay fresh for years, Year in review, "what you say most"
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, on top of v2.1.0 (PR #15). Lai's brief,
+in order: "a refinement plan, 2–3 hours is more feasible, refinement only + Yearly recap"; "not just yearly, the whole
+memory thing needs a refinement and a boost in experience"; "people may read it every day and feel bored after a few
+months"; "research the online tools and do a top-level statistics corner, such as the common words"; then the key
+criticism: "your most commonly used word is too simple — it doesn't recognise the most used word, emoji or 'bla bla bla'
+… very advanced algorithms may be required"; "run edge cases as much as possible". (Lai shared a screenshot of a real
+chat's Memories — private, never kept; every test and image uses synthetic chats.) Plan: `/root/.claude/plans/calm-roaming-unicorn.md`
+(M1–M5); decisions in DECISIONS 2026-12-04 (×4); L-75.
+
+**Done:**
+- **Today's memory** (11-memories.js): one real moment at the top of Today, a different one each morning, the same all
+  day. Eight "lenses" (On this day, this week years ago, a day that mattered, a first, a photo, "the first time you
+  said…", a kept message coming back on a widening schedule, a quiet ordinary day); a lens never runs two days in a row;
+  the pick is the least recently seen candidate (Story's seen list), so nothing repeats before the pool is used up.
+  "Another memory", ✕ (a correction), the `storyChanges` setting turns it off. No streaks, no badges, no nagging.
+- **Year in review** (new `40-year-review.js`): a year as cards at the reader's pace — numbers, first message, months,
+  busiest day, longest run, words of the year, photos, the most important day, who talked most / joined (groups), last
+  message. ‹ › / tap halves / swipe / ← →, Esc closes only the year (`data-own-esc`), Back from "Open in chat" returns
+  to the same card, Save as PDF prints every card. Never auto-advances.
+- **Days peek**: a day opens under the calendar instead of leaving Memories; days are keyboard-reachable (arrows by day).
+  Calendar `role="group"` (fixed the axe nested-interactive finding).
+- **The chat in numbers** (`39-stats-corner.js`): tiles (span, streak, busiest day, hour, first word of the day,
+  quickest reply, laughs, calls with time, longest message, words, media) + Side by side (rows nobody has are dropped).
+- **What you say most** (new `41-word-stats.js`, the answer to Lai's criticism): one sliced background pass with
+  `Intl.Segmenter` (words + graphemes) → Int32 token stream → words without stop words in ~12 languages (CJK by the
+  segmenter, hiragana-only and one-character noise dropped), **phrases of 2–4 words** (integer keys, Apriori pruning,
+  document frequency, sub-phrase suppression ≥ 75 %, "shares all but one word"), **whole messages sent again and again**,
+  **emoji as graphemes** (skin tones, flags, ZWJ families, keycaps; runs like 😂😂😂 and combos), **laughs** in 12+
+  spellings incl. 哈哈 / 555 / jajaja / ㅋㅋ / wkwk / 😂 (one `wsLaughCount` shared with the tile), **repeats**
+  ("no no no"), **stretched words** ("sooo" → so), little words / particles (lah, 啦, ね…). Links, e-mails, @mentions
+  and chat names never count. Everyone or one person; a tap searches; ✕ leaves a word out (a correction).
+  `computeTopWords` (Our words, Rewind) uses the same engine once ready.
+- **test:memedges** (new, 110 checks, CI shard 2): 1 message, 1 day, one voice, photos/emoji only, 中文 + 日本語,
+  Singlish, 25 years, 29 Feb, 40 people, all hidden, calls, 100k characters, the engine on hard text, Year in review by
+  hand (computer + 360 px + 中文), 30 mornings. Every page walked for `undefined|NaN|[object|Invalid Date` and overflow.
+- Manuals §10 (EN + ZH), README ×2 with `numbers.png` / `year.png` (tools/screenshots.mjs), RELEASE_NOTES, ARCHITECTURE,
+  src/README, v2.2.0 (package, ⓘ, Settings).
+
+**Measured:**
+- 180 mornings: old build — no headline any morning; new build — a headline every morning, 168 distinct of 180, the
+  same lens never twice in a row. memedges X18: 30 distinct mornings over two years, ≥ 4 lenses, stable within a day.
+- `wordStats` at 123k messages: ~2 s in the background in ~25 ms slices, no long task (> 50 ms); the stats corner's
+  pass 890 → 25 ms (per-message counts read in idle time once Memories opens).
+- Size: 4,203,435 → 4,300,212 bytes (+96,777, +2.3 %) before the merge of main (v2.1.1).
+- memories 63/63, memedges 122/122, story 15/15, truth 23/23, extremes 35/35, spacing 53/53, a11y 3/3, phone 36/36,
+  review 24/24, smoke 43/43, walk 36/36, features 22/22; check + lint clean.
+
+**Independent review before merge** (the `reviewer` agent, 12 findings; L-75 lists them): fixed all — the Numbers
+freeze, ✕ on repeats / stretched / little words (and ✕ no longer re-reads the chat), Year in review focus at its ends,
+long laughs as one "…" key, a hidden message coming back through the stretched merge, the year resuming in another
+chat, a removed bookmark returning, the phrase scan on every Today render, long slices, the cloud vs the card, progress,
+© ™ as emoji. memedges X19 checks each (5 of them fail on the earlier build; the reviewer's scripts showed the rest).
+
+**main moved meanwhile:** PR #16 / #17 (v2.1.1: Search and word indexes in a Worker, light-theme contrast, Safari
+`file://`, a Firefox + WebKit CI job) merged while this branch was open; merged into it (only the version conflicted;
+2.2.0 kept).
+
+**Known / honest:**
+- `test:a11y` once reported color-contrast on `#info-close` in the dark manual; three reruns passed. Likely a capture
+  mid theme transition (pre-existing, not from this round). If it recurs, wait for transitions before axe runs.
+- A frozen test clock (`page.clock.setFixedTime`) stops `Date.now`, so `isDomBusy()` never settles and each settle
+  waits its 20 s timeout. memedges, memories and story now use `setSystemTime` (time flows from the set moment):
+  memories 9 min 7 s → 26 s, story 1 min 54 s → 16 s, same results (63/63, 15/15). Use `setSystemTime` in new suites.
+- The 123k bench's ~110 ms frame gap is the idle search-index build, not the word engine.
+- CI on the merge commit (72aa7de) had two red jobs, both green on the next heads with the same code in those areas:
+  `test:glitch` G5 "right after clicking a search result" saw one 183 ms frame the browser spent in style / layout /
+  paint / GC (limit 150; locally 67 ms max, 47/47 twice) — the Numbers prefill was moved from chat load to the first
+  Memories open in case its allocations fed that GC; and WebKit `test:upgrades` U8 (the voice mini-player not shown
+  yet), from main's new cross-engine job. If either comes back, look at them first.
+- Lai's message "The edge cases you need to take into acco…" arrived cut off — ask what it was meant to say.
+
+**Next:** merge, release v2.2.0 (Actions → release). Then the plan's stretch items
+(album first photo / date divider over hidden copies; CSS fallbacks for `color-mix()` / `:has()`).
+=======
 ## 2026-11-29 · P3 (Inline Blob Web Worker + Firefox/WebKit CI), Visual Coherence Polish & Safari/WebKit `file://` Fixes
 
 **Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #16, on top of merged PR #14 P0–P2 and PR #15 v2.1.0). User approved continuing through P3 (#12–#13, including CSP `worker-src 'self' blob:`) plus a full visual/UX coherence audit of `whatsapp_viewer.html`.
@@ -30,6 +107,7 @@ years from now with a different model.
 **Not verified:** real physical iOS Safari `.opus` playback & touch pinch/swipe hardware gestures (verified via Playwright WebKit 26 + synthetic audio/EXIF/touch events).
 
 **Next:** CI run (including the new `cross-engine` Firefox + WebKit matrix) on PR #16 and merge.
+>>>>>>> origin/main
 
 ---
 

@@ -13,6 +13,7 @@ function openAnalytics(page) {
   // time we're rendering Memories again the affordance is redundant.
   hideChatBackPill();
   if (page) _mem.page = page;
+  statsPrefill();                           // Numbers' per-message counts, in idle time while Memories is read (39)
   $('an-body').innerHTML = '<div class="an-loading">' + escapeHtml(t('analytics.computing')) + '</div>';
   $('analytics').classList.add('open');
   holdFocusIn($('analytics'));            // keyboard stays in Memories (audit UI-03)
@@ -29,6 +30,7 @@ function openAnalytics(page) {
 }
 function closeAnalytics() {
   if ($('analytics').classList.contains('open')) _mem.scroll[_mem.page] = $('an-body').scrollTop;
+  if (typeof yrClose === 'function') yrClose(true);    // Year in review: reopened on "Back to Memories" when left for the chat
   releaseFocusFrom($('analytics'));
   $('analytics').classList.remove('open');
   if (_memIO) _memIO.disconnect();
@@ -346,7 +348,8 @@ function renderAnalytics() {
   // Hour: find max for scaling
   const maxHour = Math.max(...hourCounts);
 
-  let html = '';
+  // The chat in numbers, friendly and clickable, above the detailed charts (39-stats-corner.js).
+  let html = statsCorner({ hourCounts, dowCounts, responseStats: responseStatsFused, emojiList, senderEmojiCounts });
   // Distribution Bar
   const totalTypes = msgTypes.text + msgTypes.media + msgTypes.link + msgTypes.deleted;
   if (totalTypes > 0) {
@@ -585,9 +588,19 @@ function renderAnalytics() {
   }
 
   // ----- Word cloud / top words -----
-  // Token-frequency based, with stopwords filtered. Each word is sized
-  // by frequency, coloured deterministically by hash → palette.
-  const topWords = computeTopWords(80);
+  // The word engine's words (41-word-stats.js), the same as "What you say
+  // most" above: filled in when its background reading is done (statsSay),
+  // so the two never disagree and the page doesn't count words twice.
+  const wsr = typeof wordStatsReady === 'function' ? wordStatsReady() : null;
+  html += `<div id="an-cloud">${wsr ? anWordCloud(wsr.all.words.slice(0, 80)) : ''}</div>`;
+
+  // Calendar → the Days page; Rewind → the Today page (Phase 4).
+  return html;
+}
+/* The word cloud: each word sized by frequency, coloured deterministically
+   by hash → palette. '' when there are no words. */
+function anWordCloud(topWords) {
+  let html = '';
   if (topWords.length) {
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.topWords'))}</h4>`;
     html += `<div class="word-cloud">`;
@@ -604,8 +617,6 @@ function renderAnalytics() {
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
     html += '</div>';
   }
-
-  // Calendar → the Days page; Rewind → the Today page (Phase 4).
   return html;
 }
 
@@ -621,7 +632,12 @@ const WORD_STOP = new Set([
   // Chinese function words (one- and two-char)
   '的','了','是','在','我','你','他','她','它','们','和','或','但','如果','也','就','都','一','不','没','有','要','到','上','下','里','中','这','那','什么','怎么','为什么','谁','哪','吗','呢','吧','啊','哦','呀','嗯','哈','哈哈','好的','可以','可','能','会','已','还','又','再','只','很','非常','一些','一个','这个','那个','以','给','对','向','从','把','被','让','使','所以','因为','虽然','但是','如何','怎样','大家','你们','我们','他们','她们','咱们','自己','别','请','谢谢','不客气','早','晚','今天','明天','昨天',
 ]);
-function computeTopWords(n) {
+function computeTopWords(n, who) {
+  // The word engine's list once it has read the chat (41-word-stats.js):
+  // stretched spellings folded, laughs out, Chinese / Japanese / Thai cut
+  // into real words, ~12 languages' stop words.
+  const ws = who === undefined && typeof wordStatsReady === 'function' ? wordStatsReady() : null;
+  if (ws) return ws.all.words.slice(0, n);
   const STOP = new Set(WORD_STOP);
   const freq = new Map();
   const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
@@ -630,7 +646,8 @@ function computeTopWords(n) {
   if (hidden) for (const w of hidden) STOP.add(w);
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
-    if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text) continue;
+    if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text || m.hiddenCopy) continue;
+    if (who !== undefined && m.sender !== who) continue;     // one person's words (the stats corner)
     if (periods && inHiddenPeriod(m, periods)) continue;
     const t = m.text;
     const low = t.toLowerCase();

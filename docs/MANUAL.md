@@ -591,13 +591,29 @@ and the Rewind cards; the lines around a Rewind card name a file as "📷 Photo"
 "✨ Sticker", "🎤 Voice message". A click on a playing video stays in Memories;
 anywhere else on the card goes to the message.
 
-- **Today** — *On this day*: what was said on today's date in earlier years
-  (or the nearest day within three days), with **Another day** to pick a
-  date. Then **Firsts** (first message, photo, voice message, call…),
-  **Milestones** (the 1,000th message, years of the chat…), **Important days**
-  (days with far more messages than usual, automatically labelled with 1–2
-  distinctive topic words from that day — right-click a topic to search or hide
-  it), and **Rewind**: random moments, with **Shuffle**.
+- **Today** — first **Today's memory**: one real moment, different every
+  morning and the same all day. It comes through a different window each day —
+  *on this day*, *this week years ago*, *a day that mattered*, *a first*, *a
+  photo from a month*, *the first time you said …* (a phrase that keeps coming
+  back, with how often since), *a quiet day* (an ordinary exchange — most of a
+  life is ordinary days), and *kept, coming back*: a message you kept with ♡
+  returns about a week, a month, three months and a year later, then every
+  year. Never the same kind two days running, and nothing comes back until
+  everything else has been shown. **Another memory** shows the next one,
+  **✕** hides it for good. Then *On this day* (today's date in earlier years,
+  or the nearest day within three — a week when that is empty), with
+  **Another day** to pick a date. In December and January, **▶ Your {year}**
+  opens the year in review. **Your chat at a glance** holds **Firsts**,
+  **Milestones** and **Important days** (days with far more messages than
+  usual, labelled with 1–2 topic words — right-click a topic to search or
+  hide it); it remembers whether you left it open. Then **Rewind**: random
+  moments, with **Shuffle**.
+
+  *Why it changes:* a page that looks the same every morning stops being
+  read after a few weeks. So Memories changes what it shows, not what is
+  true: every moment is a real message, the numbers never move, and there are
+  no streaks, badges or reminders. Settings → **Memories show something
+  different each day** off brings back a page that stays the same.
 - **Story** — the chat month by month: how much was said, a word of the
   month, a photo and a line someone wrote, plus the month's important day and
   top topic when one stood out. The numbers never change, but the
@@ -608,20 +624,59 @@ anywhere else on the card goes to the message.
   a line for its month; **✕** hides a moment for good. Settings → **Story shows
   different moments each day** off brings back the fixed wall (the longest
   line of the busiest day). Nothing is ever made up: every line is a real
-  message you can tap to see in the chat.
+  message you can tap to see in the chat. Each year's heading has **▶ Your
+  {year}**: the **year in review**, one card at a time — the year in
+  numbers, its first message, the month that talked most, the busiest day,
+  the longest run of days in a row, the year's words, its photos, the day
+  that mattered most, who talked most (groups) and the year's last message.
+  It never moves by itself: **›** / **‹**, a tap on the right or left of the
+  card, a swipe, **→ ← Space Home End**; **Esc** closes it. The photos and
+  lines are drawn afresh each time; **Save as PDF** prints every card.
+  "Open this day" goes to the chat, and **Back to Memories** returns to the
+  same card. Ctrl+K → "year" finds it too.
 - **Our words** — phrases that keep coming back, the words of each year, and
   what each person says more than anyone. Worked out on your device. Click one
   to search for it.
 - **Days** — a calendar of every day, darker where more was said. Click a day
-  to open it.
+  (or Tab to the calendar and press Enter) to read it right there: up to six
+  of its messages, **‹ ›** to the day before or after that has messages,
+  **A random day**, and **Open this day** to go to it in the chat. In the
+  calendar **← →** move a day, **↑ ↓** a week, **Home / End** to the first
+  and last day.
 - **Collections** — all photos by month, voice messages (play here), places,
   and links by website.
 - **People** — groups only: each person's share, first message, busiest year,
   who they reply to most, and their phrases.
-- **Numbers** — totals, streaks, message types, response times, who starts
-  conversations, links, emoji, activity by month / hour / weekday, busiest
-  days, a reply network (groups), and the word cloud. Click a word to search
-  for it (Memories closes); right-click or long-press a word to hide it.
+- **Numbers** — starts with **The chat in numbers**: big tiles for the
+  messages and days, the longest run of days, the busiest day, the favourite
+  hour, who says the first word of the day, the quickest reply, laughs,
+  calls (answered ones, with their length), the longest message, words (in
+  pages of a book) and media; a tile with a date opens that day.
+  **What you say most** reads every message on your device — for the whole
+  chat or each of the three people who wrote most:
+  - **Words** — without the little words of about twelve languages (the,
+    的, que, yang, der…); stretched spellings count as the word ("soooo" is
+    "so"); Chinese, Japanese and Thai are cut into real words.
+  - **Phrases** — 2 to 4 words that go together ("on my way", "see you
+    tomorrow", "我们去老地方"), counted once per message; a shorter phrase that
+    mostly lives inside a longer one gives way to it.
+  - **Sent most** — whole messages sent again and again ("ok", "good night"),
+    whatever the case or punctuation.
+  - **Emoji** — as the picture you see: a skin tone, a flag, a family or 1️⃣
+    is one emoji; **Sent together** shows the combinations ("🙏🏻❤️", "😂😂😂").
+  - **Expressions** — **laughs** in every spelling (haha, hahahaha, 哈哈哈,
+    lol, lmao, 😂, ㅋㅋ, wkwk, jaja, kkkk, 555, xD, ههه…) and how many;
+    **said again and again** ("bla bla bla", "bye bye", "好好好"); **stretched
+    out** ("sooo", "noooo"); **little words** (lah, leh, lor, 啦, 吧, よ…).
+
+  Tap anything to find it in the chat; **✕** leaves a word, phrase or
+  message out of every list (undo in My corrections). Links, e-mail
+  addresses, @mentions and file names are never words. Then **Side by side**
+  (one column per person) and **All the numbers**: message types, response
+  times, who starts conversations, links, emoji, activity by month / hour /
+  weekday, busiest days, a reply network (groups), and the word cloud.
+  Click a word to search for it (Memories closes); right-click or
+  long-press a word to hide it.
 - **Keepsake** — see §9.
 
 ## 11. Names, photos and "who is me"

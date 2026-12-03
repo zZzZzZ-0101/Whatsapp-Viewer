@@ -12,7 +12,8 @@
      T5  Our words: a phrase that keeps coming back, a year's word, each
          person's words (English and Chinese)
      T6  Story: every month, the burst month starred, a word per month
-     T7  Days: one row per year; a click jumps into the chat at that day
+     T7  Days: one row per year; a click reads the day in place (peek: ‹ ›,
+         arrow keys), "Open this day" jumps into the chat at that day
          (render-window invariant), "Back to Memories" returns to Days
      T8  A hidden period leaves every page (burst gone, days hatched)
      T9  ✕ on an On-this-day card: the day is muted, listed in My
@@ -105,7 +106,7 @@ const invariant = page => page.evaluate(() => {
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout });
 
 const { browser, page, net, errors } = await openViewer();
-await page.clock.setFixedTime(new Date(2026, 9, 11, 10, 0, 0));
+await page.clock.setSystemTime(new Date(2026, 9, 11, 10, 0, 0));
 await open(page);
 
 /* ---------------------------------------------------------------- T1 */
@@ -179,7 +180,17 @@ await memOpen(page, 'days');
   const rows = await page.evaluate(() => document.querySelectorAll('.mem-cal-y').length);
   check('T7 one calendar row per year', rows === 4, String(rows));
   const d = await dayNo(page, 2025, 2, 14);
-  await page.click(`rect[data-mem-day="${d}"]`);
+  await page.click(`rect[data-mem-peek="${d}"]`);
+  await until(page, d => { const p = document.getElementById('mem-peek'); return p && !p.hidden && p.querySelector(`[data-mem-day="${d}"]`); }, d);
+  const pk = await page.evaluate(() => ({ open: document.getElementById('analytics').classList.contains('open'), t: document.querySelector('.mem-peek-t').textContent, n: document.querySelectorAll('#mem-peek .mem-b').length, sel: document.querySelectorAll('rect.mem-csel').length }));
+  check('T7 a click reads the day in place (Memories stays open)', pk.open && /Feb 14, 2025/.test(pk.t) && pk.n > 0 && pk.sel === 1, JSON.stringify(pk));
+  await page.focus(`rect[data-mem-peek="${d}"]`);
+  await page.keyboard.press('ArrowRight');
+  const nx = await page.evaluate(() => ({ day: _mem.peekDay, focus: document.activeElement && document.activeElement.dataset && document.activeElement.dataset.memPeek }));
+  check('T7 → moves to the next day with messages, focus follows', nx.day > d && +nx.focus === nx.day, JSON.stringify(nx));
+  await page.keyboard.press('ArrowLeft');
+  check('T7 ← comes back', (await page.evaluate(() => _mem.peekDay)) === d);
+  await page.click(`#mem-peek [data-mem-day="${d}"]`);
   await until(page, () => !document.getElementById('analytics').classList.contains('open'));
   await settle(page, 600);
   const at = await page.evaluate(() => ({ strip: document.getElementById('ps-date').textContent, pill: !document.getElementById('chat-back-pill').hidden }));
@@ -320,7 +331,7 @@ console.log('\nT15  Chinese');
 {
   await page.evaluate(() => setLanguage('zh'));
   await memOpen(page, 'today');
-  const r = await page.evaluate(() => ({ nav: document.getElementById('mem-nav').innerText.replace(/\s+/g, ' '), head: document.querySelector('.mem-head h2').textContent, card: document.querySelector('.mem-otd-when').textContent }));
+  const r = await page.evaluate(() => ({ nav: document.getElementById('mem-nav').innerText.replace(/\s+/g, ' '), head: [...document.querySelectorAll('.mem-head h2')].map(h => h.textContent).join(' / '), card: document.querySelector('.mem-otd .mem-otd-when').textContent }));
   check('T15 page names in Chinese', /今天/.test(r.nav) && /故事/.test(r.nav) && /纪念册/.test(r.nav), r.nav);
   check('T15 "那年今日" and Chinese dates', /那年今日/.test(r.head) && /年/.test(r.card) && /1 年前/.test(r.card), r.head + ' / ' + r.card);
   await page.evaluate(() => setLanguage('en'));
@@ -391,7 +402,7 @@ console.log('\nMR  regression scenarios from the independent review');
     check(`MR1 "${th} + ${sk} + ${ac}" survives a reload`, r.s === [th, sk, ac].join('+') && r.cls.includes(cls), JSON.stringify(r));
   }
   await page.evaluate(() => { settings.theme = 'light'; settings.skin = 'panda'; settings.accent = 'bamboo'; applySettings(settings); saveSettings(settings); });
-  await page.clock.setFixedTime(new Date(2026, 9, 11, 10, 0, 0));
+  await page.clock.setSystemTime(new Date(2026, 9, 11, 10, 0, 0));
   await open(page);
   // MR2 the keepsake page offers no ♥ (a click there must not delete a note);
   //     un-keeping a bookmark that has a note asks first and offers Undo.
