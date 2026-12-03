@@ -73,6 +73,11 @@ chat, a removed bookmark returning, the phrase scan on every Today render, long 
   waits its 20 s timeout. memedges, memories and story now use `setSystemTime` (time flows from the set moment):
   memories 9 min 7 s → 26 s, story 1 min 54 s → 16 s, same results (63/63, 15/15). Use `setSystemTime` in new suites.
 - The 123k bench's ~110 ms frame gap is the idle search-index build, not the word engine.
+- CI on the merge commit (72aa7de) had two red jobs, both green on the next heads with the same code in those areas:
+  `test:glitch` G5 "right after clicking a search result" saw one 183 ms frame the browser spent in style / layout /
+  paint / GC (limit 150; locally 67 ms max, 47/47 twice) — the Numbers prefill was moved from chat load to the first
+  Memories open in case its allocations fed that GC; and WebKit `test:upgrades` U8 (the voice mini-player not shown
+  yet), from main's new cross-engine job. If either comes back, look at them first.
 - Lai's message "The edge cases you need to take into acco…" arrived cut off — ask what it was meant to say.
 
 **Next:** merge, release v2.2.0 (Actions → release). Then the plan's stretch items
