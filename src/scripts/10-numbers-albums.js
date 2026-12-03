@@ -587,9 +587,19 @@ function renderAnalytics() {
   }
 
   // ----- Word cloud / top words -----
-  // Token-frequency based, with stopwords filtered. Each word is sized
-  // by frequency, coloured deterministically by hash → palette.
-  const topWords = computeTopWords(80);
+  // The word engine's words (41-word-stats.js), the same as "What you say
+  // most" above: filled in when its background reading is done (statsSay),
+  // so the two never disagree and the page doesn't count words twice.
+  const wsr = typeof wordStatsReady === 'function' ? wordStatsReady() : null;
+  html += `<div id="an-cloud">${wsr ? anWordCloud(wsr.all.words.slice(0, 80)) : ''}</div>`;
+
+  // Calendar → the Days page; Rewind → the Today page (Phase 4).
+  return html;
+}
+/* The word cloud: each word sized by frequency, coloured deterministically
+   by hash → palette. '' when there are no words. */
+function anWordCloud(topWords) {
+  let html = '';
   if (topWords.length) {
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.topWords'))}</h4>`;
     html += `<div class="word-cloud">`;
@@ -606,8 +616,6 @@ function renderAnalytics() {
     html += `<div class="corr-hint wc-hint">${escapeHtml(t('corr.wordHint'))}</div>`;
     html += '</div>';
   }
-
-  // Calendar → the Days page; Rewind → the Today page (Phase 4).
   return html;
 }
 

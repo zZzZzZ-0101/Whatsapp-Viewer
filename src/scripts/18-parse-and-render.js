@@ -593,5 +593,6 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   // Photos the export contains twice: looked for once per chat, when idle.
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => scanPhotoCopiesOnce(), { timeout: 4000 });
   else setTimeout(scanPhotoCopiesOnce, 1500);
+  statsPrefill();                            // Numbers: each message's words, emoji, laughs, when idle (39)
 }
 

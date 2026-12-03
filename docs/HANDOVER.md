@@ -50,10 +50,21 @@ chat's Memories — private, never kept; every test and image uses synthetic cha
 **Measured:**
 - 180 mornings: old build — no headline any morning; new build — a headline every morning, 168 distinct of 180, the
   same lens never twice in a row. memedges X18: 30 distinct mornings over two years, ≥ 4 lenses, stable within a day.
-- `wordStats` at 123k messages: 766–940 ms in the background, longest gap between yields 51 ms.
-- Size: 4,203,435 → 4,300,212 bytes (+96,777, +2.3 %).
-- memories 63/63, memedges 110/110, story 15/15, truth 23/23, extremes 35/35, spacing 53/53, a11y 3/3, phone 36/36,
+- `wordStats` at 123k messages: ~2 s in the background in ~25 ms slices, no long task (> 50 ms); the stats corner's
+  pass 890 → 25 ms (per-message counts read in idle time after a chat opens).
+- Size: 4,203,435 → 4,300,212 bytes (+96,777, +2.3 %) before the merge of main (v2.1.1).
+- memories 63/63, memedges 122/122, story 15/15, truth 23/23, extremes 35/35, spacing 53/53, a11y 3/3, phone 36/36,
   review 24/24, smoke 43/43, walk 36/36, features 22/22; check + lint clean.
+
+**Independent review before merge** (the `reviewer` agent, 12 findings; L-75 lists them): fixed all — the Numbers
+freeze, ✕ on repeats / stretched / little words (and ✕ no longer re-reads the chat), Year in review focus at its ends,
+long laughs as one "…" key, a hidden message coming back through the stretched merge, the year resuming in another
+chat, a removed bookmark returning, the phrase scan on every Today render, long slices, the cloud vs the card, progress,
+© ™ as emoji. memedges X19 checks each (5 of them fail on the earlier build; the reviewer's scripts showed the rest).
+
+**main moved meanwhile:** PR #16 / #17 (v2.1.1: Search and word indexes in a Worker, light-theme contrast, Safari
+`file://`, a Firefox + WebKit CI job) merged while this branch was open; merged into it (only the version conflicted;
+2.2.0 kept).
 
 **Known / honest:**
 - `test:a11y` once reported color-contrast on `#info-close` in the dark manual; three reruns passed. Likely a capture

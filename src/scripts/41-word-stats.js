@@ -50,9 +50,12 @@
    Cost: O(T) for T tokens (one Map lookup per token, then integer keys),
    O(B + B₃) for the bigram and Apriori-pruned trigram/4-gram tables, then
    O(k log k) to rank the k candidates. Memory: an Int32 token stream and
-   the tables; the stream is dropped when the result is made. Runs in
-   slices of 2,000 messages (the page stays responsive) and only when the
-   Numbers page asks; cached per data generation (corrections included).
+   the tables; the stream and the tables are dropped when the reading is
+   done (what is kept: the counts per word, the phrases that can be shown).
+   Runs in slices of ~25 ms (the page stays responsive) and only when the
+   Numbers page asks; cached per chat and corrections. The reader's ✕ is
+   applied afterwards, when the lists are made (_wsBoards), so it takes a
+   line away at once without reading the chat again.
    ============================================================ */
 const _WS_SEGSCRIPT = /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]/;
 const _WS_ONECHAR = /^[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]$/;
@@ -169,16 +172,40 @@ function _wsTop(map, k, min = 1, skip) {
   return out.slice(0, k);
 }
 
-function wordStatsReady() { return _mem.ws && _mem.wsGen === dataGen() ? _mem.ws : null; }
-function wordStats() {
+/* The reading depends on the chat and its corrections, but not on the words
+   the reader left out (✕): those are applied when the lists are made
+   (_wsBoards, O(V + phrases)), so a ✕ takes a line away at once instead of
+   reading the chat again. The key: this chat + its corrections without
+   `words` (hashed, O(size of the corrections)). */
+function _wsBaseKey() {
+  const c = corrStore(false);
+  // Empty lists and the format number are left out, so "no corrections yet"
+  // and "an empty store made by the first ✕" are the same key.
+  const rest = {};
+  if (c) for (const k of Object.keys(c)) {
+    const v = c[k];
+    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
+    rest[k] = v;
+  }
+  const s = JSON.stringify(rest);
+  return `${state.loadGen}|${s.length}|${cyrb53(s)}`;
+}
+function wordStatsReady() {
   const gen = dataGen();
-  if (_mem.ws && _mem.wsGen === gen) return Promise.resolve(_mem.ws);
+  if (_mem.ws && _mem.wsGen === gen) return _mem.ws;
+  if (_mem.wsRaw && _mem.wsRawKey === _wsBaseKey()) { _mem.ws = _wsBoards(_mem.wsRaw, hiddenWords() || new Set()); _mem.wsGen = gen; return _mem.ws; }
+  return null;
+}
+function wordStats() {
+  const ready = wordStatsReady();
+  if (ready) return Promise.resolve(ready);
+  const gen = dataGen(), key = _wsBaseKey();
   if (_mem.wsJob && _mem.wsJobGen === gen) return _mem.wsJob;
   _mem.wsJobGen = gen; _mem.wsPct = 0;
-  _mem.wsJob = _wsBuild(gen).then(r => {
+  _mem.wsJob = _wsBuild(gen).then(raw => {
     if (_mem.wsJobGen === gen) _mem.wsJob = null;
-    if (r && gen === dataGen()) { _mem.ws = r; _mem.wsGen = gen; }
-    return r;
+    if (raw && gen === dataGen()) { _mem.wsRaw = raw; _mem.wsRawKey = key; }
+    return raw ? wordStatsReady() : null;
   }).catch(e => {
     console.error('[numbers] word statistics failed', e);
     if (_mem.wsJobGen === gen) _mem.wsJob = null;
@@ -190,9 +217,9 @@ function wordStats() {
 async function _wsBuild(gen) {
   const model = memModel();
   const msgs = state.messages, N = msgs.length;
-  const hidden = hiddenWords() || new Set();
   const seg = _memSegmenter(), graph = _wsGraphemes();
-  const SLICE = 2000;
+  const pct = p => { _mem.wsPct = p; const el = document.getElementById('st-say-pct'); if (el) el.textContent = t('st.say.reading', { pct: p }); };
+  let t0 = performance.now();
   const ok = i => {
     const m = msgs[i];
     if (!_memSaid(m) || m.isDeleted || _WS_SKIP_KINDS.has(m.kind)) return '';
@@ -219,12 +246,11 @@ async function _wsBuild(gen) {
   const idOf = w => { let id = ids.get(w); if (id === undefined) { id = words.length; ids.set(w, id); words.push(w); } return id; };
 
   for (let i = 0; i < N; i++) {
-    if (i % SLICE === SLICE - 1) {
-      _mem.wsPct = Math.round(i / N * 85);
-      const el = document.getElementById('st-say-pct');
-      if (el) el.textContent = t('st.say.reading', { pct: _mem.wsPct });
+    if ((i & 63) === 63 && performance.now() - t0 > 24) {          // slices of ~25 ms, whatever the text
+      pct(Math.round(i / N * 85));
       await yieldToUI();
       if (gen !== dataGen()) return null;
+      t0 = performance.now();
     }
     const raw = ok(i);
     if (!raw) continue;
@@ -242,9 +268,9 @@ async function _wsBuild(gen) {
         run = [];
       };
       for (const { segment: gr } of graph.segment(s)) {
-        if (_WS_ISEMOJI.test(gr) && !/^[0-9#*]$/.test(gr)) {
+        if (_WS_ISEMOJI.test(gr) && !/^[0-9#*\u00A9\u00AE\u2122]$/.test(gr)) {   // © ® ™ written as text are not emoji
           const k = gr.replace(/\uFE0F/g, '');
-          if (!hidden.has(k)) _wsAdd(emoji, g, k);
+          _wsAdd(emoji, g, k);
           if (_WS_LAUGHMOJI.test(k)) { _wsAdd(laughs, g, k); laughN[0]++; if (g >= 0) laughN[g + 1]++; }
           _WS_LAUGHMOJI.lastIndex = 0;
           run.push(_wsEmojiShow(k));
@@ -256,7 +282,7 @@ async function _wsBuild(gen) {
     if (s.length <= 30) {
       const k0 = s.toLowerCase().replace(/\s+/g, ' ').replace(_WS_PUNCT_ENDS, ''), key = _wsFold(k0);
       if (key !== k0) sentStretched.add(key);
-      if (key && !/https?:|www\./.test(key) && key.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\p{M}\u200D\u20E3\s]/gu, '') && !hidden.has(key)) _wsAdd(sent, g, key);
+      if (key && !/https?:|www\./.test(key) && key.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\p{M}\u200D\u20E3\s]/gu, '') ) _wsAdd(sent, g, key);
     }
     s = s.toLowerCase();
     if (s.indexOf('@') >= 0) for (const nm of names) if (s.indexOf(nm) >= 0) s = s.split(nm).join(' ');
@@ -265,8 +291,8 @@ async function _wsBuild(gen) {
     if (s.indexOf('’') >= 0) s = s.replace(/’/g, "'");
     // Han laughs (哈哈哈) and repeats (好好好) before the segmenter splits them.
     if (_WS_SEGSCRIPT.test(s)) {
-      s = s.replace(_WS_HANLAUGH, m => { _wsAdd(laughs, g, m.length > 4 ? m.slice(0, 4) + '…' : m); laughN[0]++; if (g >= 0) laughN[g + 1]++; return ' , '; });
-      s = s.replace(/(\p{Script=Han})\1{2,}/gu, (m, c) => { if (!hidden.has(c + c + c)) _wsAdd(repeats, g, c + c + c); return ' , '; });
+      s = s.replace(_WS_HANLAUGH, m => { _wsAdd(laughs, g, m); laughN[0]++; if (g >= 0) laughN[g + 1]++; return ' , '; });
+      s = s.replace(/(\p{Script=Han})\1{2,}/gu, (m, c) => { _wsAdd(repeats, g, c + c + c); return ' , '; });
     }
     msgG.push(g);
     for (const part of s.split(_WS_CLAUSE)) {
@@ -276,16 +302,16 @@ async function _wsBuild(gen) {
       else { _WS_WORD.lastIndex = 0; let w; while ((w = _WS_WORD.exec(part))) toks.push(w[0].replace(/^'+|'+$/g, '')); }
       let prev = '', reps = 1;
       const endRun = () => {
-        if (reps >= 2 && prev && !/^\d+$/.test(prev) && !hidden.has(prev)) _wsAdd(repeats, g, Array(Math.min(3, reps)).fill(prev).join(' '));
+        if (reps >= 2 && prev && !/^\d+$/.test(prev)) _wsAdd(repeats, g, Array(Math.min(3, reps)).fill(prev).join(' '));
       };
       for (const w0 of toks) {
         if (!w0) continue;
         if (_WS_LAUGH.test(w0)) {
-          _wsAdd(laughs, g, w0.length > 10 ? w0.slice(0, 10) + '…' : w0); laughN[0]++; if (g >= 0) laughN[g + 1]++;
+          _wsAdd(laughs, g, w0); laughN[0]++; if (g >= 0) laughN[g + 1]++;
           endRun(); prev = ''; reps = 1; push(-1); continue;     // a laugh ends a phrase
         }
         const w = _wsFold(w0);
-        if (w !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0.length > 14 ? w0.slice(0, 14) + '…' : w0); }
+        if (w !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0); }
         if (_WS_PARTICLES.has(w)) _wsAdd(particles, g, w);
         else if (/^(\p{L}{2,4})\1{2,}$/u.test(w)) _wsAdd(repeats, g, w);   // blablabla, nonono
         if (w === prev) { reps++; continue; }              // "bla bla bla" is one "bla" (and a repeat)
@@ -336,17 +362,18 @@ async function _wsBuild(gen) {
       if (g >= 0) cnt[g + 1][v]++;
     }
   }
-  const isStop = new Uint8Array(V), isFunc = new Uint8Array(V), okWord = new Uint8Array(V), isHid = new Uint8Array(V);
+  const isStop = new Uint8Array(V), isFunc = new Uint8Array(V), okWord = new Uint8Array(V);
   for (let id = 0; id < V; id++) {
     const w = words[id];
     const stop = WORD_STOP.has(w) || _WS_STOP.has(w);
     isStop[id] = stop ? 1 : 0;
     isFunc[id] = _WS_FUNC.has(w) || _MEM_EDGE_STOP.has(w) ? 1 : 0;
-    isHid[id] = hidden.has(w) ? 1 : 0;
-    okWord[id] = !stop && !isHid[id] && !_WS_PARTICLES.has(w) && !/^[\d']+$/.test(w) && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
+    okWord[id] = !stop && !_WS_PARTICLES.has(w) && !/^[\d']+$/.test(w) && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
   }
   if (gen !== dataGen()) return null;
+  pct(86);
   await yieldToUI();
+  t0 = performance.now();
 
   // Phrases: document frequency (once per message), Apriori-pruned. Keys
   // are integers: a 2-word phrase a·V+b, a 3-word one (its first two words'
@@ -355,7 +382,7 @@ async function _wsBuild(gen) {
   const K = [null, null, new Map(), new Map(), new Map()];
   const PH = { toks: [], n: [new Int32Array(1024), new Int32Array(1024), new Int32Array(1024), new Int32Array(1024)], last: new Int32Array(1024) };
   const tokGood = new Uint8Array(V);
-  for (let id = 0; id < V; id++) tokGood[id] = !isHid[id] && cnt[0][id] >= MIN && !/^\d+$/.test(words[id]) ? 1 : 0;
+  for (let id = 0; id < V; id++) tokGood[id] = cnt[0][id] >= MIN && !/^\d+$/.test(words[id]) ? 1 : 0;
   const freq = p => p !== undefined && PH.n[0][p] >= MIN;
   const p2 = (a, b) => K[2].get(a * V + b);
   const p3 = (a, b, c) => { const x = p2(a, b); return x === undefined ? undefined : K[3].get(x * V + c); };
@@ -363,7 +390,12 @@ async function _wsBuild(gen) {
   for (let n = 2; n <= 4; n++) {
     let q = 0, g = msgG[0], cs = 0;          // cs: start of the current clause
     for (let x = 0; x < len; x++) {
-      if ((x & 0x1FFFF) === 0x1FFFF) { await yieldToUI(); if (gen !== dataGen()) return null; }   // ~130k tokens a slice
+      if ((x & 0xFFF) === 0xFFF && performance.now() - t0 > 24) {
+        pct(86 + Math.round(((n - 2) + x / len) / 3 * 13));
+        await yieldToUI();
+        if (gen !== dataGen()) return null;
+        t0 = performance.now();
+      }
       const v = stream[x];
       if (v === -2) { g = msgG[++q]; cs = x + 1; continue; }
       if (v === -1) { cs = x + 1; continue; }
@@ -395,35 +427,56 @@ async function _wsBuild(gen) {
     }
     if (gen !== dataGen()) return null;
     await yieldToUI();
+    t0 = performance.now();
   }
   stream = null;
-  const phraseText = toks => _wsJoin(toks.map(v => words[v]));
   const phraseOk = toks => {
     if (_WS_START_EDGE.has(words[toks[0]]) || _WS_END_EDGE.has(words[toks[toks.length - 1]])) return false;
     if (toks.length === 2) return toks.some(v => !isStop[v]);
     return toks.some(v => !isFunc[v]);
   };
-  const cands = [];
-  for (let p = 0; p < PH.toks.length; p++) if (PH.n[0][p] >= MIN && phraseOk(PH.toks[p]) && !hidden.has(phraseText(PH.toks[p]))) cands.push(p);
-  // A shorter phrase living ≥ 75 % inside a longer one gives way to it: O(c·L).
-  const inside = new Uint8Array(PH.toks.length);
-  for (const p of cands) {
-    const tk = PH.toks[p];
-    if (tk.length < 3) continue;
-    for (const sub of [tk.slice(0, -1), tk.slice(1)]) {
-      const s = pidOf(sub);
-      if (s !== undefined && PH.n[0][p] >= 0.75 * PH.n[0][s]) inside[s] = 1;
-    }
+  // Only the phrases that can be shown are kept (the rest, and the key maps,
+  // are let go): each with its counts and, for 3–4 words, the two shorter
+  // phrases inside it (as indexes into the kept list, −1 when not kept).
+  const keep = new Int32Array(PH.toks.length).fill(-1), ph = [];
+  for (let p = 0; p < PH.toks.length; p++) if (PH.n[0][p] >= MIN && phraseOk(PH.toks[p])) { keep[p] = ph.length; ph.push({ toks: PH.toks[p], n: [PH.n[0][p], PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1 }); }
+  for (const x of ph) {
+    if (x.toks.length < 3) continue;
+    const l = pidOf(x.toks.slice(0, -1)), r = pidOf(x.toks.slice(1));
+    if (l !== undefined) x.l = keep[l];
+    if (r !== undefined) x.r = keep[r];
   }
+  _mem.wsPct = 100;
+  return { V, words, ids, cnt, okWord, ph, shown, sent, emoji, combos, laughs, laughN, repeats, stretched, particles, MIN };
+}
+
+/* The lists, with the words the reader left out (✕) taken away: words,
+   phrases holding one, and any list line that is one. O(V log V + c·L). */
+function _wsBoards(raw, hidden) {
+  const { V, words, ids, cnt, okWord, ph, shown, sent, emoji, combos, laughs, laughN, repeats, stretched, particles, MIN } = raw;
+  const hidId = new Uint8Array(V);
+  for (const w of hidden) { const id = ids.get(w); if (id !== undefined) hidId[id] = 1; }
+  const skip = k => hidden.has(k);
+  const phraseText = toks => _wsJoin(toks.map(v => words[v]));
+  const ok = ph.map(x => !x.toks.some(v => hidId[v]) && !hidden.has(phraseText(x.toks)));
+  // A shorter phrase living ≥ 75 % inside a longer one gives way to it: O(c).
+  const inside = new Uint8Array(ph.length);
+  ph.forEach((x, p) => {
+    if (!ok[p]) return;
+    for (const sub of [x.l, x.r]) if (sub >= 0 && x.n[0] >= 0.75 * ph[sub].n[0]) inside[sub] = 1;
+  });
   const board = (gi) => {
-    const c = cnt[gi], pn = PH.n[gi];
+    const c = cnt[gi];
     const w = [];
-    for (let id = 0; id < V; id++) if (okWord[id] && c[id] >= (gi ? 2 : MIN)) w.push(id);
+    for (let id = 0; id < V; id++) if (okWord[id] && !hidId[id] && c[id] >= (gi ? 2 : MIN)) w.push(id);
     w.sort((a, b) => c[b] - c[a]);
-    const ranked = cands.filter(p => !inside[p] && pn[p] >= MIN).sort((a, b) => pn[b] * (1 + 0.25 * (PH.toks[b].length - 2)) - pn[a] * (1 + 0.25 * (PH.toks[a].length - 2)));
+    const weight = p => ph[p].n[gi] * (1 + 0.25 * (ph[p].toks.length - 2));
+    const ranked = [];
+    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && ph[p].n[gi] >= MIN) ranked.push(p);
+    ranked.sort((a, b) => weight(b) - weight(a));
     // Two phrases sharing all but one word ("我们去老地方" / "去老地方吧") are
     // one phrase said two ways: the one ranked first speaks for both. O(k²·L), k ≤ 15.
-    const ph = [];
+    const top = [];
     const shares = (x, y) => {
       const need = Math.min(x.length, y.length) - 1;
       if (need < 2) return false;
@@ -433,22 +486,21 @@ async function _wsBuild(gen) {
       }
       return false;
     };
-    for (const p of ranked) { if (ph.length >= 15) break; if (!ph.some(q => shares(PH.toks[p], PH.toks[q]))) ph.push(p); }
+    for (const p of ranked) { if (top.length >= 15) break; if (!top.some(q => shares(ph[p].toks, ph[q].toks))) top.push(p); }
     const sm = gi ? sent.by[gi - 1] : sent.all;
     const pick = ctr => (gi ? ctr.by[gi - 1] : ctr.all);
     return {
       words: w.slice(0, gi ? 15 : 80).map(id => [words[id], c[id]]),   // 80: the word cloud below uses them too
-      phrases: ph.slice(0, 15).map(p => [phraseText(PH.toks[p]), pn[p]]),
-      sent: _wsTop(sm, 15, MIN),
-      emoji: _wsTop(pick(emoji), 24).map(([k, n]) => [_wsEmojiShow(k), n]),
+      phrases: top.map(p => [phraseText(ph[p].toks), ph[p].n[gi]]),
+      sent: _wsTop(sm, 15, MIN, skip),
+      emoji: _wsTop(pick(emoji), 24, 1, skip).map(([k, n]) => [_wsEmojiShow(k), n]),
       combos: _wsTop(pick(combos), 8, 2),
       laughs: { n: laughN[gi], top: _wsTop(pick(laughs), 6) },
-      repeats: _wsTop(pick(repeats), 8, 2),
-      stretched: _wsTop(pick(stretched), 8, 2),
-      particles: _wsTop(pick(particles), 8, MIN),
+      repeats: _wsTop(pick(repeats), 8, 2, skip),
+      stretched: _wsTop(pick(stretched), 8, 2, skip),
+      particles: _wsTop(pick(particles), 8, MIN, skip),
     };
   };
-  _mem.wsPct = 100;
   return { all: board(0), by: shown.map((name, g) => ({ name, b: board(g + 1) })) };
 }
 
@@ -499,7 +551,11 @@ function statsSayInner() {
 function statsSay() {
   if (!wordStatsReady()) wordStats().then(r => {
     const el = document.getElementById('st-say');
-    if (r && el) el.innerHTML = statsSayInner();
+    if (el) el.innerHTML = r ? statsSayInner() : `<p class="mem-dim">${_ME(t('st.say.none'))}</p>`;   // a failed reading says so
+    // The word cloud lower on the page: the engine's words, or (if the
+    // reading failed) the plain count.
+    const cloud = document.getElementById('an-cloud');
+    if (cloud && !cloud.firstChild) cloud.innerHTML = anWordCloud(r ? r.all.words.slice(0, 80) : computeTopWords(80));
   });
   return `<h3 class="mem-h3">${_ME(t('st.say.title'))}</h3><p class="mem-lead">${_ME(t('st.say.lead'))}</p><div class="an-card st-say" id="st-say">${statsSayInner()}</div>`;
 }

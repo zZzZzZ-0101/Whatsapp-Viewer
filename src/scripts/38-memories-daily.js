@@ -39,7 +39,9 @@ function memKeptDue(age) {
 function memDailyCandidates(model, now) {
   const todayNo = _memDayNo(now.getFullYear(), now.getMonth(), now.getDate());
   const words = memWordsReady();
-  const ck = `${model.gen}|${todayNo}|${words ? 1 : 0}`;
+  const bms = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  // Bookmarks don't change the data generation: their keys are part of the key.
+  const ck = `${model.gen}|${todayNo}|${words ? 1 : 0}|${cyrb53(Object.keys(bms).join(','))}`;
   if (_mem.dailyC && _mem.dailyC.ck === ck) return _mem.dailyC.c;
   const c = Object.create(null);
   for (const l of DAILY_LENSES) c[l] = [];
@@ -68,7 +70,6 @@ function memDailyCandidates(model, now) {
   for (const mon of model.months) for (const i of mon.photoPool) {
     if (hasMedia(state.messages[i].attachment) && dayOk(model.msgDay[i])) c.photo.push({ key: _dailyKey(i), idx: i, day: model.msgDay[i] });
   }
-  const bms = (state.chatMeta && state.chatMeta.bookmarks) || {};
   for (const k of Object.keys(bms)) {
     const i = parseInt(k, 10), b = bms[k];
     if (!b || !b.added || !(i >= 0 && i < model.N) || hidFp(i) || !dayOk(model.msgDay[i])) continue;
@@ -88,8 +89,16 @@ function memDailyCandidates(model, now) {
   return c;
 }
 
-/* A phrase's first use (and how often since): one pass over the messages. */
+/* A phrase's first use (and how often since): one pass over the messages,
+   kept for the model and phrase (Today asks on every render while it shows). */
 function _memFirstSaid(model, phrase) {
+  const fk = `${model.gen}|${phrase}`;
+  if (_mem.firstSaid && _mem.firstSaid.k === fk) return _mem.firstSaid.r;
+  const r = _memFirstSaidScan(model, phrase);
+  _mem.firstSaid = { k: fk, r };
+  return r;
+}
+function _memFirstSaidScan(model, phrase) {
   const p = phrase.toLowerCase();
   let first = -1, n = 0;
   for (let i = 0; i < model.N; i++) {

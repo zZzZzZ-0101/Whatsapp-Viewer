@@ -27,6 +27,14 @@
                                              never empty, never the same
                                              lens twice running, stable all
                                              day; setting off = no headline
+                                         X19 the 2026-12-04 review: ✕ on a
+                                             repeat / stretched word / little
+                                             word / merged message, without
+                                             reading again; a long laugh is
+                                             found by a tap; © ™ are not emoji;
+                                             the cloud = the engine's words;
+                                             the year keeps focus at its ends;
+                                             a removed bookmark doesn't return
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -348,6 +356,59 @@ console.log('\nX18  mornings: a two-week chat, then two years');
   check('X18 two years: at least four kinds of memory in a month', new Set(lens).size >= 4, [...new Set(lens)].join(', '));
   check('X18 no page error (two years)', w.errors.length === 0, w.errors.join(' | '));
   await w.browser.close();
+}
+
+/* ---------------------------------------------------------------- X19 */
+console.log('\nX19  what the 2026-12-04 review found');
+{
+  const LX = ['bye bye see you', 'soooo tired lah', 'blablabla again', 'hahahahahahahahaha so funny', 'so tired', 'sooo tired', 'see you tomorrow at the park', 'Copyright © 2025 ™ really'];
+  const lines = [];
+  for (let d = 0; d < 60; d++) LX.forEach((x, j) => lines.push(L(at(2025, 1, 1 + d, 9, j), j % 2 ? 'Ana' : 'Ben', x)));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r0 = await page.evaluate(async () => { const r = await wordStats(); window.__raw = _mem.wsRaw; return r.all; });
+  check('X19 before: the repeat, the stretched word, the little word and the merged message are listed',
+    r0.repeats.some(x => x[0] === 'bye bye') && r0.repeats.some(x => x[0] === 'blablabla') && r0.stretched.some(x => x[0] === 'soooo') && r0.particles.some(x => x[0] === 'lah') && r0.sent.some(x => x[0] === 'so tired' && x[1] === 120), JSON.stringify({ rep: r0.repeats, st: r0.stretched, sent: r0.sent.slice(0, 3) }));
+  check('X19 © and ™ written as text are not emoji', !r0.emoji.some(x => /[\u00A9\u2122]/.test(x[0])), JSON.stringify(r0.emoji));
+  check('X19 a laugh is listed as written (no "…" key)', r0.laughs.top.length > 0 && r0.laughs.top.every(x => !x[0].endsWith('…')), JSON.stringify(r0.laughs.top));
+  await page.evaluate(k => doSearch(k), r0.laughs.top[0][0]);
+  await settle(page, 800);
+  check('X19 a tap on the longest laugh finds it in the chat', (await page.evaluate(() => state.matches.length)) > 0);
+  await page.evaluate(async () => { for (const w of ['bye bye', 'blablabla', 'soooo', 'lah', 'so tired']) await changeCorrections(c => { c.words[w] = Date.now(); }); });
+  const r1 = await page.evaluate(() => { const r = wordStatsReady(); return r && { all: r.all, same: _mem.wsRaw === window.__raw }; });
+  check('X19 ✕ takes the line away at once, without reading the chat again', !!r1 && r1.same);
+  check('X19 ✕ works on a repeat, a stretched word, a little word and a message merged from "sooo tired"', !!r1 &&
+    !r1.all.repeats.some(x => x[0] === 'bye bye' || x[0] === 'blablabla') && !r1.all.stretched.some(x => x[0] === 'soooo') && !r1.all.particles.some(x => x[0] === 'lah') && !r1.all.sent.some(x => x[0] === 'so tired'), r1 && JSON.stringify(r1.all.sent.slice(0, 4)));
+  // The word cloud on Numbers is the engine's list (not an older count).
+  await memOpen(page, 'numbers');
+  await page.waitForFunction(() => document.querySelector('#an-cloud .wc-word'), null, { timeout: 30000 });
+  const cloud = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#an-cloud .wc-word')].map(e => e.textContent), engine: wordStatsReady().all.words.map(x => x[0]) }));
+  check('X19 the word cloud shows the engine\'s words', cloud.shown.length > 0 && cloud.shown.join() === cloud.engine.slice(0, cloud.shown.length).join(), JSON.stringify(cloud.shown.slice(0, 5)));
+  // Year in review: at the last card the disabled › doesn't take focus to <body>.
+  await page.evaluate(() => yrOpen(2025));
+  await page.waitForSelector('.yr-view');
+  for (let k = 0; k < 20; k++) { const b = await page.$('[data-yr-step="1"]:not([disabled])'); if (!b) break; await b.click(); }
+  const end = await page.evaluate(() => ({ i: _yr.i, n: _yr.cards.length, inYear: !!document.activeElement && document.querySelector('.yr-view').contains(document.activeElement) }));
+  check('X19 at the last card focus stays in the year', end.i === end.n - 1 && end.inYear, JSON.stringify(end));
+  await page.keyboard.press('ArrowLeft');
+  check('X19 then ← still goes back', (await page.evaluate(() => _yr.i)) === end.n - 2);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  check('X19 and Esc closes only the year', await page.evaluate(() => !_yr.el && document.getElementById('analytics').classList.contains('open')));
+  // Today's memory: a bookmark removed today no longer comes back as "kept".
+  const kept = await page.evaluate(() => {
+    const model = memModel(), now = new Date();
+    const idx = state.messages.findIndex(m => m.text === 'see you tomorrow at the park');
+    state.chatMeta.bookmarks = state.chatMeta.bookmarks || {};
+    state.chatMeta.bookmarks[idx] = { added: Date.now() - 8 * 86400000 };
+    const a = memDailyCandidates(model, now).kept.some(c => c.idx === idx);
+    delete state.chatMeta.bookmarks[idx];
+    const b = memDailyCandidates(model, now).kept.some(c => c.idx === idx);
+    return { a, b };
+  });
+  check('X19 a kept message comes back a week later, and not once its bookmark is removed', kept.a && !kept.b, JSON.stringify(kept));
+  check('X19 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
 }
 
 const failed = results.filter(r => !r.ok);

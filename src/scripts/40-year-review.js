@@ -16,7 +16,7 @@
    computed until a year is opened. Opened from Story (each year), from
    Today in December and January, and from Ctrl+K ("year").
    ============================================================ */
-const _yr = { y: null, i: 0, cards: [], resume: false, el: null };
+const _yr = { y: null, i: 0, cards: [], resume: false, el: null, gen: -1 };
 
 function memYearData(y) {
   const model = memModel();
@@ -116,7 +116,7 @@ function yrOpen(y, at) {
   memWords();                                  // warm "Our words" for the words card next time
   const host = $('analytics');
   yrClose(true);
-  _yr.y = y; _yr.cards = memYearCards(d); _yr.i = Math.min(Math.max(0, at || 0), _yr.cards.length - 1); _yr.resume = false;
+  _yr.y = y; _yr.cards = memYearCards(d); _yr.i = Math.min(Math.max(0, at || 0), _yr.cards.length - 1); _yr.resume = false; _yr.gen = state.loadGen;
   const v = _yr.el = document.createElement('div');
   v.className = 'yr-view';
   v.dataset.ownEsc = '1';                     // Esc closes the year, not Memories (06-focus-and-keys.js)
@@ -153,7 +153,11 @@ function yrShow(i) {
   _yr.el.querySelector('[data-yr-step="1"]').disabled = _yr.i === _yr.cards.length - 1;
   $('yr-count').textContent = t('yr.card', { i: _yr.i + 1, n: _yr.cards.length });
   card.querySelectorAll('img[data-mem-src], video[data-mem-video]').forEach(_memLoadImg);
-  if (!card.contains(document.activeElement) && !_yr.el.contains(document.activeElement)) card.focus({ preventScroll: true });
+  // Focus stays in the year: on the card when it was elsewhere, or on a ‹ ›
+  // that has just been disabled at the first / last card (a disabled button
+  // drops focus to <body>, and the keys and Esc would then go to Memories).
+  const ae = document.activeElement;
+  if (!ae || ae.disabled || !_yr.el.contains(ae)) card.focus({ preventScroll: true });
 }
 function yrClose(quiet) {
   if (!_yr.el) return;
@@ -174,6 +178,7 @@ function yrClick(e) {
     // A door to the chat: "Back to Memories" comes back to this card.
     if (d.memGo !== undefined || d.memDay !== undefined) _yr.resume = true;
     if (typeof _mem.click === 'function') _mem.click(e);
+    if (_yr.el) _yr.resume = false;            // still here: the door went nowhere (memGoTo closes Memories at once)
     return;
   }
   if (_yr.swiped) { _yr.swiped = false; return; }
@@ -205,7 +210,8 @@ async function yrPrint() {
 }
 /* Memories opening again after "Open in the chat" from a card: back to that card. */
 function yrResume() {
-  if (_yr.resume && _yr.y != null) { const y = _yr.y, i = _yr.i; _yr.resume = false; yrOpen(y, i); }
+  if (_yr.resume && _yr.y != null && _yr.gen === state.loadGen) { const y = _yr.y, i = _yr.i; _yr.resume = false; yrOpen(y, i); }
+  else _yr.resume = false;                      // another chat since: its own Memories, not this year
 }
 /* Ctrl+K "year": the newest year with something said (last year in January). */
 function yrOpenLatest() {

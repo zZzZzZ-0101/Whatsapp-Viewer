@@ -22,7 +22,11 @@
 
    Cost: one O(n) pass over the messages + O(D) over the days (memModel's,
    cached); the words are read in the background (41-word-stats.js).
-   Cached per data generation and language.
+   Cached per data generation. What a message's own text gives (words,
+   emoji, laughs) is kept per message (_stTextOf) — it does not change with
+   a correction or the language — and is read in idle time after a chat
+   opens (statsPrefill), so the page doesn't count 100k messages' words
+   while the reader waits (measured at 123k: ~0.8 s each open before).
    ============================================================ */
 /* A call's length as WhatsApp writes it ("12 min", "1:02:03", "1 小时 5 分钟",
    "45 sec") → seconds, or 0 when it can't be read. */
@@ -47,9 +51,41 @@ function _stHours(secs) {
   return h ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.m', { m });
 }
 function _stName(s) { return getResolvedDisplayName(s) || s || ''; }
+/* Words, emoji and laughs of one message's own text, kept on the message
+   (checked against the text, so an edit of the text is seen). O(length) once. */
+const _stText = new WeakMap();
+function _stTextOf(m) {
+  const tx = memOwnText(m);
+  if (!tx) return null;
+  let c = _stText.get(m);
+  if (!c || c.tx !== tx) {
+    const e = tx.match(EMOJI_RE);
+    c = { tx, w: _countWords(tx), e: e ? e.length : 0, l: wsLaughCount(tx) };
+    _stText.set(m, c);
+  }
+  return c;
+}
+/* After a chat opens: the same, in idle slices of ~8 ms (a newer chat stops it). */
+function statsPrefill() {
+  const gen = state.loadGen, msgs = state.messages;
+  let i = 0;
+  const later = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200));
+  const step = () => {
+    if (gen !== state.loadGen) return;
+    const t0 = performance.now();
+    while (i < msgs.length && performance.now() - t0 < 8) {
+      for (const end = Math.min(msgs.length, i + 100); i < end; i++) {
+        const m = msgs[i];
+        if (!m.isSystem && !m.isDeleted && !m._isReactionRecord && !isEventKind(m)) _stTextOf(m);
+      }
+    }
+    if (i < msgs.length) later(step);
+  };
+  later(step);
+}
 
 function statsCornerData(ctx) {
-  const key = `${dataGen()}|${CURRENT_LANG}`;
+  const key = dataGen();
   if (_mem.stats && _mem.stats.key === key) return _mem.stats.d;
   const model = memModel();
   const msgs = state.messages, N = msgs.length;
@@ -73,15 +109,12 @@ function statsCornerData(ctx) {
     const mt = memMediaType(m);
     if (mt === 'photo') { p.photos++; photos++; } else if (mt === 'audio') { p.voice++; voice++; }
     else if (mt === 'sticker') { p.stickers++; stickers++; } else if (mt === 'video') { p.videos++; videos++; }
-    const tx = memOwnText(m);
-    if (!tx) continue;
-    const w = _countWords(tx);
-    p.words += w; p.textN++; words += w;
-    const e = tx.match(EMOJI_RE);
-    if (e) p.emoji += e.length;
-    const l = wsLaughCount(tx);
-    if (l) { p.laughs += l; laughs += l; }
-    if (tx.length > longestLen && m.kind === 'text') { longestLen = tx.length; longest = i; }
+    const c = _stTextOf(m);
+    if (!c) continue;
+    p.words += c.w; p.textN++; words += c.w;
+    p.emoji += c.e;
+    if (c.l) { p.laughs += c.l; laughs += c.l; }
+    if (c.tx.length > longestLen && m.kind === 'text') { longestLen = c.tx.length; longest = i; }
   }
   // The longest run of days in a row, and the busiest day (memModel's days:
   // hidden periods already out).
