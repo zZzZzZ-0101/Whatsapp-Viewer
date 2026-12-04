@@ -25,9 +25,13 @@
    bookmarks + phrases) once per chat, data generation and day; a draw is
    O(candidates); the phrase lens scans the messages once for its pick.
    ============================================================ */
-const DAILY_LENSES = ['otd', 'week', 'kept', 'burst', 'first', 'photo', 'said', 'quiet'];
-const _DAILY_W = { otd: 4, week: 2, kept: 6, burst: 2, first: 1, photo: 2, said: 2, quiet: 2 };
-const _DAILY_ICON = { otd: 'calendar', week: 'calendar', kept: 'heart', burst: 'sparkle', first: 'star', photo: 'camera', said: 'words', quiet: 'chat' };
+// reunion and lunar (2026-12-04, 42-memories-deep.js): the message that broke
+// a surprising silence; this lunar date / festival in earlier years.
+// anniv: a date that comes back (a birthday, an anniversary) is today — its
+// wishes from earlier years come first that day.
+const DAILY_LENSES = ['otd', 'week', 'kept', 'burst', 'first', 'photo', 'said', 'quiet', 'reunion', 'lunar', 'anniv'];
+const _DAILY_W = { otd: 4, week: 2, kept: 6, burst: 2, first: 1, photo: 2, said: 2, quiet: 2, reunion: 3, lunar: 3, anniv: 40 };
+const _DAILY_ICON = { otd: 'calendar', week: 'calendar', kept: 'heart', burst: 'sparkle', first: 'star', photo: 'camera', said: 'words', quiet: 'chat', reunion: 'chat', lunar: 'calendar', anniv: 'star' };
 function _dailyKey(i) { return 'f' + state.fps[i].toString(36); }
 /* Is a kept moment due today? About 1 week, 1 month, 3 months, then each
    year after it was kept (windows of a few days, so a reader who skips a
@@ -68,7 +72,8 @@ function memDailyCandidates(model, now) {
   }
   for (const f of model.firsts) if (!hidFp(f.idx) && dayOk(model.msgDay[f.idx])) c.first.push({ key: _dailyKey(f.idx), idx: f.idx, day: model.msgDay[f.idx], first: f.key });
   for (const mon of model.months) for (const i of mon.photoPool) {
-    if (hasMedia(state.messages[i].attachment) && dayOk(model.msgDay[i])) c.photo.push({ key: _dailyKey(i), idx: i, day: model.msgDay[i] });
+    // A screenshot or a photographed page is not a morning's memory (42-memories-deep.js).
+    if (hasMedia(state.messages[i].attachment) && dayOk(model.msgDay[i]) && memPhotoLook(state.messages[i].attachment) >= 0) c.photo.push({ key: _dailyKey(i), idx: i, day: model.msgDay[i] });
   }
   for (const k of Object.keys(bms)) {
     const i = parseInt(k, 10), b = bms[k];
@@ -80,6 +85,16 @@ function memDailyCandidates(model, now) {
     if (memKeptDue(age)) c.kept.push({ key: 'k' + when + _dailyKey(i), idx: i, day: model.msgDay[i], age });
   }
   if (words) for (const it of words.recurring) c.said.push({ key: 'w:' + it.text, phrase: it.text });
+  for (const r of memReunions()) {
+    if (!dayOk(r.day)) continue;
+    const m = state.messages[r.idx];
+    c.reunion.push({ key: _dailyKey(r.idx), idx: r.idx, day: r.day, days: r.days, name: getResolvedDisplayName(m.sender) || m.sender || '' });
+  }
+  for (const e of memLunarDays(model, now)) dayCand('lunar', e.day, { ago: e.ago, fest: e.fest, lunar: e.lunar });
+  {
+    const todayNo2 = _memDayNo(now.getFullYear(), now.getMonth(), now.getDate()), a = memAnnivOn(todayNo2, memAnniversaries());
+    if (a) for (const x of a.years) if (x.y < now.getFullYear() && dayOk(x.day) && !hidFp(x.idx)) c.anniv.push({ key: 'a' + x.y + _dailyKey(x.idx), idx: x.idx, day: x.day, ago: now.getFullYear() - x.y, anniv: a });
+  }
   // An ordinary day: a real exchange (4–30 lines), not an important day.
   for (let k = 0; k < model.D; k++) {
     const n = k + model.d0;
@@ -154,7 +169,9 @@ function memDailyPick(model, another) {
     const fresh = lenses.filter(l => C[l].some(x => !pos.has(x.key) && !tried.has(l + x.key)));
     if (fresh.length) lenses = fresh;
     if (lenses.length > 1) lenses = lenses.filter(l => l !== avoid);
-    const w = lenses.map(l => _DAILY_W[l]);
+    // Each lens's weight, times what this reader made of it (42-memories-deep.js);
+    // on a festival its memories come first.
+    const w = lenses.map(l => _DAILY_W[l] * memLensWeight(l) * (l === 'lunar' && C.lunar.some(x => x.fest) ? 4 : 1));
     let r = rnd() * w.reduce((a, b) => a + b, 0), lens = lenses[lenses.length - 1];
     for (let k = 0; k < lenses.length; k++) { if ((r -= w[k]) < 0) { lens = lenses[k]; break; } }
     // Least recently seen (never seen = -1); ties by a seeded reservoir draw.
@@ -194,6 +211,9 @@ function memDailyEyebrow(p, model) {
     case 'first': return memFirstLabel(p.first);
     case 'photo': { const [y, mo] = _memYMD(p.day); return t('mem.daily.photo', { month: memMonthLabel(y, mo, true) }); }
     case 'said': return t('mem.daily.said', { w: truncateText(p.phrase, 40) });
+    case 'reunion': return t('mem.daily.reunion', { n: p.days.toLocaleString(), name: truncateText(p.name, 30) });
+    case 'anniv': return t('mem.daily.anniv', { what: memAnnivLabel(p.anniv), ago: _memAgo(p.ago) });
+    case 'lunar': return p.fest ? t('mem.daily.festival', { name: t(_FEST_KEY[p.fest]), ago: _memAgo(p.ago) }) : t('mem.daily.lunar', { date: memLunarLabel(p.lunar), ago: _memAgo(p.ago) });
     default: return t('mem.daily.quiet');
   }
 }
@@ -201,7 +221,7 @@ function memDailyCard() {
   const model = memModel();
   const p = memDailyPick(model, false);
   if (!p) return '';
-  const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet';
+  const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet' || p.lens === 'lunar';
   const items = dayLens ? memDayItems(model, p.day, 5) : memAround(model, p.idx, 1, 3);
   const k = p.day - model.d0;
   let sub = memDayLabel(p.day, true);

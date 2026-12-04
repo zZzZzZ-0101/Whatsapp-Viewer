@@ -168,6 +168,14 @@ function statsCorner(ctx) {
     const fast = ctx.responseStats[0];
     if (fast) h += _stTile(humaniseDuration(fast.medianMs), t('st.reply', { name: _stName(fast.sender) }));
   }
+  // Conversations (42-memories-deep.js: the chat cut where a silence is longer
+  // than this chat's own "a new conversation" gap, learnt by a 2-part mixture).
+  const ss = memSessions();
+  if (ss.two && ss.longest) h += _stTile(ss.two.toLocaleString(), t('st.convs', { time: humaniseDuration(ss.longest.t1 - ss.longest.t0), date: memDayLabel(memModel().msgDay[ss.longest.a]) }), `data-mem-go="${ss.longest.a}"`);
+  if (!solo && ss.two >= 5) {
+    const top = [...ss.opens.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top) h += _stTile(_stName(top[0]), t('st.opens', { pct: Math.round(top[1] / ss.two * 100) }));
+  }
   if (d.laughs) h += _stTile(d.laughs.toLocaleString(), t('st.laughs'));
   if (d.calls) h += _stTile(d.calls.toLocaleString(), d.callSecs ? t(d.calls === 1 ? 'st.callTime1' : 'st.callsTime', { time: _stHours(d.callSecs) }) : t(d.calls === 1 ? 'st.call1' : 'st.calls'));
   if (d.longest >= 0 && d.longestLen >= 40) h += _stTile(t('st.chars', { n: d.longestLen.toLocaleString() }), t('st.longest', { name: _stName(state.messages[d.longest].sender), date: memDayLabel(memModel().msgDay[d.longest]) }), `data-mem-go="${d.longest}"`);
@@ -187,6 +195,7 @@ function statsCorner(ctx) {
       ['st.row.msgs', p => `${p.n.toLocaleString()} · ${Math.round(p.n / d.total * 100)}%`],
       ['st.row.wpm', p => (p.textN ? (p.words / p.textN).toFixed(1) : '—')],
       ['st.row.first', p => p.firstOfDay.toLocaleString()],
+      ['st.row.opens', p => (memSessions().opens.get(p.name) || 0).toLocaleString()],
       ['st.row.reply', p => (d.reply.has(p.name) ? humaniseDuration(d.reply.get(p.name)) : '—')],
       ['st.row.laughs', p => p.laughs.toLocaleString()],
       ['st.row.emoji', p => p.emoji.toLocaleString()],

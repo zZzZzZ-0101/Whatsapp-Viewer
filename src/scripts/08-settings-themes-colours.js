@@ -340,12 +340,20 @@ function sanitizeChatMeta(raw, report) {
   // The Story's memory (L-49): which day, what it showed, what was seen, pins.
   if (out.story !== undefined) {
     const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
-    if (plain(s) && (s.day === undefined || /^\d{4}-\d{2}-\d{2}$/.test(s.day)) &&
+    // Today's memory adds its own keys to the seen list: a kept moment's
+    // return ("kw" / "km" / "kq" / "ky3" + its key) and a phrase ("w:…").
+    const seenKey = v => fp(v) || (typeof v === 'string' && (/^(?:k(?:w|m|q|y\d{1,3})|a\d{4})f[0-9a-z]{1,12}$/.test(v) || (v.startsWith('w:') && v.length <= 200)));
+    const isoDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const lensOk = L => plain(L) && Object.entries(L).length <= 20 && Object.entries(L).every(([k, v]) => /^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length <= 4 &&
+      v.every((x, j) => (j < 2 ? Number.isInteger(x) && x >= 0 && x < 1e6 : x === 0 || isoDay(x))));
+    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4));
+    if (plain(s) && (s.day === undefined || isoDay(s.day)) &&
         (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
-        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(fp))) &&
-        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v))))) {
+        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
+        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
-      for (const f of ['day', 'shown', 'seen', 'pins']) if (s[f] !== undefined) out.story[f] = s[f];
+      for (const f of ['day', 'shown', 'seen', 'pins', 'today', 'lens']) if (s[f] !== undefined) out.story[f] = s[f];
     } else { delete out.story; bad(); }
   }
   if (out.keepsake !== undefined) {

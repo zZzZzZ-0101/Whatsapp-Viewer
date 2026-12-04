@@ -4,54 +4,69 @@
    the most used 'bla bla bla' … in a real chat the most used words are not
    so simple." Then, the same day: "in reality the text and phrases may not
    be as simple as they seem … your algorithm may be too simple to cover all
-   of them." A real chat is not a book: people laugh in dozens of spellings
-   (haha, hahahaha, 哈哈哈, lol, ㅋㅋㅋ, wkwk, 555, rsrs, mdr, 233333, 笑死),
-   write one word many ways (tmr, tmrw, tomorrow; thx, tks, tq; 謝謝 / 谢谢;
-   café / cafe; cat / cats; 사랑해 / 사랑해요; definately), stretch words
-   (sooo), repeat them (bla bla bla), paste or forward long texts, say whole
-   messages again and again, write Chinese without spaces, mix languages in
-   one line, and put skin tones, flags and joined emoji (👨‍👩‍👧) that are
-   several code points but one picture.
+   of them." Then: "I only care about Chinese and English … the other
+   languages just the default one … but Chinese and English you need to take
+   extra care." So English and Chinese (Simplified, Traditional, Cantonese,
+   and the English of Malaysia and Singapore) have their own rules below;
+   any other language is read by the general ones only (Unicode words,
+   stretched letters, document frequency, phrases, emoji).
+
+   A real chat is not a book: people laugh in many spellings (haha, lol,
+   lmao, hhh, 哈哈哈, 嘻嘻, 233333, 笑死, xswl), write one word many ways (tmr,
+   tmrw, tomorrow; thx, tks, tq; 謝謝 / 谢谢; cat / cats; definately), stretch
+   words (sooo), repeat them (bla bla bla, 好好好), paste or forward long
+   texts, say whole messages again and again, write Chinese without spaces
+   (and in words no dictionary has: 么么哒, 有木有, 唔该), mix both languages in
+   one line ("我今天很busy啦"), type in full-width letters (ｏｋ), and put skin
+   tones, flags and joined emoji (👨‍👩‍👧) that are several code points but one
+   picture.
 
    One sliced pass over the messages, then counting on integer ids:
-     tokens     — clauses (split at punctuation) of lower-cased NFC tokens;
-                  Han, kana, Thai, Lao, Khmer and Myanmar text through
-                  Intl.Segmenter (dictionary word breaks) after Traditional →
-                  Simplified folding (OpenCC table of the search; one
-                  character for one, so the reader's own spelling is read back
-                  at the same place), everything else a Unicode word pattern.
-                  Links, bare domains, e-mail addresses and @mentions are not
-                  words; #hashtags are kept whole; times and amounts (5pm,
-                  10am, 2nd, $20, rm50) are not words.
+     tokens     — full-width letters and digits to ASCII; clauses (split at
+                  punctuation, Chinese punctuation included) of lower-cased
+                  NFC tokens; Han and kana text through Intl.Segmenter
+                  (dictionary word breaks) after Traditional → Simplified
+                  folding (OpenCC table of the search; one character for one,
+                  so the reader's own spelling is read back at the same
+                  place), everything else a Unicode word pattern. Then the
+                  segmenter's pieces are put back together where they are one
+                  chat word it does not know (a dictionary of ~150 colloquial,
+                  internet and Cantonese words: 没事, 么么哒, 有木有, 酱紫, 唔该,
+                  而家…, longest first, O(T·4)). Links, bare domains, e-mail
+                  addresses and @mentions are not words; #hashtags are kept
+                  whole; times and amounts (5pm, 10am, 2nd, $20, rm50) are not
+                  words.
      one word   — every token has a key: case, Traditional/Simplified, stretched
-                  letters, then a small chat-slang lexicon (~300 spellings in
-                  English, Malay/Indonesian, Chinese, Spanish, Portuguese,
-                  French, German, Korean, Hindi, Tagalog, Arabic: tmr → tomorrow,
+                  letters, then a chat-slang lexicon (English: tmr → tomorrow,
                   tq → thanks, gm → good morning, ily → i love you, omw → on my
-                  way, 3q → 谢谢…). Then, only where the chat itself writes both
-                  forms: plurals (cats → cat, -ies → -y), the Korean polite ‑요,
-                  accents (cafe / café; not in Vietnamese chats, where they are
-                  other words; not German umlauts), the same word written
-                  together or apart (보고 싶어 / 보고싶어, good night /
-                  goodnight), and misspellings (≥ 5 letters, one swap of
-                  neighbours, one doubled letter or one vowel apart, the right
-                  one ≥ 5× more common). Every merge is listed with the word
+                  way, gtg → got to go, walau / wah lau → walao…; Chinese:
+                  3q → 谢谢, 掰掰 → 拜拜, dbq → 对不起…). Then, only where the
+                  chat itself writes both forms: plurals (cats → cat, -ies →
+                  -y), accents (cafe / café), the same word written together
+                  or apart (good night / goodnight), misspellings (≥ 5 letters,
+                  one swap of neighbours, one doubled letter or one vowel
+                  apart, the right one ≥ 5× more common), and — Chinese — two
+                  characters the segmenter keeps apart that the chat keeps
+                  together (a two-character pair in ≥ 3 messages, cohesion
+                  NPMI ≥ 0.5, not two function characters: the chat's own new
+                  words, like 新词发现). Every merge is listed with the word
                   ("tomorrow · tmr · tmrw"), a tap searches all of them, and
                   "≠ Not the same word" undoes one (a correction, `apart`).
-     laughs     — recognised by their pattern before anything else (runs of
-                  ha / he / hi / ho / ah / hs / rs / ke / ja / js / xa / xi /
-                  wk, hhh, kkk, www, 233…, 555, lol, lmao, rofl, mdr, ptdr, xd,
-                  ㅋㅋ, ههه, חחח, 哈哈 / 呵呵 / 嘻嘻 / 嘿嘿, 笑死, a message that is
-                  only 草 or 笑) and counted as one family with their spellings;
-                  they never become "words". A keyboard smash (asdfghjkl: ≥ 6
-                  letters walking along one keyboard row, or home-row letters
-                  only) is an expression of its own.
+     laughs     — recognised by their pattern before anything else (haha,
+                  hehe, hihi, hoho, ahaha, bwahaha, hiahia, xixi, heihei, hhh,
+                  lol, lmao, rofl, xd, xswl, 233…, 哈哈 / 呵呵 / 嘻嘻 / 嘿嘿 /
+                  嘎嘎, 笑死, a message that is only 草, 笑 or 噗) and counted as
+                  one family with their spellings; they never become "words".
+                  555 / 呜呜 is crying in Chinese, not a laugh. A keyboard smash
+                  (asdfghjkl: ≥ 6 letters walking along one keyboard row, or
+                  home-row letters only) is an expression of its own.
      stretched  — a letter run of 3+ folds to 2 ("soooo" → "soo"), and to the
                   plain spelling where the chat writes it; listed on their own.
      words      — counted once per MESSAGE (document frequency: a pasted or
-                  forwarded text counts once, not 60 times); stop words of ~18
-                  languages, the little particles (lah, 啦, よ, ครับ…: listed on
-                  their own), numbers and single Han characters left out.
+                  forwarded text counts once, not 60 times); English and
+                  Chinese stop words (and Cantonese ones), the little
+                  particles (lah, leh, lor, 啦, 吧, 嘅…: listed on their own),
+                  numbers and single Han characters left out.
      phrases    — 2–4 words in a row inside one clause, once per message,
                   Apriori-pruned (a 3-word phrase only where both of its 2-word
                   halves occur in ≥ 3 messages, a 4-word phrase only where both
@@ -92,22 +107,28 @@ const _WS_NOISE = /https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|@⁨[^⁩]*⁩|@[\p{L}\p
 const _WS_DOMAIN = /[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:com|net|org|edu|gov|io|app|ly|gl|tv|info|biz|xyz|ai|dev|sg|ph|vn|cn|hk|tw|jp|kr|uk|au|nz|nl|br|mx|ru)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
 const _WS_EMOJI_ALL = /[\p{Extended_Pictographic}\p{Regional_Indicator}️⃣‍\u{1F3FB}-\u{1F3FF}]/gu;
 const _WS_HIRA = /^[぀-ゟー]+$/;
-const _WS_CLAUSE = /[.,!?;:，。！？；：、…"“”()（）\[\]【】{}<>《》\n\r\t|\/\\*_=+~～·•]+/;
+const _WS_CLAUSE = /[.,!?;:，。！？；：、…"“”‘()（）\[\]【】「」『』〈〉〔〕{}<>《》\n\r\t|\/\\*_=+~～·•—–]+/;
+/* Full-width letters, digits and signs (ｏｋ, ３点) as their ASCII selves; the
+   ideographic space as a space. */
+const _WS_FULLWIDTH = /[\uFF01-\uFF5E\u3000]/g;
+const _wsHalf = c => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 const _WS_WORD = /#?[\p{L}\p{N}][\p{L}\p{M}\p{N}']*/gu;
-/* A token that is a laugh, by its pattern: runs of a laugh syllable in the
-   spellings of the chats this viewer has met — haha / hehe / hihi / hoho /
-   ahah / bwahaha (en), hshs, rsrs, kkkk (pt), keke (ko), jaja / jeje / jsjs
-   (es), xaxa / xixi, www (ja), wkwk (id), hhh / 233333 / xswl (zh), mdr / ptdr
-   (fr), lol / lmao / rofl / xd, ахах (ru), ههه (ar), חחח (he), ㅋㅋ ㅎㅎ (ko),
-   555 (th). Not "huhu" (Malay: crying). */
-const _WS_LAUGH = /^(?:(?:bw|mw|mu|bu)?a?(?:h+[aeio]+){2,}h*|(?:a+h+){2,}a*|h{3,}|(?:hs){2,}h?|(?:sh){2,}s?|(?:rs){2,}r?|(?:k+e+){2,}k*|k{3,}|(?:j+[aeij]+){2,}j*|(?:js){2,}j?|w{3,}|(?:wk){2,}w?k*|(?:x+[ai]+){2,}x*|l+o+l+(?:o+l+)*[sz]*|lmf?a+o+|rofl+(?:mao)?|mdr+|ptdr+|x+d+|xswl|а?(?:х+а+){2,}х*|ه{3,}|ח{3,}|[ㅋㅎ]{2,}|5{3,}|23{3,})$/u;
-const _WS_HANLAUGH = /[哈呵嘻嘿]{2,}|笑死/g;
-const _WS_WHOLELAUGH = /^[\s(（]*[草笑]{1,3}[\s)）!！。.~～]*$/;   // a message that is only 草 / 笑
+/* Laughs, by their pattern (English and Chinese; other languages' laughs
+   are words like any other): ha / he / hi / ho runs with an optional
+   leading a / bw / mw (haha, hehe, hihi, ahaha, bwahaha, hiahia, heihei),
+   ahah, hhh (Chinese chats' "哈哈哈"), xixi (嘻嘻 in pinyin), lol / lolol /
+   lols, lmao / lmfao, rofl, xd, xswl (笑死我了), 2333…; 哈哈 / 呵呵 / 嘻嘻 /
+   嘿嘿 / 嘎嘎, 笑死 / 笑哭 in Han text; a message that is only 草, 笑 or 噗.
+   Not "huhu" (crying) and not 555 / 呜呜 (crying in Chinese). */
+const _WS_LAUGH = /^(?:(?:bw|mw|mu)?a?(?:h+[aeio]+){2,}h*|(?:a+h+){2,}a*|h{3,}|(?:x+i+){2,}|l+o+l+(?:o+l+)*[sz]*|lmf?a+o+|rofl+(?:mao)?|x+d+|xswl|23{3,})$/u;
+const _WS_HANLAUGH = /[哈呵嘻嘿]{2,}|嘎{2,}|笑死|笑哭/g;
+const _WS_WHOLELAUGH = /^[\s(（]*[草笑噗]{1,3}[\s)）!！。.~～]*$/;   // a message that is only 草 / 笑 / 噗
 const _WS_LAUGHMOJI = /\u{1F602}|\u{1F923}|\u{1F606}|\u{1F639}/gu;      // 😂 🤣 😆 😹
 /* Laughs in one message, by the same rules as the word engine (the Laughs
    tile and the side-by-side table use it, so the numbers agree). O(length). */
 function wsLaughCount(tx) {
-  const s = tx.toLowerCase();
+  let s = tx.toLowerCase();
+  if (s.indexOf('\u3000') >= 0 || /[\uFF01-\uFF5E]/.test(s)) s = s.replace(_WS_FULLWIDTH, _wsHalf);
   if (_WS_WHOLELAUGH.test(s)) return 1;
   let n = (s.match(_WS_HANLAUGH) || []).length + (s.match(_WS_LAUGHMOJI) || []).length;
   _WS_WORD.lastIndex = 0;
@@ -125,39 +146,31 @@ function _wsSmash(w) {
 }
 /* Times, amounts, ordinals and counts are not words: 5pm, 10.30am, 2nd, 3x,
    20k, 5km, rm50, $20 (→ "20"), #1. Words with digits in them stay (covid19). */
-const _WS_NUMISH = /^(?:#?[\d']+|\d+(?:[.,:]\d+)*(?:am|pm|st|nd|rd|th|s|k|m|h|hr|hrs|min|mins|sec|secs|x|kg|km|cm|mm|g|ml|l|gb|mb|tb|rm|sgd|usd|eur|yo|yr|yrs|pcs|pax|ish)|(?:rm|usd|sgd|eur|rs|idr|rp|hk|nt)\d+(?:[.,]\d+)*k?)$/;
-const _WS_PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'yaar', 'yar',
-  '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '囉', '啰', '咧', '喲', '哟', '呐', '嗯', '嘅', '咩', '囖', 'よ', 'ね', 'わ', 'さ', 'な',
-  'ครับ', 'ค่ะ', 'คะ', 'นะ', 'จ้า', 'จ้ะ', 'ฮะ']);
-/* Stop words beyond WORD_STOP (English + Chinese, 10-numbers-albums.js):
-   contractions and chat filler, then compact lists for Malay/Indonesian,
-   Spanish, Portuguese, French, German, Italian, Dutch, Turkish, Russian,
-   Japanese, more Chinese (traditional too), Korean, Vietnamese, Thai, Hindi
-   (and Hinglish), Arabic and Tagalog. The most frequent function words only:
-   enough that the list is about what a chat is about. */
+const _WS_NUMISH = /^(?:#?[\d']+|\d+(?:[.,:]\d+)*(?:am|pm|st|nd|rd|th|s|k|m|h|hr|hrs|min|mins|sec|secs|x|kg|km|cm|mm|g|ml|l|gb|mb|tb|rm|rmb|myr|sgd|usd|hkd|twd|cny|eur|yuan|yo|yr|yrs|pcs|pax|ish)|(?:rm|rmb|myr|sgd|usd|hkd|twd|eur|hk|nt)\d+(?:[.,]\d+)*k?)$/;
+/* Little words that colour a sentence: the English of Malaysia and Singapore
+   (lah, leh, lor…) and Chinese, Cantonese included (啦, 吧, 嘅, 咩…). */
+const _WS_PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'ah',
+  '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '啰', '咧', '哟', '呐', '嗯', '嘅', '咩', '囖', '哒', '咯', '噻', '咋', '嗷', '哈', '诶', '欸', '哎', '唉', '喂']);
+/* Stop words beyond WORD_STOP (10-numbers-albums.js): English contractions and
+   chat filler, then Chinese — the function words of everyday chat that the
+   segmenter returns as words (就是, 然后, 那个…), and Cantonese (我哋, 系咪,
+   而家…). Keys are Simplified (Traditional text is folded before it is cut).
+   Other languages have none: their most common words show as they are. */
 const _WS_STOP = new Set(('i\'m im i\'ve i\'ll i\'d you\'re you\'ve you\'ll it\'s that\'s there\'s what\'s don\'t doesn\'t didn\'t can\'t won\'t isn\'t aren\'t wasn\'t haven\'t let\'s ' +
   'youre thats theres whats doesnt didnt cant wont isnt arent wasnt havent couldn\'t shouldn\'t wouldn\'t they\'re ' +
   'ha ok okk oki okie okies okey kk k would could there here because cause cos coz gonna wanna gotta like oh ah eh uh um hmm hmmm mm u ur r ya yah yea yeh ' +
   'something anything nothing much many every ever may might must shall while yet would\'ve got min mins sec secs hr hrs am pm ' +
-  'yang dan di ke dari itu ini aku saya kamu awak dia kita kami mereka tak tidak nak mau dah sudah udah ada dengan untuk pun lagi je jer kan apa ni tu nya juga sama kalau tapi atau boleh akan masih saja aja gak ga nggak ' +
-  'de la que el en los se del las un por con una su para es al lo como más pero sus le ya fue este ha sí porque esta son muy sin ser también me hay todo nos eso esto yo mi te tu qué ' +
-  'do da em um para é com não uma os no na mais as dos ao ele das seu sua ou quando muito já eu só pelo isso ela você vc essa nem meu minha tá pra pq tb ' +
-  'le et les des du une est pour qui dans par plus pas au sur ne ce il je nous vous ils elle mais ou mon ma mes ton ta avec c\'est j\'ai ça ca aux été être fait tout bien oui non moi toi cette ces très ' +
-  'der die das und zu den von ist nicht mit es sich auf für ein eine als auch dem an er sie ich du wir ihr wie aber noch nach bei um aus wenn nur was oder hat haben bin bist sind war mal ja nein doch schon kann mir mich dich dir uns im zum dass hier jetzt ' +
-  'di il che per è non sono mi si ho ma ti con io del della cosa anche più gli sei nel questo poi sì già ' +
-  'het een van ik te dat je niet op aan met voor ook er maar om dan zijn wat nog bij ze al wel we kan als hij mijn jij heb naar dit nu nee hoe ' +
-  've bir bu ne için ben sen biz siz ama çok gibi mi mı daha var yok şey ile evet değil kadar sonra şimdi ' +
-  'и в не на я что он с как а то все она так его но да ты к у же вы за бы по только мне было вот от меня еще нет о из ну ли если уже или там это мы тебя ' +
-  'です ます この その それ これ ない ある いる する から まで こと もの よう ので けど でも だけ ' +
+  'yup yep ye yo also too let me ' +
   '我的 你的 他的 她的 就是 还是 没有 不是 一下 现在 然后 知道 觉得 已经 这样 那样 一样 的话 时候 不要 不会 可能 应该 真的 这么 那么 还有 其实 而且 或者 一起 有点 一点 只是 只有 是不是 有没有 要不要 ' +
-  '這個 那個 什麼 怎麼 為什麼 沒有 這樣 現在 覺得 已經 時候 還是 還有 這麼 那麼 應該 我們 你們 他們 一個 ' +
-  '나 너 저 나는 너는 저는 내가 네가 제가 나도 너도 우리 우리는 그 이 그거 이거 저거 그게 이게 뭐 뭐야 왜 좀 더 잘 안 못 진짜 정말 그냥 근데 그래 그래서 그리고 그럼 아 어 응 네 예 아니 너무 많이 다 또 이제 것 거 수 있어 없어 해 했어 하고 ' +
-  'là và của có không cho với được này một những các thì mà đã sẽ đang em anh chị tôi mình bạn nó họ ở ra vào lên đi rồi nhé nha nhỉ ạ à ơi vậy thế gì sao cũng còn như để khi nào đâu luôn lại hả ko ' +
-  'ที่ และ ใน ของ เป็น มี ไม่ ได้ จะ ก็ ว่า แล้ว ให้ กับ คือ นี้ นั้น อยู่ ไป มา เรา เขา ฉัน คุณ ผม อะ เลย ' +
-  'का की के है हैं में से को और पर यह वह था थी थे भी तो ही नहीं हो कि जो एक मैं तुम आप हम क्या ' +
-  'hai hain ka ki ke ko se mein main mai aur bhi toh hi nahi kya ho tha thi the tum aap hum mera meri tera teri yeh ye woh wo kuch koi abhi phir kar karo ' +
-  'في من على إلى عن مع هذا هذه ذلك التي الذي أن إن كان لا ما هو هي أنا انت أنت نحن هم يا و يعني بس ' +
-  'ang ng sa na mga ko mo ka siya kami tayo kayo sila ako ikaw ito iyan yan yun iyon at pa po naman lang din rin ba nga kasi pero kung para wala meron hindi oo opo').split(' '));
+  '这些 那些 这里 那里 这边 那边 这样子 那样子 怎么样 什么样 一直 一定 好像 可是 不过 还好 那就 那我 所以说 就好 就行 一个 一些 有些 有个 一次 很多 好多 这种 那种 ' +
+  '嗯嗯 哦哦 好吧 对啊 是啊 对呀 是的 对的 好呀 好啊 行吧 是吗 对吗 好不好 ' +
+  // Generic Chinese that every chat says (2026-12-04, from a real chat's list:
+  // 也是 都是 我也 之前 意思 事情 问题 感觉 led "what you say most").
+  '也是 都是 我也 你也 他也 也不 也有 也没 都不 都没 都有 之前 之后 以前 以后 意思 事情 问题 东西 感觉 不知道 可以 因为 所以 但是 如果 虽然 ' +
+  '怎么 什么 为什么 自己 别人 大家 那个 这个 哪个 时间 地方 有人 不行 不用 需要 开始 出来 起来 一般 比较 非常 好像 原来 本来 刚刚 刚才 ' +
+  '马上 还没 直接 反正 不然 这样 的时候 我是 你是 他是 是我 是你 我就 你就 就会 我要 你要 不了 我在 你在 在那 有个 没什么 我觉得 你觉得 ' +
+  '一天 每天 那天 有时候 怎么办 怎么了 这次 上次 下次 部分 方面 情况 那边 一会 一会儿 一样 不一样 差不多 ' +
+  '我哋 你哋 佢哋 系咪 唔系 咁样 而家 嘅话 点解 乜嘢 边度 边个 咁多 啲嘢 有冇 系唔系 唔使 唔好').split(' '));
 /* Words WORD_STOP leaves out that are what a chat is about here: 谢谢 counts
    as "thanks" does, 明天 as "tomorrow". */
 const _WS_KEEP = new Set(['谢谢', '今天', '明天', '昨天', '不客气']);
@@ -172,7 +185,7 @@ const _WS_SKIP_KINDS = new Set(['location', 'omitted', 'pending', 'view-once', '
 const _WS_EMOJI_TEST = /[\p{Extended_Pictographic}\p{Regional_Indicator}⃣]/u;
 const _WS_ISEMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u;
 const _WS_PUNCT_ENDS = /^[\s.!?~,。！？～…'"]+|[\s.!?~,。！？～…'"]+$/g;
-const _WS_VIET = /[ăâđêôơưĂÂĐÊÔƠƯẠ-ỹ]/;
+
 let _wsGraph;
 function _wsGraphemes() {
   if (_wsGraph === undefined) { try { _wsGraph = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (_) { _wsGraph = null; } }
@@ -201,25 +214,24 @@ const _WS_LEX_SRC = 'tomorrow:tmr,tmrw,tmrow,tmrrw,tmro,tmoro,tomoro,tomorow,tom
   'for real:fr,frfr|let me know:lmk|be right back:brb|good luck:gl,goodluck|congrats:congratz,congratulations,grats,congrat,congratulation|' +
   'don\'t:dont|can\'t:cant|didn\'t:didnt|doesn\'t:doesnt|isn\'t:isnt|wasn\'t:wasnt|aren\'t:arent|haven\'t:havent|' +
   'couldn\'t:couldnt|shouldn\'t:shouldnt|wouldn\'t:wouldnt|that\'s:thats|what\'s:whats|you\'re:youre|they\'re:theyre|i\'m:im|i\'ve:ive|' +
-  'appointment:appt|' +
-  'terima kasih:makasih,makasi,mksh,mksih,trims,trimakasih,terimakasih|sekarang:skrg,skrng,skg|macam:mcm|tengok:tgk|orang:org|' +
-  'boleh:blh|jangan:jgn,jgan|sebab:sbb|makan:mkn,mkan|besok:bsk|gimana:gmn,gmna|kenapa:knp,knpa|kapan:kpn|' +
-  'sayang:syg,sayank,saiank|banget:bgt,bngt|jadi:jd,jdi|bukan:bkn|karena:krn,karna|emang:emg,emng|malam:mlm|selamat:slmt,slamat|' +
-  'gapapa:gpp,gpapa,ngapapa,ga papa,gak papa|dengan:dgn|yang:yg|untuk:utk|tapi:tp,tpi|sama:sm|lagi:lg|udah:udh|saya:sy|' +
-  'kamu:km,kmu|aku:aq|nak:nk|belum:blm|dulu:dlu|tunggu:tggu|' +
-  '谢谢:3q|拜拜:掰掰|' +
-  'porque:xq,porq,pq|que:q|te quiero mucho:tqm,tkm|besos:bss,bsos|por favor:xfa,porfa,porfis,xfavor,porfavor|mensaje:msj|' +
-  'saludos:salu2,slds|bueno:weno,wueno|dónde:dnd|también:tmb,tmbn|' +
-  'você:vc|vocês:vcs|beijos:bjs,bj,bjo,bjos,bjus|beleza:blz|mesmo:msm|tudo:td|hoje:hj|valeu:vlw|falou:flw|obrigado:obg,obgd,brigado|' +
-  'obrigada:obgda,brigada|quando:qnd,qdo|' +
-  'salut:slt|s\'il te plaît:stp|s\'il vous plaît:svp|je sais pas:jsp|beaucoup:bcp|t\'inquiète:tkt|désolé:dsl|pourquoi:pk|' +
-  'je t\'aime:jtm|bonjour:bjr|bonsoir:bsr|coucou:cc|aujourd\'hui:auj,ajd,ajrd|demain:dm1,dem1,2m1|rendez vous:rdv|quoi:koi|' +
-  'vielleicht:vllt,vlt,vllcht|hab dich lieb:hdl|gute nacht:gn8|' +
-  '감사:ㄱㅅ|축하:ㅊㅋ|죄송:ㅈㅅ|바이바이:ㅂㅂ|응:ㅇㅇ|고고:ㄱㄱ|하이:ㅎㅇ|' +
-  'achha:acha,accha,acchha|theek:thik,thk|nahi:nhi,nai,nahin|pyaar:pyar|kaise:kese,kaisey|kyun:kyu,kyon,kyoon|' +
-  'salamat:slamat,salamt|talaga:tlga,tlg|' +
-  'inshallah:insha\'allah,inshaallah,insha allah,inshalla|mashallah:masha\'allah,mashaallah,masha allah|' +
-  'alhamdulillah:alhamdulilah,hamdulillah,alhamdullilah';
+  'appointment:appt|got to go:gtg,g2g|how about you:hbu|what about you:wbu|take care:tc|hit me up:hmu|' +
+  'for your information:fyi|christmas:xmas|something:sth,smth,smthg|nothing:nth,nthg|what:wat,wut,wht|why:y|' +
+  'let me:lemme|give me:gimme|kiss:muah,mwah,mwa|' +
+  // Malaysia and Singapore
+  'walao:walau,walaoeh,walaueh,wah lau,wa lau,wah lao,wa lao,walao eh|like that:liddat,lidat|jialat:jialut,jia lat|' +
+  'tapau:dabao,tabao,da bao,ta pau|makan:mkn,mkan|shiok:syiok|bojio:bo jio|paiseh:paisey,pai seh|' +
+  // Chinese (keys in Simplified: Traditional text is folded first)
+  '谢谢:3q|拜拜:掰掰|对不起:dbq|不好意思:bhys|牛逼:nb,niubi,牛b,牛批,牛哔|没问题:冇问题|没有:木有|有没有:有木有|' +
+  '什么:神马|怎么:肿么|这样子:酱紫|同学:童鞋|非常:灰常|好的:好滴,好哒|是的:是滴|么么哒:么么,么么么|哈喽:哈罗,哈啰|亲爱的:亲爱哒,亲爱滴';
+/* Chinese chat words the segmenter's dictionary does not have, so it cuts
+   them into single characters (没事 → 没 | 事, 么么哒 → 么 | 么 | 哒, 唔该 →
+   唔 | 该): put back together when the pieces stand next to each other, the
+   longest first. Colloquial Mandarin, internet words and Cantonese. A word
+   the segmenter already keeps whole is not touched. */
+const _WS_ZH_JOIN = new Set(('没事 没事儿 晚点 早点 亲爱的 亲爱哒 亲爱滴 么么哒 么么 么么么 有木有 木有 酱紫 肿么 神马 绝绝子 哈喽 哈罗 哈啰 好滴 好哒 是滴 ' +
+  '童鞋 灰常 抱抱 亲亲 想你 好想你 在干嘛 干嘛 干啥 咋了 咋办 啥事 啥时候 没啥 为啥 加油鸭 冲鸭 好嘞 好叻 收到 打工人 干饭 干饭人 ' +
+  '唔该 唔该晒 冇问题 冇事 冇得 冇钱 佢哋 我哋 你哋 而家 系咪 唔系 点解 乜嘢 边度 边个 咁样 有冇 唔使 唔好 早晨 食饭 返屋企 搞掂 好嘢 ' +
+  '钟意 靓仔 靓女 得闲 收工 犀利 好掂 饮茶 咁多 系唔系 唔紧要 牛批 牛哔').split(' '));
 let _wsLex = null;
 function _wsLexMap() {
   if (_wsLex) return _wsLex;
@@ -304,7 +316,9 @@ function _wsEmojiShow(k) {
 /* Words joined back: no space next to Han, kana, Thai… (they are written without). */
 function _wsJoin(ws) {
   let s = '';
-  for (const w of ws) if (w) s += (s && !(_WS_SEGSCRIPT.test(s[s.length - 1]) || _WS_SEGSCRIPT.test(w[0])) ? ' ' : '') + w;
+  // No space between two Chinese words; a space where Chinese meets English
+  // ("我今天很 busy", "我们 makan 先"), as mixed writing is read.
+  for (const w of ws) if (w) s += (s && !(_WS_SEGSCRIPT.test(s[s.length - 1]) && _WS_SEGSCRIPT.test(w[0])) ? ' ' : '') + w;
   return s;
 }
 
@@ -350,6 +364,9 @@ function _wsHead(key, plain, vs) {
 /* A tap searches every spelling (Search 2.0 OR); one- and two-letter short
    forms ("u", "ty") are left out of the search, they would find everything. */
 function _wsQuery(head, vars) {
+  // Chinese and English in one line: the words, all of them, wherever the
+  // spaces were ("我们 makan 先" finds "我们makan先" too).
+  if (_WS_SEGSCRIPT.test(head) && /[a-z0-9]/i.test(head) && head.indexOf(' ') > 0) return head;
   const qs = [head];
   for (const v of vars || []) {
     const s = v[0];
@@ -402,6 +419,7 @@ function wordStats() {
 }
 
 async function _wsBuild(gen) {
+  if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) { /* no table: Traditional stays as written */ } }
   const model = memModel();
   const msgs = state.messages, N = msgs.length;
   const seg = _memSegmenter(), graph = _wsGraphemes(), LX = _wsLexMap();
@@ -456,7 +474,6 @@ async function _wsBuild(gen) {
   const sidOf = (s, type) => { let k = sids.get(s); if (k === undefined) { k = sStr.length; sids.set(s, k); sStr.push(s); sType.push(type); } return k; };
   const msgG = [];                           // group of each tokenised message (−1: someone else)
   const sentRec = [];                        // short messages: [g, ids, how each was written, emoji]
-  let vietN = 0;
 
   for (let i = 0; i < N; i++) {
     if ((i & 63) === 63 && !(await slice(Math.round(i / N * 80)))) return null;   // slices of ~25 ms, whatever the text
@@ -464,6 +481,7 @@ async function _wsBuild(gen) {
     if (!raw) continue;
     const g = groupOf.has(msgs[i].sender) ? groupOf.get(msgs[i].sender) : -1;
     let s = raw.normalize('NFC');
+    if (s.indexOf('\u3000') >= 0 || /[\uFF01-\uFF5E]/.test(s)) s = s.replace(_WS_FULLWIDTH, _wsHalf);
     if (_WS_WHOLELAUGH.test(s)) { laughAt(g, s.trim()); continue; }          // 草 / 笑, the whole message
     // Emoji, as pictures (graphemes), at most 3 of one kind a message, and the ones sent side by side.
     let emo = '';
@@ -499,7 +517,6 @@ async function _wsBuild(gen) {
     if (s.indexOf('@') >= 0 || s.indexOf('http') >= 0 || s.indexOf('www.') >= 0 || s.indexOf('⁨') >= 0) s = s.replace(_WS_NOISE, ' ');
     if (s.indexOf('.') > 0) s = s.replace(_WS_DOMAIN, ' ');
     if (s.indexOf('’') >= 0) s = s.replace(/’/g, "'");
-    if (/[^\x00-\x7f]/.test(s) && _WS_VIET.test(s)) vietN++;
     // Han laughs (哈哈哈, 笑死) and repeats (好好好) before the segmenter splits them.
     let sT = s;
     if (_WS_SEGSCRIPT.test(s)) {
@@ -517,7 +534,19 @@ async function _wsBuild(gen) {
       if (!pt.trim()) continue;
       const tk = [], sf = [];                // the key's basis (folded) and the reader's spelling
       if (seg && _WS_SEGSCRIPT.test(pt)) {
-        for (const x of seg.segment(pt)) if (x.isWordLike) { tk.push(x.segment); sf.push(po.substr(x.index, x.segment.length)); }
+        const at = [];
+        for (const x of seg.segment(pt)) if (x.isWordLike) { tk.push(x.segment); at.push(x.index); }
+        // Chat words the dictionary cut apart, put back (longest first, only
+        // pieces that touch): O(tokens · 4).
+        for (let a = 0; a < tk.length; a++) {
+          if (!_WS_ONECHAR.test(tk[a]) && tk[a].length > 2) continue;
+          for (let L = Math.min(4, tk.length - a); L >= 2; L--) {
+            let j = '', touch = true;
+            for (let k = a; k < a + L; k++) { if (k > a && at[k] !== at[k - 1] + tk[k - 1].length) { touch = false; break; } j += tk[k]; }
+            if (touch && _WS_ZH_JOIN.has(j)) { tk.splice(a, L, j); at.splice(a + 1, L - 1); break; }
+          }
+        }
+        for (let k = 0; k < tk.length; k++) sf.push(po.substr(at[k], tk[k].length));
       } else {
         _WS_WORD.lastIndex = 0;
         let w;
@@ -536,8 +565,8 @@ async function _wsBuild(gen) {
           if (sIds) { sIds.push(idOf(_wsFold(w0))); sSf.push(null); }
           endRun(); prev = ''; reps = 1; push(-1, -1); continue;     // a laugh ends a phrase
         }
-        const w = _wsFold(w0), sw = sf[ti] === w0 ? w : _wsFold(sf[ti]);
-        if (w !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0); }
+        const f0 = _wsFold(w0), w = /^6{4,}$/.test(w0) ? '666' : f0, sw = sf[ti] === w0 ? w : _wsFold(sf[ti]);   // 6666 is 666 ("awesome")
+        if (f0 !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0); }
         // What it stands for: a two-word short form ("c u"), else a one-word one.
         let keys = null, lexS = '';
         if (ti + 1 < tk.length && LX.first.has(w)) {
@@ -596,20 +625,17 @@ async function _wsBuild(gen) {
     if (best >= 0) { up[id] = best; usesR[best] += usesR[id]; quiet[id] = 1; }
   }
   if (!(await slice(-1))) return null;
-  const viet = vietN >= Math.max(3, 0.02 * M);
   for (let id = 0; id < V; id++) {
     if ((id & 1023) === 1023 && !(await slice(-1))) return null;
     const w = words[id];
     if (!uses0[id] || !free(w)) continue;
     // Accents, where the chat writes both (cafe / café, manana / mañana).
-    if (!viet && /[^\x00-\x7f]/.test(w) && /^[\p{Script=Latin}']+$/u.test(w) && !/[äöü]/.test(w)) {
+    if (/[^\x00-\x7f]/.test(w) && /^[\p{Script=Latin}']+$/u.test(w) && !/[äöü]/.test(w)) {
       const f = _foldAccents(w), j = ids.get(f);
       if (f !== w && j !== undefined && uses0[j] && free(f) && !stopW(w) && !stopW(f)) join(id, j);
     }
     // Plurals (cats / cat).
     for (const c of _wsSingular(w)) { const j = ids.get(c); if (j !== undefined && uses0[j] && free(c) && !stopW(c) && !stopW(w)) { join(id, j); break; } }
-    // The Korean polite ending (사랑해요 / 사랑해).
-    if (w.length >= 3 && w.endsWith('요') && /^\p{Script=Hangul}+$/u.test(w)) { const j = ids.get(w.slice(0, -1)); if (j !== undefined && uses0[j] && free(w.slice(0, -1))) join(id, j); }
   }
   // Misspellings: SymSpell deletion keys of the words written ≥ 5 times, then
   // for each word written ≥ 5× less, its own deletions — O(V·L).
@@ -685,7 +711,7 @@ async function _wsBuild(gen) {
     const stop = stopW(w);
     isStop[id] = stop ? 1 : 0;
     isFunc[id] = _WS_FUNC.has(w) || _MEM_EDGE_STOP.has(w) ? 1 : 0;
-    okWord[id] = !stop && !_WS_PARTICLES.has(w) && !_WS_NUMISH.test(w) && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && !/^[ㅠㅜ]+$/.test(w) && [...w].length >= 2 ? 1 : 0;
+    okWord[id] = !stop && !_WS_PARTICLES.has(w) && (!_WS_NUMISH.test(w) || w === '666') && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
   }
   if (!(await slice(86))) return null;
 
@@ -696,7 +722,7 @@ async function _wsBuild(gen) {
   const K = [null, null, new Map(), new Map(), new Map()];
   const PH = { toks: [], n: [new Int32Array(1024), new Int32Array(1024), new Int32Array(1024), new Int32Array(1024)], last: new Int32Array(1024), vars: new Map() };
   const tokGood = new Uint8Array(V);
-  for (let id = 0; id < V; id++) tokGood[id] = df[0][id] >= MIN && !_WS_NUMISH.test(words[id]) ? 1 : 0;
+  for (let id = 0; id < V; id++) tokGood[id] = df[0][id] >= MIN && (!_WS_NUMISH.test(words[id]) || words[id] === '666') ? 1 : 0;
   const freq = p => p !== undefined && PH.n[0][p] >= MIN;
   const p2 = (a, b) => K[2].get(a * V + b);
   const p3 = (a, b, c) => { const x = p2(a, b); return x === undefined ? undefined : K[3].get(x * V + c); };
@@ -772,7 +798,13 @@ async function _wsBuild(gen) {
     for (const v of toks) li += Math.log(Math.max(df[0][v], n0) / M);
     const coh = lp < 0 ? Math.max(0, Math.min(1, (lp - li) / ((toks.length - 1) * -lp))) : 1;
     keep[p] = ph.length;
-    ph.push({ toks, n: [n0, PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1, coh, vs: PH.vars.get(p) || null, gone: false });
+    // Two Han characters the segmenter keeps apart but the chat keeps
+    // together, again and again (a pet name, 没事, 唔该…): a word of the chat's
+    // own, listed under Words, not Phrases. Cohesion is what tells a word
+    // from two words that happen to meet (新词发现).
+    const zw = toks.length === 2 && _WS_ONECHAR.test(words[toks[0]]) && _WS_ONECHAR.test(words[toks[1]]) && /\p{Script=Han}/u.test(words[toks[0]] + words[toks[1]]) &&
+      coh >= 0.5 && !(isFunc[toks[0]] && isFunc[toks[1]]) && !stopW(words[toks[0]] + words[toks[1]]) && !_WS_PARTICLES.has(words[toks[1]]);
+    ph.push({ toks, n: [n0, PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1, coh, vs: PH.vars.get(p) || null, gone: false, zw });
   }
   for (const x of ph) {
     if (x.toks.length < 3) continue;
@@ -780,13 +812,15 @@ async function _wsBuild(gen) {
     if (l !== undefined) x.l = keep[l];
     if (r !== undefined) x.r = keep[r];
   }
-  // One word written together or apart (보고싶어 / 보고 싶어, goodnight /
-  // good night): the form written in more messages takes the other in.
+  // One word written together or apart (goodnight / good night), or — in
+  // Chinese, which has no spaces — the same characters cut differently by the
+  // segmenter in different sentences (好想你 / 好想 你): the form written in
+  // more messages takes the other in.
   for (const x of ph) {
     if (x.toks.length !== 2) continue;
     const a = words[x.toks[0]], b = words[x.toks[1]];
-    const hangul = /^\p{Script=Hangul}+$/u.test(a) && /^\p{Script=Hangul}+$/u.test(b), latin = /^[a-z]+$/.test(a) && /^[a-z]+$/.test(b);
-    if (!hangul && !latin) continue;
+    const han = /^\p{Script=Han}+$/u.test(a) && /^\p{Script=Han}+$/u.test(b), latin = /^[a-z]+$/.test(a) && /^[a-z]+$/.test(b);
+    if (!han && !latin) continue;
     const j = ids.get(a + b), text = _wsJoin([a, b]);
     if (j === undefined || up[j] !== j || !df[0][j] || !okWord[j] || apart.has(a + b) || apart.has(text)) continue;
     if (df[0][j] >= x.n[0]) {
@@ -884,13 +918,18 @@ function _wsBoards(raw, hidden) {
       w.push(id);
     }
     w.sort((a, b) => c[b] - c[a] || (words[a] < words[b] ? -1 : 1));
+    // The chat's own Chinese words (two characters the dictionary keeps
+    // apart), in their place by count: O(c + k log k).
+    const wl = w.slice(0, gi ? 15 : 80).map(id => [c[id], line(words[id], c[id], wShow.get(id))]);
+    for (let p = 0; p < ph.length; p++) if (ph[p].zw && ok[p] && ph[p].n[gi] >= (gi ? 2 : MIN)) wl.push([ph[p].n[gi], line(ph[p].key, ph[p].n[gi], ph[p].show)]);
+    wl.sort((a, b) => b[0] - a[0]);
     const sm = gi ? sent.by[gi - 1] : sent.all;
     const sentTop = _wsTop(sm, 15, MIN, k => skip(k) || (sShow.has(k) && skip(sShow.get(k).head)));
     const sentKeys = new Set(sentTop.map(x => x[0]));
     // Phrases by messages × cohesion (longer ones a little ahead).
     const weight = p => ph[p].n[gi] * (1 + 0.25 * (ph[p].toks.length - 2)) * (0.35 + ph[p].coh);
     const ranked = [];
-    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && ph[p].n[gi] >= MIN) ranked.push(p);
+    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && !ph[p].zw && ph[p].n[gi] >= MIN) ranked.push(p);
     ranked.sort((a, b) => weight(b) - weight(a));
     // Families: phrases that differ only in their last word ("see you
     // tomorrow / later / soon") are one line, "see you …", with each ending.
@@ -932,7 +971,7 @@ function _wsBoards(raw, hidden) {
     items.sort((a, b) => b.w - a.w);
     const pick = ctr => (gi ? ctr.by[gi - 1] : ctr.all);
     return {
-      words: w.slice(0, gi ? 15 : 80).map(id => line(words[id], c[id], wShow.get(id))),   // 80: the word cloud below uses them too
+      words: wl.slice(0, gi ? 15 : 80).map(x => x[1]),   // 80: the word cloud below uses them too
       phrases: items.slice(0, 15).map(x => x.l),
       sent: sentTop.map(x => sentLine(gi, x)),
       emoji: _wsTop(pick(emoji), 24, 1, skip).map(([k, n]) => [_wsEmojiShow(k), n]),

@@ -382,8 +382,10 @@
     font-size: 28px;
   }
   /* --- Heatmap UI --- */
-  .an-heatmap-container { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
-  .an-heatmap-row { display: flex; gap: 5px; align-items: center; }
+  /* At most ~26 px a cell (2026-12-04: on a wide screen each hour was a
+     60 px block and the card filled the screen). */
+  .an-heatmap-container { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-width: 760px; }
+  .an-heatmap-row { display: flex; gap: 4px; align-items: center; }
   .an-heatmap-label { width: 28px; text-align: right; font-weight: 600; font-size: 11px; color: var(--text-dim); }
   .an-heatmap-header { flex: 1; text-align: center; font-size: 10px; color: var(--text-faint); font-weight: 500; }
   .an-heatmap-cell {
@@ -521,7 +523,7 @@
   .mem-year-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
   .mem-year-n { font-size: 26px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); }
   .mem-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
-  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); }
+  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); display: flex; flex-direction: column; min-width: 0; }
   .mem-month:hover { border-color: var(--accent); }
   .mem-month-h { display: flex; justify-content: space-between; font-weight: 600; }
   .mem-month-h span { color: var(--text-faint); font-weight: 400; }
@@ -530,9 +532,16 @@
   .mem-month-w { color: var(--text-dim); }
   .mem-month-w b { color: var(--text); }
   .mem-month-img { display: block; width: 100%; height: 110px; object-fit: cover; border-radius: 6px; margin: 6px 0 2px; background: var(--panel-2); }
-  .mem-month-q { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
-  .mem-month-q .mem-x { padding: 0 4px; vertical-align: middle; }
-  .mem-month-x { margin-top: 6px; color: var(--text-faint); font-size: 11.5px; }
+  /* The line and its 📌 ✕ side by side; the facts at the card's foot, each
+     kept whole (2026-12-04: they used to break mid-item). */
+  .mem-month-q { margin-top: 4px; color: var(--text); display: flex; align-items: flex-start; gap: 2px; }
+  .mem-month-qt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mem-month-qa { display: inline-flex; flex: none; opacity: 0.55; }
+  .mem-month:hover .mem-month-qa, .mem-month-qa:focus-within, .mem-month-qa .mem-pin.on { opacity: 1; }
+  @media (hover: none) { .mem-month-qa { opacity: 1; } }
+  .mem-month-q .mem-x { padding: 0 4px; }
+  .mem-month-x { margin-top: auto; padding-top: 6px; color: var(--text-faint); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .mem-month-xi { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .mem-month.mem-quiet { opacity: 0.55; cursor: default; }
   .mem-month.mem-hidden { cursor: default; color: var(--text-faint);
     background: repeating-linear-gradient(45deg, var(--panel), var(--panel) 6px, var(--panel-2) 6px, var(--panel-2) 12px); }
@@ -600,6 +609,59 @@
   .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
   .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
   .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }
+  /* Days (2026-12-04): a month calendar beside the open day, then dates that
+     come back, then every year. Lunar dates in a Chinese chat. */
+  .mem-days-top { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 18px; }
+  .mem-days-top .an-card { margin: 0; }
+  @media (max-width: 860px) { .mem-days-top { grid-template-columns: minmax(0, 1fr); } }
+  .mem-mcal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mem-mcal-wd { text-align: center; font-size: 11px; color: var(--text-faint); padding-bottom: 2px; }
+  .mem-mcal-d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-height: 48px; padding: 5px 2px 4px; border: 0; border-radius: 8px; font: inherit; color: var(--text); background: var(--bg-3); line-height: 1.1; min-width: 0; }
+  .mem-mcal-pad { min-height: 48px; }
+  button.mem-mcal-d { cursor: pointer; }
+  button.mem-mcal-d:hover { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .mem-mcal-d:focus { outline: none; }
+  .mem-mcal-d:focus-visible, .mem-mcal-d.mem-csel { outline: 2px solid var(--text); outline-offset: 0; }
+  .mem-mcal-d.mem-l0 { background: transparent; color: var(--text-faint); }
+  .mem-mcal-d.mem-l1 { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .mem-mcal-d.mem-l2 { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .mem-mcal-d.mem-l3 { background: color-mix(in srgb, var(--accent) 44%, var(--panel)); }
+  .mem-mcal-d.mem-l4 { background: color-mix(in srgb, var(--accent) 62%, var(--panel)); }
+  .mem-mcal-d.mem-mcal-h { background: repeating-linear-gradient(45deg, var(--panel-2) 0 3px, var(--bg-3) 3px 6px); }
+  .mem-mcal-n { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mem-mcal-l, .mem-mcal-f { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+  .mem-mcal-l1 { font-weight: 600; }
+  .mem-mcal-f { color: #b45309; font-weight: 600; }
+  .mem-mcal-d.mem-l3 .mem-mcal-l, .mem-mcal-d.mem-l4 .mem-mcal-l { color: var(--text); }
+  .mem-mcal-m { display: flex; gap: 1px; font-size: 9.5px; font-style: normal; min-height: 11px; }
+  .mem-mcal-m i { font-style: normal; }
+  .mem-mk-k { color: #e11d48; }
+  .mem-mk-b { color: #d97706; }
+  .mem-anniv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; align-items: start; }
+  .an-card.mem-anniv-c { position: relative; margin: 0; }
+  .mem-anniv-t { display: flex; align-items: center; gap: 6px; margin: 0 26px 8px 0; font-size: 13.5px; }
+  .mem-anniv-t .ic { width: 16px; height: 16px; color: #d97706; flex: none; }
+  /* Chapters (Story): the chat's seasons, found by change points. */
+  .mem-chapters { margin: 6px 0 22px; }
+  .mem-ch-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; align-items: start; }
+  .an-card.mem-chap { display: flex; gap: 12px; margin: 0; }
+  .mem-ch-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent-ink, var(--accent-2)); }
+  .mem-ch-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .mem-ch-w { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+  .mem-ch-body > .mem-link { align-self: flex-start; padding-left: 0; }
+  .mem-anniv + .mem-hint { margin-top: 8px; }
+  .mem-chap[data-rhythm="daily"] .mem-ch-n, .mem-chap[data-rhythm="most"] .mem-ch-n { background: var(--accent); color: #fff; }
+  /* Calm widths (2026-12-04, from a real chat on a wide screen): pages of
+     reading sit in a column; grids keep the width. */
+  #an-body[data-page="today"] > * { max-width: 880px; margin-left: auto; margin-right: auto; }
+  #an-body[data-page="words"] > *, #an-body[data-page="days"] > *, #an-body[data-page="keepsake"] > * { max-width: 1040px; margin-left: auto; margin-right: auto; }
+  #an-body[data-page="today"] .mem-otd-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  /* Our words on one page: two columns of phrases on a wide screen; people
+     and years side by side. */
+  @media (min-width: 900px) { .mem-wl-2 { column-count: 2; column-gap: 28px; } .mem-wl-2 li { break-inside: avoid; } }
+  .mem-wcols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+  .an-card.mem-wcol { margin: 0; }
+  .mem-wcol h4 .mem-link { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
   .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
   .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
   .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }

@@ -2499,8 +2499,10 @@
     font-size: 28px;
   }
   /* --- Heatmap UI --- */
-  .an-heatmap-container { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
-  .an-heatmap-row { display: flex; gap: 5px; align-items: center; }
+  /* At most ~26 px a cell (2026-12-04: on a wide screen each hour was a
+     60 px block and the card filled the screen). */
+  .an-heatmap-container { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-width: 760px; }
+  .an-heatmap-row { display: flex; gap: 4px; align-items: center; }
   .an-heatmap-label { width: 28px; text-align: right; font-weight: 600; font-size: 11px; color: var(--text-dim); }
   .an-heatmap-header { flex: 1; text-align: center; font-size: 10px; color: var(--text-faint); font-weight: 500; }
   .an-heatmap-cell {
@@ -2638,7 +2640,7 @@
   .mem-year-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
   .mem-year-n { font-size: 26px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); }
   .mem-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
-  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); }
+  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); display: flex; flex-direction: column; min-width: 0; }
   .mem-month:hover { border-color: var(--accent); }
   .mem-month-h { display: flex; justify-content: space-between; font-weight: 600; }
   .mem-month-h span { color: var(--text-faint); font-weight: 400; }
@@ -2647,9 +2649,16 @@
   .mem-month-w { color: var(--text-dim); }
   .mem-month-w b { color: var(--text); }
   .mem-month-img { display: block; width: 100%; height: 110px; object-fit: cover; border-radius: 6px; margin: 6px 0 2px; background: var(--panel-2); }
-  .mem-month-q { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
-  .mem-month-q .mem-x { padding: 0 4px; vertical-align: middle; }
-  .mem-month-x { margin-top: 6px; color: var(--text-faint); font-size: 11.5px; }
+  /* The line and its 📌 ✕ side by side; the facts at the card's foot, each
+     kept whole (2026-12-04: they used to break mid-item). */
+  .mem-month-q { margin-top: 4px; color: var(--text); display: flex; align-items: flex-start; gap: 2px; }
+  .mem-month-qt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mem-month-qa { display: inline-flex; flex: none; opacity: 0.55; }
+  .mem-month:hover .mem-month-qa, .mem-month-qa:focus-within, .mem-month-qa .mem-pin.on { opacity: 1; }
+  @media (hover: none) { .mem-month-qa { opacity: 1; } }
+  .mem-month-q .mem-x { padding: 0 4px; }
+  .mem-month-x { margin-top: auto; padding-top: 6px; color: var(--text-faint); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .mem-month-xi { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .mem-month.mem-quiet { opacity: 0.55; cursor: default; }
   .mem-month.mem-hidden { cursor: default; color: var(--text-faint);
     background: repeating-linear-gradient(45deg, var(--panel), var(--panel) 6px, var(--panel-2) 6px, var(--panel-2) 12px); }
@@ -2717,6 +2726,59 @@
   .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
   .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
   .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }
+  /* Days (2026-12-04): a month calendar beside the open day, then dates that
+     come back, then every year. Lunar dates in a Chinese chat. */
+  .mem-days-top { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 18px; }
+  .mem-days-top .an-card { margin: 0; }
+  @media (max-width: 860px) { .mem-days-top { grid-template-columns: minmax(0, 1fr); } }
+  .mem-mcal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mem-mcal-wd { text-align: center; font-size: 11px; color: var(--text-faint); padding-bottom: 2px; }
+  .mem-mcal-d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-height: 48px; padding: 5px 2px 4px; border: 0; border-radius: 8px; font: inherit; color: var(--text); background: var(--bg-3); line-height: 1.1; min-width: 0; }
+  .mem-mcal-pad { min-height: 48px; }
+  button.mem-mcal-d { cursor: pointer; }
+  button.mem-mcal-d:hover { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .mem-mcal-d:focus { outline: none; }
+  .mem-mcal-d:focus-visible, .mem-mcal-d.mem-csel { outline: 2px solid var(--text); outline-offset: 0; }
+  .mem-mcal-d.mem-l0 { background: transparent; color: var(--text-faint); }
+  .mem-mcal-d.mem-l1 { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .mem-mcal-d.mem-l2 { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .mem-mcal-d.mem-l3 { background: color-mix(in srgb, var(--accent) 44%, var(--panel)); }
+  .mem-mcal-d.mem-l4 { background: color-mix(in srgb, var(--accent) 62%, var(--panel)); }
+  .mem-mcal-d.mem-mcal-h { background: repeating-linear-gradient(45deg, var(--panel-2) 0 3px, var(--bg-3) 3px 6px); }
+  .mem-mcal-n { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mem-mcal-l, .mem-mcal-f { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+  .mem-mcal-l1 { font-weight: 600; }
+  .mem-mcal-f { color: #b45309; font-weight: 600; }
+  .mem-mcal-d.mem-l3 .mem-mcal-l, .mem-mcal-d.mem-l4 .mem-mcal-l { color: var(--text); }
+  .mem-mcal-m { display: flex; gap: 1px; font-size: 9.5px; font-style: normal; min-height: 11px; }
+  .mem-mcal-m i { font-style: normal; }
+  .mem-mk-k { color: #e11d48; }
+  .mem-mk-b { color: #d97706; }
+  .mem-anniv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; align-items: start; }
+  .an-card.mem-anniv-c { position: relative; margin: 0; }
+  .mem-anniv-t { display: flex; align-items: center; gap: 6px; margin: 0 26px 8px 0; font-size: 13.5px; }
+  .mem-anniv-t .ic { width: 16px; height: 16px; color: #d97706; flex: none; }
+  /* Chapters (Story): the chat's seasons, found by change points. */
+  .mem-chapters { margin: 6px 0 22px; }
+  .mem-ch-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; align-items: start; }
+  .an-card.mem-chap { display: flex; gap: 12px; margin: 0; }
+  .mem-ch-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent-ink, var(--accent-2)); }
+  .mem-ch-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .mem-ch-w { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+  .mem-ch-body > .mem-link { align-self: flex-start; padding-left: 0; }
+  .mem-anniv + .mem-hint { margin-top: 8px; }
+  .mem-chap[data-rhythm="daily"] .mem-ch-n, .mem-chap[data-rhythm="most"] .mem-ch-n { background: var(--accent); color: #fff; }
+  /* Calm widths (2026-12-04, from a real chat on a wide screen): pages of
+     reading sit in a column; grids keep the width. */
+  #an-body[data-page="today"] > * { max-width: 880px; margin-left: auto; margin-right: auto; }
+  #an-body[data-page="words"] > *, #an-body[data-page="days"] > *, #an-body[data-page="keepsake"] > * { max-width: 1040px; margin-left: auto; margin-right: auto; }
+  #an-body[data-page="today"] .mem-otd-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  /* Our words on one page: two columns of phrases on a wide screen; people
+     and years side by side. */
+  @media (min-width: 900px) { .mem-wl-2 { column-count: 2; column-gap: 28px; } .mem-wl-2 li { break-inside: avoid; } }
+  .mem-wcols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+  .an-card.mem-wcol { margin: 0; }
+  .mem-wcol h4 .mem-link { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
   .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
   .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
   .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -8199,6 +8261,41 @@ const STRINGS = {
     'mem.daily.saidSince': "Said {n} more times since",
     'mem.daily.quiet': "An ordinary day",
     'mem.daily.quietSub': "Most days were like this one.",
+    'mem.daily.reunion': "After {n} quiet days, {name} wrote",
+    'mem.daily.festival': "{name}, {ago}",
+    'mem.daily.lunar': "This lunar date ({date}), {ago}",
+    'mem.lunar.date': "lunar month {m}, day {d}",
+    'mem.fest.spring': "Chinese New Year",
+    'mem.fest.eve': "Chinese New Year's Eve",
+    'mem.fest.lantern': "The Lantern Festival",
+    'mem.fest.dragon': "The Dragon Boat Festival",
+    'mem.fest.qixi': "Qixi",
+    'mem.fest.midautumn': "Mid-Autumn",
+    'mem.fest.double9': "The Double Ninth",
+    'mem.ch.title': "Your chat in chapters",
+    'mem.ch.lead': "Where the rhythm of your chat changed for good — found from the messages of every week.",
+    'mem.ch.daily': "Every day",
+    'mem.ch.most': "Most days",
+    'mem.ch.few': "A few times a week",
+    'mem.ch.some': "Now and then",
+    'mem.ch.quiet': "Quiet",
+    'mem.ch.rate': "about {n} messages on a day you talked",
+    'mem.ch.gap': "with a silence of {n} days",
+    'mem.ch.open': "Its first day",
+    'mem.words.who': "Who says what",
+    'mem.words.years': "Each year, its own words",
+    'mem.daily.anniv': "{what} — {ago}",
+    'mem.days.years': "Every day, year by year",
+    'mem.cal.prev': "The month before with messages",
+    'mem.cal.next': "The month after with messages",
+    'mem.anniv.title': "Dates that come back",
+    'mem.anniv.bday': "A birthday? {when}",
+    'mem.anniv.bdayOf': "{name}'s birthday? {when}",
+    'mem.anniv.anniv': "An anniversary? {when}",
+    'mem.anniv.note': "Found from the wishes in the chat (\u201chappy birthday\u201d, 生日快乐…) on the same date in more than one year — on the lunar calendar too. A guess, so it asks; ✕ stops it being shown as a memory.",
+    'st.convs': "conversations · the longest {time}, {date}",
+    'st.opens': "starts most conversations ({pct}%)",
+    'st.row.opens': "Conversations started",
     'mem.daily.open': "Open in the chat",
     'mem.daily.another': "Another memory",
     'mem.glance': "Your chat at a glance",
@@ -8321,9 +8418,9 @@ const STRINGS = {
     'mem.words.retry': 'Try again',
     'mem.words.searchIt': 'Search the chat for this',
     'mem.words.hide': 'Hide this word or phrase everywhere',
-    'mem.words.note': 'Click a phrase to find it in the chat. Scored by how unusual it is in this chat (log-likelihood), worked out on this device. Chinese is split into words by your browser itself — nothing is downloaded.',
+    'mem.words.note': 'Click a phrase to find it in the chat. Phrases are scored by how much more often their words come together than by chance (log-likelihood); who says what and each year by how much more one person or year says it than the rest of the chat (log-odds, weighed by the whole chat). Crying, laughing and repeats are under Numbers → Expressions. All worked out on this device; Chinese is split into words by your browser itself — nothing is downloaded.',
     'mem.days.title': 'Days',
-    'mem.days.lead': 'Every day of the chat, one row per year. Click a day (or use the arrow keys) to read it here.',
+    'mem.days.lead': 'A month at a time, with the lunar dates and the days that matter — and every day of the chat below, one row per year. Click a day (or use the arrow keys) to read it here.',
     'mem.peek.prev': "The day before with messages",
     'mem.peek.next': "The next day with messages",
     'mem.peek.random': "A random day",
@@ -9299,6 +9396,41 @@ const STRINGS = {
     'mem.daily.saidSince': "之后又说了 {n} 次",
     'mem.daily.quiet': "平常的一天",
     'mem.daily.quietSub': "大多数日子都是这样过的。",
+    'mem.daily.reunion': "安静了 {n} 天之后，{name} 写道",
+    'mem.daily.festival': "{ago}的{name}",
+    'mem.daily.lunar': "{ago}的农历{date}",
+    'mem.lunar.date': "{m}月{d}",
+    'mem.fest.spring': "春节",
+    'mem.fest.eve': "除夕",
+    'mem.fest.lantern': "元宵节",
+    'mem.fest.dragon': "端午节",
+    'mem.fest.qixi': "七夕",
+    'mem.fest.midautumn': "中秋节",
+    'mem.fest.double9': "重阳节",
+    'mem.ch.title': "你们聊天的几个篇章",
+    'mem.ch.lead': "聊天节奏真正改变的地方——从每一周的消息里算出来的。",
+    'mem.ch.daily': "天天都聊",
+    'mem.ch.most': "大多数日子都聊",
+    'mem.ch.few': "一周聊几次",
+    'mem.ch.some': "偶尔聊聊",
+    'mem.ch.quiet': "安静的日子",
+    'mem.ch.rate': "聊天的日子平均 {n} 条",
+    'mem.ch.gap': "中间有 {n} 天没说话",
+    'mem.ch.open': "这一篇的第一天",
+    'mem.words.who': "谁爱说什么",
+    'mem.words.years': "每一年自己的词",
+    'mem.daily.anniv': "{what}——{ago}",
+    'mem.days.years': "每一天，一年一行",
+    'mem.cal.prev': "上一个有消息的月份",
+    'mem.cal.next': "下一个有消息的月份",
+    'mem.anniv.title': "每年回来的日子",
+    'mem.anniv.bday': "是生日吗？{when}",
+    'mem.anniv.bdayOf': "{name}的生日？{when}",
+    'mem.anniv.anniv': "是纪念日吗？{when}",
+    'mem.anniv.note': "从聊天里的祝福（“生日快乐”、happy birthday…）找出来的：不止一年在同一天说过，农历也算。只是推测，所以用问句；✕ 可以让它不再作为回忆出现。",
+    'st.convs': "段对话 · 最长的一段 {time}，{date}",
+    'st.opens': "开启的对话最多（{pct}%）",
+    'st.row.opens': "开启的对话",
     'mem.daily.open': "在聊天里打开",
     'mem.daily.another': "换一个",
     'mem.glance': "你们的聊天一览",
@@ -9421,9 +9553,9 @@ const STRINGS = {
     'mem.words.retry': '再试一次',
     'mem.words.searchIt': '在聊天中搜索',
     'mem.words.hide': '在所有地方隐藏这个词或短语',
-    'mem.words.note': '点击一个短语可以在聊天里找到它。按它在这个聊天里有多不寻常来排序（对数似然），全部在本机计算。中文由浏览器自己分词 — 不需要下载任何东西。',
+    'mem.words.note': '点击一个短语可以在聊天里找到它。短语按词语一起出现比偶然多多少来排序（对数似然）；“谁爱说什么”和每一年，按一个人或一年比聊天其余部分多说多少来排序（对数几率，以整个聊天为参照）。哭、笑和叠词在 数字 → 表达 里。全部在本机计算；中文由浏览器自己分词 — 不需要下载任何东西。',
     'mem.days.title': '每一天',
-    'mem.days.lead': '聊天里的每一天，每年一行。点击某一天（或者用方向键）就能在这里读它。',
+    'mem.days.lead': '一次看一个月，有农历和重要的日子；下面是聊天里的每一天，每年一行。点击某一天（或者用方向键）就能在这里读它。',
     'mem.peek.prev': "上一个有消息的日子",
     'mem.peek.next': "下一个有消息的日子",
     'mem.peek.random': "随便看一天",
@@ -12992,12 +13124,20 @@ function sanitizeChatMeta(raw, report) {
   // The Story's memory (L-49): which day, what it showed, what was seen, pins.
   if (out.story !== undefined) {
     const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
-    if (plain(s) && (s.day === undefined || /^\d{4}-\d{2}-\d{2}$/.test(s.day)) &&
+    // Today's memory adds its own keys to the seen list: a kept moment's
+    // return ("kw" / "km" / "kq" / "ky3" + its key) and a phrase ("w:…").
+    const seenKey = v => fp(v) || (typeof v === 'string' && (/^(?:k(?:w|m|q|y\d{1,3})|a\d{4})f[0-9a-z]{1,12}$/.test(v) || (v.startsWith('w:') && v.length <= 200)));
+    const isoDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const lensOk = L => plain(L) && Object.entries(L).length <= 20 && Object.entries(L).every(([k, v]) => /^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length <= 4 &&
+      v.every((x, j) => (j < 2 ? Number.isInteger(x) && x >= 0 && x < 1e6 : x === 0 || isoDay(x))));
+    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4));
+    if (plain(s) && (s.day === undefined || isoDay(s.day)) &&
         (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
-        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(fp))) &&
-        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v))))) {
+        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
+        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
-      for (const f of ['day', 'shown', 'seen', 'pins']) if (s[f] !== undefined) out.story[f] = s[f];
+      for (const f of ['day', 'shown', 'seen', 'pins', 'today', 'lens']) if (s[f] !== undefined) out.story[f] = s[f];
     } else { delete out.story; bad(); }
   }
   if (out.keepsake !== undefined) {
@@ -15744,6 +15884,19 @@ function memLLR(k11, k12, k21, k22) {
   return 2 * (xlx(k11) + xlx(k12) + xlx(k21) + xlx(k22) + xlx(n)
     - xlx(k11 + k12) - xlx(k21 + k22) - xlx(k11 + k21) - xlx(k12 + k22));
 }
+/* Not something to list as a phrase (2026-12-04, from a real chat whose
+   "phrases" were 呜呜呜呜, "t t", 呃呃 and single words like 为啥 / 干嘛):
+   the same piece again and again (a repeat: Numbers → Expressions has
+   those), only crying / laughing / filler sounds or single letters, or Han
+   text under three characters (a word, not a phrase). O(words). */
+const _MEM_SOUND = /^(?:[呜嗚哭呃额嗯哦噢喔啊哈呵嘻嘿唉哎]+|[a-z]|t+|q+a*q+|5{2,}|[ah]+|[mh]+|lo+l|x+d+)$/u;
+function _memNotAPhrase(ws) {
+  if (ws.length > 1 && new Set(ws).size === 1) return true;
+  if (ws.every(w => _MEM_SOUND.test(w))) return true;
+  const joined = ws.join('');
+  return ws.length > 1 && _MEM_HAN.test(joined) && /^[\p{Script=Han}]+$/u.test(joined) && [...joined].length < 3;
+}
+const FW_A0 = 1000;
 function memWords() {
   const gen = dataGen();
   if (_mem.words && _mem.wordsGen === gen) return Promise.resolve(_mem.words);
@@ -15929,6 +16082,7 @@ async function _memBuildWords(gen) {
     if (recurring.length >= 15) break;
     const s = phraseText(r.p);
     if (hidden && hidden.has(s)) continue;
+    if (_memNotAPhrase(phraseWords(r.p).map(w => words[w]))) continue;
     const cand = { p: r.p, count: pCount[r.p] };
     if (!pick(recurring, cand)) continue;
     recurring.push({ text: s, ws: phraseWords(r.p), count: pCount[r.p], months: pMonths[r.p] });
@@ -15997,8 +16151,16 @@ async function _memBuildWords(gen) {
       if (a < 4) continue;
       const b = pCount[p] - a;
       if (a / tp <= b / tr) continue;
-      const g = memLLR(a, b, tp - a, tr - b);
-      if (g < 10.83) continue;                 // p < 0.001
+      // Log-odds with an informative Dirichlet prior (Monroe, Colaresi & Quinn
+      // 2008, "Fightin' Words"): the prior is the chat itself (α_w ∝ how often
+      // the whole chat says it), so a word said 5 times by one person no
+      // longer outranks one said 300 times mostly by them; z ≥ 3.29 is
+      // p < 0.001. O(1) per phrase.
+      const aw = FW_A0 * pCount[p] / allTok;
+      const delta = Math.log((a + aw) / (tp + FW_A0 - a - aw)) - Math.log((b + aw) / (tr + FW_A0 - b - aw));
+      const g = delta / Math.sqrt(1 / (a + aw) + 1 / (b + aw));
+      if (g < 3.29) continue;
+      if (_memNotAPhrase(phraseWords(p).map(w => words[w]))) continue;
       list.push({ p, g, a, ratio: (a / tp) / ((b + 0.5) / tr) });
     }
     list.sort((x, y) => y.g - x.g);
@@ -16167,6 +16329,7 @@ function renderMemPage() {
   if (p === 'today') setupRewindHandlers();
   memHydrate(p === 'keepsake');
   yrResume();
+  memLearnPhotoLooks();
 }
 /* Re-render a page once "Our words" is ready — if the reader is still on it. */
 function memWhenWords(page) {
@@ -16318,6 +16481,7 @@ function memPageStory() {
   let h = `<div class="mem-head"><h2>${_ME(t('mem.story.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.story.lead'))}</p>`;
   if (!model.D) return h + `<div class="mem-empty">${_ME(t('mem.nothing'))}</div>`;
   if (model.years.length > 1) h += '<div class="mem-tabs">' + model.years.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
+  h += memChaptersHTML();
   const burstAt = new Map();
   for (const b of model.bursts) { const [y, mo] = _memYMD(b.from); burstAt.set(y * 12 + mo, b); }
   const picks = memStoryPicks(model);
@@ -16360,9 +16524,9 @@ function memMonthCard(model, mon, w, burst, pick) {
       : pick.lens === 'first' ? t('mem.story.lensFirst', { what: memFirstLabel(pick.firstKey) }) : pick.lens === 'busy' ? t('mem.story.lensBusy') : '';
     if (lens) h += `<div class="mem-month-lens">${_ME(lens)}</div>`;
     const pinLabel = t(pick.pinned ? 'mem.story.unpin' : 'mem.story.pin');
-    h += `<div class="mem-month-q">“${_ME(truncateText(state.messages[pick.q].text, 110))}”` +
+    h += `<div class="mem-month-q"><span class="mem-month-qt">“${_ME(truncateText(state.messages[pick.q].text, 110))}”</span><span class="mem-month-qa">` +
       `<button type="button" class="mem-x mem-pin${pick.pinned ? ' on' : ''}" data-mem-pin="${_ME(memMonthKey(mon))}" data-mem-pin-idx="${pick.q}" aria-pressed="${pick.pinned}" title="${_ME(pinLabel)}" aria-label="${_ME(pinLabel)}">${icon('pin')}</button>` +
-      `${memHideBtn('data-mem-hide-idx', pick.q, 'corr.rewindHide')}</div>`;
+      `${memHideBtn('data-mem-hide-idx', pick.q, 'corr.rewindHide')}</span></div>`;
   }
   const extra = [];
   // The icons are decorative; a screen reader hears what they stand for.
@@ -16375,7 +16539,7 @@ function memMonthCard(model, mon, w, burst, pick) {
   }
   if (mon.photos) extra.push(icon('camera') + said('gallery.photos') + ' ' + mon.photos.toLocaleString());
   if (mon.voice) extra.push(icon('mic') + said('gallery.audio') + ' ' + mon.voice.toLocaleString());
-  if (extra.length) h += `<div class="mem-month-x">${extra.join('<span class="mem-sep">·</span>')}</div>`;
+  if (extra.length) h += `<div class="mem-month-x">${extra.map(x => `<span class="mem-month-xi">${x}</span>`).join('')}</div>`;
   return h + '</div>';
 }
 
@@ -16451,7 +16615,7 @@ function memStoryPicks(model) {
         if (lens[0] === 'first') pick.firstKey = firsts.find(f => f.idx === pick.q).key;
       }
       const photos = mon.photoPool.filter(i => hasMedia(state.messages[i].attachment));
-      if (photos.length) pick.p = choose(photos, rnd);
+      if (photos.length) pick.p = choose(memPhotoChoices(photos), rnd);   // moments before screenshots (42-memories-deep.js)
     }
     if (pick.q >= 0 && !pick.pinned) shown.push(fpKey(pick.q));
     if (pick.p >= 0) shown.push(fpKey(pick.p));
@@ -16492,19 +16656,41 @@ function memPageWords() {
   if (!tabs.some(x => x.key === _mem.wordsTab)) _mem.wordsTab = 'all';
   if (tabs.length > 1) h += '<div class="mem-tabs" role="tablist">' + tabs.map(x => `<button type="button" class="mem-tab" role="tab" aria-selected="${x.key === _mem.wordsTab}" data-mem-tab="words:${x.key}">${_ME(x.label)}</button>`).join('') + '</div>';
   let title, items, stat;
+  const row = (it, st) => `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button>` +
+    `<span class="mem-dim">${_ME(st(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</li>`;
+  const ratio = it => '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
   if (_mem.wordsTab === 'all') {
-    title = t('mem.words.recurring'); items = w.recurring;
-    stat = it => t('mem.words.recurringStat', { n: it.count.toLocaleString(), m: it.months.toLocaleString() });
+    /* The whole chat on one page (2026-12-04: one list felt thin): what
+       keeps coming back, then who says what (each person against the rest,
+       log-odds), then each year's own words — a tap on a name or a year
+       opens its full list. */
+    const recur = it => t('mem.words.recurringStat', { n: it.count.toLocaleString(), m: it.months.toLocaleString() });
+    h += `<div class="an-card mem-words"><h4>${_ME(t('mem.words.recurring'))}</h4>`;
+    h += w.recurring.length ? '<ol class="mem-wl mem-wl-2">' + w.recurring.map(it => row(it, recur)).join('') + '</ol>' : `<div class="mem-empty">${_ME(t('mem.words.none'))}</div>`;
+    h += '</div>';
+    const group = (kind, titleKey, max) => {
+      const ps = w.parts.map((p, k) => ({ p, k })).filter(x => x.p.kind === kind);
+      if (!ps.length) return '';
+      let g = `<h3 class="mem-h3">${_ME(t(titleKey))}</h3><div class="mem-wcols">`;
+      for (const { p, k } of ps.slice(0, kind === 'person' ? 6 : 30)) {
+        const name = p.kind === 'year' ? p.label : (getResolvedDisplayName(p.label) || p.label);
+        g += `<div class="an-card mem-words mem-wcol"><h4><button type="button" class="mem-link" data-mem-tab="words:p${k}">${_ME(name)} →</button></h4>` +
+          '<ol class="mem-wl">' + p.items.slice(0, max).map(it => row(it, ratio)).join('') + '</ol></div>';
+      }
+      return g + '</div>';
+    };
+    h += group('person', 'mem.words.who', 6);
+    h += group('year', 'mem.words.years', 5);
+    return h + `<p class="mem-note">${_ME(t('mem.words.note'))}</p>`;
   } else {
     const part = w.parts[parseInt(_mem.wordsTab.slice(1), 10)];
     title = part.kind === 'year' ? t('mem.words.year', { y: part.label }) : t('mem.words.person', { name: getResolvedDisplayName(part.label) || part.label });
     items = part.items;
-    stat = it => '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
+    stat = ratio;
   }
   h += `<div class="an-card mem-words"><h4>${_ME(title)}</h4>`;
   if (!items.length) h += `<div class="mem-empty">${_ME(t('mem.words.none'))}</div>`;
-  else h += '<ol class="mem-wl">' + items.map(it => `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button>` +
-    `<span class="mem-dim">${_ME(stat(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</li>`).join('') + '</ol>';
+  else h += '<ol class="mem-wl mem-wl-2">' + items.map(it => row(it, stat)).join('') + '</ol>';
   h += '</div>';
   return h + `<p class="mem-note">${_ME(t('mem.words.note'))}</p>`;
 }
@@ -16536,11 +16722,16 @@ function memPeek(n, focusCell) {
   _mem.peekDay = n;
   el.hidden = false;
   el.innerHTML = memPeekHtml(model, n);
-  for (const r of body.querySelectorAll('rect[data-mem-peek]')) {
+  // The month calendar follows the day (42-memories-deep.js); then both grids
+  // mark it, with one tab stop each (roving tabindex).
+  const inMonth = focusCell && document.activeElement && document.activeElement.classList.contains('mem-mcal-d');
+  const [y, mo] = _memYMD(n), cal = $('mem-mcal');
+  if (cal && _mem.calMonth !== y * 12 + mo) { _mem.calMonth = y * 12 + mo; cal.outerHTML = memMonthCal(model); }
+  for (const r of body.querySelectorAll('[data-mem-peek]:not(.mem-peek-nav)')) {
     const on = +r.dataset.memPeek === n;
     r.classList.toggle('mem-csel', on);
-    r.setAttribute('tabindex', on ? '0' : '-1');
-    if (on && focusCell) r.focus();
+    if (r.tagName === 'rect' || r.classList.contains('mem-mcal-d')) r.setAttribute('tabindex', on ? '0' : '-1');
+    if (on && focusCell && (r.tagName === 'rect') !== !!inMonth) r.focus();
   }
   memHydrate();
   if (el.scrollIntoView && !focusCell) el.scrollIntoView({ block: 'nearest' });
@@ -16558,6 +16749,13 @@ function memPageDays() {
   const okPeek = n => { const k = n - model.d0; return k >= 0 && k < model.D && model.said[k] > 0 && !model.hid[k]; };
   if (_mem.peekDay != null && !okPeek(_mem.peekDay)) _mem.peekDay = null;
   const focusDay = _mem.peekDay != null ? _mem.peekDay : memTalkedDay(model, model.d1 + 1, -1);
+  // A month as a real calendar beside the day it opens (2026-12-04, Lai: "can
+  // add in some calendar feature"); the last day with messages is open first,
+  // so the page never starts half empty.
+  if (_mem.peekDay == null && focusDay >= 0) _mem.peekDay = focusDay;
+  h += `<div class="mem-days-top">${memMonthCal(model)}<div class="an-card mem-peek" id="mem-peek" aria-live="polite"${_mem.peekDay != null ? '' : ' hidden'}>${_mem.peekDay != null ? memPeekHtml(model, _mem.peekDay) : ''}</div></div>`;
+  h += memAnnivHTML();
+  h += `<h3 class="mem-h3">${_ME(t('mem.days.years'))}</h3>`;
   h += '<div class="an-card mem-cal"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="mem-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="mem-hatch-bg"/><rect width="2" height="4" class="mem-hatch-fg"/></pattern></defs></svg>';
   const [yA] = _memYMD(model.d0), [yB] = _memYMD(model.d1);
   // Mon / Wed / Fri in the reader's language (1 Jan 2024 was a Monday).
@@ -16590,7 +16788,6 @@ function memPageDays() {
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +
     `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-ch"/></svg><span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
-  h += `<div class="an-card mem-peek" id="mem-peek" aria-live="polite"${_mem.peekDay != null ? '' : ' hidden'}>${_mem.peekDay != null ? memPeekHtml(model, _mem.peekDay) : ''}</div>`;
   h += `<h3 class="mem-h3">${_ME(t('mem.important'))}</h3>`;
   if (!model.bursts.length) h += `<div class="mem-empty">${_ME(t('mem.days.noBursts'))}</div>`;
   else h += '<div class="mem-chips">' + model.bursts.slice().sort((a, b) => a.from - b.from).map(b => memBurstChip(b, true)).join('') + '</div>';
@@ -16841,13 +17038,20 @@ function memGoTo(idx, day) {
   const onClick = e => {
     if (e.target.closest('a[href]')) return;              // links open as links
     if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
-    const el = e.target.closest('[data-mem-year],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-year],[data-mem-month],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !e.currentTarget.contains(el)) return;
     const d = el.dataset;
+    memDailySignal(el);                                    // Today's memory learns from the reader (42-memories-deep.js)
     if (el.id === 'mem-keep-print') { memSaveKeepsake().then(printMemories); return; }
     if (d.memAnother !== undefined) { memDailyAnother(); return; }
     if (d.memYear !== undefined) { yrOpen(parseInt(d.memYear, 10)); return; }
-    if (d.memPeek !== undefined) { memPeek(parseInt(d.memPeek, 10), el.tagName === 'rect'); return; }
+    if (d.memMonth !== undefined) {
+      _mem.calMonth = parseInt(d.memMonth, 10);
+      const cal = $('mem-mcal'), back = el.classList.contains('mem-mcal-prev');
+      if (cal) { cal.outerHTML = memMonthCal(memModel()); const b = $('mem-mcal') && $('mem-mcal').querySelector(back ? '.mem-mcal-prev' : '.mem-mcal-next'); if (b && !b.disabled) b.focus(); }
+      return;
+    }
+    if (d.memPeek !== undefined) { memPeek(parseInt(d.memPeek, 10), el.tagName === 'rect' || el.classList.contains('mem-mcal-d')); return; }
     if (d.memPeekRandom !== undefined) {
       const model = memModel(), days = [];
       for (let k = 0; k < model.D; k++) if (model.said[k] > 0 && !model.hid[k] && k + model.d0 !== _mem.peekDay) days.push(k + model.d0);
@@ -16943,7 +17147,7 @@ function memGoTo(idx, day) {
   body.addEventListener('keydown', e => {
     // The calendar: ← → the day before / after with messages, ↑ ↓ the same
     // weekday a week earlier / later, Home / End the first / last day.
-    if (e.target.matches && e.target.matches('rect[data-mem-peek]')) {
+    if (e.target.matches && e.target.matches('rect[data-mem-peek], .mem-mcal-d[data-mem-peek]')) {
       const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
       const model = memModel(), n = parseInt(e.target.dataset.memPeek, 10);
       let to = -1;
@@ -30808,9 +31012,13 @@ async function resumeReading() {
    bookmarks + phrases) once per chat, data generation and day; a draw is
    O(candidates); the phrase lens scans the messages once for its pick.
    ============================================================ */
-const DAILY_LENSES = ['otd', 'week', 'kept', 'burst', 'first', 'photo', 'said', 'quiet'];
-const _DAILY_W = { otd: 4, week: 2, kept: 6, burst: 2, first: 1, photo: 2, said: 2, quiet: 2 };
-const _DAILY_ICON = { otd: 'calendar', week: 'calendar', kept: 'heart', burst: 'sparkle', first: 'star', photo: 'camera', said: 'words', quiet: 'chat' };
+// reunion and lunar (2026-12-04, 42-memories-deep.js): the message that broke
+// a surprising silence; this lunar date / festival in earlier years.
+// anniv: a date that comes back (a birthday, an anniversary) is today — its
+// wishes from earlier years come first that day.
+const DAILY_LENSES = ['otd', 'week', 'kept', 'burst', 'first', 'photo', 'said', 'quiet', 'reunion', 'lunar', 'anniv'];
+const _DAILY_W = { otd: 4, week: 2, kept: 6, burst: 2, first: 1, photo: 2, said: 2, quiet: 2, reunion: 3, lunar: 3, anniv: 40 };
+const _DAILY_ICON = { otd: 'calendar', week: 'calendar', kept: 'heart', burst: 'sparkle', first: 'star', photo: 'camera', said: 'words', quiet: 'chat', reunion: 'chat', lunar: 'calendar', anniv: 'star' };
 function _dailyKey(i) { return 'f' + state.fps[i].toString(36); }
 /* Is a kept moment due today? About 1 week, 1 month, 3 months, then each
    year after it was kept (windows of a few days, so a reader who skips a
@@ -30851,7 +31059,8 @@ function memDailyCandidates(model, now) {
   }
   for (const f of model.firsts) if (!hidFp(f.idx) && dayOk(model.msgDay[f.idx])) c.first.push({ key: _dailyKey(f.idx), idx: f.idx, day: model.msgDay[f.idx], first: f.key });
   for (const mon of model.months) for (const i of mon.photoPool) {
-    if (hasMedia(state.messages[i].attachment) && dayOk(model.msgDay[i])) c.photo.push({ key: _dailyKey(i), idx: i, day: model.msgDay[i] });
+    // A screenshot or a photographed page is not a morning's memory (42-memories-deep.js).
+    if (hasMedia(state.messages[i].attachment) && dayOk(model.msgDay[i]) && memPhotoLook(state.messages[i].attachment) >= 0) c.photo.push({ key: _dailyKey(i), idx: i, day: model.msgDay[i] });
   }
   for (const k of Object.keys(bms)) {
     const i = parseInt(k, 10), b = bms[k];
@@ -30863,6 +31072,16 @@ function memDailyCandidates(model, now) {
     if (memKeptDue(age)) c.kept.push({ key: 'k' + when + _dailyKey(i), idx: i, day: model.msgDay[i], age });
   }
   if (words) for (const it of words.recurring) c.said.push({ key: 'w:' + it.text, phrase: it.text });
+  for (const r of memReunions()) {
+    if (!dayOk(r.day)) continue;
+    const m = state.messages[r.idx];
+    c.reunion.push({ key: _dailyKey(r.idx), idx: r.idx, day: r.day, days: r.days, name: getResolvedDisplayName(m.sender) || m.sender || '' });
+  }
+  for (const e of memLunarDays(model, now)) dayCand('lunar', e.day, { ago: e.ago, fest: e.fest, lunar: e.lunar });
+  {
+    const todayNo2 = _memDayNo(now.getFullYear(), now.getMonth(), now.getDate()), a = memAnnivOn(todayNo2, memAnniversaries());
+    if (a) for (const x of a.years) if (x.y < now.getFullYear() && dayOk(x.day) && !hidFp(x.idx)) c.anniv.push({ key: 'a' + x.y + _dailyKey(x.idx), idx: x.idx, day: x.day, ago: now.getFullYear() - x.y, anniv: a });
+  }
   // An ordinary day: a real exchange (4–30 lines), not an important day.
   for (let k = 0; k < model.D; k++) {
     const n = k + model.d0;
@@ -30937,7 +31156,9 @@ function memDailyPick(model, another) {
     const fresh = lenses.filter(l => C[l].some(x => !pos.has(x.key) && !tried.has(l + x.key)));
     if (fresh.length) lenses = fresh;
     if (lenses.length > 1) lenses = lenses.filter(l => l !== avoid);
-    const w = lenses.map(l => _DAILY_W[l]);
+    // Each lens's weight, times what this reader made of it (42-memories-deep.js);
+    // on a festival its memories come first.
+    const w = lenses.map(l => _DAILY_W[l] * memLensWeight(l) * (l === 'lunar' && C.lunar.some(x => x.fest) ? 4 : 1));
     let r = rnd() * w.reduce((a, b) => a + b, 0), lens = lenses[lenses.length - 1];
     for (let k = 0; k < lenses.length; k++) { if ((r -= w[k]) < 0) { lens = lenses[k]; break; } }
     // Least recently seen (never seen = -1); ties by a seeded reservoir draw.
@@ -30977,6 +31198,9 @@ function memDailyEyebrow(p, model) {
     case 'first': return memFirstLabel(p.first);
     case 'photo': { const [y, mo] = _memYMD(p.day); return t('mem.daily.photo', { month: memMonthLabel(y, mo, true) }); }
     case 'said': return t('mem.daily.said', { w: truncateText(p.phrase, 40) });
+    case 'reunion': return t('mem.daily.reunion', { n: p.days.toLocaleString(), name: truncateText(p.name, 30) });
+    case 'anniv': return t('mem.daily.anniv', { what: memAnnivLabel(p.anniv), ago: _memAgo(p.ago) });
+    case 'lunar': return p.fest ? t('mem.daily.festival', { name: t(_FEST_KEY[p.fest]), ago: _memAgo(p.ago) }) : t('mem.daily.lunar', { date: memLunarLabel(p.lunar), ago: _memAgo(p.ago) });
     default: return t('mem.daily.quiet');
   }
 }
@@ -30984,7 +31208,7 @@ function memDailyCard() {
   const model = memModel();
   const p = memDailyPick(model, false);
   if (!p) return '';
-  const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet';
+  const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet' || p.lens === 'lunar';
   const items = dayLens ? memDayItems(model, p.day, 5) : memAround(model, p.idx, 1, 3);
   const k = p.day - model.d0;
   let sub = memDayLabel(p.day, true);
@@ -31181,6 +31405,14 @@ function statsCorner(ctx) {
     const fast = ctx.responseStats[0];
     if (fast) h += _stTile(humaniseDuration(fast.medianMs), t('st.reply', { name: _stName(fast.sender) }));
   }
+  // Conversations (42-memories-deep.js: the chat cut where a silence is longer
+  // than this chat's own "a new conversation" gap, learnt by a 2-part mixture).
+  const ss = memSessions();
+  if (ss.two && ss.longest) h += _stTile(ss.two.toLocaleString(), t('st.convs', { time: humaniseDuration(ss.longest.t1 - ss.longest.t0), date: memDayLabel(memModel().msgDay[ss.longest.a]) }), `data-mem-go="${ss.longest.a}"`);
+  if (!solo && ss.two >= 5) {
+    const top = [...ss.opens.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top) h += _stTile(_stName(top[0]), t('st.opens', { pct: Math.round(top[1] / ss.two * 100) }));
+  }
   if (d.laughs) h += _stTile(d.laughs.toLocaleString(), t('st.laughs'));
   if (d.calls) h += _stTile(d.calls.toLocaleString(), d.callSecs ? t(d.calls === 1 ? 'st.callTime1' : 'st.callsTime', { time: _stHours(d.callSecs) }) : t(d.calls === 1 ? 'st.call1' : 'st.calls'));
   if (d.longest >= 0 && d.longestLen >= 40) h += _stTile(t('st.chars', { n: d.longestLen.toLocaleString() }), t('st.longest', { name: _stName(state.messages[d.longest].sender), date: memDayLabel(memModel().msgDay[d.longest]) }), `data-mem-go="${d.longest}"`);
@@ -31200,6 +31432,7 @@ function statsCorner(ctx) {
       ['st.row.msgs', p => `${p.n.toLocaleString()} · ${Math.round(p.n / d.total * 100)}%`],
       ['st.row.wpm', p => (p.textN ? (p.words / p.textN).toFixed(1) : '—')],
       ['st.row.first', p => p.firstOfDay.toLocaleString()],
+      ['st.row.opens', p => (memSessions().opens.get(p.name) || 0).toLocaleString()],
       ['st.row.reply', p => (d.reply.has(p.name) ? humaniseDuration(d.reply.get(p.name)) : '—')],
       ['st.row.laughs', p => p.laughs.toLocaleString()],
       ['st.row.emoji', p => p.emoji.toLocaleString()],
@@ -31304,7 +31537,7 @@ function memYearCards(d) {
   const w = memWordsReady(), part = w && w.parts.find(p => p.kind === 'year' && p.label === String(y));
   if (part && part.items.length) cards.push(head(t('yr.words', { y })) + '<ol class="st-wl yr-wl">' + part.items.slice(0, 5).map(it =>
     `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button></li>`).join('') + '</ol>');
-  if (d.pool.length) cards.push(head(t('yr.photos', { y })) + '<div class="yr-photos">' + _yrSome(d.pool, 6).map(i => {
+  if (d.pool.length) cards.push(head(t('yr.photos', { y })) + '<div class="yr-photos">' + _yrSome(memPhotoChoices(d.pool), 6).map(i => {
     const f = state.messages[i].attachment;
     return `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }).join('') + '</div>');
@@ -31445,54 +31678,69 @@ function yrOpenLatest() {
    the most used 'bla bla bla' … in a real chat the most used words are not
    so simple." Then, the same day: "in reality the text and phrases may not
    be as simple as they seem … your algorithm may be too simple to cover all
-   of them." A real chat is not a book: people laugh in dozens of spellings
-   (haha, hahahaha, 哈哈哈, lol, ㅋㅋㅋ, wkwk, 555, rsrs, mdr, 233333, 笑死),
-   write one word many ways (tmr, tmrw, tomorrow; thx, tks, tq; 謝謝 / 谢谢;
-   café / cafe; cat / cats; 사랑해 / 사랑해요; definately), stretch words
-   (sooo), repeat them (bla bla bla), paste or forward long texts, say whole
-   messages again and again, write Chinese without spaces, mix languages in
-   one line, and put skin tones, flags and joined emoji (👨‍👩‍👧) that are
-   several code points but one picture.
+   of them." Then: "I only care about Chinese and English … the other
+   languages just the default one … but Chinese and English you need to take
+   extra care." So English and Chinese (Simplified, Traditional, Cantonese,
+   and the English of Malaysia and Singapore) have their own rules below;
+   any other language is read by the general ones only (Unicode words,
+   stretched letters, document frequency, phrases, emoji).
+
+   A real chat is not a book: people laugh in many spellings (haha, lol,
+   lmao, hhh, 哈哈哈, 嘻嘻, 233333, 笑死, xswl), write one word many ways (tmr,
+   tmrw, tomorrow; thx, tks, tq; 謝謝 / 谢谢; cat / cats; definately), stretch
+   words (sooo), repeat them (bla bla bla, 好好好), paste or forward long
+   texts, say whole messages again and again, write Chinese without spaces
+   (and in words no dictionary has: 么么哒, 有木有, 唔该), mix both languages in
+   one line ("我今天很busy啦"), type in full-width letters (ｏｋ), and put skin
+   tones, flags and joined emoji (👨‍👩‍👧) that are several code points but one
+   picture.
 
    One sliced pass over the messages, then counting on integer ids:
-     tokens     — clauses (split at punctuation) of lower-cased NFC tokens;
-                  Han, kana, Thai, Lao, Khmer and Myanmar text through
-                  Intl.Segmenter (dictionary word breaks) after Traditional →
-                  Simplified folding (OpenCC table of the search; one
-                  character for one, so the reader's own spelling is read back
-                  at the same place), everything else a Unicode word pattern.
-                  Links, bare domains, e-mail addresses and @mentions are not
-                  words; #hashtags are kept whole; times and amounts (5pm,
-                  10am, 2nd, $20, rm50) are not words.
+     tokens     — full-width letters and digits to ASCII; clauses (split at
+                  punctuation, Chinese punctuation included) of lower-cased
+                  NFC tokens; Han and kana text through Intl.Segmenter
+                  (dictionary word breaks) after Traditional → Simplified
+                  folding (OpenCC table of the search; one character for one,
+                  so the reader's own spelling is read back at the same
+                  place), everything else a Unicode word pattern. Then the
+                  segmenter's pieces are put back together where they are one
+                  chat word it does not know (a dictionary of ~150 colloquial,
+                  internet and Cantonese words: 没事, 么么哒, 有木有, 酱紫, 唔该,
+                  而家…, longest first, O(T·4)). Links, bare domains, e-mail
+                  addresses and @mentions are not words; #hashtags are kept
+                  whole; times and amounts (5pm, 10am, 2nd, $20, rm50) are not
+                  words.
      one word   — every token has a key: case, Traditional/Simplified, stretched
-                  letters, then a small chat-slang lexicon (~300 spellings in
-                  English, Malay/Indonesian, Chinese, Spanish, Portuguese,
-                  French, German, Korean, Hindi, Tagalog, Arabic: tmr → tomorrow,
+                  letters, then a chat-slang lexicon (English: tmr → tomorrow,
                   tq → thanks, gm → good morning, ily → i love you, omw → on my
-                  way, 3q → 谢谢…). Then, only where the chat itself writes both
-                  forms: plurals (cats → cat, -ies → -y), the Korean polite ‑요,
-                  accents (cafe / café; not in Vietnamese chats, where they are
-                  other words; not German umlauts), the same word written
-                  together or apart (보고 싶어 / 보고싶어, good night /
-                  goodnight), and misspellings (≥ 5 letters, one swap of
-                  neighbours, one doubled letter or one vowel apart, the right
-                  one ≥ 5× more common). Every merge is listed with the word
+                  way, gtg → got to go, walau / wah lau → walao…; Chinese:
+                  3q → 谢谢, 掰掰 → 拜拜, dbq → 对不起…). Then, only where the
+                  chat itself writes both forms: plurals (cats → cat, -ies →
+                  -y), accents (cafe / café), the same word written together
+                  or apart (good night / goodnight), misspellings (≥ 5 letters,
+                  one swap of neighbours, one doubled letter or one vowel
+                  apart, the right one ≥ 5× more common), and — Chinese — two
+                  characters the segmenter keeps apart that the chat keeps
+                  together (a two-character pair in ≥ 3 messages, cohesion
+                  NPMI ≥ 0.5, not two function characters: the chat's own new
+                  words, like 新词发现). Every merge is listed with the word
                   ("tomorrow · tmr · tmrw"), a tap searches all of them, and
                   "≠ Not the same word" undoes one (a correction, `apart`).
-     laughs     — recognised by their pattern before anything else (runs of
-                  ha / he / hi / ho / ah / hs / rs / ke / ja / js / xa / xi /
-                  wk, hhh, kkk, www, 233…, 555, lol, lmao, rofl, mdr, ptdr, xd,
-                  ㅋㅋ, ههه, חחח, 哈哈 / 呵呵 / 嘻嘻 / 嘿嘿, 笑死, a message that is
-                  only 草 or 笑) and counted as one family with their spellings;
-                  they never become "words". A keyboard smash (asdfghjkl: ≥ 6
-                  letters walking along one keyboard row, or home-row letters
-                  only) is an expression of its own.
+     laughs     — recognised by their pattern before anything else (haha,
+                  hehe, hihi, hoho, ahaha, bwahaha, hiahia, xixi, heihei, hhh,
+                  lol, lmao, rofl, xd, xswl, 233…, 哈哈 / 呵呵 / 嘻嘻 / 嘿嘿 /
+                  嘎嘎, 笑死, a message that is only 草, 笑 or 噗) and counted as
+                  one family with their spellings; they never become "words".
+                  555 / 呜呜 is crying in Chinese, not a laugh. A keyboard smash
+                  (asdfghjkl: ≥ 6 letters walking along one keyboard row, or
+                  home-row letters only) is an expression of its own.
      stretched  — a letter run of 3+ folds to 2 ("soooo" → "soo"), and to the
                   plain spelling where the chat writes it; listed on their own.
      words      — counted once per MESSAGE (document frequency: a pasted or
-                  forwarded text counts once, not 60 times); stop words of ~18
-                  languages, the little particles (lah, 啦, よ, ครับ…: listed on
-                  their own), numbers and single Han characters left out.
+                  forwarded text counts once, not 60 times); English and
+                  Chinese stop words (and Cantonese ones), the little
+                  particles (lah, leh, lor, 啦, 吧, 嘅…: listed on their own),
+                  numbers and single Han characters left out.
      phrases    — 2–4 words in a row inside one clause, once per message,
                   Apriori-pruned (a 3-word phrase only where both of its 2-word
                   halves occur in ≥ 3 messages, a 4-word phrase only where both
@@ -31533,22 +31781,28 @@ const _WS_NOISE = /https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|@⁨[^⁩]*⁩|@[\p{L}\p
 const _WS_DOMAIN = /[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:com|net|org|edu|gov|io|app|ly|gl|tv|info|biz|xyz|ai|dev|sg|ph|vn|cn|hk|tw|jp|kr|uk|au|nz|nl|br|mx|ru)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
 const _WS_EMOJI_ALL = /[\p{Extended_Pictographic}\p{Regional_Indicator}️⃣‍\u{1F3FB}-\u{1F3FF}]/gu;
 const _WS_HIRA = /^[぀-ゟー]+$/;
-const _WS_CLAUSE = /[.,!?;:，。！？；：、…"“”()（）\[\]【】{}<>《》\n\r\t|\/\\*_=+~～·•]+/;
+const _WS_CLAUSE = /[.,!?;:，。！？；：、…"“”‘()（）\[\]【】「」『』〈〉〔〕{}<>《》\n\r\t|\/\\*_=+~～·•—–]+/;
+/* Full-width letters, digits and signs (ｏｋ, ３点) as their ASCII selves; the
+   ideographic space as a space. */
+const _WS_FULLWIDTH = /[\uFF01-\uFF5E\u3000]/g;
+const _wsHalf = c => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 const _WS_WORD = /#?[\p{L}\p{N}][\p{L}\p{M}\p{N}']*/gu;
-/* A token that is a laugh, by its pattern: runs of a laugh syllable in the
-   spellings of the chats this viewer has met — haha / hehe / hihi / hoho /
-   ahah / bwahaha (en), hshs, rsrs, kkkk (pt), keke (ko), jaja / jeje / jsjs
-   (es), xaxa / xixi, www (ja), wkwk (id), hhh / 233333 / xswl (zh), mdr / ptdr
-   (fr), lol / lmao / rofl / xd, ахах (ru), ههه (ar), חחח (he), ㅋㅋ ㅎㅎ (ko),
-   555 (th). Not "huhu" (Malay: crying). */
-const _WS_LAUGH = /^(?:(?:bw|mw|mu|bu)?a?(?:h+[aeio]+){2,}h*|(?:a+h+){2,}a*|h{3,}|(?:hs){2,}h?|(?:sh){2,}s?|(?:rs){2,}r?|(?:k+e+){2,}k*|k{3,}|(?:j+[aeij]+){2,}j*|(?:js){2,}j?|w{3,}|(?:wk){2,}w?k*|(?:x+[ai]+){2,}x*|l+o+l+(?:o+l+)*[sz]*|lmf?a+o+|rofl+(?:mao)?|mdr+|ptdr+|x+d+|xswl|а?(?:х+а+){2,}х*|ه{3,}|ח{3,}|[ㅋㅎ]{2,}|5{3,}|23{3,})$/u;
-const _WS_HANLAUGH = /[哈呵嘻嘿]{2,}|笑死/g;
-const _WS_WHOLELAUGH = /^[\s(（]*[草笑]{1,3}[\s)）!！。.~～]*$/;   // a message that is only 草 / 笑
+/* Laughs, by their pattern (English and Chinese; other languages' laughs
+   are words like any other): ha / he / hi / ho runs with an optional
+   leading a / bw / mw (haha, hehe, hihi, ahaha, bwahaha, hiahia, heihei),
+   ahah, hhh (Chinese chats' "哈哈哈"), xixi (嘻嘻 in pinyin), lol / lolol /
+   lols, lmao / lmfao, rofl, xd, xswl (笑死我了), 2333…; 哈哈 / 呵呵 / 嘻嘻 /
+   嘿嘿 / 嘎嘎, 笑死 / 笑哭 in Han text; a message that is only 草, 笑 or 噗.
+   Not "huhu" (crying) and not 555 / 呜呜 (crying in Chinese). */
+const _WS_LAUGH = /^(?:(?:bw|mw|mu)?a?(?:h+[aeio]+){2,}h*|(?:a+h+){2,}a*|h{3,}|(?:x+i+){2,}|l+o+l+(?:o+l+)*[sz]*|lmf?a+o+|rofl+(?:mao)?|x+d+|xswl|23{3,})$/u;
+const _WS_HANLAUGH = /[哈呵嘻嘿]{2,}|嘎{2,}|笑死|笑哭/g;
+const _WS_WHOLELAUGH = /^[\s(（]*[草笑噗]{1,3}[\s)）!！。.~～]*$/;   // a message that is only 草 / 笑 / 噗
 const _WS_LAUGHMOJI = /\u{1F602}|\u{1F923}|\u{1F606}|\u{1F639}/gu;      // 😂 🤣 😆 😹
 /* Laughs in one message, by the same rules as the word engine (the Laughs
    tile and the side-by-side table use it, so the numbers agree). O(length). */
 function wsLaughCount(tx) {
-  const s = tx.toLowerCase();
+  let s = tx.toLowerCase();
+  if (s.indexOf('\u3000') >= 0 || /[\uFF01-\uFF5E]/.test(s)) s = s.replace(_WS_FULLWIDTH, _wsHalf);
   if (_WS_WHOLELAUGH.test(s)) return 1;
   let n = (s.match(_WS_HANLAUGH) || []).length + (s.match(_WS_LAUGHMOJI) || []).length;
   _WS_WORD.lastIndex = 0;
@@ -31566,39 +31820,31 @@ function _wsSmash(w) {
 }
 /* Times, amounts, ordinals and counts are not words: 5pm, 10.30am, 2nd, 3x,
    20k, 5km, rm50, $20 (→ "20"), #1. Words with digits in them stay (covid19). */
-const _WS_NUMISH = /^(?:#?[\d']+|\d+(?:[.,:]\d+)*(?:am|pm|st|nd|rd|th|s|k|m|h|hr|hrs|min|mins|sec|secs|x|kg|km|cm|mm|g|ml|l|gb|mb|tb|rm|sgd|usd|eur|yo|yr|yrs|pcs|pax|ish)|(?:rm|usd|sgd|eur|rs|idr|rp|hk|nt)\d+(?:[.,]\d+)*k?)$/;
-const _WS_PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'yaar', 'yar',
-  '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '囉', '啰', '咧', '喲', '哟', '呐', '嗯', '嘅', '咩', '囖', 'よ', 'ね', 'わ', 'さ', 'な',
-  'ครับ', 'ค่ะ', 'คะ', 'นะ', 'จ้า', 'จ้ะ', 'ฮะ']);
-/* Stop words beyond WORD_STOP (English + Chinese, 10-numbers-albums.js):
-   contractions and chat filler, then compact lists for Malay/Indonesian,
-   Spanish, Portuguese, French, German, Italian, Dutch, Turkish, Russian,
-   Japanese, more Chinese (traditional too), Korean, Vietnamese, Thai, Hindi
-   (and Hinglish), Arabic and Tagalog. The most frequent function words only:
-   enough that the list is about what a chat is about. */
+const _WS_NUMISH = /^(?:#?[\d']+|\d+(?:[.,:]\d+)*(?:am|pm|st|nd|rd|th|s|k|m|h|hr|hrs|min|mins|sec|secs|x|kg|km|cm|mm|g|ml|l|gb|mb|tb|rm|rmb|myr|sgd|usd|hkd|twd|cny|eur|yuan|yo|yr|yrs|pcs|pax|ish)|(?:rm|rmb|myr|sgd|usd|hkd|twd|eur|hk|nt)\d+(?:[.,]\d+)*k?)$/;
+/* Little words that colour a sentence: the English of Malaysia and Singapore
+   (lah, leh, lor…) and Chinese, Cantonese included (啦, 吧, 嘅, 咩…). */
+const _WS_PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'ah',
+  '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '啰', '咧', '哟', '呐', '嗯', '嘅', '咩', '囖', '哒', '咯', '噻', '咋', '嗷', '哈', '诶', '欸', '哎', '唉', '喂']);
+/* Stop words beyond WORD_STOP (10-numbers-albums.js): English contractions and
+   chat filler, then Chinese — the function words of everyday chat that the
+   segmenter returns as words (就是, 然后, 那个…), and Cantonese (我哋, 系咪,
+   而家…). Keys are Simplified (Traditional text is folded before it is cut).
+   Other languages have none: their most common words show as they are. */
 const _WS_STOP = new Set(('i\'m im i\'ve i\'ll i\'d you\'re you\'ve you\'ll it\'s that\'s there\'s what\'s don\'t doesn\'t didn\'t can\'t won\'t isn\'t aren\'t wasn\'t haven\'t let\'s ' +
   'youre thats theres whats doesnt didnt cant wont isnt arent wasnt havent couldn\'t shouldn\'t wouldn\'t they\'re ' +
   'ha ok okk oki okie okies okey kk k would could there here because cause cos coz gonna wanna gotta like oh ah eh uh um hmm hmmm mm u ur r ya yah yea yeh ' +
   'something anything nothing much many every ever may might must shall while yet would\'ve got min mins sec secs hr hrs am pm ' +
-  'yang dan di ke dari itu ini aku saya kamu awak dia kita kami mereka tak tidak nak mau dah sudah udah ada dengan untuk pun lagi je jer kan apa ni tu nya juga sama kalau tapi atau boleh akan masih saja aja gak ga nggak ' +
-  'de la que el en los se del las un por con una su para es al lo como más pero sus le ya fue este ha sí porque esta son muy sin ser también me hay todo nos eso esto yo mi te tu qué ' +
-  'do da em um para é com não uma os no na mais as dos ao ele das seu sua ou quando muito já eu só pelo isso ela você vc essa nem meu minha tá pra pq tb ' +
-  'le et les des du une est pour qui dans par plus pas au sur ne ce il je nous vous ils elle mais ou mon ma mes ton ta avec c\'est j\'ai ça ca aux été être fait tout bien oui non moi toi cette ces très ' +
-  'der die das und zu den von ist nicht mit es sich auf für ein eine als auch dem an er sie ich du wir ihr wie aber noch nach bei um aus wenn nur was oder hat haben bin bist sind war mal ja nein doch schon kann mir mich dich dir uns im zum dass hier jetzt ' +
-  'di il che per è non sono mi si ho ma ti con io del della cosa anche più gli sei nel questo poi sì già ' +
-  'het een van ik te dat je niet op aan met voor ook er maar om dan zijn wat nog bij ze al wel we kan als hij mijn jij heb naar dit nu nee hoe ' +
-  've bir bu ne için ben sen biz siz ama çok gibi mi mı daha var yok şey ile evet değil kadar sonra şimdi ' +
-  'и в не на я что он с как а то все она так его но да ты к у же вы за бы по только мне было вот от меня еще нет о из ну ли если уже или там это мы тебя ' +
-  'です ます この その それ これ ない ある いる する から まで こと もの よう ので けど でも だけ ' +
+  'yup yep ye yo also too let me ' +
   '我的 你的 他的 她的 就是 还是 没有 不是 一下 现在 然后 知道 觉得 已经 这样 那样 一样 的话 时候 不要 不会 可能 应该 真的 这么 那么 还有 其实 而且 或者 一起 有点 一点 只是 只有 是不是 有没有 要不要 ' +
-  '這個 那個 什麼 怎麼 為什麼 沒有 這樣 現在 覺得 已經 時候 還是 還有 這麼 那麼 應該 我們 你們 他們 一個 ' +
-  '나 너 저 나는 너는 저는 내가 네가 제가 나도 너도 우리 우리는 그 이 그거 이거 저거 그게 이게 뭐 뭐야 왜 좀 더 잘 안 못 진짜 정말 그냥 근데 그래 그래서 그리고 그럼 아 어 응 네 예 아니 너무 많이 다 또 이제 것 거 수 있어 없어 해 했어 하고 ' +
-  'là và của có không cho với được này một những các thì mà đã sẽ đang em anh chị tôi mình bạn nó họ ở ra vào lên đi rồi nhé nha nhỉ ạ à ơi vậy thế gì sao cũng còn như để khi nào đâu luôn lại hả ko ' +
-  'ที่ และ ใน ของ เป็น มี ไม่ ได้ จะ ก็ ว่า แล้ว ให้ กับ คือ นี้ นั้น อยู่ ไป มา เรา เขา ฉัน คุณ ผม อะ เลย ' +
-  'का की के है हैं में से को और पर यह वह था थी थे भी तो ही नहीं हो कि जो एक मैं तुम आप हम क्या ' +
-  'hai hain ka ki ke ko se mein main mai aur bhi toh hi nahi kya ho tha thi the tum aap hum mera meri tera teri yeh ye woh wo kuch koi abhi phir kar karo ' +
-  'في من على إلى عن مع هذا هذه ذلك التي الذي أن إن كان لا ما هو هي أنا انت أنت نحن هم يا و يعني بس ' +
-  'ang ng sa na mga ko mo ka siya kami tayo kayo sila ako ikaw ito iyan yan yun iyon at pa po naman lang din rin ba nga kasi pero kung para wala meron hindi oo opo').split(' '));
+  '这些 那些 这里 那里 这边 那边 这样子 那样子 怎么样 什么样 一直 一定 好像 可是 不过 还好 那就 那我 所以说 就好 就行 一个 一些 有些 有个 一次 很多 好多 这种 那种 ' +
+  '嗯嗯 哦哦 好吧 对啊 是啊 对呀 是的 对的 好呀 好啊 行吧 是吗 对吗 好不好 ' +
+  // Generic Chinese that every chat says (2026-12-04, from a real chat's list:
+  // 也是 都是 我也 之前 意思 事情 问题 感觉 led "what you say most").
+  '也是 都是 我也 你也 他也 也不 也有 也没 都不 都没 都有 之前 之后 以前 以后 意思 事情 问题 东西 感觉 不知道 可以 因为 所以 但是 如果 虽然 ' +
+  '怎么 什么 为什么 自己 别人 大家 那个 这个 哪个 时间 地方 有人 不行 不用 需要 开始 出来 起来 一般 比较 非常 好像 原来 本来 刚刚 刚才 ' +
+  '马上 还没 直接 反正 不然 这样 的时候 我是 你是 他是 是我 是你 我就 你就 就会 我要 你要 不了 我在 你在 在那 有个 没什么 我觉得 你觉得 ' +
+  '一天 每天 那天 有时候 怎么办 怎么了 这次 上次 下次 部分 方面 情况 那边 一会 一会儿 一样 不一样 差不多 ' +
+  '我哋 你哋 佢哋 系咪 唔系 咁样 而家 嘅话 点解 乜嘢 边度 边个 咁多 啲嘢 有冇 系唔系 唔使 唔好').split(' '));
 /* Words WORD_STOP leaves out that are what a chat is about here: 谢谢 counts
    as "thanks" does, 明天 as "tomorrow". */
 const _WS_KEEP = new Set(['谢谢', '今天', '明天', '昨天', '不客气']);
@@ -31613,7 +31859,7 @@ const _WS_SKIP_KINDS = new Set(['location', 'omitted', 'pending', 'view-once', '
 const _WS_EMOJI_TEST = /[\p{Extended_Pictographic}\p{Regional_Indicator}⃣]/u;
 const _WS_ISEMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u;
 const _WS_PUNCT_ENDS = /^[\s.!?~,。！？～…'"]+|[\s.!?~,。！？～…'"]+$/g;
-const _WS_VIET = /[ăâđêôơưĂÂĐÊÔƠƯẠ-ỹ]/;
+
 let _wsGraph;
 function _wsGraphemes() {
   if (_wsGraph === undefined) { try { _wsGraph = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (_) { _wsGraph = null; } }
@@ -31642,25 +31888,24 @@ const _WS_LEX_SRC = 'tomorrow:tmr,tmrw,tmrow,tmrrw,tmro,tmoro,tomoro,tomorow,tom
   'for real:fr,frfr|let me know:lmk|be right back:brb|good luck:gl,goodluck|congrats:congratz,congratulations,grats,congrat,congratulation|' +
   'don\'t:dont|can\'t:cant|didn\'t:didnt|doesn\'t:doesnt|isn\'t:isnt|wasn\'t:wasnt|aren\'t:arent|haven\'t:havent|' +
   'couldn\'t:couldnt|shouldn\'t:shouldnt|wouldn\'t:wouldnt|that\'s:thats|what\'s:whats|you\'re:youre|they\'re:theyre|i\'m:im|i\'ve:ive|' +
-  'appointment:appt|' +
-  'terima kasih:makasih,makasi,mksh,mksih,trims,trimakasih,terimakasih|sekarang:skrg,skrng,skg|macam:mcm|tengok:tgk|orang:org|' +
-  'boleh:blh|jangan:jgn,jgan|sebab:sbb|makan:mkn,mkan|besok:bsk|gimana:gmn,gmna|kenapa:knp,knpa|kapan:kpn|' +
-  'sayang:syg,sayank,saiank|banget:bgt,bngt|jadi:jd,jdi|bukan:bkn|karena:krn,karna|emang:emg,emng|malam:mlm|selamat:slmt,slamat|' +
-  'gapapa:gpp,gpapa,ngapapa,ga papa,gak papa|dengan:dgn|yang:yg|untuk:utk|tapi:tp,tpi|sama:sm|lagi:lg|udah:udh|saya:sy|' +
-  'kamu:km,kmu|aku:aq|nak:nk|belum:blm|dulu:dlu|tunggu:tggu|' +
-  '谢谢:3q|拜拜:掰掰|' +
-  'porque:xq,porq,pq|que:q|te quiero mucho:tqm,tkm|besos:bss,bsos|por favor:xfa,porfa,porfis,xfavor,porfavor|mensaje:msj|' +
-  'saludos:salu2,slds|bueno:weno,wueno|dónde:dnd|también:tmb,tmbn|' +
-  'você:vc|vocês:vcs|beijos:bjs,bj,bjo,bjos,bjus|beleza:blz|mesmo:msm|tudo:td|hoje:hj|valeu:vlw|falou:flw|obrigado:obg,obgd,brigado|' +
-  'obrigada:obgda,brigada|quando:qnd,qdo|' +
-  'salut:slt|s\'il te plaît:stp|s\'il vous plaît:svp|je sais pas:jsp|beaucoup:bcp|t\'inquiète:tkt|désolé:dsl|pourquoi:pk|' +
-  'je t\'aime:jtm|bonjour:bjr|bonsoir:bsr|coucou:cc|aujourd\'hui:auj,ajd,ajrd|demain:dm1,dem1,2m1|rendez vous:rdv|quoi:koi|' +
-  'vielleicht:vllt,vlt,vllcht|hab dich lieb:hdl|gute nacht:gn8|' +
-  '감사:ㄱㅅ|축하:ㅊㅋ|죄송:ㅈㅅ|바이바이:ㅂㅂ|응:ㅇㅇ|고고:ㄱㄱ|하이:ㅎㅇ|' +
-  'achha:acha,accha,acchha|theek:thik,thk|nahi:nhi,nai,nahin|pyaar:pyar|kaise:kese,kaisey|kyun:kyu,kyon,kyoon|' +
-  'salamat:slamat,salamt|talaga:tlga,tlg|' +
-  'inshallah:insha\'allah,inshaallah,insha allah,inshalla|mashallah:masha\'allah,mashaallah,masha allah|' +
-  'alhamdulillah:alhamdulilah,hamdulillah,alhamdullilah';
+  'appointment:appt|got to go:gtg,g2g|how about you:hbu|what about you:wbu|take care:tc|hit me up:hmu|' +
+  'for your information:fyi|christmas:xmas|something:sth,smth,smthg|nothing:nth,nthg|what:wat,wut,wht|why:y|' +
+  'let me:lemme|give me:gimme|kiss:muah,mwah,mwa|' +
+  // Malaysia and Singapore
+  'walao:walau,walaoeh,walaueh,wah lau,wa lau,wah lao,wa lao,walao eh|like that:liddat,lidat|jialat:jialut,jia lat|' +
+  'tapau:dabao,tabao,da bao,ta pau|makan:mkn,mkan|shiok:syiok|bojio:bo jio|paiseh:paisey,pai seh|' +
+  // Chinese (keys in Simplified: Traditional text is folded first)
+  '谢谢:3q|拜拜:掰掰|对不起:dbq|不好意思:bhys|牛逼:nb,niubi,牛b,牛批,牛哔|没问题:冇问题|没有:木有|有没有:有木有|' +
+  '什么:神马|怎么:肿么|这样子:酱紫|同学:童鞋|非常:灰常|好的:好滴,好哒|是的:是滴|么么哒:么么,么么么|哈喽:哈罗,哈啰|亲爱的:亲爱哒,亲爱滴';
+/* Chinese chat words the segmenter's dictionary does not have, so it cuts
+   them into single characters (没事 → 没 | 事, 么么哒 → 么 | 么 | 哒, 唔该 →
+   唔 | 该): put back together when the pieces stand next to each other, the
+   longest first. Colloquial Mandarin, internet words and Cantonese. A word
+   the segmenter already keeps whole is not touched. */
+const _WS_ZH_JOIN = new Set(('没事 没事儿 晚点 早点 亲爱的 亲爱哒 亲爱滴 么么哒 么么 么么么 有木有 木有 酱紫 肿么 神马 绝绝子 哈喽 哈罗 哈啰 好滴 好哒 是滴 ' +
+  '童鞋 灰常 抱抱 亲亲 想你 好想你 在干嘛 干嘛 干啥 咋了 咋办 啥事 啥时候 没啥 为啥 加油鸭 冲鸭 好嘞 好叻 收到 打工人 干饭 干饭人 ' +
+  '唔该 唔该晒 冇问题 冇事 冇得 冇钱 佢哋 我哋 你哋 而家 系咪 唔系 点解 乜嘢 边度 边个 咁样 有冇 唔使 唔好 早晨 食饭 返屋企 搞掂 好嘢 ' +
+  '钟意 靓仔 靓女 得闲 收工 犀利 好掂 饮茶 咁多 系唔系 唔紧要 牛批 牛哔').split(' '));
 let _wsLex = null;
 function _wsLexMap() {
   if (_wsLex) return _wsLex;
@@ -31745,7 +31990,9 @@ function _wsEmojiShow(k) {
 /* Words joined back: no space next to Han, kana, Thai… (they are written without). */
 function _wsJoin(ws) {
   let s = '';
-  for (const w of ws) if (w) s += (s && !(_WS_SEGSCRIPT.test(s[s.length - 1]) || _WS_SEGSCRIPT.test(w[0])) ? ' ' : '') + w;
+  // No space between two Chinese words; a space where Chinese meets English
+  // ("我今天很 busy", "我们 makan 先"), as mixed writing is read.
+  for (const w of ws) if (w) s += (s && !(_WS_SEGSCRIPT.test(s[s.length - 1]) && _WS_SEGSCRIPT.test(w[0])) ? ' ' : '') + w;
   return s;
 }
 
@@ -31791,6 +32038,9 @@ function _wsHead(key, plain, vs) {
 /* A tap searches every spelling (Search 2.0 OR); one- and two-letter short
    forms ("u", "ty") are left out of the search, they would find everything. */
 function _wsQuery(head, vars) {
+  // Chinese and English in one line: the words, all of them, wherever the
+  // spaces were ("我们 makan 先" finds "我们makan先" too).
+  if (_WS_SEGSCRIPT.test(head) && /[a-z0-9]/i.test(head) && head.indexOf(' ') > 0) return head;
   const qs = [head];
   for (const v of vars || []) {
     const s = v[0];
@@ -31843,6 +32093,7 @@ function wordStats() {
 }
 
 async function _wsBuild(gen) {
+  if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) { /* no table: Traditional stays as written */ } }
   const model = memModel();
   const msgs = state.messages, N = msgs.length;
   const seg = _memSegmenter(), graph = _wsGraphemes(), LX = _wsLexMap();
@@ -31897,7 +32148,6 @@ async function _wsBuild(gen) {
   const sidOf = (s, type) => { let k = sids.get(s); if (k === undefined) { k = sStr.length; sids.set(s, k); sStr.push(s); sType.push(type); } return k; };
   const msgG = [];                           // group of each tokenised message (−1: someone else)
   const sentRec = [];                        // short messages: [g, ids, how each was written, emoji]
-  let vietN = 0;
 
   for (let i = 0; i < N; i++) {
     if ((i & 63) === 63 && !(await slice(Math.round(i / N * 80)))) return null;   // slices of ~25 ms, whatever the text
@@ -31905,6 +32155,7 @@ async function _wsBuild(gen) {
     if (!raw) continue;
     const g = groupOf.has(msgs[i].sender) ? groupOf.get(msgs[i].sender) : -1;
     let s = raw.normalize('NFC');
+    if (s.indexOf('\u3000') >= 0 || /[\uFF01-\uFF5E]/.test(s)) s = s.replace(_WS_FULLWIDTH, _wsHalf);
     if (_WS_WHOLELAUGH.test(s)) { laughAt(g, s.trim()); continue; }          // 草 / 笑, the whole message
     // Emoji, as pictures (graphemes), at most 3 of one kind a message, and the ones sent side by side.
     let emo = '';
@@ -31940,7 +32191,6 @@ async function _wsBuild(gen) {
     if (s.indexOf('@') >= 0 || s.indexOf('http') >= 0 || s.indexOf('www.') >= 0 || s.indexOf('⁨') >= 0) s = s.replace(_WS_NOISE, ' ');
     if (s.indexOf('.') > 0) s = s.replace(_WS_DOMAIN, ' ');
     if (s.indexOf('’') >= 0) s = s.replace(/’/g, "'");
-    if (/[^\x00-\x7f]/.test(s) && _WS_VIET.test(s)) vietN++;
     // Han laughs (哈哈哈, 笑死) and repeats (好好好) before the segmenter splits them.
     let sT = s;
     if (_WS_SEGSCRIPT.test(s)) {
@@ -31958,7 +32208,19 @@ async function _wsBuild(gen) {
       if (!pt.trim()) continue;
       const tk = [], sf = [];                // the key's basis (folded) and the reader's spelling
       if (seg && _WS_SEGSCRIPT.test(pt)) {
-        for (const x of seg.segment(pt)) if (x.isWordLike) { tk.push(x.segment); sf.push(po.substr(x.index, x.segment.length)); }
+        const at = [];
+        for (const x of seg.segment(pt)) if (x.isWordLike) { tk.push(x.segment); at.push(x.index); }
+        // Chat words the dictionary cut apart, put back (longest first, only
+        // pieces that touch): O(tokens · 4).
+        for (let a = 0; a < tk.length; a++) {
+          if (!_WS_ONECHAR.test(tk[a]) && tk[a].length > 2) continue;
+          for (let L = Math.min(4, tk.length - a); L >= 2; L--) {
+            let j = '', touch = true;
+            for (let k = a; k < a + L; k++) { if (k > a && at[k] !== at[k - 1] + tk[k - 1].length) { touch = false; break; } j += tk[k]; }
+            if (touch && _WS_ZH_JOIN.has(j)) { tk.splice(a, L, j); at.splice(a + 1, L - 1); break; }
+          }
+        }
+        for (let k = 0; k < tk.length; k++) sf.push(po.substr(at[k], tk[k].length));
       } else {
         _WS_WORD.lastIndex = 0;
         let w;
@@ -31977,8 +32239,8 @@ async function _wsBuild(gen) {
           if (sIds) { sIds.push(idOf(_wsFold(w0))); sSf.push(null); }
           endRun(); prev = ''; reps = 1; push(-1, -1); continue;     // a laugh ends a phrase
         }
-        const w = _wsFold(w0), sw = sf[ti] === w0 ? w : _wsFold(sf[ti]);
-        if (w !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0); }
+        const f0 = _wsFold(w0), w = /^6{4,}$/.test(w0) ? '666' : f0, sw = sf[ti] === w0 ? w : _wsFold(sf[ti]);   // 6666 is 666 ("awesome")
+        if (f0 !== w0) { wordStretched.add(w); _wsAdd(stretched, g, w0); }
         // What it stands for: a two-word short form ("c u"), else a one-word one.
         let keys = null, lexS = '';
         if (ti + 1 < tk.length && LX.first.has(w)) {
@@ -32037,20 +32299,17 @@ async function _wsBuild(gen) {
     if (best >= 0) { up[id] = best; usesR[best] += usesR[id]; quiet[id] = 1; }
   }
   if (!(await slice(-1))) return null;
-  const viet = vietN >= Math.max(3, 0.02 * M);
   for (let id = 0; id < V; id++) {
     if ((id & 1023) === 1023 && !(await slice(-1))) return null;
     const w = words[id];
     if (!uses0[id] || !free(w)) continue;
     // Accents, where the chat writes both (cafe / café, manana / mañana).
-    if (!viet && /[^\x00-\x7f]/.test(w) && /^[\p{Script=Latin}']+$/u.test(w) && !/[äöü]/.test(w)) {
+    if (/[^\x00-\x7f]/.test(w) && /^[\p{Script=Latin}']+$/u.test(w) && !/[äöü]/.test(w)) {
       const f = _foldAccents(w), j = ids.get(f);
       if (f !== w && j !== undefined && uses0[j] && free(f) && !stopW(w) && !stopW(f)) join(id, j);
     }
     // Plurals (cats / cat).
     for (const c of _wsSingular(w)) { const j = ids.get(c); if (j !== undefined && uses0[j] && free(c) && !stopW(c) && !stopW(w)) { join(id, j); break; } }
-    // The Korean polite ending (사랑해요 / 사랑해).
-    if (w.length >= 3 && w.endsWith('요') && /^\p{Script=Hangul}+$/u.test(w)) { const j = ids.get(w.slice(0, -1)); if (j !== undefined && uses0[j] && free(w.slice(0, -1))) join(id, j); }
   }
   // Misspellings: SymSpell deletion keys of the words written ≥ 5 times, then
   // for each word written ≥ 5× less, its own deletions — O(V·L).
@@ -32126,7 +32385,7 @@ async function _wsBuild(gen) {
     const stop = stopW(w);
     isStop[id] = stop ? 1 : 0;
     isFunc[id] = _WS_FUNC.has(w) || _MEM_EDGE_STOP.has(w) ? 1 : 0;
-    okWord[id] = !stop && !_WS_PARTICLES.has(w) && !_WS_NUMISH.test(w) && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && !/^[ㅠㅜ]+$/.test(w) && [...w].length >= 2 ? 1 : 0;
+    okWord[id] = !stop && !_WS_PARTICLES.has(w) && (!_WS_NUMISH.test(w) || w === '666') && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
   }
   if (!(await slice(86))) return null;
 
@@ -32137,7 +32396,7 @@ async function _wsBuild(gen) {
   const K = [null, null, new Map(), new Map(), new Map()];
   const PH = { toks: [], n: [new Int32Array(1024), new Int32Array(1024), new Int32Array(1024), new Int32Array(1024)], last: new Int32Array(1024), vars: new Map() };
   const tokGood = new Uint8Array(V);
-  for (let id = 0; id < V; id++) tokGood[id] = df[0][id] >= MIN && !_WS_NUMISH.test(words[id]) ? 1 : 0;
+  for (let id = 0; id < V; id++) tokGood[id] = df[0][id] >= MIN && (!_WS_NUMISH.test(words[id]) || words[id] === '666') ? 1 : 0;
   const freq = p => p !== undefined && PH.n[0][p] >= MIN;
   const p2 = (a, b) => K[2].get(a * V + b);
   const p3 = (a, b, c) => { const x = p2(a, b); return x === undefined ? undefined : K[3].get(x * V + c); };
@@ -32213,7 +32472,13 @@ async function _wsBuild(gen) {
     for (const v of toks) li += Math.log(Math.max(df[0][v], n0) / M);
     const coh = lp < 0 ? Math.max(0, Math.min(1, (lp - li) / ((toks.length - 1) * -lp))) : 1;
     keep[p] = ph.length;
-    ph.push({ toks, n: [n0, PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1, coh, vs: PH.vars.get(p) || null, gone: false });
+    // Two Han characters the segmenter keeps apart but the chat keeps
+    // together, again and again (a pet name, 没事, 唔该…): a word of the chat's
+    // own, listed under Words, not Phrases. Cohesion is what tells a word
+    // from two words that happen to meet (新词发现).
+    const zw = toks.length === 2 && _WS_ONECHAR.test(words[toks[0]]) && _WS_ONECHAR.test(words[toks[1]]) && /\p{Script=Han}/u.test(words[toks[0]] + words[toks[1]]) &&
+      coh >= 0.5 && !(isFunc[toks[0]] && isFunc[toks[1]]) && !stopW(words[toks[0]] + words[toks[1]]) && !_WS_PARTICLES.has(words[toks[1]]);
+    ph.push({ toks, n: [n0, PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1, coh, vs: PH.vars.get(p) || null, gone: false, zw });
   }
   for (const x of ph) {
     if (x.toks.length < 3) continue;
@@ -32221,13 +32486,15 @@ async function _wsBuild(gen) {
     if (l !== undefined) x.l = keep[l];
     if (r !== undefined) x.r = keep[r];
   }
-  // One word written together or apart (보고싶어 / 보고 싶어, goodnight /
-  // good night): the form written in more messages takes the other in.
+  // One word written together or apart (goodnight / good night), or — in
+  // Chinese, which has no spaces — the same characters cut differently by the
+  // segmenter in different sentences (好想你 / 好想 你): the form written in
+  // more messages takes the other in.
   for (const x of ph) {
     if (x.toks.length !== 2) continue;
     const a = words[x.toks[0]], b = words[x.toks[1]];
-    const hangul = /^\p{Script=Hangul}+$/u.test(a) && /^\p{Script=Hangul}+$/u.test(b), latin = /^[a-z]+$/.test(a) && /^[a-z]+$/.test(b);
-    if (!hangul && !latin) continue;
+    const han = /^\p{Script=Han}+$/u.test(a) && /^\p{Script=Han}+$/u.test(b), latin = /^[a-z]+$/.test(a) && /^[a-z]+$/.test(b);
+    if (!han && !latin) continue;
     const j = ids.get(a + b), text = _wsJoin([a, b]);
     if (j === undefined || up[j] !== j || !df[0][j] || !okWord[j] || apart.has(a + b) || apart.has(text)) continue;
     if (df[0][j] >= x.n[0]) {
@@ -32325,13 +32592,18 @@ function _wsBoards(raw, hidden) {
       w.push(id);
     }
     w.sort((a, b) => c[b] - c[a] || (words[a] < words[b] ? -1 : 1));
+    // The chat's own Chinese words (two characters the dictionary keeps
+    // apart), in their place by count: O(c + k log k).
+    const wl = w.slice(0, gi ? 15 : 80).map(id => [c[id], line(words[id], c[id], wShow.get(id))]);
+    for (let p = 0; p < ph.length; p++) if (ph[p].zw && ok[p] && ph[p].n[gi] >= (gi ? 2 : MIN)) wl.push([ph[p].n[gi], line(ph[p].key, ph[p].n[gi], ph[p].show)]);
+    wl.sort((a, b) => b[0] - a[0]);
     const sm = gi ? sent.by[gi - 1] : sent.all;
     const sentTop = _wsTop(sm, 15, MIN, k => skip(k) || (sShow.has(k) && skip(sShow.get(k).head)));
     const sentKeys = new Set(sentTop.map(x => x[0]));
     // Phrases by messages × cohesion (longer ones a little ahead).
     const weight = p => ph[p].n[gi] * (1 + 0.25 * (ph[p].toks.length - 2)) * (0.35 + ph[p].coh);
     const ranked = [];
-    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && ph[p].n[gi] >= MIN) ranked.push(p);
+    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && !ph[p].zw && ph[p].n[gi] >= MIN) ranked.push(p);
     ranked.sort((a, b) => weight(b) - weight(a));
     // Families: phrases that differ only in their last word ("see you
     // tomorrow / later / soon") are one line, "see you …", with each ending.
@@ -32373,7 +32645,7 @@ function _wsBoards(raw, hidden) {
     items.sort((a, b) => b.w - a.w);
     const pick = ctr => (gi ? ctr.by[gi - 1] : ctr.all);
     return {
-      words: w.slice(0, gi ? 15 : 80).map(id => line(words[id], c[id], wShow.get(id))),   // 80: the word cloud below uses them too
+      words: wl.slice(0, gi ? 15 : 80).map(x => x[1]),   // 80: the word cloud below uses them too
       phrases: items.slice(0, 15).map(x => x.l),
       sent: sentTop.map(x => sentLine(gi, x)),
       emoji: _wsTop(pick(emoji), 24, 1, skip).map(([k, n]) => [_wsEmojiShow(k), n]),
@@ -32473,6 +32745,629 @@ $('an-body').addEventListener('click', e => {
   const again = box.querySelector(sel);
   if (again) again.focus();
 });
+/* ============================================================
+   DEEPER MEMORIES (2026-12-04). Lai: "make the memories algorithms as
+   advanced and as detailed as possible … search widely on GitHub for any
+   useful algorithms … and apply it to us … apart from the WhatsApp viewer,
+   this memory itself should be worth the download." The chat analyzers on
+   GitHub (chat-analytics, whatstk, chat-miner, whatsapp_reality…) all cut
+   conversations at a fixed gap and stop at counts; the research behind
+   them goes further. What is applied here, each with its source:
+
+   CONVERSATIONS — where one conversation ends and the next begins is not
+     the same for every chat (a couple who answer within seconds, friends
+     who write once a week). The gaps between messages, on a log scale, are
+     two populations: replies inside a conversation and pauses between
+     them (Halfaker et al., WWW 2015, "User session identification based on
+     strong regularities in inter-activity time"). A two-component Gaussian
+     mixture fitted by EM finds them; the cut is where the two are equally
+     likely (clamped to 10 min – 6 h). O(N + iterations · sample). From
+     this: how many conversations, the longest one, who starts and who
+     closes them.
+
+   SILENCES AND REUNIONS — a gap is long for THIS chat when, at the pace
+     the chat had just before, many conversations would have happened in
+     it: surprise = λ · gap, λ the conversations a day of the 60 days
+     before (−log P(no conversation) under a Poisson process). A three-day
+     pause in a daily chat counts; a month in a chat that talks once a
+     month does not. The message that broke the silence is a memory of its
+     own ("After 47 quiet days, Mei wrote …"). Never after the last
+     message: a chat that ended is not a silence. O(conversations).
+
+   CHAPTERS — the times the rhythm of the chat changed for good, not a spike
+     (that is "a day that mattered"): optimal partitioning of the weekly
+     message counts under a Poisson cost (Jackson et al. 2005; Killick,
+     Fearnhead & Eckley 2012, the PELT paper and the `ruptures` library),
+     with the penalty scaled by how bursty the chat is (overdispersion), at
+     least six weeks a chapter, at most ten chapters. O(W²) for W weeks
+     with prefix sums: 1,300 weeks (25 years) is 0.85 M cheap steps. Each
+     chapter says how often you talked (every day / most days / a few
+     times a week / now and then / quiet), its messages a day, and its
+     words (the most distinctive word of its busiest months, from Our words).
+
+   THE LUNAR CALENDAR — Chinese chats live by two calendars: 春节, 中秋 and
+     lunar birthdays move every year on the Gregorian one. The browser's
+     own Chinese calendar (Intl, `-u-ca-chinese`) finds, in each earlier
+     year, the day with today's lunar date (and the festivals: 除夕, 春节,
+     元宵, 端午, 七夕, 中秋, 重阳) — no tables in the file. O(years · 80).
+
+   LENSES THAT LEARN — Today's memory keeps, per chat, how the reader met
+     each lens: opening it, keeping it (♡) count for it; "Another memory"
+     and ✕ against it. Its weight is multiplied by 0.4 + 1.2 · (up + 2) /
+     (up + down + 4) — the mean of a Beta(2, 2) prior updated by the
+     reader — so a lens the reader keeps skipping comes up less, and none
+     ever disappears (≥ 0.4 of its weight: nothing is decided for good).
+     At most one signal per lens a day. Stored with the chat (backups).
+
+   Everything shown is a real message; nothing is generated; hidden
+   periods, hidden days and hidden messages stay out; events never count.
+   ============================================================ */
+
+/* ---------- Conversations ---------- */
+function _deepMsgOk(model, i) {
+  const m = state.messages[i];
+  if (!_memSaid(m)) return false;
+  const k = model.msgDay[i] - model.d0;
+  return k >= 0 && k < model.D && !model.hid[k];
+}
+/* The cut between "a reply" and "a new conversation", in seconds: EM on a
+   two-component Gaussian mixture over log gaps. `gaps` is a Float64Array of
+   seconds (> 0). Exposed for the tests. */
+function memGapCut(gaps) {
+  const n = gaps.length;
+  if (n < 30) return 3600;
+  // An even sample of at most 50k (EM is O(iterations · sample)).
+  const step = Math.max(1, Math.floor(n / 50000));
+  const xs = [];
+  for (let i = 0; i < n; i += step) xs.push(Math.log(Math.max(1, gaps[i])));
+  const S = xs.length;
+  const sorted = xs.slice().sort((a, b) => a - b);
+  let mu1 = sorted[Math.floor(S * 0.25)], mu2 = sorted[Math.floor(S * 0.9)];
+  if (mu2 - mu1 < 0.5) return 3600;                         // one population: the usual hour
+  let s1 = 1, s2 = 1, p1 = 0.6;
+  const r = new Float64Array(S);
+  const lp = (x, mu, s) => -0.5 * ((x - mu) / s) ** 2 - Math.log(s);
+  for (let it = 0; it < 60; it++) {
+    // E: responsibility of the "inside a conversation" component.
+    let n1 = 0;
+    for (let k = 0; k < S; k++) {
+      const a = Math.log(p1) + lp(xs[k], mu1, s1), b = Math.log(1 - p1) + lp(xs[k], mu2, s2);
+      const m = Math.max(a, b);
+      r[k] = Math.exp(a - m) / (Math.exp(a - m) + Math.exp(b - m));
+      n1 += r[k];
+    }
+    const n2 = S - n1;
+    if (n1 < 3 || n2 < 3) return 3600;
+    // M
+    let m1 = 0, m2 = 0;
+    for (let k = 0; k < S; k++) { m1 += r[k] * xs[k]; m2 += (1 - r[k]) * xs[k]; }
+    m1 /= n1; m2 /= n2;
+    let v1 = 0, v2 = 0;
+    for (let k = 0; k < S; k++) { v1 += r[k] * (xs[k] - m1) ** 2; v2 += (1 - r[k]) * (xs[k] - m2) ** 2; }
+    const ns1 = Math.max(0.25, Math.sqrt(v1 / n1)), ns2 = Math.max(0.25, Math.sqrt(v2 / n2));
+    const done = Math.abs(m1 - mu1) + Math.abs(m2 - mu2) < 1e-4;
+    mu1 = m1; mu2 = m2; s1 = ns1; s2 = ns2; p1 = n1 / S;
+    if (done) break;
+  }
+  if (mu1 > mu2) { [mu1, mu2] = [mu2, mu1]; [s1, s2] = [s2, s1]; p1 = 1 - p1; }
+  // Where the two are equally likely, between the means (bisection).
+  const f = x => Math.log(p1) + lp(x, mu1, s1) - Math.log(1 - p1) - lp(x, mu2, s2);
+  let a = mu1, b = mu2, cut;
+  if (f(a) > 0 && f(b) < 0) {
+    for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m; }
+    cut = Math.exp((a + b) / 2);
+  } else cut = Math.exp((mu1 + mu2) / 2);
+  return Math.min(6 * 3600, Math.max(600, cut));
+}
+/* The conversations of the chat: [{a, b, n, t0, t1, opener, closer, two}],
+   plus the cut and, per person, how many they started and closed.
+   Cached per data generation. O(N). */
+function memSessions() {
+  const model = memModel();
+  if (_mem.sess && _mem.sess.gen === model.gen) return _mem.sess.r;
+  const msgs = state.messages;
+  const idx = [], ts = [];
+  for (let i = 0; i < model.N; i++) {
+    if (!_deepMsgOk(model, i)) continue;
+    const t0 = _msgTimestampMs(msgs[i]);
+    if (!t0 || (ts.length && t0 < ts[ts.length - 1])) continue;   // a clock that went back: not a gap
+    idx.push(i); ts.push(t0);
+  }
+  const gaps = new Float64Array(Math.max(0, ts.length - 1));
+  for (let k = 1; k < ts.length; k++) gaps[k - 1] = Math.max(1, (ts[k] - ts[k - 1]) / 1000);
+  const cut = memGapCut(gaps);
+  const sessions = [], opens = new Map(), closes = new Map();
+  let start = 0;
+  const close = end => {
+    if (end < start) return;
+    const a = idx[start], b = idx[end], people = new Set();
+    for (let k = start; k <= end; k++) people.add(msgs[idx[k]].sender);
+    const s = { a, b, n: end - start + 1, t0: ts[start], t1: ts[end], opener: msgs[a].sender, closer: msgs[b].sender, two: people.size >= 2 };
+    sessions.push(s);
+    if (s.two) {
+      opens.set(s.opener, (opens.get(s.opener) || 0) + 1);
+      closes.set(s.closer, (closes.get(s.closer) || 0) + 1);
+    }
+  };
+  for (let k = 1; k <= ts.length; k++) {
+    if (k === ts.length || gaps[k - 1] > cut) { close(k - 1); start = k; }
+  }
+  // The longest: by time, a real exchange (two people, ≥ 6 lines).
+  let longest = null;
+  for (const s of sessions) if (s.two && s.n >= 6 && (!longest || s.t1 - s.t0 > longest.t1 - longest.t0)) longest = s;
+  const two = sessions.filter(s => s.two).length;
+  const r = { cut, sessions, opens, closes, longest, two };
+  _mem.sess = { gen: model.gen, r };
+  return r;
+}
+
+/* ---------- Silences and reunions ---------- */
+/* [{idx, days, surprise, day}] — the messages that broke the chat's most
+   surprising silences, most surprising first. O(conversations). */
+function memReunions() {
+  const model = memModel();
+  if (_mem.reun && _mem.reun.gen === model.gen) return _mem.reun.r;
+  const { sessions } = memSessions();
+  const DAY = 86400000, WIN = 60 * DAY;
+  const out = [];
+  let lo = 0;
+  for (let j = 1; j < sessions.length; j++) {
+    const prevEnd = sessions[j - 1].t1, gap = sessions[j].t0 - prevEnd;
+    if (gap < 7 * DAY) continue;
+    // Conversations in the 60 days before the silence began (two pointers).
+    while (lo < j && sessions[lo].t0 < prevEnd - WIN) lo++;
+    const lambda = (j - lo) / 60;
+    const surprise = lambda * gap / DAY;
+    if (surprise < 6) continue;
+    const i = sessions[j].a;
+    const k = model.msgDay[i] - model.d0;
+    if (model.muted[k] || (model.hidFp.size && model.hidFp.has(state.fps[i]))) continue;
+    out.push({ idx: i, days: Math.round(gap / DAY), surprise, day: model.msgDay[i] });
+  }
+  out.sort((x, y) => y.surprise - x.surprise);
+  _mem.reun = { gen: model.gen, r: out };
+  return out;
+}
+
+/* ---------- Chapters ---------- */
+const _CH_KEY = { daily: 'mem.ch.daily', most: 'mem.ch.most', few: 'mem.ch.few', some: 'mem.ch.some', quiet: 'mem.ch.quiet' };
+/* Optimal partitioning of `c` (counts per week) under a Poisson cost with a
+   penalty `beta` per chapter and chapters of at least `minLen` weeks:
+   O(W²). → the start of every chapter after the first. Exposed for tests. */
+function memChangePoints(c, beta, minLen) {
+  const W = c.length;
+  const P = new Float64Array(W + 1);
+  for (let k = 0; k < W; k++) P[k + 1] = P[k] + c[k];
+  const cost = (a, b) => { const s = P[b] - P[a]; return s > 0 ? -s * Math.log(s / (b - a)) : 0; };
+  const F = new Float64Array(W + 1).fill(Infinity), last = new Int32Array(W + 1).fill(-1);
+  F[0] = -beta;
+  for (let t1 = minLen; t1 <= W; t1++) {
+    for (let t0 = 0; t0 <= t1 - minLen; t0++) {
+      if (F[t0] === Infinity || (t0 > 0 && t0 < minLen)) continue;
+      const v = F[t0] + cost(t0, t1) + beta;
+      if (v < F[t1]) { F[t1] = v; last[t1] = t0; }
+    }
+  }
+  if (F[W] === Infinity) return [];
+  const cps = [];
+  for (let t1 = W; last[t1] > 0; t1 = last[t1]) cps.push(last[t1]);
+  return cps.reverse();
+}
+/* The chapters: [{from, to (days), rhythm, perDay, words, firstDay}]. */
+function memChapters() {
+  const model = memModel();
+  const w = memWordsReady();
+  const ck = `${model.gen}|${w ? 1 : 0}`;
+  if (_mem.chap && _mem.chap.ck === ck) return _mem.chap.r;
+  const W = Math.ceil(model.D / 7);
+  let r = [];
+  if (W >= 16 && model.total >= 100) {
+    const c = new Float64Array(W);
+    for (let k = 0; k < model.D; k++) if (!model.hid[k]) c[Math.floor(k / 7)] += model.said[k];
+    // How bursty the chat is, week to week (1 = as steady as chance): the
+    // median of (c_t − c_t−1)² / 2 over the mean of the two.
+    const ratios = [];
+    for (let k = 1; k < W; k++) { const m = (c[k] + c[k - 1]) / 2; if (m > 0) ratios.push((c[k] - c[k - 1]) ** 2 / 2 / m); }
+    ratios.sort((a, b) => a - b);
+    const phi = Math.max(1, ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1);
+    let beta = 3 * phi * Math.log(W), cps = memChangePoints(c, beta, 6);
+    for (let tries = 0; cps.length > 9 && tries < 6; tries++) { beta *= 2; cps = memChangePoints(c, beta, 6); }
+    const bounds = [0, ...cps, W];
+    for (let s = 0; s + 1 < bounds.length; s++) {
+      const kA = bounds[s] * 7, kB = Math.min(model.D, bounds[s + 1] * 7);
+      let said = 0, active = 0, visible = 0, firstDay = -1, run = 0, gap = 0;
+      for (let k = kA; k < kB; k++) {
+        if (model.hid[k]) { run = 0; continue; }
+        visible++;
+        if (model.said[k]) { said += model.said[k]; active++; run = 0; if (firstDay < 0) firstDay = k + model.d0; }
+        else if (++run > gap) gap = run;
+      }
+      const share = visible ? active / visible : 0;
+      const rhythm = share >= 0.85 ? 'daily' : share >= 0.5 ? 'most' : share >= 0.2 ? 'few' : share > 0.03 ? 'some' : 'quiet';
+      // Its words: the distinctive word of each of its three busiest months.
+      const words = [];
+      if (w && w.monthWord) {
+        const ms = model.months.filter(mon => { const a = _memDayNo(mon.y, mon.mo, 1) - model.d0; return a + 15 >= kA && a + 15 < kB && mon.said; })
+          .sort((x, y) => y.said - x.said).slice(0, 3);
+        for (const mon of ms) { const x = w.monthWord.get(mon.k); if (x && !words.includes(x)) words.push(x); }
+      }
+      // The rate on the days they talked (a chapter with a long silence in it
+      // read "a few times a week · 37 a day"), and that silence said aloud.
+      r.push({ from: kA + model.d0, to: kB - 1 + model.d0, rhythm, perDay: active ? said / active : 0, said, active, gap, words, firstDay });
+    }
+    // Neighbours with the same rhythm read as one chapter.
+    const merged = [];
+    for (const x of r) {
+      const p = merged[merged.length - 1];
+      if (p && p.rhythm === x.rhythm) { p.to = x.to; p.said += x.said; p.active += x.active; p.gap = Math.max(p.gap, x.gap); p.perDay = p.said / Math.max(1, p.active); for (const ww of x.words) if (p.words.length < 3 && !p.words.includes(ww)) p.words.push(ww); }
+      else merged.push(Object.assign({}, x, { words: x.words.slice() }));
+    }
+    r = merged.length > 1 ? merged : [];
+  }
+  _mem.chap = { ck, r };
+  return r;
+}
+function memChaptersHTML() {
+  const ch = memChapters();
+  if (!ch.length) return '';
+  let h = `<section class="mem-chapters" aria-labelledby="mem-ch-h"><div class="mem-head"><h2 id="mem-ch-h">${_ME(t('mem.ch.title'))}</h2></div>` +
+    `<p class="mem-lead">${_ME(t('mem.ch.lead'))}</p><ol class="mem-ch-list">`;
+  ch.forEach((c, k) => {
+    const range = t('mem.range', { from: memDayLabel(c.from), to: memDayLabel(c.to) });
+    const rate = c.perDay >= 1 ? Math.round(c.perDay).toLocaleString() : c.perDay.toFixed(1);
+    h += `<li class="an-card mem-chap" data-rhythm="${c.rhythm}"><div class="mem-ch-n" aria-hidden="true">${k + 1}</div><div class="mem-ch-body">` +
+      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b> <span class="mem-dim">· ${_ME(t('mem.ch.rate', { n: rate }))}</span></div>` +
+      `<div class="mem-dim">${_ME(range)}</div>` +
+      (c.gap >= 7 ? `<div class="mem-dim">${_ME(t('mem.ch.gap', { n: c.gap.toLocaleString() }))}</div>` : '') +
+      (c.words.length ? `<div class="mem-ch-w">${c.words.map(x => `<button type="button" class="mem-chip" data-mem-search="${_ME(x)}">${_ME(x)}</button>`).join('')}</div>` : '') +
+      (c.firstDay >= 0 ? `<button type="button" class="mem-link" data-mem-day="${c.firstDay}">${_ME(t('mem.ch.open'))} →</button>` : '') +
+      '</div></li>';
+  });
+  return h + '</ol></section>';
+}
+
+/* ---------- The lunar calendar ---------- */
+let _lunarFmt;
+/* [month (1–12), day, leap] of a day number in the Chinese calendar, or null. */
+function memLunar(n) {
+  if (_lunarFmt === undefined) { try { _lunarFmt = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric', timeZone: 'UTC' }); } catch (_) { _lunarFmt = null; } }
+  if (!_lunarFmt) return null;
+  const [y, mo, d] = _memYMD(n);
+  let M = 0, D = 0, leap = false;
+  for (const p of _lunarFmt.formatToParts(new Date(Date.UTC(y, mo, d, 12)))) {
+    if (p.type === 'month') { M = parseInt(p.value, 10); leap = /bis/.test(p.value); } else if (p.type === 'day') D = parseInt(p.value, 10);
+  }
+  return M && D ? [M, D, leap] : null;
+}
+const _FEST_KEY = { spring: 'mem.fest.spring', eve: 'mem.fest.eve', lantern: 'mem.fest.lantern', dragon: 'mem.fest.dragon', qixi: 'mem.fest.qixi', midautumn: 'mem.fest.midautumn', double9: 'mem.fest.double9' };
+const _LUNAR_FEST = { '1/1': 'spring', '1/15': 'lantern', '5/5': 'dragon', '7/7': 'qixi', '8/15': 'midautumn', '9/9': 'double9' };
+/* The festival of a day number ('eve' for 除夕, the day before 春节), or ''. */
+function memFestival(n) {
+  const l = memLunar(n);
+  if (!l || l[2]) return '';
+  const f = _LUNAR_FEST[l[0] + '/' + l[1]];
+  if (f) return f;
+  const nx = memLunar(n + 1);
+  return nx && !nx[2] && nx[0] === 1 && nx[1] === 1 ? 'eve' : '';
+}
+/* A lunar date as Chinese writes it: 八月十五, 闰二月初一; in English "8th
+   lunar month, day 15". */
+function memLunarLabel(l, hanzi) {
+  if (CURRENT_LANG !== 'zh' && !hanzi) return t('mem.lunar.date', { m: l[0], d: l[1] });
+  const N = '〇一二三四五六七八九十';
+  const mon = (l[2] ? '闰' : '') + (l[0] === 1 ? '正' : l[0] === 11 ? '冬' : l[0] === 12 ? '腊' : l[0] <= 10 ? N[l[0]] : '十' + N[l[0] - 10]) + '月';
+  const d = l[1];
+  const day = d <= 10 ? '初' + N[d] : d < 20 ? '十' + N[d - 10] : d === 20 ? '二十' : d < 30 ? '廿' + N[d - 20] : '三十';
+  return mon + day;
+}
+/* Does this chat write Chinese? (≥ 3 % of a sample of messages.) Cached. */
+function memChineseChat() {
+  const model = memModel();
+  if (_mem.zhChat && _mem.zhChat.gen === model.gen) return _mem.zhChat.r;
+  let n = 0, han = 0;
+  const step = Math.max(1, Math.floor(model.N / 3000));
+  for (let i = 0; i < model.N; i += step) {
+    const m = state.messages[i];
+    if (!m.text || !_memSaid(m)) continue;
+    n++;
+    if (/\p{Script=Han}/u.test(m.text)) han++;
+  }
+  const r = n > 0 && han / n >= 0.03;
+  _mem.zhChat = { gen: model.gen, r };
+  return r;
+}
+/* The days of earlier years with today's lunar date: [{day, ago, fest}]. */
+function memLunarDays(model, now) {
+  if (!memChineseChat() && CURRENT_LANG !== 'zh') return [];
+  const todayNo = _memDayNo(now.getFullYear(), now.getMonth(), now.getDate());
+  const L = memLunar(todayNo);
+  if (!L) return [];
+  const fest = memFestival(todayNo);
+  const [yFirst] = _memYMD(model.d0);
+  const out = [];
+  for (let y = now.getFullYear() - 1; y >= yFirst; y--) {
+    const g = _memDayNo(y, now.getMonth(), now.getDate());
+    // The same lunar date is within ~50 days of the same Gregorian one.
+    let hit = -1;
+    for (let off = -50; off <= 50 && hit < 0; off++) {
+      const n = g + off, l = memLunar(n);
+      if (!l) continue;
+      if (fest === 'eve' ? memFestival(n) === 'eve' : (l[0] === L[0] && l[1] === L[1] && l[2] === L[2])) hit = n;
+    }
+    if (hit < 0 || hit === g) continue;                        // the same as On this day: shown there
+    out.push({ day: hit, ago: now.getFullYear() - y, fest, lunar: L });
+  }
+  return out;
+}
+
+/* ---------- Lenses that learn ---------- */
+function memLensWeight(lens) {
+  const st = state.chatMeta && state.chatMeta.story, L = st && st.lens && st.lens[lens];
+  const up = L ? L[0] || 0 : 0, down = L ? L[1] || 0 : 0;
+  return 0.4 + 1.2 * (up + 2) / (up + down + 4);
+}
+/* +1 (opened, kept) or −1 (another, ✕) for today's lens; once per lens,
+   sign and day. */
+function memLensFeedback(sign) {
+  const meta = state.chatMeta, st = meta && meta.story, cur = st && st.today;
+  if (!cur || !cur.lens) return;
+  const today = _memToday();
+  const lens = Object.assign({}, st.lens || {});
+  const L = (lens[cur.lens] || [0, 0, 0, 0]).slice(0, 4);
+  while (L.length < 4) L.push(0);
+  const slot = sign > 0 ? 2 : 3;
+  if (L[slot] === today) return;
+  L[slot] = today;
+  if (sign > 0) L[0] = (L[0] || 0) + 1; else L[1] = (L[1] || 0) + 1;
+  lens[cur.lens] = L;
+  meta.story = { ...st, lens };
+  dbUpdate(meta.chatId, rec => { rec.story = meta.story; });
+}
+/* The signal a click inside Today's memory gives, if any. */
+function memDailySignal(el) {
+  if (!el || !el.closest || !el.closest('.mem-daily')) return;
+  const d = el.dataset || {};
+  if (d.memAnother !== undefined || d.memHideIdx !== undefined || d.memHideDay !== undefined || d.memHideWord !== undefined) memLensFeedback(-1);
+  else if (d.memGo !== undefined || d.memDay !== undefined || d.memPhoto !== undefined || d.memPlay !== undefined) memLensFeedback(1);
+  else if (d.memKeep !== undefined && !(state.chatMeta && state.chatMeta.bookmarks && state.chatMeta.bookmarks[d.memKeep])) memLensFeedback(1);
+}
+
+/* ---------- Dates that come back ----------
+   Birthdays and anniversaries the chat itself shows: wishes ("happy
+   birthday", hbd, 生日快乐, 生快, "happy anniversary", 周年快乐, 纪念日快乐)
+   on the same date in at least two years — on the Gregorian calendar, or on
+   the lunar one when the Gregorian date moves and the lunar one stays (a
+   lunar birthday). Whose: in a chat of two, the one who did NOT write most of
+   the wishes (they were written to them); otherwise unnamed. Inferred, so
+   it is worded as a question and ✕ takes it away (a hidden day).
+   O(N) for the wishes, then O(w · log w) to group them. */
+const _WISH_BDAY = /happy\s*(?:b[\s-]*day|birth\s*day|bday)|\bhbd\b|生日快乐|生快|生日快樂/i;
+const _WISH_ANNIV = /happy\s*anniversary|周年快乐|週年快樂|纪念日快乐|紀念日快樂/i;
+function memAnniversaries() {
+  const model = memModel();
+  if (_mem.anniv && _mem.anniv.gen === model.gen) return _mem.anniv.r;
+  const msgs = state.messages, wishes = [];
+  for (let i = 0; i < model.N; i++) {
+    const m = msgs[i];
+    if (!m.text || m.text.length > 400 || !_deepMsgOk(model, i)) continue;
+    const kind = _WISH_BDAY.test(m.text) ? 'bday' : _WISH_ANNIV.test(m.text) ? 'anniv' : '';
+    if (!kind) continue;
+    const n = model.msgDay[i];
+    if (model.muted[n - model.d0]) continue;
+    wishes.push({ i, n, kind, who: m.sender });
+  }
+  const out = [];
+  for (const kind of ['bday', 'anniv']) {
+    const W = wishes.filter(w => w.kind === kind);
+    if (W.length < 2) continue;
+    // Group by a calendar key; a wish a day late or early counts (±1).
+    const group = keyOf => {
+      const g = new Map();
+      for (const w of W) { const k = keyOf(w.n); if (k == null) continue; if (!g.has(k)) g.set(k, []); g.get(k).push(w); }
+      const res = [];
+      for (const [k, ws] of g) {
+        const near = ws.slice();
+        for (const d of [-1, 1]) for (const w of W) { const k2 = keyOf(w.n - d); if (k2 === k && !near.includes(w)) near.push(w); }
+        const years = new Map();
+        for (const w of near) { const y = _memYMD(w.n)[0]; if (!years.has(y)) years.set(y, w); }
+        if (years.size >= 2) res.push({ k, years, n: near.length });
+      }
+      return res.sort((a, b) => b.years.size - a.years.size || b.n - a.n);
+    };
+    const greg = group(n => { const [, mo, d] = _memYMD(n); return mo * 100 + d; });
+    const lunar = memLunar(model.d0) ? group(n => { const l = memLunar(n); return l && !l[2] ? l[0] * 100 + l[1] : null; }) : [];
+    const used = new Set();
+    const take = (g, cal) => {
+      for (const x of g) {
+        const ws = [...x.years.values()];
+        if (ws.some(w => used.has(w.i))) continue;
+        // A lunar date only when the Gregorian dates really moved (≥ 5 days apart).
+        if (cal === 'lunar') { const ds = ws.map(w => { const [, mo, d] = _memYMD(w.n); return mo * 31 + d; }); if (Math.max(...ds) - Math.min(...ds) < 5) continue; }
+        ws.forEach(w => used.add(w.i));
+        let name = '';
+        const ppl = state.senders.filter(Boolean);
+        if (ppl.length === 2) {
+          const by = new Map();
+          for (const w of W) if (ws.some(v => Math.abs(v.n - w.n) <= 1)) by.set(w.who, (by.get(w.who) || 0) + 1);
+          const top = [...by.entries()].sort((a, b) => b[1] - a[1]);
+          if (top.length && (top.length === 1 || top[0][1] >= 2 * top[1][1])) name = ppl.find(p => p !== top[0][0]) || '';
+        }
+        out.push({ kind, cal, key: x.k, years: ws.sort((a, b) => a.n - b.n).map(w => ({ y: _memYMD(w.n)[0], idx: w.i, day: w.n })), name });
+      }
+    };
+    take(greg, 'greg');
+    take(lunar, 'lunar');
+  }
+  out.sort((a, b) => b.years.length - a.years.length);
+  const r = out.slice(0, 12);
+  _mem.anniv = { gen: model.gen, r };
+  return r;
+}
+/* Does day `n` fall on one of these dates (its Gregorian or lunar key)? */
+function memAnnivOn(n, list) {
+  if (!list.length) return null;
+  const [, mo, d] = _memYMD(n), g = mo * 100 + d;
+  let l = null;
+  for (const a of list) {
+    if (a.cal === 'greg' && a.key === g) return a;
+    if (a.cal === 'lunar') { if (l === null) { const x = memLunar(n); l = x && !x[2] ? x[0] * 100 + x[1] : -1; } if (a.key === l) return a; }
+  }
+  return null;
+}
+function memAnnivLabel(a) {
+  const when = a.cal === 'lunar' ? memLunarLabel([Math.floor(a.key / 100), a.key % 100, false]) : memMonthDayLabel(Math.floor(a.key / 100), a.key % 100);
+  const who = a.name ? getResolvedDisplayName(a.name) || a.name : '';
+  if (a.kind === 'bday') return who ? t('mem.anniv.bdayOf', { name: who, when }) : t('mem.anniv.bday', { when });
+  return t('mem.anniv.anniv', { when });
+}
+function memMonthDayLabel(mo, d) {
+  return new Intl.DateTimeFormat(_memLocale(), { month: 'long', day: 'numeric' }).format(new Date(2024, mo, d));
+}
+function memAnnivHTML() {
+  const list = memAnniversaries();
+  if (!list.length) return '';
+  let h = `<h3 class="mem-h3">${_ME(t('mem.anniv.title'))}</h3><div class="mem-anniv">`;
+  for (const a of list) {
+    h += `<div class="an-card mem-anniv-c">${memHideBtn('data-mem-hide-day', _memIso(a.years[a.years.length - 1].day), 'mem.hideDay')}` +
+      `<div class="mem-anniv-t">${icon(a.kind === 'bday' ? 'star' : 'heart')} <b>${_ME(memAnnivLabel(a))}</b></div><div class="mem-chips">` +
+      a.years.map(x => `<button type="button" class="mem-chip" data-mem-go="${x.idx}">${x.y}</button>`).join('') + '</div></div>';
+  }
+  return h + `</div><p class="mem-hint">${_ME(t('mem.anniv.note'))}</p>`;
+}
+
+/* ---------- The month calendar ----------
+   A real calendar of one month at a time, Monday first: each day with how
+   much was said (the same five tints as the year grid), the Chinese lunar
+   date under it in a chat that writes Chinese (初一 shows the month,
+   festivals by name), and its marks: ♡ a kept message, ★ an important day,
+   🎂 a date that comes back. ‹ › to the month before / after with messages.
+   A click opens the day under it (the same peek as the year grid). O(42). */
+function memMonthCal(model) {
+  if (!model.D) return '';
+  const zh = memChineseChat() || CURRENT_LANG === 'zh';
+  let ym = _mem.calMonth;
+  const [yA, mA] = _memYMD(model.d0), [yB, mB] = _memYMD(model.d1);
+  const minYm = yA * 12 + mA, maxYm = yB * 12 + mB;
+  if (ym == null || ym < minYm || ym > maxYm) {
+    const n = _mem.peekDay != null ? _mem.peekDay : memTalkedDay(model, model.d1 + 1, -1);
+    const [y, mo] = _memYMD(n >= 0 ? n : model.d1);
+    ym = y * 12 + mo;
+  }
+  _mem.calMonth = ym;
+  const y = Math.floor(ym / 12), mo = ym % 12;
+  const first = _memDayNo(y, mo, 1), days = _memDayNo(y, mo + 1, 1) - first, off = (new Date(y, mo, 1).getDay() + 6) % 7;
+  let max = 1;
+  for (let k = 0; k < model.D; k++) if (!model.hid[k] && model.said[k] > max) max = model.said[k];
+  const lmax = Math.log1p(max);
+  const kept = new Set();
+  const bms = (state.chatMeta && state.chatMeta.bookmarks) || {};
+  for (const k of Object.keys(bms)) { const i = parseInt(k, 10); if (i >= 0 && i < model.N) kept.add(model.msgDay[i]); }
+  const burst = new Set();
+  for (const b of model.bursts) for (let n = b.from; n <= b.to; n++) burst.add(n);
+  const ann = memAnniversaries();
+  // The month before / after that has messages.
+  const monthHas = v => { const a = _memDayNo(Math.floor(v / 12), v % 12, 1), b = _memDayNo(Math.floor(v / 12), v % 12 + 1, 1); for (let n = Math.max(a, model.d0); n < Math.min(b, model.d1 + 1); n++) { const k = n - model.d0; if (model.said[k] && !model.hid[k]) return true; } return false; };
+  let prev = -1, next = -1;
+  for (let v = ym - 1; v >= minYm; v--) if (monthHas(v)) { prev = v; break; }
+  for (let v = ym + 1; v <= maxYm; v++) if (monthHas(v)) { next = v; break; }
+  const nav = (v, key, ch) => `<button type="button" class="mem-x mem-peek-nav mem-mcal-${ch === '‹' ? 'prev' : 'next'}" ${v < 0 ? 'disabled' : `data-mem-month="${v}"`} title="${_ME(t(key))}" aria-label="${_ME(t(key))}">${ch}</button>`;
+  const wdFmt = new Intl.DateTimeFormat(_memLocale(), { weekday: 'short' });
+  // One tab stop: the open day if it is in this month, else its first day with messages.
+  let tabDay = -1;
+  for (let d = 1; d <= days; d++) { const n = first + d - 1, k = n - model.d0; if (k >= 0 && k < model.D && model.said[k] && !model.hid[k]) { if (tabDay < 0 || n === _mem.peekDay) tabDay = n; } }
+  let h = `<div class="an-card mem-mcal" id="mem-mcal"><div class="mem-peek-h">${nav(prev, 'mem.cal.prev', '‹')}<div class="mem-peek-t"><b>${_ME(memMonthLabel(y, mo, true))}</b></div>${nav(next, 'mem.cal.next', '›')}</div>` +
+    `<div class="mem-mcal-g" role="group" aria-label="${_ME(memMonthLabel(y, mo, true))}">` +
+    [0, 1, 2, 3, 4, 5, 6].map(k => `<div class="mem-mcal-wd" aria-hidden="true">${_ME(wdFmt.format(new Date(2024, 0, 1 + k)))}</div>`).join('');
+  for (let k = 0; k < off; k++) h += '<div class="mem-mcal-pad" aria-hidden="true"></div>';
+  for (let d = 1; d <= days; d++) {
+    const n = first + d - 1, k = n - model.d0, inChat = k >= 0 && k < model.D;
+    const v = inChat && !model.hid[k] ? model.said[k] : 0;
+    const lvl = v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0;
+    let sub = '';
+    if (zh) {
+      const l = memLunar(n), f = memFestival(n);
+      if (f) sub = `<span class="mem-mcal-f">${_ME(t(_FEST_KEY[f]))}</span>`;
+      else if (l) sub = `<span class="mem-mcal-l${l[1] === 1 ? ' mem-mcal-l1' : ''}">${_ME(l[1] === 1 ? memLunarLabel(l, true).replace(/初一$/, '') : memLunarLabel(l, true).replace(/^.*月/, ''))}</span>`;
+    }
+    const a = memAnnivOn(n, ann);
+    const marks = (kept.has(n) ? '<i class="mem-mk-k" aria-hidden="true">♡</i>' : '') + (burst.has(n) ? '<i class="mem-mk-b" aria-hidden="true">★</i>' : '') + (a ? '<i class="mem-mk-a" aria-hidden="true">🎂</i>' : '');
+    const label = `${memDayLabel(n, true)}: ${inChat && model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v)}${a ? ' · ' + memAnnivLabel(a) : ''}${kept.has(n) ? ' · ' + t('mem.keepOff') : ''}`;
+    const cls = `mem-mcal-d mem-l${lvl}${n === _mem.peekDay ? ' mem-csel' : ''}${inChat && model.hid[k] ? ' mem-mcal-h' : ''}`;
+    h += v ? `<button type="button" class="${cls}" data-mem-peek="${n}" tabindex="${n === tabDay ? 0 : -1}" aria-label="${_ME(label)}"><span class="mem-mcal-n">${d}</span>${sub}<span class="mem-mcal-m">${marks}</span></button>`
+      : `<div class="${cls}"><span class="mem-mcal-n">${d}</span>${sub}<span class="mem-mcal-m">${marks}</span></div>`;
+  }
+  return h + '</div></div>';
+}
+
+/* ---------- Photos that are moments, not screenshots ----------
+   2026-12-04, from a real chat's Story: most months stood for themselves with
+   a screenshot or a photographed page. A chat sends plenty of both, and they
+   are rarely the moment worth seeing again. Each photo's small fingerprint
+   (the 16×16 grey grid and 4×4 colour of the photo-copies search, 25-photo-
+   copies.js, kept with the cached previews) says enough:
+     - a phone screenshot is tall and narrow (width / height < 0.58);
+     - a screen or a page is mostly flat light background with little colour:
+       ≥ 40 % of the grid near white and the colour spread < 10, or ≥ 60 %
+       near white, or one grey level covering ≥ 55 % of the grid with almost
+       no colour (a dark-mode screen);
+   anything else is a photo. Unknown until its fingerprint is made — then
+   the month's photo is chosen among the photos first, then the unknown ones,
+   and only a month with nothing else shows a screenshot. O(256) a photo. */
+function memPhotoLook(name) {
+  if (!name) return 0;
+  const key = String(name).toLowerCase();
+  const th = _copyThumbsGen === state.loadGen ? _copyThumbs.get(key) : undefined;
+  if (!th) {
+    const sh = typeof _mediaShape !== 'undefined' && _mediaShape.get(key);
+    return sh && sh.w && sh.h && sh.w / sh.h < 0.58 ? -1 : 0;
+  }
+  if (th.ar < 0.58 || th.ar > 3) return -1;
+  let white = 0;
+  const hist = new Uint16Array(16);
+  for (let p = 0; p < 256; p++) { const v = th.g[p]; if (v >= 220) white++; hist[v >> 4]++; }
+  let chroma = 0;
+  for (let p = 0; p < 16; p++) chroma += Math.abs(th.c[p * 2] - 128) + Math.abs(th.c[p * 2 + 1] - 128);
+  chroma /= 16;
+  const flat = Math.max(...hist) / 256;
+  white /= 256;
+  return (white >= 0.4 && chroma < 10) || white >= 0.6 || (flat >= 0.55 && chroma < 6) ? -1 : 1;
+}
+/* The photos to choose from: moments first. O(pool). */
+function memPhotoChoices(pool) {
+  const looks = pool.map(i => memPhotoLook(state.messages[i].attachment));
+  const good = pool.filter((_, k) => looks[k] > 0);
+  if (good.length) return good;
+  const ok = pool.filter((_, k) => looks[k] >= 0);
+  return ok.length ? ok : pool;
+}
+/* Learn the photos' looks in the background once Memories is open: up to
+   PHOTO_LOOK_PER_MONTH spread over each month (the fingerprints are kept with
+   the cached previews, so a later visit decodes nothing), three at a time.
+   Nothing on screen changes while the reader looks; what is learned is used
+   from the next page drawn. */
+const PHOTO_LOOK_PER_MONTH = 10;
+let _photoLookGen = -1;
+async function memLearnPhotoLooks() {
+  const gen = dataGen();
+  if (_photoLookGen === gen || typeof _copyThumb !== 'function') return;
+  _photoLookGen = gen;
+  const model = memModel(), names = [];
+  for (const mon of model.months) {
+    const pool = mon.photoPool.filter(i => hasMedia(state.messages[i].attachment));
+    const step = Math.max(1, pool.length / PHOTO_LOOK_PER_MONTH);
+    for (let x = 0; x < pool.length && names.length < 4000; x += step) names.push(state.messages[pool[Math.floor(x)]].attachment);
+  }
+  let next = 0;
+  const worker = async () => {
+    while (next < names.length) {
+      if (gen !== dataGen()) return;
+      const name = names[next++];
+      try { await _copyThumb(name); } catch (_) { /* not a picture */ }
+      await yieldToUI();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
 </script>
 </body>
 </html>

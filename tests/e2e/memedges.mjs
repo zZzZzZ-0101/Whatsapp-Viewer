@@ -39,16 +39,26 @@
                                              a forwarded text counts once;
                                              tmr / tmrw / tomorrow, thx / tks /
                                              tq, 謝謝 / 谢谢, cafe / café, cats,
-                                             definately, 사랑해요, 보고 싶어 are
-                                             one word each (and never cat /
-                                             cut, new / news, bad / bed, though
-                                             / through); laughs by pattern
-                                             (hshs, rsrs, mdr, xixi, 233333,
+                                             definately are one word each (and
+                                             never cat / cut, new / news, bad /
+                                             bed, though / through); laughs by
+                                             pattern (xixi, xswl, 233333, 哈哈,
                                              笑死, 草…); keyboard smash; 5pm,
                                              $20, google.com not words, #tbt
                                              one; "see you …" one family; a
                                              tap searches every spelling;
                                              "not the same word" and back
+                                         X21 Chinese and English with extra
+                                             care (Lai: "I only care about
+                                             Chinese and English"): words the
+                                             segmenter cuts apart (没事, 么么哒,
+                                             唔该晒), the chat's own new words
+                                             (阿胖), 555 / 呜呜 are crying not
+                                             laughs, full-width ｏｋ, 666,
+                                             Chinese slang spellings (冇问题,
+                                             dbq), Manglish (walau / wah lau,
+                                             tapau / dabao), mixed lines read
+                                             "我们 makan 先" and found by a tap
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -244,21 +254,21 @@ console.log('\nX14  the word engine on hard text');
   const R = (n, f) => { for (let i = 0; i < n; i++) f(i); };
   R(40, i => say('Mei Ling', ['hahaha ok lah', 'HAHAHAHA', 'hahahahaha so funny', '哈哈哈哈哈', 'lol', 'ok', 'Ok.', 'okkk'][i % 8]));
   R(32, i => say('Alex Tan', ['on my way', 'On my way!', 'good night 😴', 'see you tomorrow', 'sooo tired', 'soooooo hungry', 'noooo way', 'so tired'][i % 8]));
-  R(36, i => say('Siti', ['bla bla bla', 'no no no', 'bye bye', '好好好', 'wkwkwk', 'blablabla', 'jajaja', 'ㅋㅋㅋㅋ', 'ไปกินข้าวกันไหม 555'][i % 9]));
+  R(36, i => say('Siti', ['bla bla bla', 'no no no', 'bye bye', '好好好', 'hehehe', 'blablabla', 'xixi', 'hhhh', '嘻嘻嘻 ไปกินข้าวกันไหม'][i % 9]));
   R(24, i => say('Mei Ling', ['👍🏽👍🏽', '🇸🇬 national day!', '👨‍👩‍👧 family dinner', '❤️❤', '😂😂😂😂', '1️⃣ first', '🙏🏻❤️ thank you', 'thank you so much'][i % 8]));
-  R(24, i => say('Alex Tan', ['https://example.com/a?b=1 check this', '@Mei Ling see this', '@⁨Siti⁩ look', 'mail me at a@b.com', 'مرحبا صديقي', 'שלום חבר', 'ههههه', 'חחחח'][i % 8]));
+  R(24, i => say('Alex Tan', ['https://example.com/a?b=1 check this', '@Mei Ling see this', '@⁨Siti⁩ look', 'mail me at a@b.com', 'مرحبا صديقي', 'שלום חבר', '哈哈哈哈', 'lmao'][i % 8]));
   await scenario('X14 hard text', S, {}, async page => {
     const r = await engine(page);
     const A = r.all, get = (list, k) => (list.find(x => x[0] === k) || [0, 0])[1];
     check('X14 every laugh, in every spelling, is a laugh', A.laughs.n === 25 + 12 + 16 + 6, `${A.laughs.n} ${JSON.stringify(A.laughs.top)}`);
-    check('X14 laughs never become words', !A.words.some(w => /^(ha)+|lol|wk|jaja|ㅋ|555|هه|חח/.test(w[0])), JSON.stringify(A.words.slice(0, 10)));
+    check('X14 laughs never become words', !A.words.some(w => /^(ha)+|lol|lmao|hehe|xixi|hhh|哈|嘻/.test(w[0])), JSON.stringify(A.words.slice(0, 10)));
     check('X14 "bla bla bla", "no no no", "bye bye", "blablabla", "好好好" are repeats', get(A.repeats, 'bla bla bla') === 4 && get(A.repeats, 'no no no') === 4 && get(A.repeats, 'bye bye') === 4 && get(A.repeats, 'blablabla') === 4 && get(A.repeats, '好好好') === 4, JSON.stringify(A.repeats));
     check('X14 stretched spellings are listed, and count as the plain word', get(A.stretched, 'sooo') === 4 && get(A.sent, 'so tired') === 8 && get(A.sent, 'ok') === 15 && !A.words.some(w => w[0] === 'soo'), JSON.stringify([A.stretched, A.sent.slice(0, 6)]));
     check('X14 "on my way" (any case, any punctuation), always the whole message: under Sent most only', get(A.sent, 'on my way') === 8 && !get(A.phrases, 'on my way'), JSON.stringify([A.sent.slice(0, 6), A.phrases.slice(0, 6)]));
     check('X14 skin tone, flag, family and keycap are one picture each', get(A.emoji, '👍🏽') === 6 && get(A.emoji, '🇸🇬') === 3 && get(A.emoji, '👨‍👩‍👧') === 3 && get(A.emoji, '1️⃣') === 3 && !A.emoji.some(e => e[0] === '🏽' || e[0] === '‍'), JSON.stringify(A.emoji));
     check('X14 emoji sent together are counted as combinations', get(A.combos, '👍🏽👍🏽') === 3 && get(A.combos, '😂😂😂') === 3 && get(A.combos, '🙏🏻❤️') === 3, JSON.stringify(A.combos));
     check('X14 links, e-mail addresses and @mentions are not words', !A.words.some(w => /example|https|com|ling|siti|mail/.test(w[0]) && w[0] !== 'mail'), JSON.stringify(A.words));
-    check('X14 Arabic, Hebrew and Thai words are words', ['مرحبا', 'שלום', 'กิน'].every(x => A.words.some(w => w[0] === x)), JSON.stringify(A.words));
+    check('X14 other languages are read by the general rules: Arabic, Hebrew and Thai words are words', ['مرحبا', 'שלום', 'กิน'].every(x => A.words.some(w => w[0] === x)), JSON.stringify(A.words));
     check('X14 each person has their own lists', r.by.length === 3 && r.by.every(p => p.b.sent.length || p.b.laughs.n), r.by.map(p => p.name).join(', '));
     // X15 the card while it reads, then filled in place.
     await page.evaluate(() => { _mem.ws = null; _mem.wsGen = -1; });
@@ -436,11 +446,11 @@ console.log('\nX20  hard text: spellings, laughs, families, not-words');
     ['Café after work?', 5], ['cafe later', 5], ['謝謝你', 10], ['谢谢你', 10],
     [('covid vaccine booster appointment clinic '.repeat(60)).trim(), 1],
     ['meet at 5pm', 15], ['call at 10am', 15], ['$20 each', 10],
-    ['hshshs', 6], ['rsrsrs', 6], ['mdr', 6], ['xixi', 6], ['233333', 6], ['hhhh', 6], ['LOLOL', 6], ['kekeke', 6], ['笑死', 6], ['草', 6], ['ahahahah', 6], ['lmfaooo', 6],
+    ['xixi', 6], ['233333', 6], ['hhhh', 6], ['LOLOL', 6], ['xswl', 6], ['哈哈哈哈哈', 6], ['嘻嘻', 6], ['笑死', 6], ['草', 6], ['ahahahah', 6], ['lmfaooo', 6], ['hehe', 6],
     ['asdfghjkl', 10], ['see you later', 10], ['see you soon', 10], ['see you tonight', 10],
     ['i love you', 15], ['love you', 10], ['love u', 10], ['luv u', 5], ['ily', 5],
-    ['晚安', 10], ['早安', 10], ['我爱你', 10], ['我愛你', 5], ['사랑해', 5], ['사랑해요', 5], ['보고 싶어', 6], ['보고싶어', 6],
-    ['check google.com', 10], ['#tbt lol', 10], ['hasta mañana', 6], ['hasta manana', 6],
+    ['晚安', 10], ['早安', 10], ['我爱你', 10], ['我愛你', 5],
+    ['check google.com', 10], ['#tbt lol', 10],
     ['pleaseeee', 5], ['please', 5], ['good morning', 10], ['Good morning!!', 5], ['gm', 10], ['gd mrng', 4],
     ['thanks', 8], ['thx', 8], ['tks', 6], ['tq', 4], ['thank you', 8], ['ty', 6],
     ['definitely', 6], ['definately', 6], ['defo', 4],
@@ -459,12 +469,11 @@ console.log('\nX20  hard text: spellings, laughs, families, not-words');
   check('X20 tmr, tmrw, tomorrow are one word (45), shown with its spellings', has(r.words, 'tomorrow', 45, ['tmr', 'tmrw']), JSON.stringify(row(r.words, 'tomorrow')));
   check('X20 thx, tks, tq are "thanks" (26); ty is "thank you"', has(r.words, 'thanks', 26, ['thx', 'tks', 'tq']) && has(r.sent, 'thank you', 14, ['ty']), JSON.stringify([row(r.words, 'thanks'), row(r.sent, 'thank you')]));
   check('X20 謝謝 and 谢谢 are one word (20); 我愛你 / 我爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '我爱你', 15, ['我愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
-  check('X20 cafe / café, manana / mañana, cats / cat, definately / defo are one word each', has(r.words, 'café', 10, ['cafe']) && has(r.words, 'mañana', 12, ['manana']) && has(r.words, 'cat', 16, ['cats']) && has(r.words, 'definitely', 16, ['definately', 'defo']), JSON.stringify([row(r.words, 'café'), row(r.words, 'mañana'), row(r.words, 'cat'), row(r.words, 'definitely')]));
-  check('X20 사랑해요 is 사랑해 (10); 보고 싶어 is 보고싶어 (12)', has(r.words, '사랑해', 10, ['사랑해요']) && has(r.words, '보고싶어', 12, ['보고 싶어']), JSON.stringify(r.words.filter(x => /[가-힣]/.test(x[0]))));
+  check('X20 cafe / café, cats / cat, definately / defo are one word each', has(r.words, 'café', 10, ['cafe']) && has(r.words, 'cat', 16, ['cats']) && has(r.words, 'definitely', 16, ['definately', 'defo']), JSON.stringify([row(r.words, 'café'), row(r.words, 'cat'), row(r.words, 'definitely')]));
   const apartPairs = await page.evaluate(() => { const R = _mem.wsRaw, k = w => R.up[R.ids.get(w)]; return [['cat', 'cut'], ['new', 'news'], ['bad', 'bed'], ['though', 'through'], ['you', 'your'], ['us', 'you']].map(([a, b]) => [a, b, R.ids.has(a) && R.ids.has(b) && k(a) !== k(b)]); });
   check('X20 never one word: cat / cut, new / news, bad / bed, though / through, you / your, us / you', apartPairs.every(x => x[2]), JSON.stringify(apartPairs));
-  check('X20 every laugh is a laugh: 12 spellings × 6 + "#tbt lol" × 10 = 82', r.laughs.n === 82, `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
-  check('X20 no laugh is a word, a repeat or a stretched word', !r.words.some(x => /^(?:mdr|xixi|笑死|草|hshs|rsrs|kek|hhh|lolol|233)/.test(x[0])) && !r.repeats.some(x => /hs|rs|ke/.test(x[0])) && !r.stretched.some(x => /^hh/.test(x[0])), JSON.stringify([r.words.slice(0, 8), r.repeats, r.stretched]));
+  check('X20 every laugh is a laugh (English and Chinese): 12 spellings × 6 + "#tbt lol" × 10 = 82', r.laughs.n === 82, `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
+  check('X20 no laugh is a word, a repeat or a stretched word', !r.words.some(x => /^(?:xixi|xswl|笑死|草|哈|嘻|hehe|hhh|lolol|233)/.test(x[0])) && !r.repeats.some(x => /哈|嘻|xi|he/.test(x[0])) && !r.stretched.some(x => /^hh/.test(x[0])), JSON.stringify([r.words.slice(0, 8), r.repeats, r.stretched]));
   check('X20 asdfghjkl is a keyboard smash (10), not a word', r.smash.n === 10 && !r.words.some(x => x[0] === 'asdfghjkl'), JSON.stringify(r.smash));
   check('X20 5pm, 10am, $20, google.com are not words; #tbt is one', !r.words.some(x => /^(?:5pm|10am|20|google|com)$/.test(x[0])) && has(r.words, '#tbt', 10), JSON.stringify(r.words.slice(0, 30).map(x => x[0])));
   const fam = row(r.phrases, 'see you');
@@ -496,6 +505,50 @@ console.log('\nX20  hard text: spellings, laughs, families, not-words');
   await page.evaluate(() => changeCorrections(c => { c.words['see you'] = Date.now(); }));
   check('X20 ✕ on "see you …" takes the family away', !(await page.evaluate(() => wordStatsReady().all.phrases.some(x => x[0] === 'see you'))));
   check('X20 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X21 */
+console.log('\nX21  Chinese and English, with extra care');
+{
+  const C = [
+    ['没事没事', 8], ['没事啦', 6], ['么么哒', 8], ['唔该晒', 6], ['冇问题', 5], ['没问题', 5], ['dbq', 4], ['对不起', 4],
+    ['阿胖到了吗', 6], ['阿胖在哪', 6], ['问阿胖', 6],
+    ['555', 6], ['呜呜呜呜', 6], ['huhu', 4], ['哈哈哈哈', 6], ['ｈａｈａ', 4], ['噗', 4], ['嘿嘿', 6],
+    ['ｏｋ好的', 6], ['我今天很busy啦', 8], ['好busy', 6], ['我们 makan 先', 10], ['我们makan先', 2],
+    ['666', 4], ['66666', 4], ['yyds', 6],
+    ['walau eh', 6], ['wah lau so late', 6], ['tapau for me', 5], ['dabao pls', 5], ['gtg', 6], ['got to go', 4],
+    ['謝謝你', 5], ['谢谢你', 5], ['明天3点见', 6], ['给我50块', 6],
+  ];
+  const lines = [];
+  let k = 0;
+  for (const [tx, n] of C) for (let i = 0; i < n; i++, k++) lines.push(L(new Date(2024, 0, 1 + (k % 300), 8 + (k % 12), k % 60), k % 2 ? 'Ana' : 'Ben', tx));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r = (await engine(page)).all;
+  const row = (list, w) => list.find(x => x[0] === w);
+  const vars = x => (x && x[2] && x[2].vars ? x[2].vars.map(v => v[0]) : []);
+  const has = (list, w, n, vs = []) => { const x = row(list, w); return !!x && (n === undefined || x[1] === n) && vs.every(s => vars(x).includes(s)); };
+  check('X21 没事 (cut 没 | 事 by the dictionary) is one word, in 14 messages; "没事 没事" a repeat', has(r.words, '没事', 14) && !!row(r.repeats, '没事 没事'), JSON.stringify([row(r.words, '没事'), r.repeats]));
+  check('X21 么么哒 and 唔该晒 are words, not lost as single characters', has(r.words, '么么哒', 8) && has(r.words, '唔该晒', 6), JSON.stringify(r.words.map(x => x[0])));
+  check('X21 the chat\'s own word 阿胖 (no dictionary has it) is a word (18), not a phrase', has(r.words, '阿胖', 18) && !row(r.phrases, '阿胖'), JSON.stringify([row(r.words, '阿胖'), r.phrases.map(x => x[0])]));
+  check('X21 冇问题 is 没问题 (10); dbq is 对不起 (8); 謝謝 is 谢谢 (10)', has(r.words, '没问题', 10, ['冇问题']) && has(r.words, '对不起', 8, ['dbq']) && has(r.words, '谢谢', 10, ['謝謝']), JSON.stringify([row(r.words, '没问题'), row(r.words, '对不起'), row(r.words, '谢谢')]));
+  check('X21 laughs: 哈哈 6, ｈａｈａ 4, 噗 4, 嘿嘿 6 = 20; 555, 呜呜 and huhu are crying, not laughs', r.laughs.n === 20 && !r.laughs.top.some(x => /555|呜|huhu/.test(x[0])), `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
+  check('X21 full-width ｏｋ is ok (a little word, not listed); "busy" is found inside Chinese (14)', !r.words.some(x => /ｏｋ|^ok$/.test(x[0])) && has(r.words, 'busy', 14), JSON.stringify(r.words.slice(0, 12)));
+  check('X21 666 and 66666 are one word, 666 (8), and never "stretched"', has(r.words, '666', 8) && !r.stretched.some(x => /6/.test(x[0])), JSON.stringify([row(r.words, '666'), r.stretched]));
+  check('X21 yyds is a word; 3点 and 50块 are not', has(r.words, 'yyds', 6) && !r.words.some(x => /^(?:3|50|点|块)$/.test(x[0])), JSON.stringify(r.words.map(x => x[0])));
+  check('X21 Manglish: walau / wah lau one word (12), tapau / dabao one (10); gtg is "got to go" (10)', has(r.words, 'walau', 12, ['wah lau']) && has(r.words, 'tapau', 10, ['dabao']) && has(r.sent, 'got to go', 10, ['gtg']), JSON.stringify([row(r.words, 'walau'), row(r.words, 'tapau'), row(r.sent, 'got to go')]));
+  const mixed = row(r.sent, '我们 makan 先');
+  check('X21 a line in both languages reads "我们 makan 先" (12: with and without the spaces), "我今天很 busy" too', !!mixed && mixed[1] === 12 && !!row(r.phrases, '我今天很 busy'), JSON.stringify([r.sent.map(x => [x[0], x[1]]), r.phrases.map(x => [x[0], x[1]])]));
+  check('X21 its search asks for the words, wherever the spaces were', mixed && mixed[2].q === '我们 makan 先', JSON.stringify(mixed && mixed[2]));
+  await memOpen(page, 'numbers');
+  await page.waitForSelector('#st-say .st-rank', { timeout: 30000 });
+  await page.evaluate(() => document.querySelector('[data-st-tab="sent"]').click());
+  await page.click('#st-say .st-rank .mem-phrase[data-mem-search="我们 makan 先"]');
+  await settle(page, 800);
+  const found = await page.evaluate(() => state.matches.length);
+  check('X21 a tap on it finds all 12 messages', found === 12, String(found));
+  check('X21 no page error', v.errors.length === 0, v.errors.join(' | '));
   await v.browser.close();
 }
 

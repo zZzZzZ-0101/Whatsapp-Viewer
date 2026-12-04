@@ -86,7 +86,7 @@ function memYearCards(d) {
   const w = memWordsReady(), part = w && w.parts.find(p => p.kind === 'year' && p.label === String(y));
   if (part && part.items.length) cards.push(head(t('yr.words', { y })) + '<ol class="st-wl yr-wl">' + part.items.slice(0, 5).map(it =>
     `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button></li>`).join('') + '</ol>');
-  if (d.pool.length) cards.push(head(t('yr.photos', { y })) + '<div class="yr-photos">' + _yrSome(d.pool, 6).map(i => {
+  if (d.pool.length) cards.push(head(t('yr.photos', { y })) + '<div class="yr-photos">' + _yrSome(memPhotoChoices(d.pool), 6).map(i => {
     const f = state.messages[i].attachment;
     return `<img alt="" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }).join('') + '</div>');
