@@ -1450,6 +1450,21 @@ festival labels in `--text`; the name comes from the visible content followed by
 description in an `.sr-only` span. Also seen in that run, under four parallel suites:
 two `#contact-name` contrast findings that do not reproduce on their own (the header's
 0.15 s colour transition caught mid-way under load) — rerun alone, see HANDOVER.
+That was a real bug, not load: see L-79.
+
+## L-79 A theme switch faded backgrounds behind text that had already changed — **FIXED 2026-12-04**
+
+CI's `test:a11y` on PR #19 failed with color-contrast ×3 on the photo-copies note's
+buttons (light/pig/sakura); at rest they read at 11 : 1. Reproduced: in the frame
+after `applySettings`, 116 elements still had their old background, border or colour
+(`.pm-btn` and the header fade `background` for 0.15 s while `color` changes at once),
+so a button read at 1.24 : 1 for that moment — readers saw it too, and axe caught it
+whenever the machine was slow. The `#contact-name` finding in L-78 was the same thing.
+**Fix:** `pauseTransitionsForSwap()` (08) adds `html.theme-swap`, which sets
+`transition: none` on everything until the next rendered frame (15-motion.css); every
+colour of a new look lands in one frame. No code waits for `transitionend`.
+**Test:** `test:appearance` A7 — three switches, every shown element's colours equal
+their values 0.7 s later in the frame after the switch (116 → 0).
 
 ## Retracted — do not redo without new evidence
 

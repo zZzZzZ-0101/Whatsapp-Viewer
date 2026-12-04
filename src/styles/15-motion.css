@@ -4,6 +4,9 @@
      with the individual translate / scale properties, which add to any
      transform a panel or menu already uses to place itself. Only things that
      have just appeared move; the chat's rows never do. */
+  /* A new look is applied in one frame (pauseTransitionsForSwap, 08): no
+     colour fades while a theme, skin or accent changes, motion on or off. */
+  html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transition: none !important; }
   :root { --mo-ease: cubic-bezier(.2, .8, .2, 1); --mo-spring: cubic-bezier(.34, 1.36, .64, 1); }
   @keyframes mo-fade { from { opacity: 0; } }
   @keyframes mo-rise { from { opacity: 0; translate: 0 16px; } }

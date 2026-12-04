@@ -43,6 +43,8 @@ Your year, told in the app's own voice — and a viewer that moves a little.
   a single year gets its words card. A tie on "you two" says "Even".
 - The month calendar reads well in every theme and tells screen readers what
   it shows.
+- Changing the theme no longer leaves buttons unreadable for a moment: every
+  colour changes at once.
 
 ---
 
@@ -276,6 +278,7 @@ nothing leaves the device.
 - 年度回顾的“猜一猜”现在问的是你们真正说得最多的词；只有一年的聊天也有词语卡片。
   “你们俩”打平时写“不相上下”。
 - 月历在每个主题下都清楚易读，也会告诉读屏软件它显示的内容。
+- 换主题时按钮不再有一瞬间看不清：所有颜色同时换好。
 
 ---
 

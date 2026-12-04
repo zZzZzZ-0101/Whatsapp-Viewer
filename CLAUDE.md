@@ -170,7 +170,8 @@ npm run test:torture # the hardest text WhatsApp can export through every surfac
 npm run test:personas # five kinds of users with real input (grieving reader, tapper,
                      #   archivist 500k, first-timer, multilingual): nothing breaks (~5 min)
 npm run test:appearance # Theme · Skin · Accent: old themes migrate pixel-for-pixel,
-                     #   each choice changes only its own area, 168 mixes readable (~1 min)
+                     #   each choice changes only its own area, 168 mixes readable,
+                     #   a switch lands in one frame (A7, L-79)              (~1 min)
 npm run test:truth   # what the screen (and the manual) says, it does: ⓘ in the menu,
                      #   B key, Chinese dates, wallpaper size, remove a photo  (~1 min)
 npm run test:ai      # Copy for AI (AI_BRIDGE Step 0): nothing identifying in the text,

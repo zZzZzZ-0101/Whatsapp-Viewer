@@ -21,6 +21,10 @@
          background and on your bubbles, accent text on cards — WCAG AA 4.5
      A5  Settings: three blocks, a click changes only its own choice, the
          pattern controls appear only with a skin, both languages
+     A7  a theme switch changes every colour in the same frame: no
+         background fades behind text that has already changed (2026-12-04:
+         a button's text on its old background read at 1.24 : 1 for 0.15 s,
+         and the CI accessibility audit caught it)
      A6  zero network requests, no page errors
 
    Usage: node tests/e2e/appearance.mjs     (exit 1 on any failure)
@@ -141,6 +145,33 @@ check('A5 each click changes only its own choice',
 check('A5 one tile active in each block; the pattern controls hidden without a skin', JSON.stringify(active) === '[1,1,1]' && rowHidden === true, JSON.stringify({ active, rowHidden }));
 const labels = await page.evaluate(() => { setLanguage('zh'); const l = ['#skin-grid [data-skin="panda"]', '#accent-grid [data-accent="sakura"]'].map(s => document.querySelector(s).textContent.trim()); setLanguage('en'); return l; });
 check('A5 the new choices are named in Chinese too', JSON.stringify(labels) === '["熊猫","樱花"]', JSON.stringify(labels));
+
+// A7: the frame after a switch already shows the final colours.
+{
+  const lag = [];
+  for (const [from, to] of [['dark/none/default', 'light/pig/sakura'], ['light/pig/sakura', 'bright/none/default'], ['bright/none/default', 'dark/pig/teal']]) {
+    lag.push(await page.evaluate(async ([from, to]) => {
+      const set = c => { const [th, sk, a] = c.split('/'); settings.theme = th; settings.skin = sk; settings.accent = a; applySettings(settings); };
+      // Real buttons and notes in the page, shown, as the chat shows them.
+      const box = document.createElement('div'); box.className = 'media-note'; box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999';
+      box.innerHTML = '<span>note</span><button class="pm-btn" type="button">Not now</button><button class="pm-btn primary" type="button">Show</button>';
+      document.body.appendChild(box);
+      set(from);
+      await new Promise(r => setTimeout(r, 400));
+      set(to);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const els = [...document.querySelectorAll('body, body *')].filter(e => e.getClientRects().length);
+      const snap = () => els.map(e => { const c = getComputedStyle(e); return c.color + '|' + c.backgroundColor + '|' + c.borderTopColor; });
+      const a = snap();
+      await new Promise(r => setTimeout(r, 700));
+      const b = snap();
+      const diff = els.filter((e, i) => a[i] !== b[i]).map(e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]));
+      box.remove();
+      return `${from} → ${to}: ${diff.length}${diff.length ? ' (' + [...new Set(diff)].slice(0, 5).join(', ') + ')' : ''}`;
+    }, [from, to]));
+  }
+  check('A7 a theme switch changes every colour in the same frame (no fading background behind new text)', lag.every(l => / 0$/.test(l)), lag.join(' · '));
+}
 
 check('A6 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
 await browser.close();

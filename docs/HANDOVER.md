@@ -47,9 +47,9 @@ walk 36/36, phone 36/36, truth 23/23, review 24/24, smoke 43/43, features 22/22;
 4,320,545 (main, v2.2.0) → 4,497,578 bytes (+177 KB, +4.1 %: the word model, copies, calendar, motion, year).
 
 **Known / honest:**
-- Under four suites in parallel, a11y once reported two `#contact-name` contrast findings (dark/pig/teal,
-  bright + amber) that do not reproduce alone — the header's 0.15 s colour transition caught mid-way under
-  load. CI runs a11y in its own job. If it ever shows in CI, wait for `transitionend` in a11y.mjs's `setTheme`.
+- **L-79 (found by CI on PR #19, fixed):** a theme switch faded backgrounds for 0.15 s behind text that had
+  already changed (1.24 : 1 for that moment). The `#contact-name` a11y finding I first put down to load was
+  this. `html.theme-swap` pauses transitions until the next frame; `test:appearance` A7 (116 → 0).
 - CI once failed `test:glitch` G5 on this branch (one 183 ms frame, "no script — the browser itself"). Locally,
   twice each, branch vs main: longest frames ≤ 100 vs ≤ 67 ms, all six scenarios green; bench heap 46.6 vs
   44–49 MB, load 1.5–1.8 s on both. The "chat rebuilt N×" count differs between runs on main too (it counts

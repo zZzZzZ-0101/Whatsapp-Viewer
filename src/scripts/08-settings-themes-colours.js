@@ -533,7 +533,20 @@ function applyAccentSurfaces(s, tint, acc) {
   document.body.classList.toggle('accent-surface', on);
   _tokenRules = null;   // the readable-colour pass re-reads the rules
 }
+/* A new look lands in one frame: with transitions paused while it is
+   applied, no background can fade behind text that has already changed
+   (2026-12-04: a button's text sat on its old background at 1.24 : 1 for
+   0.15 s — the CI accessibility audit caught it). The pause ends after the
+   next rendered frame; repeated calls (a slider) share one. */
+let _themeSwapRaf = 0;
+function pauseTransitionsForSwap() {
+  const root = document.documentElement;
+  root.classList.add('theme-swap');
+  if (_themeSwapRaf) return;
+  _themeSwapRaf = requestAnimationFrame(() => { _themeSwapRaf = requestAnimationFrame(() => { _themeSwapRaf = 0; root.classList.remove('theme-swap'); }); });
+}
 function applySettings(s) {
+  pauseTransitionsForSwap();
   document.documentElement.style.setProperty('--msg-font-size', s.fontSize + 'px');
   document.documentElement.style.setProperty('--chat-max-width', (s.chatWidth || 980) + 'px');
   document.documentElement.style.setProperty('--app-font', FONT_STACKS[s.fontFamily] || FONT_STACKS.system);
