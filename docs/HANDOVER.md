@@ -6,6 +6,43 @@ years from now with a different model.
 
 ---
 
+## 2026-12-04 · Repository scan after v2.3.0
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` restarted from main after
+PR #19 merged. Lai: "scan the whole repository and refine".
+
+**What was scanned, and what it found:**
+- **Text that looks like HTML (new `test:injection`, 7 checks):** the CSP must allow inline script, and 78
+  places build HTML strings, so one unescaped path would let an export run code. A synthetic group chat
+  carries `<img onerror>` / `<i data-pwn>` payloads in text, names, formatting, links, @mentions, quotes,
+  polls, places and document names, through 15 surfaces (chat, search panel, Ctrl+K, This day, all 8
+  Memories pages + Numbers tabs, 59 year cards over 4 years, gallery, a bookmark with a payload note,
+  group info, My corrections, the switcher, Copy for AI, PDF and archive choosers, the message menu). A
+  MutationObserver watches the whole run; a control (H0) proves it catches a real injection. **Result:
+  nothing ran and nothing became an element — escaping holds everywhere.** The suite stays as a guard (CI
+  shard 4).
+- **Coverage report** (`tests/coverage-report.mjs`) kept a hand-written suite list that had missed five
+  suites (search, upgrades, extremes, memedges, and now injection) — it under-reported coverage. It now
+  reads the suites from package.json (skipping glitch, stress, bench); none of the old 33 is lost.
+- **Dead code:** 5 strings never shown (`copies.lookAlike`, `copies.identical`, `st.noWords`,
+  `yr.introSub`, `pill.backToPlace`, EN + ZH) and 3 CSS rules nothing uses (`.tb-divider`, `.st-wl`,
+  `.info-lede`) removed. The 10 "uncalled" functions a scan flags are named IIFEs (wire…) — not dead.
+- **Docs:** ARCHITECTURE named `_copyImageSize` (now `_copyImageInfo`); CLAUDE.md gained `test:injection`
+  and the Firefox / WebKit scripts. Every other path and identifier the docs name exists.
+- **Checked and left alone:** no `console.log`, `debugger`, TODO or `alert()`; `scrollIntoView` only
+  outside the chat window (gallery, Memories, menus); `.slice(0, n)` only on arrays; the two native
+  `confirm()`s (remove a chat background, restore a backup) are deliberate — `test:features` F3 asserts
+  "Remove asks". Third-party licences (Noto OFL, OpenCC Apache-2.0) are in `docs/licences/`.
+
+**Measured:** check + lint clean; injection 7/7, memedges 178/178, smoke 43/43, truth 23/23. i18n 1201 →
+1196 keys per language. File 4,498,549 → 4,497,242 bytes (−1,307: strings and rules removed).
+
+**For Lai (not decided here):** the repository has no licence (`"license": "UNLICENSED"`) — whether to
+publish one is yours. The repo's homepage link on GitHub is empty (Pages settings are not readable from a
+cloud session).
+
+---
+
 ## 2026-12-04 · v2.3.0: the year in the theme's own surfaces, motion, the word model, photo copies
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, after v2.2.0 (PR #18). Lai's

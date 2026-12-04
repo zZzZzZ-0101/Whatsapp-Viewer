@@ -21,11 +21,13 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const DIR = 'tests/out/coverage';
-// Every browser suite except test:glitch, test:stress and bench (slow, and
-// they only repeat what scrubber and scroll-steady already run).
-const SUITES = ['smoke', 'zip', 'parser', 'characters', 'corrections', 'combine', 'scrubber', 'corpus',
-  'memories', 'media-once', 'app', 'phone', 'a11y', 'scroll-steady', 'copies', 'torture', 'personas',
-  'appearance', 'truth', 'ai-copy', 'story', 'cache', 'audit', 'emoji', 'newer', 'features', 'walkthrough', 'spacing', 'fidelity', 'archive', 'library', 'river', 'review'];
+// Every browser suite in package.json except test:glitch, test:stress and
+// bench (slow, and they only repeat what scrubber and scroll-steady already
+// run). Read from package.json, so a new suite is covered without editing
+// this file (2026-12-04 scan: a hand-kept list had missed five suites).
+const SKIP = new Set(['scrub-glitch', 'stress', 'bench']);
+const SUITES = [...new Set(Object.values(JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts)
+  .map(v => (v.match(/^node tests\/e2e\/([\w-]+)\.mjs/) || [])[1]).filter(n => n && !SKIP.has(n)))];
 
 if (!process.argv.includes('--report-only')) {
   fs.rmSync(DIR, { recursive: true, force: true });

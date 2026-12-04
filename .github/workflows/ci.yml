@@ -40,7 +40,7 @@ jobs:
           - shard: 3
             run: combine memories spacing zip media phone steady story extremes
           - shard: 4
-            run: audit library river copies torture appearance truth ai cache newer features walk fidelity archive review search upgrades
+            run: audit library river copies torture appearance truth ai cache newer features walk fidelity archive review search upgrades injection
     name: suites (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v5
