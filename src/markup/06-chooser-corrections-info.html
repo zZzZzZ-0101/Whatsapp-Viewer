@@ -185,6 +185,7 @@
       <button type="button" class="icon-btn" id="copies-close" data-i18n-title="cp.close" title="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     </div>
     <p class="corr-hint" data-i18n="cp.hint">Some exports hold the same photo twice. Choose what to hide — nothing is deleted, and every hidden copy can be shown again.</p>
+    <div class="cp-undo" id="cp-undo" role="status" hidden></div>
     <div class="cp-rule">
       <div class="cp-seg" role="radiogroup" aria-labelledby="cp-level-label">
         <span id="cp-level-label" class="cp-label" data-i18n="cp.level">How strict</span>
@@ -194,10 +195,9 @@
       </div>
       <label class="cp-field"><span class="cp-label" data-i18n="cp.window">Sent within</span>
         <select id="cp-window">
+          <option value="10" data-i18n="cp.win10">10 seconds</option>
+          <option value="30" data-i18n="cp.win30">30 seconds</option>
           <option value="60" data-i18n="cp.win60">1 minute</option>
-          <option value="300" data-i18n="cp.win300">5 minutes</option>
-          <option value="1800" data-i18n="cp.win1800">30 minutes</option>
-          <option value="86400" data-i18n="cp.win86400">a day</option>
         </select>
       </label>
       <label class="cp-check"><input type="checkbox" id="cp-same"><span data-i18n="cp.same">From the same person only</span></label>

@@ -771,8 +771,8 @@ for thousands of photos; you can keep reading).
 **The ones it is sure about are tidied away by themselves** (since
 2026-11-29): the same file, or the same picture sent again by the same person
 seconds later, is shown once — the sharper copy (the larger file) stays — and a
-note at the bottom says how many, with **See them**, **Show them again** (puts
-every one back) and **Good**. Hundreds of copies need no ticking. It is still a
+note at the bottom says how many, with **See them**, **Undo — show these n
+again** and **Good**. Hundreds of copies need no ticking. It is still a
 correction: listed under Hidden, undoable one by one, the export untouched.
 Settings → Behaviour → **Hide photos the export holds twice** turns this off;
 then the note asks instead, as below.
@@ -786,10 +786,12 @@ note asks once per chat:
   Memories, and Ctrl/⌘K → "Photos sent twice"). There:
   - **How strict**: *Strict* (identical files and the very closest only),
     *Balanced* (the usual), *Loose* (more look-alikes to check — never more
-    that it is sure about). **Sent within**: 1 minute, 5 or 30 minutes, or a
-    day. **From the same person only** (on by default; off also finds a photo
-    one person sent back to the other). Your choice is remembered; changing
-    it looks again in a moment.
+    that it is sure about). **Sent within**: 10 seconds, 30 seconds or
+    1 minute (the default and the most: the copies an export holds are
+    seconds apart — photos further apart are different photos). **From the
+    same person only** (on by default; off also finds a photo one person sent
+    back to the other). Your choice is remembered; changing it looks again in
+    a moment.
   - Filters: **All · Identical files · The same picture · Look alike ·
     Hidden**, each with its count.
   - Each card is one photo with all its copies (a photo sent three times is
@@ -804,13 +806,28 @@ note asks once per chat:
 - **Not now** leaves everything as it is.
 
 How it decides: the pictures are compared at a glance (grey 16×16 and their
-colours, 4×4); a copy whose brightness changed on the way still lines up as a
-look-alike, while a black-and-white or filtered version is never taken for
-"the same picture" — at most a look-alike for you to check.
+colours, 4×4) **and** more closely (grey 32×32: are the edges — lines of text,
+bubbles, lights — in the same places?). Both must agree, more strictly for a
+nearly plain picture (a night sky, a white wall). So two different screenshots,
+two pages of a book or two night shots sent seconds apart are not taken for
+copies, while the same picture sent again smaller or at another quality is. A
+copy whose brightness changed on the way still lines up as a look-alike, while
+a black-and-white or filtered version is never taken for "the same picture" —
+at most a look-alike for you to check. A photo is only ever a copy of the photo
+that stays: if A looks like B and B like C, but A not like C, C stays out.
 
-**See exactly what was hidden.** After hiding, the confirmation has **See
-them**; any time later, **Photos sent twice → Hidden** (and My corrections)
-shows the same list. Each hidden copy (right, faded) stands beside the photo
+**Undo, clearly.** Every hide — the ones tidied away by themselves, **Show
+each once**, **Hide n selected**, **Hide this copy** — has its own **Undo —
+show these n again** button, in the note at the bottom of the chat and at the
+top of **Photos sent twice** ("Last change (10:42): hid 3 copies."). It undoes
+exactly that hide — not the ones before it, not any other correction you made
+since — and it stays while you look around (See them, filters, Memories, the
+chat) until your next hide or until you press **Good**. After an undo, the hide
+before it is offered next.
+
+**See exactly what was hidden.** After hiding, the note has **See them**; any
+time later, **Photos sent twice → Hidden** (and My corrections) shows the same
+list. Each hidden copy (right, faded) stands beside the photo
 that stays (left), with when it was sent and why it was taken for a copy
 ("identical file", "the same picture", "looked alike — you chose to hide it",
 "hidden by you"), and its own **Show again**. Nothing is deleted.

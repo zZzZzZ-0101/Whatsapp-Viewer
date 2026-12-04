@@ -1334,6 +1334,78 @@ emoji, the most used 'bla bla bla' … very advanced algorithms may be required"
      agreed only after a reopen); progress moves through the phrase passes;
      © ® ™ written as text are not emoji.
 
+## L-76 Photo copies: different photos taken for copies; an undo easy to lose; windows up to a day — **FIXED 2026-12-04**
+
+Lai (translated): "Duplicate detection: content that is obviously different is
+still identified as duplicates." "The undo mechanism is not obvious enough. If
+the user clicks another button, they can no longer undo; or one click on undo
+reverts everything." "The time gap between copies in an export is very short
+(e.g. within 10 seconds). Whether the setting is strict or loose, it's
+impossible that all photos within a day are copies … one minute is the maximum."
+
+1. **Different photos taken for copies.** Reproduced first with real JPEGs made
+   in the browser (synthetic, `test:copies` P17), each pair from one person 4 s
+   apart. The 16×16 grey thumbnail averages away exactly what tells flat
+   pictures apart: two dense book pages under one lamp gave mean 2.97 / largest
+   cell 15 → **"the same picture"** (Balanced), two night shots with the lights
+   elsewhere 0.36 / 11 → "the same picture" **even under Strict**, two list
+   screens with other rows 4.04 / 46 → "looks alike"; the colour cells (0–0.7)
+   did not help. Second cause: groups were **single-link** (union–find), so
+   A~B and B~C joined A and C though they differ (P18: three frames of a slowly
+   moving scene under Strict — A~B, B~C "sure", A~C nothing — were one "same
+   picture" group and C would be hidden as a copy of A). **Fix**
+   (`25-photo-copies.js`): a finer 32×32 grey grid from the same 128 px decode
+   (`_copyFine`): `grad` = Σ|∇a − ∇b| / Σ(|∇a| + |∇b| + 2) over neighbouring
+   cells (are the edges in the same places?) plus the largest fine cell; both
+   grids must agree for "sure" and "maybe" (Strict 0.12 / 40, Balanced 0.15 / 48
+   sure and 0.22 / 64 maybe, Loose 0.25 / 80 maybe), two thirds / half of that
+   for a nearly plain picture (edge detail < 2). Measured: real copies (the same
+   picture re-encoded smaller at quality 0.55–0.6, HD copies, P13's 2,500 pairs)
+   0.00–0.12; different screenshots / pages / list screens / night shots
+   0.18–0.80. Groups are now **complete-link** around the photo that stays (the
+   largest file): only photos that match it directly are its copies, the rest
+   are split off and grouped again among themselves (O(k²) verdicts for a set of
+   k, sets are tiny). The finer grid is cached with the fingerprint
+   (`27-preview-cache.js`); a cached record without it is read again, never
+   trusted. Identical files stay "identical", always (now checked even when a
+   picture can't be decoded). Cost: +1 KB per photo cached, O(1024) per pair.
+   Also fixed on the way: "Copy numbers for a report" printed Balanced's limits
+   whatever the level; it now prints the rule the search ran under, with the
+   finer grid's numbers per pair.
+2. **Undo.** Before: a hide said "undo any time in My corrections" in a notice
+   that went after 6 s or at the next click; its Undo restored the whole
+   corrections record as it was before the hide (any correction made since went
+   with it); the auto-hide note's "Show them again" vanished the moment "See
+   them" was pressed, and undid every auto-hidden copy. **Fix:** every hide (the
+   automatic one, Show each once, Hide n selected, Hide this copy) is one
+   action, remembered per chat with what each photo was before. Its Undo —
+   a real button, "Undo — show these n again" (撤销——重新显示这 n 张), aria-label
+   "Undo this hide…" — puts back exactly the photos that action is still the last
+   to have hidden: not earlier hides, not other corrections made since. It is in
+   a note over the chat (`#copy-undo-note`) and at the top of the copies panel
+   (`#cp-undo`, "Last change (10:42): hid 3 copies."), and stays through other
+   clicks (See them, filters, Compare, Memories, the chat) until the next hide or
+   **Good**; after an undo the hide before it is offered. Per-copy **Show again**
+   in the Hidden list and **Show them all again** in My corrections stay. Still
+   corrections (undoable, in backups).
+3. **Windows.** "Sent within" is 10 s / 30 s / 1 minute (was 1 min / 5 / 30 min
+   / a day). Default 1 minute, the widest: an album sent again in HD lands its
+   copies later the longer it is (P15: 15 s), and it is the finer grid and the
+   complete-link groups that keep different photos apart, not a narrower window.
+   A saved rule with 5 / 30 min or a day keeps its strictness and person choice
+   and falls back to 1 minute (`sanitizeSettings`, not counted as damage).
+   i18n `cp.win300/1800/86400`, `copies.hidden(One)`, `copies.autoUndo(ne)`
+   removed (en + zh).
+
+**Evidence:** `test:copies` 65/65 (was 43): P17 (4 kinds × different / re-encoded,
+the old rule's verdict beside the new, the cache), P18 (chain), P19 (windows,
+old saved rules, a photo 5 min later never a copy), P20 (undo: panel bar, note
+staying through clicks, exactly one action, a correction made since kept, the
+action before offered next, Hide this copy, OK, 中文); P9 / P11 / P16 updated.
+Run against the build before this change, P17–P20 fail (book / night "sure",
+list "maybe", the chain one group, the old windows, no Undo). Manuals §13 (EN +
+ZH) and the in-app manual updated.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

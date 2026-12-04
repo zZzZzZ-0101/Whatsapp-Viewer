@@ -77,7 +77,7 @@ in the file it belongs to, or add a file and list it in `index.html`.
 | `scripts/32-saved-texts.js` | the chat's text kept on this device (own database, never in a backup) so the chat list opens it with one click; ✕ in the list forgets it |
 | `scripts/33-river-day.js` | option E step 2: the time river (month bars, ★ bookmarks) behind the timeline, and This day (the panel the chat's name opens) |
 | `scripts/34-immersive-cmdk.js` | option E step 3: immersive reading (F) and the Ctrl/⌘K box (dates, words, chats, commands) |
-| `scripts/35-copies-panel.js` | Photos sent twice: the panel — the rule (strict / balanced / loose, how far apart, same person), filters, groups with who stays, Compare (side by side, slider, differences) |
+| `scripts/35-copies-panel.js` | Photos sent twice: the panel — the rule (strict / balanced / loose, how far apart: 10 s / 30 s / 1 min, same person), the last hide with its own Undo, filters, groups with who stays, Compare (side by side, slider, differences) |
 | `scripts/36-book-pages.js` | Settings and the manual in pages: the tab list beside one page (a row of tabs on a phone), ↑ ↓ Home End, ‹ › under the manual's chapters (`bookShow`, `showSettingsPage`, `showManualPage`) |
 | `scripts/38-memories-daily.js` | Today's memory: eight lenses, least-recently-seen, kept messages on a widening schedule, one pick a day (`memDailyPick`, `memDailyCard`) |
 | `scripts/39-stats-corner.js` | The chat in numbers at the top of Numbers: tiles, side by side (`statsCornerData`, `statsCorner`) |

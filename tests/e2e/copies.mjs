@@ -44,6 +44,14 @@
      P15 a busy group: an album of 12 sent twice, chatter in between
      P12 accuracy: a black-and-white version is a look-alike, not the same
          picture; a re-exposed copy is found; an HD copy stays the same
+     P17 no false copies (2026-12-04): different chat screenshots, two book
+         pages, two night shots, two list screens 4 s apart are not copies
+         (16×16 alone called some "the same picture"); each re-encoded
+         smaller is; the finer grid is cached, an old record recomputed
+     P18 a chain A~B~C where A and C differ is not one group (complete link)
+     P19 "Sent within" is at most a minute; old saved windows fall back
+     P20 every hide has its own Undo — labelled, staying through other
+         clicks, undoing exactly that hide (not other hides or corrections)
      P8  zero network requests, no page errors
 
    Usage: node tests/e2e/copies.mjs     (exit 1 on any failure)
@@ -218,9 +226,11 @@ console.log('\nP9  what was hidden, and why, can be seen');
 const prog = await page.evaluate(() => ({ seen: window.__progress, gone: !document.getElementById('copy-progress') }));
 check('P9 while looking, a quiet line says so with a percentage; it goes when done',
   prog.seen.length > 0 && prog.seen.every(x => /photos this export holds twice… \d+%/.test(x)) && prog.gone, JSON.stringify(prog));
-const seeBtn = await page.evaluate(() => [...document.querySelectorAll('#corr-toast button')].map(b => b.textContent));
-check('P9 the confirmation offers "See them"', seeBtn.includes('See them'), JSON.stringify(seeBtn));
-await page.click('#corr-toast button:has-text("See them")');
+// (2026-12-04) The confirmation is a note that stays — "See them", its own
+// Undo and OK — not a notice gone after 6 s or the next click.
+const seeBtn = await page.evaluate(() => [...document.querySelectorAll('#copy-undo-note button')].map(b => b.textContent));
+check('P9 the confirmation offers "See them" and its own Undo', seeBtn.includes('See them') && seeBtn.includes(`Undo — show these ${N} again`), JSON.stringify(seeBtn));
+await page.click('#copy-undo-note button:has-text("See them")');
 await settle(page, 500);
 const list9 = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('#cp-list .copy-pair-hidden')];
@@ -251,7 +261,7 @@ const note9 = await page.evaluate(() => {
 check('P9 the note says how many are sure AND how many only look alike', /one photo twice/.test(note9) && /1 more only look alike/.test(note9), note9);
 const rep9 = await page.evaluate(() => ({ text: copyReport(), senders: state.senders, pairs: _copyStats.pairs }));
 const repBad = [/PHOTO-|\.(png|jpe?g)\b/i.test(rep9.text) ? 'file name' : '', rep9.senders.some(n => rep9.text.includes(n)) ? 'a name' : '', /\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}/.test(rep9.text) ? 'a date' : ''].filter(Boolean);
-const repLines = rep9.text.split('\n').filter(l => / → (sure|maybe|no)$/.test(l)).length;
+const repLines = rep9.text.split('\n').filter(l => / → (same|sure|maybe|no)$/.test(l)).length;
 check('P9 "Copy numbers for a report": one line per compared pair, numbers only — no file name, name or date', repLines === rep9.pairs && repBad.length === 0, repBad.join(', ') + ` lines=${repLines}/${rep9.pairs}`);
 const col9 = await page.evaluate(async () => {
   openAnalytics('collections');
@@ -380,21 +390,24 @@ await z.browser.close();
   const same = await v.page.evaluate(() => [...document.querySelectorAll('#cp-list .cp-kind')].map(e => e.textContent));
   await v.page.click(`#cp-filters .cp-filter >> text=${await v.page.evaluate(() => t('cp.f.all'))}`);
   check('P11 the "Identical files" filter shows the album\'s three identical pairs only', same.length === 3 && same.every(k => k === same[0]), JSON.stringify(same));
-  // The rule: 5 minutes finds the photo sent again 5 minutes later; not only
-  // the same person finds the photo sent back by the other.
-  await v.page.selectOption('#cp-window', '300');
-  await v.page.waitForFunction(() => !_cp.busy && document.querySelectorAll('#cp-list .cp-card').length === 6, null, { timeout: 20000 }).catch(() => {});
-  const five = await v.page.evaluate(() => document.querySelectorAll('#cp-list .cp-card').length);
+  // The rule: within 10 seconds still finds every copy (they are 2–4 s
+  // apart); not only the same person finds the photo sent back by the other.
+  // (Until 2026-12-04 "5 minutes" found the photo sent again 5 minutes
+  // later; a minute is now the most — P19.)
+  await v.page.selectOption('#cp-window', '10');
+  await v.page.waitForFunction(() => !_cp.busy && settings.copyRule.win === 10, null, { timeout: 20000 }).catch(() => {});
+  await settle(v.page, 300);
+  const ten = await v.page.evaluate(() => document.querySelectorAll('#cp-list .cp-card').length);
   await v.page.click('#cp-same');
-  await v.page.waitForFunction(() => !_cp.busy && document.querySelectorAll('#cp-list .cp-card').length === 7, null, { timeout: 20000 }).catch(() => {});
+  await v.page.waitForFunction(() => !_cp.busy && document.querySelectorAll('#cp-list .cp-card').length === 6, null, { timeout: 20000 }).catch(() => {});
   const two = await v.page.evaluate(() => ({ n: document.querySelectorAll('#cp-list .cp-card').length, twoPeople: [...document.querySelectorAll('#cp-list .cp-meta')].some(e => e.textContent.includes(t('cp.twoPeople'))), saved: settings.copyRule }));
-  check('P11 "Sent within 5 minutes" and "not only the same person" find more, say "sent by two people", and are remembered',
-    five === 6 && two.n === 7 && two.twoPeople && two.saved.win === 300 && two.saved.same === false, JSON.stringify({ five, two }));
+  check('P11 "Sent within 10 seconds" still finds the 5; "not only the same person" finds one more, says "sent by two people", and both are remembered',
+    ten === 5 && two.n === 6 && two.twoPeople && two.saved.win === 10 && two.saved.same === false, JSON.stringify({ ten, two }));
   await v.page.check('input[name="cp-level"][value="strict"]');
   await v.page.waitForFunction(() => !_cp.busy, null, { timeout: 20000 });
   await settle(v.page, 300);
   const strict = await v.page.evaluate(() => ({ n: document.querySelectorAll('#cp-list .cp-card').length, maybe: _copyGroups.filter(g => g.kind === 'maybe').length }));
-  check('P11 Strict keeps no look-alikes and no more than Balanced', strict.maybe === 0 && strict.n <= 7, JSON.stringify(strict));
+  check('P11 Strict keeps no look-alikes and no more than Balanced', strict.maybe === 0 && strict.n <= 6, JSON.stringify(strict));
   await v.page.evaluate(() => { settings.copyRule = { level: 'balanced', win: 60, same: true }; saveSettings(settings); });
   // Compare: side by side, slider, differences (an identical pair is black).
   await v.page.click(`#cp-filters .cp-filter >> text=${await v.page.evaluate(() => t('cp.f.all'))}`);
@@ -578,20 +591,301 @@ console.log('\nP16  sure copies hidden by themselves');
   const v = await openViewerDefault();
   await v.page.evaluate(() => { settings.autoHideCopies = true; saveSettings(settings); });   // the default (the harness turns it off)
   await loadFixture(v.page, DIR);
-  await v.page.waitForFunction(() => !!document.getElementById('copy-auto-note'), null, { timeout: 60000 }).catch(() => {});
-  const a = await v.page.evaluate(() => ({ note: (document.getElementById('copy-auto-note') || {}).textContent || '', asked: !!document.getElementById('copy-note'), hidden: state.messages.filter(m => m.hiddenCopy).length, setting: $('set-auto-copies') && settings.autoHideCopies }));
+  await v.page.waitForFunction(() => !!document.getElementById('copy-undo-note'), null, { timeout: 60000 }).catch(() => {});
+  const a = await v.page.evaluate(() => ({ note: (document.getElementById('copy-undo-note') || {}).textContent || '', asked: !!document.getElementById('copy-note'), hidden: state.messages.filter(m => m.hiddenCopy).length, setting: $('set-auto-copies') && settings.autoHideCopies }));
   check(`P16 the ${N} sure copies are hidden at once and the note says how many; nothing is asked`, a.hidden === N && !a.asked && a.note.includes(String(N)) && a.setting === true, JSON.stringify(a));
-  await v.page.click(`#copy-auto-note .pm-btn >> text=${await v.page.evaluate(() => t('copies.autoUndo'))}`);
+  await v.page.click('#copy-undo-note .copy-undo-btn');
   await v.page.waitForFunction(() => state.messages.filter(m => m.hiddenCopy).length === 0, null, { timeout: 10000 }).catch(() => {});
-  const b = await v.page.evaluate(() => ({ hidden: state.messages.filter(m => m.hiddenCopy).length, note: !!document.getElementById('copy-auto-note') }));
-  check('P16 "Show them again" puts every copy back', b.hidden === 0 && !b.note, JSON.stringify(b));
+  const b = await v.page.evaluate(() => ({ hidden: state.messages.filter(m => m.hiddenCopy).length, note: !!document.getElementById('copy-undo-note') }));
+  check('P16 its Undo puts every copy back', b.hidden === 0 && !b.note, JSON.stringify(b));
   await v.page.reload();
   await v.page.setInputFiles('#in-folder', DIR);
   await v.page.waitForFunction(() => state.messages.length > 0 && !document.getElementById('loading'), null, { timeout: 60000 });
   await v.page.waitForTimeout(2500);
-  const c = await v.page.evaluate(() => ({ hidden: state.messages.filter(m => m.hiddenCopy).length, note: !!document.getElementById('copy-auto-note') }));
+  const c = await v.page.evaluate(() => ({ hidden: state.messages.filter(m => m.hiddenCopy).length, note: !!document.getElementById('copy-undo-note') }));
   check('P16 reopened: not hidden again behind the reader\'s back (once per chat)', c.hidden === 0 && !c.note, JSON.stringify(c));
   check('P16 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+// P17 — no false copies (2026-12-04, Lai: "content that is obviously
+// different is still identified as duplicates"). Real JPEGs (made by the
+// browser, re-encoded like a phone would): different phone screenshots, two
+// pages of a book under the same lamp, two night shots with the lights
+// elsewhere, two list screens with other rows — each pair sent 4 s apart by
+// one person — and, for each, the same picture re-encoded smaller at a lower
+// quality (a real copy). 16×16 grey alone said "the same picture" for the
+// book pages and the night shots (even under Strict) and "looks alike" for
+// the list screens; the finer 32×32 grid tells them apart.
+console.log('\nP17 no false copies: different screens, pages, night shots');
+{
+  const D6 = 'tests/out/fx-copies-false';
+  fs.rmSync(D6, { recursive: true, force: true }); fs.mkdirSync(D6, { recursive: true });
+  const maker = await openViewer();
+  const imgs = await maker.page.evaluate(async () => {
+    const rnd = s => () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+    const enc = async (c, q, scale) => {
+      let src = c;
+      if (scale !== 1) { const d = new OffscreenCanvas(Math.round(c.width * scale), Math.round(c.height * scale)); const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, d.width, d.height); src = d; }
+      const b = await src.convertToBlob({ type: 'image/jpeg', quality: q });
+      const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s);
+    };
+    // A chat screenshot: wallpaper, header, bubbles with lines of words.
+    const shot = seed => {
+      const w = 1170, h = 2532, c = new OffscreenCanvas(w, h), x = c.getContext('2d'), r = rnd(seed);
+      x.fillStyle = '#efeae2'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#f0f2f5'; x.fillRect(0, 0, w, 260); x.fillRect(0, h - 220, w, 220);
+      let y = 300;
+      while (y < h - 300) {
+        const mine = r() < 0.5, lines = 1 + Math.floor(r() * 4), bw = 300 + r() * 600, bh = 40 + lines * 48, bx = mine ? w - 40 - bw : 40;
+        x.fillStyle = mine ? '#d9fdd3' : '#ffffff'; x.beginPath(); x.roundRect(bx, y, bw, bh, 22); x.fill();
+        x.fillStyle = '#111b21';
+        for (let l = 0; l < lines; l++) { let tx = bx + 24; const ty = y + 22 + l * 48; while (tx < bx + bw - 120) { const ww = 30 + r() * 110; x.fillRect(tx, ty, Math.min(ww, bx + bw - 60 - tx), 26); tx += ww + 16; } }
+        y += bh + 14 + r() * 30;
+      }
+      return c;
+    };
+    // Dense book pages under the same lamp.
+    const book = seed => {
+      const w = 1500, h = 2000, c = new OffscreenCanvas(w, h), x = c.getContext('2d'), r = rnd(seed);
+      const g = x.createRadialGradient(w * 0.45, h * 0.4, 100, w / 2, h / 2, w); g.addColorStop(0, '#f6f3ec'); g.addColorStop(1, '#cfc8bb');
+      x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#2b2b2b';
+      for (let y = 160; y < h - 160; y += 46) { let tx = 150; while (tx < w - 150) { const ww = 20 + r() * 120; x.fillRect(tx, y, Math.min(ww, w - 150 - tx), 20); tx += ww + 14; } }
+      return c;
+    };
+    // Night: a dark sky and a few lights.
+    const night = seed => {
+      const w = 1600, h = 1200, c = new OffscreenCanvas(w, h), x = c.getContext('2d'), r = rnd(seed);
+      x.fillStyle = '#07080c'; x.fillRect(0, 0, w, h); x.fillStyle = '#121418'; x.fillRect(0, h * 0.7, w, h * 0.3);
+      for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(255,${200 + r() * 55},150,0.9)`; x.beginPath(); x.arc(r() * w, h * 0.55 + r() * h * 0.2, 4 + r() * 10, 0, 7); x.fill(); }
+      return c;
+    };
+    // A list screen: rows of the same height, other words and icons.
+    const list = seed => {
+      const w = 1170, h = 2532, c = new OffscreenCanvas(w, h), x = c.getContext('2d'), r = rnd(seed);
+      x.fillStyle = '#f2f2f7'; x.fillRect(0, 0, w, h);
+      for (let y = 300; y < h - 200; y += 150) {
+        x.fillStyle = '#fff'; x.fillRect(40, y, w - 80, 130);
+        x.fillStyle = `hsl(${r() * 360},60%,55%)`; x.fillRect(70, y + 35, 60, 60);
+        x.fillStyle = '#111'; x.fillRect(170, y + 40, 200 + r() * 500, 28);
+        x.fillStyle = '#888'; x.fillRect(170, y + 82, 100 + r() * 300, 20);
+      }
+      return c;
+    };
+    const out = {};
+    for (const [k, make, s1, s2] of [['shot', shot, 11, 12], ['book', book, 41, 42], ['night', night, 51, 52], ['list', list, 61, 62]]) {
+      const a = make(s1), b = make(s2);
+      out[k + 'A'] = await enc(a, 0.9, 1); out[k + 'B'] = await enc(b, 0.9, 1); out[k + 'A2'] = await enc(a, 0.6, 0.65);
+    }
+    return out;
+  });
+  await maker.browser.close();
+  const L6 = [`[01/05/2026, 08:00:00] ${ALEX}: send me the screenshots`], names = {};
+  let k = 0, minute = 0;
+  const put = key => { const tm = `${String(9 + Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:${k % 2 ? '04' : '00'}`; const name = `${String(++k).padStart(8, '0')}-PHOTO-2026-05-01-${tm.replace(/:/g, '-')}.jpg`; fs.writeFileSync(`${D6}/${name}`, Buffer.from(imgs[key], 'base64')); L6.push(`[01/05/2026, ${tm}] ${MEI}: ‎<attached: ${name}>`); (names[key] = names[key] || []).push(name); };
+  const KINDS = ['shot', 'book', 'night', 'list'];
+  for (const kd of KINDS) { put(kd + 'A'); put(kd + 'B'); minute += 10; }          // different pictures, 4 s apart
+  for (const kd of KINDS) { put(kd + 'A'); put(kd + 'A2'); minute += 10; }         // the same picture again, re-encoded
+  L6.push(`[01/05/2026, 11:00:00] ${ALEX}: thanks`);
+  fs.writeFileSync(`${D6}/_chat.txt`, L6.join('\n') + '\n');
+  const v = await openViewer();
+  await loadFixture(v.page, D6);
+  await v.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 120000 });
+  const r = await v.page.evaluate(async ({ names, KINDS }) => {
+    const th = n => _copyThumbs.get(n.toLowerCase());
+    const groupOf = n => { const i = state.messages.findIndex(m => m.attachment === n); const g = _copyGroups.find(x => x.members.includes(i)); return g ? g.kind : 'none'; };
+    // What 16×16 grey + colour alone (before 2026-12-04) said.
+    const old = (a, b, R) => { const d = _copyDiff(th(a), th(b)); return d.mean < R.sure.mean && d.cell < R.sure.cell && d.chroma < R.sure.chroma ? 'sure' : R.maybe && d.chroma < R.maybe.chroma && ((d.mean < R.maybe.mean && d.cell < R.maybe.cell) || (d.meanN < R.maybe.mean && d.cellN < R.maybe.cell)) ? 'maybe' : 'none'; };
+    const out = {};
+    for (const kd of KINDS) {
+      const [a1, a2] = names[kd + 'A'], b = names[kd + 'B'][0], c = names[kd + 'A2'][0];
+      // (Guarded, so this check also runs — and fails — on a build from before the finer grid.)
+      const fine = (x, y) => typeof _copyFine === 'function' ? _copyFine(x, y) : null;
+      const f = fine(th(a1), th(b)), fc = fine(th(a2), th(c));
+      out[kd] = {
+        different: groupOf(b), copy: groupOf(c),
+        loose: _copyMatch(th(a1), th(b), COPY_RULES.loose) || 'none', strict: _copyMatch(th(a1), th(b), COPY_RULES.strict) || 'none',
+        oldBalanced: old(a1, b, COPY_RULES.balanced), oldStrict: old(a1, b, COPY_RULES.strict),
+        edges: f ? +f.grad.toFixed(3) : -1, copyEdges: fc ? +fc.grad.toFixed(3) : -1,
+      };
+    }
+    // Cached fingerprints carry the finer grid; one without it is not trusted.
+    const rec = await cachedCopyThumb(names.bookA[0]);
+    const db = await _pvOpen();
+    await new Promise(res => { const tx = db.transaction('pics', 'readwrite'); tx.objectStore('pics').openCursor().onsuccess = e => { const cur = e.target.result; if (cur) { const val = { ...cur.value }; delete val.f; cur.update(val); cur.continue(); } }; tx.oncomplete = res; });
+    const stale = await cachedCopyThumb(names.bookA[0]);
+    _copyThumbs.clear();
+    const again = await findPhotoCopies();
+    await new Promise(res => setTimeout(res, 800));
+    const fresh = await cachedCopyThumb(names.bookA[0]);
+    return { out, cached: !!(rec && rec.f && rec.f.length === 1024), staleTrusted: !!stale, refound: again.length, recomputed: !!(fresh && fresh.f && fresh.f.length === 1024) };
+  }, { names, KINDS });
+  const o = r.out;
+  check('P17 two different chat screenshots 4 s apart are not copies; the same screenshot re-encoded smaller is (sure)',
+    o.shot.different === 'none' && o.shot.loose === 'none' && o.shot.copy === 'sure', JSON.stringify(o.shot));
+  check('P17 two book pages under one lamp: not copies under any rule (16×16 alone said "the same picture"); the page re-encoded is',
+    o.book.different === 'none' && o.book.loose === 'none' && o.book.oldBalanced === 'sure' && o.book.copy === 'sure', JSON.stringify(o.book));
+  check('P17 two night shots, lights elsewhere: not copies (16×16 alone said "the same picture" even under Strict); the shot re-encoded is',
+    o.night.different === 'none' && o.night.loose === 'none' && o.night.strict === 'none' && o.night.oldStrict === 'sure' && o.night.copy === 'sure', JSON.stringify(o.night));
+  check('P17 two list screens with other rows: not even look-alikes (16×16 alone said "looks alike"); the screen re-encoded is a copy',
+    o.list.different === 'none' && o.list.loose === 'none' && o.list.oldBalanced === 'maybe' && o.list.copy === 'sure', JSON.stringify(o.list));
+  check('P17 the edges tell them apart: every real copy ≤ 0.12, every different pair ≥ 0.17',
+    KINDS.every(kd => o[kd].copyEdges <= 0.12 && o[kd].edges >= 0.17), JSON.stringify(KINDS.map(kd => [kd, o[kd].copyEdges, o[kd].edges])));
+  check('P17 the finer grid is kept with the cached fingerprint; a kept one without it is not trusted — read again, and the copies found again',
+    r.cached && !r.staleTrusted && r.recomputed && r.refound === 4, JSON.stringify({ cached: r.cached, staleTrusted: r.staleTrusted, recomputed: r.recomputed, refound: r.refound }));
+  check('P17 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+
+// P18 — complete-link groups (2026-12-04). Three photos of a slowly moving
+// scene, a second apart: A~B and B~C pass Strict, A and C do not. Union–find
+// put all three in one "same picture" group and hid C as a copy of A. Now a
+// photo is a copy only if it matches the photo that stays.
+console.log('\nP18 a chain is not a group');
+{
+  const D7 = 'tests/out/fx-copies-chain';
+  fs.rmSync(D7, { recursive: true, force: true }); fs.mkdirSync(D7, { recursive: true });
+  const L7 = [`[01/06/2026, 08:00:00] ${ALEX}: the river`], chain = [];
+  [[800, 600, 0], [400, 300, 0.012], [400, 300, 0.024]].forEach(([w, h, s], q) => {
+    const name = `0000000${q + 1}-PHOTO-2026-06-01-09-00-0${q}.jpg`;
+    fs.writeFileSync(`${D7}/${name}`, picture(w, h, 3, s));
+    L7.push(`[01/06/2026, 09:00:0${q}] ${MEI}: ‎<attached: ${name}>`);
+    chain.push(name);
+  });
+  L7.push(`[01/06/2026, 10:00:00] ${ALEX}: lovely`);
+  fs.writeFileSync(`${D7}/_chat.txt`, L7.join('\n') + '\n');
+  const v = await openViewer();
+  await v.page.evaluate(() => { settings.copyRule = { level: 'strict', win: 60, same: true }; });
+  await loadFixture(v.page, D7);
+  await v.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 60000 });
+  const r = await v.page.evaluate(names => {
+    const th = n => _copyThumbs.get(n.toLowerCase()), S = COPY_RULES.strict;
+    const at = n => state.messages.findIndex(m => m.attachment === n);
+    return {
+      ab: _copyMatch(th(names[0]), th(names[1]), S), bc: _copyMatch(th(names[1]), th(names[2]), S), ac: _copyMatch(th(names[0]), th(names[2]), S),
+      groups: _copyGroups.map(g => ({ kind: g.kind, members: g.members.map(i => state.messages[i].attachment), keep: state.messages[g.keep].attachment })),
+      copies: _copyFound.map(p => state.messages[p.copy].attachment), cIdx: at(names[2]),
+    };
+  }, chain);
+  check('P18 A~B and B~C pass Strict while A and C do not (the chain the old union–find joined)', r.ab === 'sure' && r.bc === 'sure' && !r.ac, JSON.stringify({ ab: r.ab, bc: r.bc, ac: r.ac }));
+  check('P18 one group of A (stays, the bigger file) and B only; C is no copy of A and is never offered to hide',
+    r.groups.length === 1 && JSON.stringify(r.groups[0].members) === JSON.stringify(chain.slice(0, 2)) && r.groups[0].keep === chain[0] && JSON.stringify(r.copies) === JSON.stringify([chain[1]]),
+    JSON.stringify(r.groups) + ' copies=' + JSON.stringify(r.copies));
+  check('P18 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+
+// P19 — at most a minute apart (2026-12-04, Lai: "it is impossible that all
+// photos within a day are copies; one minute is the maximum").
+console.log('\nP19 at most a minute apart');
+{
+  const v = await openViewer();
+  const r = await v.page.evaluate(() => {
+    const opts = [...$('cp-window').options].map(o => [o.value, o.textContent]);
+    const old = sanitizeSettings({ copyRule: { level: 'loose', win: 86400, same: false } });
+    const five = sanitizeSettings({ copyRule: { level: 'strict', win: 300, same: true } });
+    const junk = {}; sanitizeSettings({ copyRule: { level: 'loose', win: 7, same: true } }, junk);
+    settings.copyRule = { level: 'balanced', win: 1800, same: true };
+    const live = copyRule();
+    settings.copyRule = { level: 'balanced', win: 60, same: true };
+    return { opts, old: old.copyRule, five: five.copyRule, junk: junk.dropped || 0, live, def: DEFAULT_SETTINGS.copyRule.win };
+  });
+  check('P19 "Sent within" offers 10 seconds, 30 seconds and 1 minute — nothing longer; 1 minute is the default',
+    JSON.stringify(r.opts) === JSON.stringify([['10', '10 seconds'], ['30', '30 seconds'], ['60', '1 minute']]) && r.def === 60, JSON.stringify(r.opts));
+  check('P19 a rule saved with "a day" or "5 minutes" keeps its strictness and person choice and falls back to 1 minute; a made-up window is dropped',
+    r.old.win === 60 && r.old.level === 'loose' && r.old.same === false && r.five.win === 60 && r.five.level === 'strict' && r.live.win === 60 && r.junk === 1, JSON.stringify(r));
+  await loadFixture(v.page, DIR);
+  await v.page.waitForFunction(() => state.chatMeta && state.chatMeta.copyScan, null, { timeout: 60000 });
+  const late = await v.page.evaluate(async () => {
+    const at = state.messages.findIndex(m => /PHOTO-2026-03-02-09-05-00/.test(m.attachment || ''));
+    const res = [];
+    for (const win of [10, 30, 60]) { const l = await findPhotoCopies(null, { level: 'loose', win, same: false }); res.push(l.some(p => p.copy === at)); }
+    return res;
+  });
+  check('P19 the photo sent again 5 minutes later is never taken for a copy, even Loose, any person, 1 minute', late.every(x => x === false), JSON.stringify(late));
+  check('P19 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
+  await v.browser.close();
+}
+
+// P20 — undo that is clear (2026-12-04, Lai: "the undo is not obvious
+// enough: click another button and it can no longer be undone; or one undo
+// reverts everything"). Each hide is one action with its own labelled Undo,
+// in a note over the chat and at the top of the panel; it stays through
+// other clicks; it undoes exactly that action — not other hides, not other
+// corrections made since.
+console.log('\nP20 undo exactly one hide, and it stays');
+{
+  const v = await openViewer();
+  const p = v.page;
+  const untilP = (fn, arg) => p.waitForFunction(fn, arg, { timeout: 30000 }).then(() => true, () => false);
+  await loadFixture(p, DIR);
+  await p.waitForSelector('#copy-note', { timeout: 60000 });
+  await p.evaluate(() => document.getElementById('copy-note').remove());
+  const hiddenNow = () => p.evaluate(() => state.messages.filter(m => m.hiddenCopy).map(m => m.attachment).sort());
+  // Action 1 in the panel: hide only the HD pair's copy and the texture's.
+  await p.evaluate(() => openCopiesPanel('all'));
+  await p.waitForSelector('#copies-modal.open .cp-card', { timeout: 30000 });
+  const tick = names => p.evaluate(ns => { for (const cb of document.querySelectorAll('#cp-list .cp-tick input')) { const name = cb.closest('.cp-tile').querySelector('.copy-thumb').dataset.copyName; if (cb.checked !== ns.includes(name)) cb.click(); } }, names);
+  await tick([P1, T1copy]);
+  await p.click('#cp-hide');
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 2);
+  const bar1 = await p.evaluate(() => ({ shown: !$('cp-undo').hidden, text: $('cp-undo').textContent, btn: !!$('cp-undo').querySelector('.copy-undo-btn') }));
+  // Action 2: the doubled album's three.
+  await tick(ALBUM2);
+  await p.click('#cp-hide');
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 5);
+  const bar2 = await p.evaluate(() => $('cp-undo').textContent);
+  check('P20 after "Hide n selected" the panel says the last change at its top, with a real Undo button',
+    bar1.shown && /hid 2 copies/.test(bar1.text) && bar1.btn && /hid 3 copies/.test(bar2) && /Undo — show these 3 again/.test(bar2), JSON.stringify({ bar1, bar2 }));
+  // Other clicks: filters, Compare and back, close the panel, Memories, the chat.
+  await p.click(`#cp-filters .cp-filter >> text=${await p.evaluate(() => t('cp.f.hidden'))}`);
+  await p.click(`#cp-filters .cp-filter >> text=${await p.evaluate(() => t('cp.f.all'))}`);
+  await p.evaluate(() => closeCopiesPanel());
+  await p.evaluate(() => { openAnalytics('collections'); closeAnalytics(); });
+  await p.click('#search-input');
+  await p.keyboard.press('Tab');
+  await settle(p, 300);
+  const stays = await p.evaluate(() => ({ note: (document.getElementById('copy-undo-note') || {}).textContent || '', btn: !!document.querySelector('#copy-undo-note .copy-undo-btn'), toast: $('corr-toast').classList.contains('open') }));
+  // Another correction made after the hide: undoing the hide must keep it.
+  const textIdx = await p.evaluate(() => state.messages.findIndex(m => m.text === 'so green'));
+  await p.evaluate(i => setRewindHidden(i, true), textIdx);
+  await p.click('#copy-undo-note .copy-undo-btn');
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 2);
+  const after = { hidden: await hiddenNow(), rewind: await p.evaluate(i => isRewindHidden(i), textIdx), toast: await p.evaluate(() => $('corr-toast').textContent) };
+  check('P20 the note over the chat keeps its Undo through other clicks (panel closed, Memories, the chat)', stays.btn && /Hid 3/.test(stays.note), JSON.stringify(stays));
+  check('P20 its Undo brings back exactly the 3 of that hide: the 2 hidden before stay hidden, a correction made since stays',
+    JSON.stringify(after.hidden) === JSON.stringify([P1, T1copy].sort()) && after.rewind && /3 copies are back/.test(after.toast), JSON.stringify(after));
+  // The one before is offered next — in the panel and over the chat.
+  await p.evaluate(() => openCopiesPanel('hidden'));
+  await p.waitForSelector('#copies-modal.open #cp-undo:not([hidden])', { timeout: 10000 });
+  const prevBar = await p.evaluate(() => ({ text: $('cp-undo').textContent, rows: document.querySelectorAll('#cp-list .copy-pair-hidden').length, again: [...document.querySelectorAll('#cp-list .copy-pair-hidden button')].every(b => b.textContent === t('copies.showAgain')) }));
+  check('P20 the hide before is offered next ("hid 2"); the Hidden list keeps "Show again" on each copy', /hid 2 copies/.test(prevBar.text) && prevBar.rows === 2 && prevBar.again, JSON.stringify(prevBar));
+  await p.click('#cp-undo .copy-undo-btn');
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 0);
+  const empty = await p.evaluate(() => ({ bar: $('cp-undo').hidden, note: !!document.getElementById('copy-undo-note'), rewind: isRewindHidden(state.messages.findIndex(m => m.text === 'so green')) }));
+  check('P20 undoing that one from the panel brings back its 2; nothing is left to undo; the other correction still stands', empty.bar && !empty.note && empty.rewind, JSON.stringify(empty));
+  await p.evaluate(() => closeCopiesPanel());
+  // One copy by hand (right-click): its own Undo, for that photo only.
+  await p.evaluate(() => hidePhotoCopies(_copyFound.filter(x => x.same)));
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 3);
+  const b2 = await p.evaluate(n => state.messages.findIndex(m => m.attachment === n), B2);
+  await p.evaluate(i => setCopyHidden(i, true), b2);
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 4);
+  const one = await p.evaluate(() => ({ note: document.getElementById('copy-undo-note').textContent, label: document.querySelector('#copy-undo-note .copy-undo-btn').getAttribute('aria-label') }));
+  await p.click('#copy-undo-note .copy-undo-btn');
+  await untilP(() => state.messages.filter(m => m.hiddenCopy).length === 3);
+  const oneAfter = await hiddenNow();
+  check('P20 "Hide this copy" is its own action: "Undo — show it again" brings back that photo only',
+    /Hid one second copy/.test(one.note) && /show it again/.test(one.note) && /Undo this hide/.test(one.label) && JSON.stringify(oneAfter) === JSON.stringify(ALBUM2.slice().sort()), JSON.stringify({ one, oneAfter }));
+  // OK puts it away; nothing else changes.
+  await p.click(`#copy-undo-note .pm-btn >> text=${await p.evaluate(() => t('copies.autoOk'))}`);
+  const ok = await p.evaluate(() => ({ note: !!document.getElementById('copy-undo-note'), hidden: state.messages.filter(m => m.hiddenCopy).length }));
+  // Chinese.
+  await p.evaluate(() => { setLanguage('zh'); hidePhotoCopies(_copyFound.filter(x => x.sure && !state.messages[x.copy].hiddenCopy)); });
+  await untilP(() => !!document.querySelector('#copy-undo-note .copy-undo-btn'));
+  const zh = await p.evaluate(() => document.querySelector('#copy-undo-note .copy-undo-btn').textContent);
+  await p.evaluate(() => setLanguage('en'));
+  check('P20 OK puts the note away and changes nothing; in Chinese the Undo says 撤销', !ok.note && ok.hidden === 3 && /^撤销/.test(zh), JSON.stringify({ ok, zh }));
+  check('P20 zero network requests, no page errors', v.net.length === 0 && v.errors.length === 0, v.net.concat(v.errors).slice(0, 3).join(' | '));
   await v.browser.close();
 }
 check('P8 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
