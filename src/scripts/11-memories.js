@@ -14,6 +14,7 @@ const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGe
   page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
+  if (typeof resetMemCore === 'function') resetMemCore();
   Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
     page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
 }

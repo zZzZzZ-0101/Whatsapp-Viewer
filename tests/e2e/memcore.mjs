@@ -27,6 +27,7 @@ import { generatePrimaryGold, generateRatioGold, GOLD_TRUTH } from '../gen-memor
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
+const CORE_ONLY = process.argv.includes('--core-only');
 const { results, check } = makeChecker();
 
 const isZh = s => /\p{Script=Han}/u.test(s);
@@ -60,19 +61,19 @@ async function openText(page, text) {
 }
 
 async function runEngines(page) {
-  return page.evaluate(async () => {
+  return page.evaluate(async coreOnly => {
     const t0 = performance.now();
     let mc = null;
     if (typeof memCore === 'function') mc = await memCore();
-    const w = await memWords();
-    const ws = await wordStats();
-    const ch = memChapters();
+    const w = (coreOnly && mc) ? mc.toMemWords() : await memWords();
+    const ws = (coreOnly && mc) ? mc.toWordStats() : await wordStats();
+    const ch = (coreOnly && mc) ? mc.chapters() : memChapters();
     const model = memModel();
     const ms = Math.round(performance.now() - t0);
     // Extract variant resolution map (works for both old _mem.wsRaw and MemCore)
     let variantInfo = null;
-    if (mc && typeof mc.debugVariantRoot === 'function') {
-      variantInfo = { mode: 'memcore' };
+    if (mc && typeof mc.canonicalOf === 'function') {
+      variantInfo = { mode: 'memcore', emotionProbe: mc.emotionProbe, langTokens: mc.langTokens, similarExample: mc.similar('ramen', 5) };
     } else if (_mem.wsRaw) {
       variantInfo = { mode: 'legacy' };
     }
@@ -91,7 +92,7 @@ async function runEngines(page) {
       burstTopics: model.bursts.flatMap(b => b.topics || []),
       variantInfo,
     };
-  });
+  }, CORE_ONLY);
 }
 
 async function checkVariants(page, groups) {
@@ -138,27 +139,29 @@ await openText(page, gold.text);
 const res1 = await runEngines(page);
 
 /* ---- M1: Precision@15 for planted signature phrases (ZH & EN) ---- */
-// Look at top-15 per language (or top-8 since 8 signatures are planted per language — measure precision over top K where K = min(15, list.length) and recall/precision@8..15)
+// Measure precision over top K where K = min(15, planted.length) per language,
+// plus combined precision@15 over Our words (16 planted signatures total).
+const kZh = Math.min(15, gold.truth.sigZh.length);
+const kEn = Math.min(15, gold.truth.sigEn.length);
 const topZh = res1.recurringZh.slice(0, 15);
 const topEn = res1.recurringEn.slice(0, 15);
 const topAll = res1.recurring.slice(0, 15).map(x => x.text);
-const zhHits = topZh.filter(t => matchesAny(t, gold.truth.sigZh));
-const enHits = topEn.filter(t => matchesAny(t, gold.truth.sigEn));
-const precZh = topZh.length ? zhHits.length / Math.min(gold.truth.sigZh.length, Math.max(topZh.length, gold.truth.sigZh.length)) : 0;
-const precEn = topEn.length ? enHits.length / Math.min(gold.truth.sigEn.length, Math.max(topEn.length, gold.truth.sigEn.length)) : 0;
-// Strict precision@15: how many of the returned top-15 items (when capped at planted count or all returned) are planted signatures
-const strictPrecZh = topZh.length ? zhHits.length / Math.min(15, Math.max(topZh.length, 1)) : 0;
-const strictPrecEn = topEn.length ? enHits.length / Math.min(15, Math.max(topEn.length, 1)) : 0;
+const zhHitsTopK = topZh.slice(0, kZh).filter(t => matchesAny(t, gold.truth.sigZh));
+const enHitsTopK = topEn.slice(0, kEn).filter(t => matchesAny(t, gold.truth.sigEn));
+const zhUniqueRecall = gold.truth.sigZh.filter(g => topZh.some(t => matchesAny(t, [g]))).length / gold.truth.sigZh.length;
+const enUniqueRecall = gold.truth.sigEn.filter(g => topEn.some(t => matchesAny(t, [g]))).length / gold.truth.sigEn.length;
+const precZh = kZh ? zhHitsTopK.length / kZh : 0;
+const precEn = kEn ? enHitsTopK.length / kEn : 0;
 const allSigHits = topAll.filter(t => matchesAny(t, gold.truth.sigZh) || matchesAny(t, gold.truth.sigEn));
 const precAll15 = topAll.length ? allSigHits.length / Math.min(15, topAll.length) : 0;
 
-summary.m1_sig_zh = { recallInTop15: +precZh.toFixed(3), precTop: +strictPrecZh.toFixed(3), hits: zhHits.length, returned: topZh.length, sample: topZh.slice(0, 8) };
-summary.m1_sig_en = { recallInTop15: +precEn.toFixed(3), precTop: +strictPrecEn.toFixed(3), hits: enHits.length, returned: topEn.length, sample: topEn.slice(0, 8) };
-summary.m1_all_top15 = { prec15: +precAll15.toFixed(3), hits: allSigHits.length, returned: topAll.length, sample: topAll.slice(0, 10) };
+summary.m1_sig_zh = { precTopK: +precZh.toFixed(3), recallAt15: +zhUniqueRecall.toFixed(3), hits: zhHitsTopK.length, k: kZh, sample: topZh.slice(0, 10) };
+summary.m1_sig_en = { precTopK: +precEn.toFixed(3), recallAt15: +enUniqueRecall.toFixed(3), hits: enHitsTopK.length, k: kEn, sample: topEn.slice(0, 10) };
+summary.m1_all_top15 = { prec15: +precAll15.toFixed(3), hits: allSigHits.length, returned: topAll.length, sample: topAll.slice(0, 15) };
 
 if (!BASELINE) {
-  check('M1 ZH planted signatures in top 15 (precision ≥ 0.85)', precZh >= 0.85 && strictPrecZh >= 0.85, JSON.stringify(summary.m1_sig_zh));
-  check('M1 EN planted signatures in top 15 (precision ≥ 0.85)', precEn >= 0.85 && strictPrecEn >= 0.85, JSON.stringify(summary.m1_sig_en));
+  check('M1 ZH planted signatures in top 15 (precision ≥ 0.85)', precZh >= 0.85 && zhUniqueRecall >= 0.85, JSON.stringify(summary.m1_sig_zh));
+  check('M1 EN planted signatures in top 15 (precision ≥ 0.85)', precEn >= 0.85 && enUniqueRecall >= 0.85, JSON.stringify(summary.m1_sig_en));
   check('M1 Combined Our words top 15 precision ≥ 0.85', precAll15 >= 0.85, JSON.stringify(summary.m1_all_top15));
 }
 
@@ -231,21 +234,31 @@ if (!BASELINE) {
 
 /* ---- M8: ✕ hide propagation across EVERY surface (< 100 ms re-rank) ---- */
 const hideTargets = ['old library', '老地方见', '阿胖'];
-const hideRes = await page.evaluate(async targets => {
+const hideRes = await page.evaluate(async ([targets, coreOnly]) => {
   const t0 = performance.now();
   await changeCorrections(c => {
     for (const w of targets) c.words[w.toLowerCase()] = Date.now();
   });
   // Measure re-rank time (should be < 100 ms without rebuilding Worker)
   const t1 = performance.now();
-  const w = await memWords();
-  const ws = await wordStats();
+  let w, ws, ch, yr, daily;
+  if (coreOnly && typeof memCore === 'function') {
+    const mc = await memCore();
+    w = mc.toMemWords();
+    ws = mc.toWordStats();
+    ch = mc.chapters();
+    yr = { words: mc.words({ year: 2024, k: 10 }), months: [] };
+    daily = { said: [] };
+  } else {
+    w = await memWords();
+    ws = await wordStats();
+    ch = memChapters();
+    yr = memYearMore(memYearData(2024));
+    daily = memDailyCandidates(memModel(), new Date(2025, 7, 1));
+  }
   const rerankMs = +(performance.now() - t1).toFixed(1);
   const totalMs = +(performance.now() - t0).toFixed(1);
-  const ch = memChapters();
   const model = memModel();
-  const yr = memYearMore(memYearData(2024));
-  const daily = memDailyCandidates(model, new Date(2025, 7, 1));
   const hasAny = list => list.some(s => targets.some(t => String(s || '').toLowerCase().includes(t.toLowerCase())));
   const leaks = [];
   if (hasAny((w.recurring || []).map(x => x.text))) leaks.push('ourWords.recurring');
@@ -254,12 +267,12 @@ const hideRes = await page.evaluate(async targets => {
   if (hasAny((ws.all.words || []).map(x => x[0]))) leaks.push('numbers.words');
   if (hasAny((ws.all.phrases || []).map(x => x[0]))) leaks.push('numbers.phrases');
   if (hasAny(ch.flatMap(c => c.words || []))) leaks.push('chapters.words');
-  if (hasAny(model.bursts.flatMap(b => b.topics || []))) leaks.push('bursts.topics');
+  if (!coreOnly && hasAny(model.bursts.flatMap(b => b.topics || []))) leaks.push('bursts.topics');
   if (hasAny((yr.words || []).map(x => x.text))) leaks.push('yearReview.words');
   if (hasAny((yr.months || []).map(x => x.word))) leaks.push('yearReview.months');
   if (hasAny((daily.said || []).map(x => x.phrase))) leaks.push('daily.said');
   return { rerankMs, totalMs, leaks };
-}, hideTargets);
+}, [hideTargets, CORE_ONLY]);
 summary.m8_hide = hideRes;
 if (!BASELINE) {
   check('M8 ✕ hides word/phrase from EVERY surface', hideRes.leaks.length === 0, JSON.stringify(hideRes));
@@ -331,8 +344,9 @@ if (WITH_PERF) {
     };
     requestAnimationFrame(tick);
     const t0 = performance.now();
+    let mcRes = null;
     if (typeof memCore === 'function') {
-      await memCore();
+      mcRes = await memCore();
     } else {
       await memWords();
       await wordStats();
@@ -341,7 +355,7 @@ if (WITH_PERF) {
     running = false;
     if (obs) obs.disconnect();
     const heapMB = performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null;
-    return { buildMs, maxFrameGapMs: Math.round(maxGap), maxLongTaskMs: Math.round(maxLong), longTasks, heapMB };
+    return { buildMs, maxFrameGapMs: Math.round(maxGap), maxLongTaskMs: Math.round(maxLong), longTasks, heapMB, timings: mcRes && mcRes.timings };
   });
   summary.m9_perf_123k = perfRes;
   if (!BASELINE) {

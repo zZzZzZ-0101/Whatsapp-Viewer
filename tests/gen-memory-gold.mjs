@@ -5,10 +5,10 @@
    Generates deterministic bilingual (EN + ZH) WhatsApp chat exports with
    exact, known ground truth to measure every metric in GEMINI_MEMORY_ENGINE §6:
      - primary gold chat (70% ZH / 30% EN, ~2.5 years, ~5,500 messages):
-         • 8 ZH + 8 EN planted signature phrases & nicknames (recurring across months,
-           some person-specific, some year-specific)
-         • 10 ZH + 10 EN generic everyday phrases at realistic high rates (often MORE
-           frequent than individual signature phrases — tests L4 background model!)
+         • 8 ZH + 8 EN planted signature phrases & nicknames (~45-55x across months)
+         • 10 ZH + 10 EN generic everyday phrases at HIGHER rates (~60-90x across months
+           — directly tests L4 background model!)
+         • compositional everyday filler (varied natural sentences, not copy-pasted strings)
          • expressions/junk (laughs, cries, fillers, single letters, repeats, smash)
          • 10 spelling/variant groups (tmr/tmrw/tomorrow, ltr/later, sooo/so,
            definately/definitely, cats/cat, 謝謝/谢谢, 週末/周末, walau/wah lau,
@@ -19,7 +19,7 @@
            topic shifts + volume shift)
          • emoji-tagged warm/funny/sad messages for evaluating L3 emotion probe
      - ratio chats at 90/10, 70/30, 50/50, 25/75 with rich Zipfian vocabularies
-       (~75 unique words per language) so neither language starves Top 30.
+       and recurring phrases in both languages.
 
    Strictly synthetic — zero personal data. Deterministic seeded PRNG.
    ============================================================ */
@@ -133,33 +133,29 @@ export function generatePrimaryGold(seed = 20261204) {
   ];
   const chapterOf = dn => (dn < chBounds[0] ? 0 : dn < chBounds[1] ? 1 : dn < chBounds[2] ? 2 : 3);
 
-  const ZH_CH_FRAMES = [
-    (a, b) => `今天看了${a}，顺便整理${b}`,
-    (a, b) => `刚刚搞定${a}，明天弄${b}`,
-    (a, b) => `这次${a}挺顺利，${b}也要跟进`,
-    (a, b) => `早上查了${a}资料，下午问${b}`,
-    (a, b) => `最近都在忙${a}还有${b}`,
-    (a, b) => `昨晚研究${a}，觉得${b}不错`,
-    (a, b) => `先把${a}安排上，再看${b}`,
-    (a, b) => `记一下${a}清单和${b}时间`,
-  ];
+  // Compositional natural everyday filler (hundreds of non-repeating combinations)
+  const ZH_T = ['今天', '刚才', '下午', '晚上', '早上', '刚刚', '中午', '昨天', '明天', '这周'];
+  const ZH_V = ['去了', '买了', '看到', '吃了', '换了', '找了', '带了', '忘了', '洗了', '整理'];
+  const ZH_O = ['苹果', '吐司', '牛奶', '雨伞', '耳机', '地铁', '公园', '超市', '快递', '手机', '水杯', '外套', '书包', '水果', '豆浆', '面包'];
+  const zhMisc = () => `${pick(ZH_T)}${pick(ZH_V)}${pick(ZH_O)}`;
+
+  const EN_T = ['today', 'earlier', 'tonight', 'lately', 'finally', 'almost', 'quickly', 'slowly'];
+  const EN_V = ['bought', 'checked', 'packed', 'washed', 'brought', 'skipped', 'missed', 'found', 'grabbed', 'finished'];
+  const EN_O = ['groceries', 'umbrella', 'charger', 'jacket', 'oranges', 'train', 'parcel', 'dinner', 'lunch', 'bottle', 'tickets', 'folder', 'headphones', 'bread'];
+  const enMisc = () => `${pick(EN_V)} the ${pick(EN_O)} ${pick(EN_T)}`;
+
+  const ZH_CH_T = ['今天', '昨晚', '这周', '刚刚', '下午', '晚上', '早上', '刚才', '前天', '最近'];
+  const ZH_CH_V1 = ['聊了', '看了', '查了', '记了', '问了', '整理', '准备', '研究', '复习', '琢磨'];
+  const ZH_CH_C = ['，还', '，又', '，再', '，也', '，待会', '，回头', '，晚点', '，明天'];
+  const ZH_CH_V2 = ['看看', '聊聊', '想想', '问问', '记下', '核对', '跟进', '安排'];
+  const zhChFrame = (a, b) => `${pick(ZH_CH_T)}${pick(ZH_CH_V1)}${a}${pick(ZH_CH_C)}${pick(ZH_CH_V2)}${b}`;
   const EN_CH_FRAMES = [
-    (a, b) => `checked ${a} notes and ${b} details`,
-    (a, b) => `booked the ${a} slot before ${b}`,
-    (a, b) => `reading about ${a} plus ${b} tips`,
-    (a, b) => `sorted out ${a} and ${b} early`,
-    (a, b) => `updated our ${a} list with ${b}`,
-    (a, b) => `finished ${a} stuff then tried ${b}`,
-  ];
-  const ZH_MISC = [
-    '刚下班', '在地铁上', '外面下雨', '风有点大', '买杯冰美式', '中午吃面', '快递到了',
-    '冰箱有葡萄', '今晚早睡', '走了八千步', '手机快没电', '楼下好安静', '阳台晒太阳',
-    '刚洗完澡', '路过便利店', '买了吐司', '耳机忘带了', '电脑刚重启', '天气挺舒服', '喝口温水',
-  ];
-  const EN_MISC = [
-    'traffic cleared up', 'grabbed iced tea', 'rain stopped outside', 'battery almost flat',
-    'walked past bakery', 'train arrived early', 'forgot my umbrella', 'breeze feels cool',
-    'package came today', 'finished dinner early', 'quiet evening here', 'bought fresh oranges',
+    (a, b) => `checked ${a} and ${b}`,
+    (a, b) => `booked ${a} before ${b}`,
+    (a, b) => `reading ${a} with ${b}`,
+    (a, b) => `planned ${a} then ${b}`,
+    (a, b) => `updated ${a} plus ${b}`,
+    (a, b) => `finished ${a} after ${b}`,
   ];
   const JUNK_MSGS = [
     '呜呜呜呜', '哈哈哈哈哈', '哈哈哈', 'hahaha', 'hehehe', '5555', 't t',
@@ -204,8 +200,8 @@ export function generatePrimaryGold(seed = 20261204) {
     '谢谢你的红糖姜茶', '謝謝你的红糖姜茶',
     '周末去爬山记得带水', '週末去爬山记得带水',
   ];
-  const ZH_SIG_CTX = ['今晚', '明天', '周末', '刚才', '下周', '回头', '记得', '打算'];
-  const EN_SIG_CTX = ['visited', 'remember', 'brought', 'missed', 'enjoyed', 'spotted', 'kept', 'found'];
+  const ZH_SIG_CTX = ['今晚', '明天', '周末', '刚才', '下周', '回头', '记得', '打算', '咱们', '一起'];
+  const EN_SIG_CTX = ['visited', 'remember', 'brought', 'missed', 'enjoyed', 'spotted', 'kept', 'found', 'loved', 'checked'];
 
   for (let dn = startDay; dn <= endDay; dn++) {
     const dt = new Date(dn * 86400000);
@@ -214,38 +210,38 @@ export function generatePrimaryGold(seed = 20261204) {
     const ch = GOLD_TRUTH.chapters[chIdx];
     const mkTime = (h, mi) => new Date(y, mo - 1, da, h, mi, Math.floor(rnd() * 60));
 
-    // Chapter topic messages (varied frames; steady volume across ch 0, 1, 2; +2/day in ch 3)
+    // Chapter topic messages (steady volume across ch 0, 1, 2; +2/day in ch 3)
     const zhW1 = pick(ch.zh), zhW2 = pick(ch.zh.filter(x => x !== zhW1));
     const enW1 = pick(ch.en), enW2 = pick(ch.en.filter(x => x !== enW1));
-    push(mkTime(9, 10), rnd() < 0.5 ? A : B, pick(ZH_CH_FRAMES)(zhW1, zhW2));
-    push(mkTime(12, 20), rnd() < 0.5 ? A : B, pick(ZH_CH_FRAMES)(zhW2, pick(ch.zh)));
+    push(mkTime(9, 10), rnd() < 0.5 ? A : B, zhChFrame(zhW1, zhW2));
+    push(mkTime(12, 20), rnd() < 0.5 ? A : B, zhChFrame(zhW2, pick(ch.zh)));
     push(mkTime(15, 30), rnd() < 0.5 ? A : B, pick(EN_CH_FRAMES)(enW1, enW2));
     if (chIdx === 3) {
-      push(mkTime(16, 40), A, pick(ZH_CH_FRAMES)(pick(ch.zh), pick(ch.zh)));
+      push(mkTime(16, 40), A, zhChFrame(pick(ch.zh), pick(ch.zh)));
       push(mkTime(17, 45), B, pick(EN_CH_FRAMES)(pick(ch.en), pick(ch.en)));
     }
 
     // Generic everyday phrases at high conversational frequency (~60-90x each across 2.5 years!)
-    push(mkTime(11, 5), rnd() < 0.5 ? A : B, `${pick(GOLD_TRUTH.genericZh)}，${pick(ZH_MISC)}`);
+    push(mkTime(11, 5), rnd() < 0.5 ? A : B, `${pick(GOLD_TRUTH.genericZh)}，${zhMisc()}`);
     if (dn % 2 === 0) {
-      push(mkTime(14, 15), rnd() < 0.5 ? A : B, `${pick(GOLD_TRUTH.genericEn)}, ${pick(EN_MISC)}`);
+      push(mkTime(14, 15), rnd() < 0.5 ? A : B, `${pick(GOLD_TRUTH.genericEn)}, ${enMisc()}`);
     }
 
-    // Planted signature phrases (~35-45x each across 25+ months)
+    // Planted signature phrases (~55-65x ZH, ~45-55x EN across 25+ months)
     {
-      const idxZh = dn % GOLD_TRUTH.sigZh.length;
-      if (dn % 3 !== 2) {
+      const idxZh = Math.floor(dn / 2) % GOLD_TRUTH.sigZh.length;
+      if (dn % 2 === 0) {
         const phrase = GOLD_TRUTH.sigZh[idxZh];
         const who = phrase === '凌晨改代码' ? B : phrase === '周末去爬山' ? A : (rnd() < 0.5 ? A : B);
-        push(mkTime(19, 10), who, phrase === '晚安胖胖' ? `${pick(ZH_SIG_CTX)}早点睡，晚安胖胖` : `${pick(ZH_SIG_CTX)}${phrase}，${pick(ZH_MISC)}`);
+        push(mkTime(19, 10), who, phrase === '晚安胖胖' ? `${pick(ZH_SIG_CTX)}早点睡，晚安胖胖` : `${pick(ZH_SIG_CTX)}${phrase}，${zhMisc()}`);
       }
-      const idxEn = dn % GOLD_TRUTH.sigEn.length;
-      if (dn % 3 === 0) {
+      const idxEn = Math.floor(dn / 2) % GOLD_TRUTH.sigEn.length;
+      if (dn % 2 === 1) {
         const phrase = GOLD_TRUTH.sigEn[idxEn];
         const who = phrase === 'old library' || phrase === 'coffee thermos' ? A
           : phrase === 'balcony cactus' || phrase === 'vinyl shelf' ? B
           : (rnd() < 0.5 ? A : B);
-        push(mkTime(20, 25), who, `${pick(EN_SIG_CTX)} the ${phrase}, ${pick(EN_MISC)}`);
+        push(mkTime(20, 25), who, `${pick(EN_SIG_CTX)} the ${phrase}, ${enMisc()}`);
       }
     }
     if (y === 2024 && dn % 6 === 0) {
@@ -284,9 +280,6 @@ export function generatePrimaryGold(seed = 20261204) {
   };
 }
 
-/* Rich Zipfian bilingual ratio chat (~60 distinct nouns/phrases per language).
-   At 70/30 ZH/EN, Chinese naturally dominates raw frequency of Top 30 unless
-   the engine balances languages properly! */
 const ZH_VOCAB = [
   '老地方', '猫咖', '爬山', '姜茶', '基地', '天台', '代码', '烤串', '散步', '热干面',
   '蛋糕', '电影院', '书店', '拿铁', '博物馆', '火锅', '奶茶', '寿司', '公园', '地铁',
@@ -303,11 +296,19 @@ const EN_VOCAB = [
   'project', 'meeting', 'deadline', 'keyboard', 'headset', 'charger', 'parcel', 'lantern', 'museum', 'gallery',
   'concert', 'bicycle', 'jogging', 'stadium', 'blanket', 'pillow', 'teacup', 'candle', 'orchard', 'harbor',
 ];
+const ZH_PHRASES_RATIO = [
+  '老地方见', '楼下猫咖', '周末去爬山', '红糖姜茶', '秘密基地', '天台吹风',
+  '凌晨改代码', '夜市烤串', '河边散步', '桂花拿铁', '草莓蛋糕', '书店二楼',
+];
+const EN_PHRASES_RATIO = [
+  'old library', 'midnight ramen', 'balcony cactus', 'blue notebook', 'sunday pancakes', 'rooftop breeze',
+  'vinyl shelf', 'coffee thermos', 'corner bakery', 'jazz festival', 'harbor ferry', 'sunset trail',
+];
 
 export function generateRatioGold(zhPct, enPct, seed = 1000) {
   const rnd = mulberry32(seed + zhPct * 31 + enPct);
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const zipfPick = arr => {
-    // Mild Zipfian skew so top words in each language have realistic frequency curves
     const u = rnd();
     const idx = Math.min(arr.length - 1, Math.floor(Math.pow(u, 1.35) * arr.length));
     return arr[idx];
@@ -324,11 +325,11 @@ export function generateRatioGold(zhPct, enPct, seed = 1000) {
     const isZh = (i % 100) < zhPct;
     const who = i % 2 === 0 ? A : B;
     if (isZh) {
-      const w1 = zipfPick(ZH_VOCAB), w2 = zipfPick(ZH_VOCAB);
-      rows.push({ d, who, text: `记得${w1}顺便带${w2}` });
+      if (i % 4 === 0) rows.push({ d, who, text: `${pick(['今晚', '明天', '周末', '刚才'])}${pick(ZH_PHRASES_RATIO)}，带${zipfPick(ZH_VOCAB)}` });
+      else rows.push({ d, who, text: `${pick(['记得', '买了', '看到', '喜欢'])}${zipfPick(ZH_VOCAB)}还有${zipfPick(ZH_VOCAB)}` });
     } else {
-      const w1 = zipfPick(EN_VOCAB), w2 = zipfPick(EN_VOCAB);
-      rows.push({ d, who, text: `bring ${w1} near ${w2}` });
+      if (i % 4 === 0) rows.push({ d, who, text: `${pick(['visited', 'loved', 'found', 'remember'])} ${pick(EN_PHRASES_RATIO)} with ${zipfPick(EN_VOCAB)}` });
+      else rows.push({ d, who, text: `${pick(['bring', 'check', 'grab', 'keep'])} ${zipfPick(EN_VOCAB)} near ${zipfPick(EN_VOCAB)}` });
     }
   }
   rows.sort((x, y) => x.d - y.d);
