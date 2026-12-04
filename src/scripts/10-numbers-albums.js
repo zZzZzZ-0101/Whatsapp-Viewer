@@ -633,9 +633,15 @@ const WORD_STOP = new Set([
   '的','了','是','在','我','你','他','她','它','们','和','或','但','如果','也','就','都','一','不','没','有','要','到','上','下','里','中','这','那','什么','怎么','为什么','谁','哪','吗','呢','吧','啊','哦','呀','嗯','哈','哈哈','好的','可以','可','能','会','已','还','又','再','只','很','非常','一些','一个','这个','那个','以','给','对','向','从','把','被','让','使','所以','因为','虽然','但是','如何','怎样','大家','你们','我们','他们','她们','咱们','自己','别','请','谢谢','不客气','早','晚','今天','明天','昨天',
 ]);
 function computeTopWords(n, who) {
-  // The word engine's list once it has read the chat (41-word-stats.js):
-  // stretched spellings folded, laughs out, Chinese / Japanese / Thai cut
-  // into real words, ~12 languages' stop words.
+  // Unified MemCore engine (45-mem-core.js) once it has read the chat.
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+  if (mc) {
+    if (who === undefined) {
+      return mc.words({ lang: _mem.stLang || 'all', k: n }).map(w => [w.head, w.count]);
+    }
+    const gi = mc.shownNames ? mc.shownNames.indexOf(who) : -1;
+    if (gi >= 0) return mc.words({ person: gi, lang: _mem.stLang || 'all', k: n }).map(w => [w.head, w.count]);
+  }
   const ws = who === undefined && typeof wordStatsReady === 'function' ? wordStatsReady() : null;
   if (ws) return ws.all.words.slice(0, n);
   const STOP = new Set(WORD_STOP);

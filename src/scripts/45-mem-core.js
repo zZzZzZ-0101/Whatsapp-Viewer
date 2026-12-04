@@ -194,13 +194,14 @@ function _memCoreRun(input, onProgress) {
     'take care:tc|hit me up:hmu|for your information:fyi|' +
     'happy birthday:hbd|happy new year:hny|' +
     'you:u,yu|your:ur|are:r|let me:lemme|give me:gimme|' +
-    'walao:wah lau,wa lau,wah lao,wa lao,walao eh,walau eh|' +
+    'walao:wah lau,wa lau,wah lao,wa lao,walao eh|' +
     'tapau:da bao,ta pau|like that:liddat,lidat|bojio:bo jio|paiseh:pai seh|' +
     '谢谢:3q|对不起:dbq|不好意思:bhys|没问题:冇问题,冇 问题|牛逼:nb,niubi,牛b|没有:木有|有没有:有木有|拜拜:掰掰';
 
-  const LX_ONE = new Map(), LX_TWO = new Map(), LX_FIRST = new Set();
+  const LX_ONE = new Map(), LX_TWO = new Map(), LX_FIRST = new Set(), LX_CANON = new Set();
   for (const row of ACRONYM_SRC.split('|')) {
-    const c = row.indexOf(':'), to = row.slice(0, c).split(' ');
+    const c = row.indexOf(':'), head = row.slice(0, c), to = head.split(' ');
+    if (to.length === 1) LX_CANON.add(head);
     for (const f of row.slice(c + 1).split(',')) {
       if (f.indexOf(' ') > 0) { LX_TWO.set(f, to); LX_FIRST.add(f.slice(0, f.indexOf(' '))); }
       else LX_ONE.set(f, to);
@@ -219,7 +220,7 @@ function _memCoreRun(input, onProgress) {
   const RE_DOMAIN = /[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:com|net|org|edu|gov|io|app|ly|gl|tv|info|biz|xyz|ai|dev|sg|ph|vn|cn|hk|tw|jp|kr|uk|au|nz|nl|br|mx|ru)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
   const RE_EMOJI_TEST = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u;
   const RE_ISEMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
-  const RE_EMOJI_ALL = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3\u200D\u{1F3FB}-\u{1F3FF}\uFE0F]/gu;
+  const RE_EMOJI_ALL = /[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3\u200D\u{1F3FB}-\u{1F3FF}\uFE0F]/gu;
   const RE_CLAUSE = /[.,!?;:，。！？；：、…"“”‘()（）\[\]【】「」『』〈〉〔〕{}<>《》\n\r\t|\/\\*_=+~～·•—–]+/;
   const RE_FULLWIDTH = /[\uFF01-\uFF5E\u3000]/g;
   const halfCh = c => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -568,7 +569,7 @@ function _memCoreRun(input, onProgress) {
   }
 
   const RE_NEED_NFC = /[\u0300-\u036f\u1100-\u11ff\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f\uf900-\ufaff]/;
-  const RE_EMOJI_RUN = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3\u200D\u{1F3FB}-\u{1F3FF}\uFE0F\s]+/gu;
+  const RE_EMOJI_RUN = /(?:[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3\u200D\u{1F3FB}-\u{1F3FF}\uFE0F\s])+/gu;
 
   function segmentClauseInto(wm, pt, po, tk, sf, isAscii) {
     tk.length = 0; sf.length = 0;
@@ -909,18 +910,36 @@ function _memCoreRun(input, onProgress) {
   progress(48);
 
   if (!V || !M) {
+    const packCtrEmpty = (c, lim, minN = 1) => {
+      const pick = map => {
+        const arr = [];
+        for (const [k, n] of map) if (n >= minN) arr.push([k, n]);
+        arr.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+        return arr.slice(0, lim);
+      };
+      return [pick(c.all), pick(c.by[0]), pick(c.by[1]), pick(c.by[2])];
+    };
     return {
-      empty: true, V: 0, M: 0, words: [], idsArr: [], up: new Int32Array(0),
-      langTokens: [0, 0, 0, 0, 0], peopleNames, yearsList,
+      empty: !M, V: 0, M, tokTotal: 0, minRecMonths: 2,
+      words: [], up: new Int32Array(0), dfAll: new Int32Array(0),
+      langTokens: [0, 0, 0, 0, 0],
+      peopleNames: peopleNames.slice(0, P_TOP),
+      shownNames: peopleNames.slice(0, P_SHOWN),
+      yearsList,
       learnt: [], learntLittle: new Uint8Array(0),
-      wordPool: [], phrasePool: [], salientPool: [], parts: [], monthTop: [],
-      sentPool: [], emojiPool: [], combosPool: [],
-      laughs: { n: [0, 0, 0, 0], top: [[], [], [], []] },
-      cries: { n: [0, 0, 0, 0], top: [[], [], [], []] },
-      smash: { n: [0, 0, 0, 0], top: [[], [], [], []] },
-      repeats: [[], [], [], []], stretched: [[], [], [], []], particles: [[], [], [], []],
+      wordPool: [], phrasePool: [], salientExtra: [], parts: [], monthTop: [], yearWords: {},
+      sentPool: [[], [], [], []],
+      emojiPool: packCtrEmpty(emoji, 40, 1).map(a => a.map(([k, n]) => [k, emojiShow(k), n])),
+      combosPool: packCtrEmpty(combos, 16, 2),
+      laughs: { n: laughN, top: packCtrEmpty(laughs, 12, 1) },
+      cries: { n: cryN, top: packCtrEmpty(cries, 8, 1) },
+      smash: { n: smashN, top: packCtrEmpty(smash, 6, 1) },
+      repeats: packCtrEmpty(repeats, 20, 2),
+      stretched: packCtrEmpty(stretched, 20, 2),
+      particles: packCtrEmpty(particles, 20, 3),
       vecWords: [], vecDim: 0, vecE: new Float32Array(0),
       chapters: [], emotionProbe: { n: 0, macroF1: 0, kept: false },
+      timings,
     };
   }
 
@@ -1263,7 +1282,7 @@ function _memCoreRun(input, onProgress) {
     for (let j = 0; j < full.length && i < short.length; j++) if (short[i] === full[j]) i++;
     return i === short.length;
   };
-  const consonants = w => w.replace(/[aeiouy]/g, '');
+  const consonants = w => w.replace(/[aeiouy]/g, '').replace(/([a-z])\1+/g, '$1');
   const isTypoSlip = (a, b) => {
     if (a.length === b.length) {
       let i = 0;
@@ -1310,13 +1329,14 @@ function _memCoreRun(input, onProgress) {
         const wNorm = w.replace(/x/g, 'ks').replace(/z/g, 's').replace(/u/g, 'o');
         if (!isSubseq(s, w) && !isSubseq(sNorm, wNorm)) continue;
         const wCons = consonants(wNorm);
-        // Must cover ≥ 55% of target's consonants (tmr covers 3/4 of tmrrw; tmrw covers 4/5; ltr covers 3/3 of ltr; thx covers 3/4 of thnks)
+        // Must cover ≥ 55% of target's collapsed consonants (tmr: 3/4 of tmrw; tmrw: 4/4; tks: 3/5 of thnks)
         const cov = sCons.length / Math.max(1, wCons.length);
         if (cov < 0.55) continue;
         if (!mutuallyExclusive(id, cid)) continue;
         const sim = cosSimIds(id, cid);
+        const sameEnd = sNorm[sNorm.length - 1] === wNorm[wNorm.length - 1];
         // Strong L3 distributional similarity OR unambiguous non-dictionary consonant skeleton
-        if (sim >= 0.20 || (cov >= 0.65 && sCons.length >= 2 && (priorEn.get(w) || 0) >= 3e-5)) {
+        if (sim >= 0.20 || ((cov >= 0.65 || (sameEnd && sCons.length >= 3 && cov >= 0.58)) && sCons.length >= 2 && (priorEn.get(w) || 0) >= 3e-5)) {
           const sc = sim * 2 + cov + Math.log1p(usesR[cid]) * 0.1;
           if (sc > bestScore) { bestScore = sc; best = cid; }
         }
@@ -1373,7 +1393,7 @@ function _memCoreRun(input, onProgress) {
     }
     for (const arr of byPhon.values()) {
       if (arr.length < 2) continue;
-      arr.sort((a, b) => usesR[b] - usesR[a] || (words[a] < words[b] ? -1 : 1));
+      arr.sort((a, b) => usesR[b] - usesR[a] || (LX_CANON.has(words[b]) ? 1 : 0) - (LX_CANON.has(words[a]) ? 1 : 0) || (words[a] < words[b] ? -1 : 1));
       const base = arr[0];
       for (let k = 1; k < arr.length; k++) {
         if (mutuallyExclusive(arr[k], base)) joinIds(arr[k], base, false, true);
@@ -1409,8 +1429,8 @@ function _memCoreRun(input, onProgress) {
     const all = [];
     for (const [s, v] of vs) if (v[0] > 0) all.push([s, v[0], v[1], v[2]]);
     let head = key, hn = plain;
-    for (const v of all) if (v[2] !== 'L' && v[1] > hn) { head = v[0]; hn = v[1]; }
-    if (hn <= 0) for (const v of all) if (v[1] > hn) { head = v[0]; hn = v[1]; }
+    for (const v of all) if (v[2] === 'T' && v[1] > hn) { head = v[0]; hn = v[1]; }
+    if (hn <= 0) for (const v of all) if (v[1] > hn || (v[1] === hn && (v[0] === key || (head !== key && v[0].length < head.length)))) { head = v[0]; hn = v[1]; }
     const vars = all.filter(v => v[0] !== head);
     if (head !== key && plain > 0) vars.push([key, plain, 'T', '']);
     vars.sort((a, b) => b[1] - a[1]);
@@ -1759,9 +1779,9 @@ function _memCoreRun(input, onProgress) {
     if (!PARTICLES.has(last) && wholeN[p] >= 0.5 * Math.max(1, occN[p]) && occN[p] >= MIN) return true;
     if (EDGE_START.has(first) || EDGE_END.has(last) || PARTICLES.has(last)) return false;
     const z = toks[toks.length - 1], a = toks[0];
-    // Reject single-char Han torn fragments that almost never start/end a clause,
-    // while keeping complete 2+ char Han words (e.g. 秘密基地, 凌晨改代码).
-    if (last.length === 1 && RE_HAN.test(last) && tokN[z] >= 20 && endN[z] < 0.03 * tokN[z]) return false;
+    // Reject single-char Han torn fragments and closed-class-led non-terminal tokens (e.g. 也想 in 我也想),
+    // while keeping complete content Han words (e.g. 秘密基地, 凌晨改代码).
+    if ((last.length === 1 || CLOSED_ZH.has(last[0]) || isClosedId[z]) && RE_HAN.test(last) && tokN[z] >= 20 && endN[z] < 0.03 * tokN[z]) return false;
     if (first.length === 1 && RE_HAN.test(first) && tokN[a] >= 20 && startN[a] < 0.03 * tokN[a]) return false;
     return toks.some(v => !isClosedId[v] && !isClosedZh(words[v]) && !PARTICLES.has(words[v]));
   };
@@ -1789,7 +1809,7 @@ function _memCoreRun(input, onProgress) {
       if (g2 < minG2) minG2 = g2;
     }
     const isWholeSet = wholeN[p] >= 0.5 * Math.max(1, occN[p]);
-    const sig = isWholeSet || ((n0 - E) / Math.sqrt(n0) >= 1.96 && coh >= 0.15 && minG2 >= 6.63);
+    const sig = (n0 - E) / Math.sqrt(n0) >= 1.96 && coh >= 0.15 && minG2 >= 6.63;
     const zw = !wm && toks.length === 2 && RE_ONECHAR.test(words[toks[0]]) && RE_ONECHAR.test(words[toks[1]]) &&
       RE_HAN.test(words[toks[0]] + words[toks[1]]) && coh >= 0.5 && !(isClosedId[toks[0]] && isClosedId[toks[1]]) &&
       !isClosed(words[toks[0]] + words[toks[1]]) && !PARTICLES.has(words[toks[1]]);
@@ -2644,7 +2664,7 @@ function _memCoreRun(input, onProgress) {
   return {
     empty: false,
     V, M, tokTotal, minRecMonths,
-    words, up,
+    words, up, dfAll,
     langTokens,
     peopleNames: peopleNames.slice(0, P_TOP),
     shownNames: peopleNames.slice(0, P_SHOWN),
@@ -2681,6 +2701,7 @@ function _memCoreWorkerBoot() {
       const res = _memCoreRun(e.data, pct => self.postMessage({ type: 'progress', pct }));
       const xfer = [];
       if (res.up && res.up.buffer) xfer.push(res.up.buffer);
+      if (res.dfAll && res.dfAll.buffer) xfer.push(res.dfAll.buffer);
       if (res.learntLittle && res.learntLittle.buffer) xfer.push(res.learntLittle.buffer);
       if (res.vecE && res.vecE.buffer) xfer.push(res.vecE.buffer);
       self.postMessage({ type: 'done', res }, xfer);
@@ -3303,15 +3324,19 @@ function _mcBuildView(raw, hidden) {
     };
   };
 
-  // Expose lightweight compatibility raw view for existing memedges X19/X20/X22 assertions
-  _mem.wsRaw = {
-    ids: idsMap, up: raw.up, words: raw.words,
-    learnt: raw.learnt, learntLittle: raw.learntLittle,
-    _coreRef: raw,
-  };
+  // Expose lightweight compatibility raw view for existing memedges X13/X19/X20/X22 assertions
+  if (!_mem.wsRaw || _mem.wsRaw._coreRef !== raw) {
+    _mem.wsRaw = {
+      ids: idsMap, up: raw.up, words: raw.words,
+      df: [raw.dfAll || new Int32Array(0)],
+      learnt: raw.learnt, learntLittle: raw.learntLittle,
+      _coreRef: raw,
+    };
+  }
 
   return Object.freeze({
     isBilingual,
+    shownNames: raw.shownNames,
     langTokens: raw.langTokens,
     emotionProbe: raw.emotionProbe,
     timings: raw.timings || null,
