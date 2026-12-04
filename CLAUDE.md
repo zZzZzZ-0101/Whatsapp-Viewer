@@ -210,6 +210,10 @@ npm run test:extremes # nothing fights at the extremes (2026-11-29): chat-list �
                      #   grouped (25 years × 3,000 bookmarks, 360 px), the bottom stack (↓, Back, notes,
                      #   Undo), Settings in 5 pages + manual in 12 chapters, the panda default,
                      #   reopen where you left off, the accent palette (~3 min)
+npm run test:injection # text that looks like HTML stays text on every surface (chat, search, Ctrl+K,
+                     #   This day, every Memories page, every year card, bookmarks, group info,
+                     #   Copy for AI…): nothing runs, nothing becomes an element (~1 min)
+npm run test:firefox / test:webkit # a core set in Firefox and WebKit (CI: cross-engine)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)

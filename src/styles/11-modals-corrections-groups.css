@@ -734,11 +734,6 @@
     font-style: italic;
     font-family: Georgia, 'Times New Roman', serif;
   }
-  .info-modal-inner .info-lede {
-    color: var(--text-dim);
-    font-size: 13.5px;
-    margin-bottom: 18px;
-  }
   .info-modal-inner h3 {
     color: var(--accent-ink, var(--accent));
     font-size: 11.5px;

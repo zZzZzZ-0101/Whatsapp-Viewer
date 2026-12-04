@@ -39,6 +39,7 @@
     "test:river": "node tests/e2e/river.mjs",
     "test:review": "node tests/e2e/review.mjs",
     "test:search": "node tests/e2e/search.mjs",
+    "test:injection": "node tests/e2e/injection.mjs",
     "test:upgrades": "node tests/e2e/upgrades.mjs",
     "test:extremes": "node tests/e2e/extremes.mjs",
     "emoji:noto": "node tools/noto-emoji.mjs",

@@ -256,15 +256,6 @@
     user-select: none;
   }
 
-  .tb-divider {
-    width: 1px;
-    height: 22px;
-    background: var(--border-2);
-    margin: 0 2px;
-  }
-  @media (max-width: 600px) {
-    .tb-divider { display: none; }
-  }
 
   .tb-date {
     display: flex;
