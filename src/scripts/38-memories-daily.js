@@ -104,12 +104,23 @@ function memDailyCandidates(model, now) {
   return c;
 }
 
-/* A phrase's first use (and how often since): one pass over the messages,
-   kept for the model and phrase (Today asks on every render while it shows). */
+/* A phrase's first use (and how often since): O(1) from MemCore when ready,
+   otherwise one pass over the messages (cached per model and phrase). */
 function _memFirstSaid(model, phrase) {
   const fk = `${model.gen}|${phrase}`;
   if (_mem.firstSaid && _mem.firstSaid.k === fk) return _mem.firstSaid.r;
-  const r = _memFirstSaidScan(model, phrase);
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+  let r = null;
+  if (mc && typeof mc.firstMsgOf === 'function') {
+    const hit = mc.firstMsgOf(phrase);
+    if (hit && hit.idx >= 0 && hit.idx < model.N) {
+      const k = model.msgDay[hit.idx] - model.d0;
+      if (k >= 0 && k < model.D && !model.hid[k] && !(model.hidFp.size && model.hidFp.has(state.fps[hit.idx]))) {
+        r = { idx: hit.idx, day: model.msgDay[hit.idx], since: hit.since };
+      }
+    }
+  }
+  if (!r) r = _memFirstSaidScan(model, phrase);
   _mem.firstSaid = { k: fk, r };
   return r;
 }
@@ -222,7 +233,18 @@ function memDailyCard() {
   const p = memDailyPick(model, false);
   if (!p) return '';
   const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet' || p.lens === 'lunar';
-  const items = dayLens ? memDayItems(model, p.day, 5) : memAround(model, p.idx, 1, 3);
+  let items;
+  if (dayLens) {
+    const mc = (p.lens === 'burst' || p.lens === 'quiet') && typeof memCoreReady === 'function' ? memCoreReady() : null;
+    if (mc && typeof mc.salientMoments === 'function') {
+      const pool = memDayItems(model, p.day, 30);
+      items = pool.length > 5 ? mc.salientMoments(pool, 5).sort((a, b) => a - b) : pool;
+    } else {
+      items = memDayItems(model, p.day, 5);
+    }
+  } else {
+    items = memAround(model, p.idx, 1, 3);
+  }
   const k = p.day - model.d0;
   let sub = memDayLabel(p.day, true);
   if (dayLens && k >= 0 && k < model.D) sub += ' · ' + memNMsgs(model.said[k]);

@@ -15,7 +15,7 @@ const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGe
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   if (typeof resetMemCore === 'function') resetMemCore();
-  Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
+  Object.assign(_mem, { gen: -1, model: null, modelBaseKey: '', words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
     page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
@@ -54,6 +54,13 @@ function memMutedDays() {
 function memModel() {
   const gen = dataGen();
   if (_mem.model && _mem.gen === gen) return _mem.model;
+  const baseKey = typeof _mcBaseKey === 'function' ? _mcBaseKey() : '';
+  if (_mem.model && baseKey && _mem.modelBaseKey === baseKey) {
+    _mem.model.gen = gen;
+    _mem.gen = gen;
+    memLabelBursts(_mem.model);
+    return _mem.model;
+  }
   const msgs = state.messages, N = msgs.length;
   const periods = hiddenPeriodsMs(), hidFp = hiddenRewindFps(), muted = memMutedDays();
   // Pass 1 — the calendar day of every message (O(n), one Date per distinct
@@ -206,7 +213,7 @@ function memModel() {
   model.years = [...years.values()];
   model.bursts = memBursts(said, hid, mute, d0);
   memLabelBursts(model);
-  _mem.model = model; _mem.gen = gen;
+  _mem.model = model; _mem.gen = gen; _mem.modelBaseKey = baseKey;
   return model;
 }
 

@@ -77,8 +77,8 @@ const _YR_CLUBS = [
 function memYearMore(d) {
   const { y, model } = d, msgs = state.messages;
   const a = Math.max(_memDayNo(y, 0, 1), model.d0), b = Math.min(_memDayNo(y, 11, 31), model.d1);
-  const hours = new Array(24).fill(0), wdays = new Array(7).fill(0), byMonth = new Array(12).fill(0);
-  const who = new Map(), emo = new Map(), texts = [];
+  const hours = new Array(24).fill(0), wdays = new Array(7).fill(0);
+  const who = new Map(), emo = new Map();
   let n = 0, chars = 0, emoN = 0, night = 0, morning = 0, prevTs = 0, prevWho = null;
   const sess = memSessions(), cut = (sess.cut || 3600) * 1000, replies = [];
   const seg = _graphemeSeg;
@@ -90,7 +90,7 @@ function memYearMore(d) {
     const p = who.get(m.sender) || who.set(m.sender, { n: 0, chars: 0, emoji: 0, opens: 0, replies: [] }).get(m.sender);
     p.n++;
     const tx = memOwnText(m) || '';
-    if (tx) { chars += tx.length; p.chars += tx.length; texts.push([tx.toLowerCase(), _memYMD(day)[1]]); }
+    if (tx) { chars += tx.length; p.chars += tx.length; }
     if (ts) {
       const dt = new Date(ts), h = dt.getHours();
       hours[h]++; wdays[dt.getDay()]++;
@@ -99,7 +99,6 @@ function memYearMore(d) {
       if (prevWho !== null && m.sender !== prevWho && ts >= prevTs && ts - prevTs <= cut) { p.replies.push(ts - prevTs); replies.push(ts - prevTs); }
       prevTs = ts; prevWho = m.sender;
     }
-    byMonth[_memYMD(day)[1]]++;
     if (tx && _WS_EMOJI_TEST.test(tx) && seg) for (const g of seg.segment(tx)) {
       if (!_WS_ISEMOJI.test(g.segment)) continue;
       const k = g.segment.replace(/️/g, '');
@@ -113,42 +112,13 @@ function memYearMore(d) {
   // The club: how far past its bar each way of talking went.
   const x = { night: n ? night / n : 0, morning: n ? morning / n : 0, perDay: d.talked ? n / d.talked : 0, replyMs: med(replies), chars: n ? chars / n : 0, emojiPer: n ? emoN / n : 0, dayShare: d.days ? d.talked / d.days : 0 };
   const clubs = n >= 30 ? _YR_CLUBS.map(([k, e, f]) => ({ k, e, s: f(x) })).sort((p, q) => q.s - p.s) : [];
-  // The year's words, counted in the year itself. Candidates: the chat's
-  // top words from the word engine (41-word-stats.js) and the words that
-  // set this year apart from the others (Our words' year part, log-odds);
-  // each is counted in this year's messages and ranked by that count, so
-  // "the word you said most in {y}" is true — also in a chat of one year,
-  // which has no year part. O(≤ 70 words × messages of the year).
-  const w = memWordsReady(), part = w && w.parts.find(q => q.kind === 'year' && q.label === String(y));
-  const ws = wordStatsReady();
-  const yearWords = [...new Set([...(part ? part.items.slice(0, 30).map(it => it.text) : []), ...(ws ? ws.all.words.slice(0, 40).map(x => x[0]) : [])])];
-  const months = [];
-  let words = [];
-  if (yearWords.length) {
-    const tests = yearWords.map(wd => {
-      const lw = wd.toLowerCase();
-      if (/\p{Script=Han}/u.test(lw)) return tx => tx.includes(lw);
-      const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${lw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^\\p{L}\\p{N}])`, 'u');
-      return tx => tx.includes(lw) && re.test(tx);
-    });
-    const cnt = yearWords.map(() => new Array(12).fill(0)), tot = yearWords.map(() => 0);
-    for (const [tx, mo] of texts) for (let k = 0; k < tests.length; k++) if (tests[k](tx)) { cnt[k][mo]++; tot[k]++; }
-    words = yearWords.map((text, k) => ({ text, n: tot[k] })).filter(x => x.n >= 3).sort((p, q) => q.n - p.n).slice(0, 5);
-    // Words of the month: the one each month said most above its share of
-    // the year (lift = month count / expected), in ≥ 3 of its messages.
-    for (let mo = 0; mo < 12 && yearWords.length >= 3; mo++) {
-      if (!byMonth[mo]) continue;
-      let best = -1, lift = 0;
-      for (let k = 0; k < yearWords.length; k++) {
-        if (cnt[k][mo] < 3 || !tot[k]) continue;
-        const l = cnt[k][mo] / (tot[k] * byMonth[mo] / n);
-        if (l > lift) { lift = l; best = k; }
-      }
-      if (best >= 0) months.push({ mo, word: yearWords[best], n: cnt[best][mo], lift });
-    }
-  }
+  // Year's top words and words of each month come directly from MemCore
+  // (respects ✕ hidden words and bilingual balance without rescanning).
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+  const words = mc ? mc.words({ year: y, k: 10 }).filter(it => it.n >= 3).slice(0, 5).map(it => ({ text: it.text, n: it.n })) : [];
+  const months = mc ? mc.monthWords(y, model) : [];
   const prev = memYearData(y - 1);
-  return { n, hours, wdays, people, emoji, clubs, x, months, words, prev, ready: !!ws };
+  return { n, hours, wdays, people, emoji, clubs, x, months, words, prev, ready: !!mc };
 }
 /* The words for one card part, escaped. */
 function _yrEye(s) { return `<p class="yr-eye">${_ME(s)}</p>`; }
@@ -380,7 +350,7 @@ function memReviewYears() {
 function yrOpen(y, at) {
   const d = memYearData(y);
   if (!d) return;
-  memWords(); wordStats();                     // warm the word lists for the words card next time
+  if (typeof memCore === 'function') memCore();   // warm unified engine for words & monthly cards
   const host = $('analytics');
   yrClose(true);
   _yr.y = y; _yr.cards = memYearCards(d); _yr.i = Math.min(Math.max(0, at || 0), _yr.cards.length - 1); _yr.resume = false; _yr.gen = state.loadGen;

@@ -2645,6 +2645,7 @@ function _memCoreRun(input, onProgress) {
       const c = partCnt[su * PART_N + yi];
       if (c < 3) continue;
       const id = activeU[su];
+      if (wordIn[id]) continue;
       const sh = wShow.get(id);
       arr.push({ key: words[id], text: sh ? sh.head : words[id], lang: langOfId[id], n: c });
     }
@@ -2793,7 +2794,7 @@ async function _mcCollectInput(gen) {
 
   let t0 = performance.now();
   const maybeYield = async () => {
-    if (performance.now() - t0 <= 14) return true;
+    if (performance.now() - t0 <= 8) return true;
     await nextFrame();
     if (gen !== dataGen()) return false;
     t0 = performance.now();
@@ -2840,7 +2841,8 @@ async function _mcCollectInput(gen) {
     msgMonth[q] = dayMo[dk];
     msgYear[q] = dayYr[dk];
   }
-  if (!(await maybeYield())) return null;
+  await nextFrame();
+  if (gen !== dataGen()) return null;
 
   const cc = corrStore(false);
   const apartList = cc && cc.apart ? Object.keys(cc.apart) : [];
@@ -3042,6 +3044,9 @@ function _mcBuildView(raw, hidden) {
   const wordsFn = (opts = {}) => {
     const { person = -1, year = null, lang = 'all', k = 80 } = opts;
     if (year != null) {
+      if (raw.yearsList && raw.yearsList.length === 1 && raw.yearsList[0] === Number(year)) {
+        return wordsFn({ lang, k }).map(w => ({ key: w.key, text: w.head, lang: w.lang, n: w.count }));
+      }
       const yList = (raw.yearWords && raw.yearWords[String(year)]) || [];
       const clean = yList.filter(it => !isHiddenItem(it));
       return _mcBalanceByLang(clean, raw.langTokens, k, lang);
@@ -3364,6 +3369,18 @@ function _mcBuildView(raw, hidden) {
     canonicalOf,
     toMemWords,
     toWordStats,
+    monthWords: (year, model) => {
+      const m = model || memModel();
+      if (!m || !m.months || !m.months.length || !raw.monthTop || !raw.monthTop.length) return [];
+      const m0Y = m.months[0].y, m0M = m.months[0].mo, out = [];
+      for (let mo = 0; mo < 12; mo++) {
+        const idx = (year - m0Y) * 12 + (mo - m0M);
+        if (idx < 0 || idx >= raw.monthTop.length) continue;
+        const hit = (raw.monthTop[idx] || []).find(x => !isHiddenItem(x));
+        if (hit && hit.a >= 3) out.push({ mo, word: hit.text, n: hit.a, lift: hit.g });
+      }
+      return out;
+    },
     firstMsgOf: phrase => {
       const low = String(phrase || '').toLowerCase();
       const hitP = raw.phrasePool.find(p => p.head === phrase || p.key === low);

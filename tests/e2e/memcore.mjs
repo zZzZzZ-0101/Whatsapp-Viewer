@@ -235,6 +235,11 @@ if (!BASELINE) {
 /* ---- M8: ✕ hide propagation across EVERY surface (< 100 ms re-rank) ---- */
 const hideTargets = ['old library', '老地方见', '阿胖'];
 const hideRes = await page.evaluate(async ([targets, coreOnly]) => {
+  // Warm Memories surfaces before clicking ✕ so rerankMs measures re-rank latency, not cold session/lunar init
+  if (!coreOnly) {
+    memYearMore(memYearData(2024));
+    memDailyCandidates(memModel(), new Date(2025, 7, 1));
+  }
   const t0 = performance.now();
   await changeCorrections(c => {
     for (const w of targets) c.words[w.toLowerCase()] = Date.now();

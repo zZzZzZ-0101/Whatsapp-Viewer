@@ -4,7 +4,7 @@
    All tokenisation, variant merging, phrase discovery, bilingual balancing,
    expression counting, and instant ✕ hide propagation live in MemCore
    (45-mem-core.js). This file provides the compatibility wrappers
-   (wordStats, wordStatsReady, wsLaughCount) and renders the Numbers card
+   (wordStats, wordStatsReady) and renders the Numbers card
    with compact bilingual filter pills, ≠ split-spelling affordance, and
    transparent salience tooltips.
    ============================================================ */
@@ -15,8 +15,6 @@ function _wsEmojiShow(k) {
   if (k.indexOf('\u20E3') > 0) return k.replace('\u20E3', '\uFE0F\u20E3');
   return [...k].length === 1 && !/\p{Emoji_Presentation}/u.test(k) ? k + '\uFE0F' : k;
 }
-
-function wsLaughCount(tx) { return mcLaughCount(tx); }
 
 function wordStatsReady() {
   const gen = dataGen();

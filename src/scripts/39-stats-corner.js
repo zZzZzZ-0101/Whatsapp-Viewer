@@ -61,7 +61,7 @@ function _stTextOf(m) {
   let c = _stText.get(m);
   if (!c || c.tx !== tx) {
     const e = tx.match(EMOJI_RE);
-    c = { tx, w: _countWords(tx), e: e ? e.length : 0, l: wsLaughCount(tx) };
+    c = { tx, w: _countWords(tx), e: e ? e.length : 0, l: mcLaughCount(tx) };
     _stText.set(m, c);
   }
   return c;
