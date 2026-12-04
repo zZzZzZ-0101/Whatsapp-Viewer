@@ -6,7 +6,6 @@ years from now with a different model.
 
 ---
 
-<<<<<<< HEAD
 ## 2026-12-04 · v2.2.0: Memories that stay fresh for years, Year in review, "what you say most"
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, on top of v2.1.0 (PR #15). Lai's brief,
@@ -82,7 +81,9 @@ chat, a removed bookmark returning, the phrase scan on every Today render, long 
 
 **Next:** merge, release v2.2.0 (Actions → release). Then the plan's stretch items
 (album first photo / date divider over hidden copies; CSS fallbacks for `color-mix()` / `:has()`).
-=======
+
+---
+
 ## 2026-11-29 · P3 (Inline Blob Web Worker + Firefox/WebKit CI), Visual Coherence Polish & Safari/WebKit `file://` Fixes
 
 **Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #16, on top of merged PR #14 P0–P2 and PR #15 v2.1.0). User approved continuing through P3 (#12–#13, including CSP `worker-src 'self' blob:`) plus a full visual/UX coherence audit of `whatsapp_viewer.html`.
@@ -107,7 +108,6 @@ chat, a removed bookmark returning, the phrase scan on every Today render, long 
 **Not verified:** real physical iOS Safari `.opus` playback & touch pinch/swipe hardware gestures (verified via Playwright WebKit 26 + synthetic audio/EXIF/touch events).
 
 **Next:** CI run (including the new `cross-engine` Firefox + WebKit matrix) on PR #16 and merge.
->>>>>>> origin/main
 
 ---
 

@@ -1,6 +1,5 @@
 # Release notes
 
-<<<<<<< HEAD
 ## v2.2.0 — December 2026
 
 Memories, for reading every day — not just once.
@@ -36,7 +35,9 @@ Memories, for reading every day — not just once.
 **Days**
 - Click a day to read it right there; ‹ › to the next day you talked; a
   random day; arrow keys move through the calendar.
-=======
+
+---
+
 ## v2.1.1 — November 2026
 
 Faster indexing, cleaner light-theme contrast, and Safari `file://` fixes — still
@@ -64,7 +65,6 @@ one offline file with zero network requests.
 - Continuous integration now runs E2E suites across Chromium, Firefox and WebKit.
 
 ---
->>>>>>> origin/main
 
 ## v2.1.0 — November 2026
 
@@ -196,7 +196,6 @@ nothing leaves the device.
 
 ---
 
-<<<<<<< HEAD
 ## v2.2.0 — 2026 年 12 月
 
 回忆，适合每天看，而不只是看一次。
@@ -223,7 +222,9 @@ nothing leaves the device.
 
 **每一天**
 - 点一天就在原地读；‹ › 到下一个聊过的日子；随便看一天；方向键在日历里移动。
-=======
+
+---
+
 ## v2.1.1 — 2026 年 11 月
 
 更轻快的后台索引、更清晰的浅色对比度，以及 Safari 本地文件修复——依然是完全离线、零网络请求的一个文件。
@@ -242,7 +243,6 @@ nothing leaves the device.
 - CI 现已覆盖 Chromium、Firefox 和 WebKit 三大浏览器引擎的端到端测试。
 
 ---
->>>>>>> origin/main
 
 ## v2.1.0 — 2026 年 11 月
 
