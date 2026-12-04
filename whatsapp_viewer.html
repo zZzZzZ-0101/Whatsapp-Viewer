@@ -2696,8 +2696,13 @@
   .mem-h3.st-all { margin-top: 28px; }
   .mem-wl li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-2); counter-increment: memw; }
   .mem-wl li::before { content: counter(memw); color: var(--text-faint); font-size: 11px; width: 18px; text-align: right; }
+  .mem-wmain { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
   .mem-phrase { flex: 1; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; padding: 0; overflow-wrap: anywhere; }
   .mem-phrase:hover { color: var(--accent-ink, var(--accent-2)); text-decoration: underline; }
+  .mem-why { font-size: 11.5px; color: var(--text-dim); line-height: 1.3; overflow-wrap: anywhere; }
+  .mem-lang-pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
+  .mem-lang-pill { border: 1px solid var(--border); background: var(--panel); color: var(--text-dim); border-radius: 12px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .mem-lang-pill[aria-pressed="true"] { background: var(--accent-fill, var(--accent-2)); border-color: var(--accent-fill, var(--accent-2)); color: #fff; }
   .mem-cal-y { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
   .mem-cal-yn { width: 40px; flex-shrink: 0; font-size: 12px; color: var(--text-dim); padding-top: 16px; }
   .mem-cal-svg { flex: 1; min-width: 0; max-width: 980px; height: auto; display: block; }
@@ -13443,9 +13448,10 @@ function sanitizeChatMeta(raw, report) {
         (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
         (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.photos === undefined || (plain(s.photos) && Object.entries(s.photos).length <= 2000 && Object.entries(s.photos).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.quotes === undefined || (plain(s.quotes) && Object.entries(s.quotes).length <= 2000 && Object.entries(s.quotes).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
-      const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'today', 'lens']);
+      const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'quotes', 'today', 'lens']);
       for (const f of Object.keys(s)) if (known.has(f) && s[f] !== undefined) out.story[f] = s[f];   // in its own order: a backup reads back the same
     } else { delete out.story; bad(); }
   }
@@ -15753,12 +15759,12 @@ function wireRewindCardClicks() {
    ============================================================ */
 const MEM_DAY = 86400000;
 const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-  page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
+  page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   if (typeof resetMemCore === 'function') resetMemCore();
   Object.assign(_mem, { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-    page: 'today', scroll: {}, otd: null, wordsTab: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
+    page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
 function _memDayNo(y, mo, d) { return Math.round(Date.UTC(y, mo, d) / MEM_DAY); }
@@ -16028,6 +16034,11 @@ function memBursts(said, hid, mute, d0) {
 function memLabelBursts(model) {
   const bursts = model.bursts;
   if (!bursts || !bursts.length) return;
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+  if (mc) {
+    for (const b of bursts) b.topics = mc.topics([b.from, b.to], 2, model);
+    return;
+  }
   const msgs = state.messages, N = model.N, D = model.D, d0 = model.d0;
   const hidden = hiddenWords();
   const inBurst = new Uint8Array(D);
@@ -16211,19 +16222,7 @@ function memLLR(k11, k12, k21, k22) {
   return 2 * (xlx(k11) + xlx(k12) + xlx(k21) + xlx(k22) + xlx(n)
     - xlx(k11 + k12) - xlx(k21 + k22) - xlx(k11 + k21) - xlx(k12 + k22));
 }
-/* Not something to list as a phrase (2026-12-04, from a real chat whose
-   "phrases" were 呜呜呜呜, "t t", 呃呃 and single words like 为啥 / 干嘛):
-   the same piece again and again (a repeat: Numbers → Expressions has
-   those), only crying / laughing / filler sounds or single letters, or Han
-   text under three characters (a word, not a phrase). O(words). */
-const _MEM_SOUND = /^(?:[呜嗚哭呃额嗯哦噢喔啊哈呵嘻嘿唉哎]+|[a-z]|t+|q+a*q+|5{2,}|[ah]+|[mh]+|lo+l|x+d+)$/u;
-function _memNotAPhrase(ws) {
-  if (ws.length > 1 && new Set(ws).size === 1) return true;
-  if (ws.every(w => _MEM_SOUND.test(w))) return true;
-  const joined = ws.join('');
-  return ws.length > 1 && _MEM_HAN.test(joined) && /^[\p{Script=Han}]+$/u.test(joined) && [...joined].length < 3;
-}
-const FW_A0 = 1000;
+/* "Our words" — delegates to the unified MemCore Worker engine (45-mem-core.js). */
 function memWords() {
   const gen = dataGen();
   if (_mem.words && _mem.wordsGen === gen) return Promise.resolve(_mem.words);
@@ -16242,283 +16241,13 @@ function memWords() {
   return _mem.job;
 }
 async function _memBuildWords(gen) {
-  const model = memModel();
-  const msgs = state.messages, N = msgs.length;
-  const hidden = hiddenWords();
-  const SLICE = 2000;
-  const yield_ = async (i) => {
-    _mem.pct = Math.round(i / N * 80);
-    const el = document.getElementById('mem-progress');
-    if (el) el.textContent = t('mem.words.reading', { pct: _mem.pct });
-    await yieldToUI();
-    return gen === dataGen();
-  };
-  // Pass 1 — tokenise into one id stream; −1 ends a clause, −2 a message.
-  const ids = new Map(), words = [];
-  let cnt = new Int32Array(4096), stream = new Int32Array(1 << 16), len = 0, tokTotal = 0;
-  const msgOf = [];     // [msgIdx, streamStart] per tokenised message
-  const push = v => { if (len === stream.length) { const g = new Int32Array(len * 2); g.set(stream); stream = g; } stream[len++] = v; };
-  for (let i = 0; i < N; i++) {
-    const m = msgs[i];
-    if (i % SLICE === SLICE - 1 && !(await yield_(i))) return null;
-    if (!_memSaid(m) || m.isDeleted || !m.text) continue;
-    const k = model.msgDay[i] - model.d0;
-    if (k < 0 || k >= model.D || model.hid[k]) continue;
-    msgOf.push(i, len);
-    for (const clause of memTokens(m.text)) {
-      for (const w of clause) {
-        let id = ids.get(w);
-        if (id === undefined) {
-          id = words.length; ids.set(w, id); words.push(w);
-          if (id === cnt.length) { const g = new Int32Array(id * 2); g.set(cnt); cnt = g; }
-        }
-        cnt[id]++; tokTotal++;
-        push(id);
-      }
-      push(-1);
-    }
-    push(-2);
-  }
-  const V = words.length;
-  if (!V) return { recurring: [], parts: [], monthWord: new Map(), tokens: 0 };
-  const STOP = WORD_STOP;
-  const isStop = new Uint8Array(V), isEdge = new Uint8Array(V), okUni = new Uint8Array(V), isHidden = new Uint8Array(V);
-  for (let id = 0; id < V; id++) {
-    const w = words[id];
-    if (STOP.has(w)) isStop[id] = 1;
-    if (_MEM_EDGE_STOP.has(w) || /^\d+$/.test(w)) isEdge[id] = 1;
-    if (hidden && hidden.has(w)) isHidden[id] = 1;
-    const han = _MEM_HAN.test(w);
-    okUni[id] = !isStop[id] && !isHidden[id] && !/^\d+$/.test(w) && (han ? [...w].length >= 2 : w.length >= 3) ? 1 : 0;
-  }
-  // Pass 2 — phrases. Key: unigram = id; bigram = V + a·V + b;
-  // trigram = V + V² + bigramPhrase·V + c (all < 2^53 for V < 4·10⁶).
-  const MIN = 3;
-  const pid = new Map();
-  let pn = 0, pCount = new Int32Array(4096), pMonths = new Int32Array(4096), pLastM = new Int32Array(4096), pA = new Int32Array(4096), pB = new Int32Array(4096), pC = new Int32Array(4096);
-  const grow = () => {
-    const L = pCount.length * 2;
-    const g = a => { const x = new Int32Array(L); x.set(a); return x; };
-    pCount = g(pCount); pMonths = g(pMonths); pLastM = g(pLastM); pA = g(pA); pB = g(pB); pC = g(pC);
-  };
-  const hit = (key, a, b, c, month) => {
-    let p = pid.get(key);
-    if (p === undefined) {
-      p = pn++; pid.set(key, p);
-      if (p === pCount.length) grow();
-      pA[p] = a; pB[p] = b; pC[p] = c; pLastM[p] = -1;
-    }
-    pCount[p]++;
-    if (pLastM[p] !== month) { pLastM[p] = month; pMonths[p]++; }
-    return p;
-  };
-  const okPhrase = (arr) => {
-    if (isEdge[arr[0]] || isEdge[arr[arr.length - 1]]) return false;
-    let content = false;
-    for (const x of arr) { if (isHidden[x] || cnt[x] < MIN) return false; if (!isStop[x]) content = true; }
-    return content;
-  };
-  const monthIdx = i => { const [y, mo] = _memYMD(model.msgDay[i]); return (y - model.months[0].y) * 12 + (mo - model.months[0].mo); };
-  const msgMonth = new Int32Array(msgOf.length / 2);
-  for (let q = 0; q < msgOf.length; q += 2) {
-    const i = msgOf[q], month = msgMonth[q / 2] = monthIdx(i);
-    const s = msgOf[q + 1];
-    let clauseStart = s;
-    for (let x = s; x < len && stream[x] !== -2; x++) {
-      if (stream[x] === -1) { clauseStart = x + 1; continue; }
-      const a = stream[x];
-      hit(a, a, -1, -1, month);
-      if (x - 1 >= clauseStart) {
-        const b0 = stream[x - 1];
-        if (okPhrase([b0, a])) {
-          hit(V + b0 * V + a, b0, a, -1, month);
-          if (x - 2 >= clauseStart) {
-            const c0 = stream[x - 2];
-            if (okPhrase([c0, b0, a])) {
-              const bp0 = pid.get(V + c0 * V + b0);
-              if (bp0 !== undefined) hit(V + V * V + bp0 * V + a, c0, b0, a, month);
-            }
-          }
-        }
-      }
-    }
-    if ((q / 2) % SLICE === SLICE - 1 && !(await yield_(Math.min(N - 1, Math.round(N * (0.5 + q / msgOf.length / 2)))))) return null;
-  }
-  pid.clear();
-  const T = tokTotal;
-  const phraseWords = p => (pC[p] >= 0 ? [pA[p], pB[p], pC[p]] : pB[p] >= 0 ? [pA[p], pB[p]] : [pA[p]]);
-  const phraseText = p => memJoin(phraseWords(p).map(w => words[w]));
-  /* Choosing a short list: a phrase inside a chosen one is skipped; two
-     phrases that overlap ("我们去老" + "去老地方") and occur about as often
-     are one longer phrase, so they are merged ("我们去老地方") instead of
-     shown as fragments. O(k²) for the k ≤ 15 phrases kept. */
-  const pick = (list, cand) => {
-    // Word ids wrapped in commas, so "12,34" never "contains" "2,3".
-    const cw = phraseWords(cand.p), key = ',' + cw.join(',') + ',';
-    for (const x of list) {
-      const xk = ',' + x.ws.join(',') + ',';
-      if (xk.includes(key) || key.includes(xk)) {
-        if (cw.length > x.ws.length && cand.count >= 0.8 * x.count) { x.ws = cw; x.text = memJoin(cw.map(w => words[w])); }
-        return false;
-      }
-      for (let k = Math.min(x.ws.length, cw.length) - 1; k >= 1; k--) {
-        const close = Math.min(cand.count, x.count) >= 0.8 * Math.max(cand.count, x.count);
-        if (!close) break;
-        if (x.ws.slice(-k).join(',') === cw.slice(0, k).join(',')) { x.ws = x.ws.concat(cw.slice(k)); x.text = memJoin(x.ws.map(w => words[w])); return false; }
-        if (cw.slice(-k).join(',') === x.ws.slice(0, k).join(',')) { x.ws = cw.concat(x.ws.slice(k)); x.text = memJoin(x.ws.map(w => words[w])); return false; }
-      }
-    }
-    return true;
-  };
-  const nWords = p => (pC[p] >= 0 ? 3 : pB[p] >= 0 ? 2 : 1);
-  // Phrase id of a 2-word prefix (for trigram G²) — rebuilt from the arrays.
-  const bigramOf = new Map();
-  for (let p = 0; p < pn; p++) if (pB[p] >= 0 && pC[p] < 0) bigramOf.set(pA[p] * V + pB[p], p);
-  // A shorter phrase that almost only ever occurs inside a longer one
-  // ("slider bug" in "the slider bug again") is absorbed by it: O(P).
-  const absorbed = new Uint8Array(pn);
-  const uniOf = new Int32Array(V).fill(-1);
-  for (let p = 0; p < pn; p++) if (pB[p] < 0) uniOf[pA[p]] = p;
-  for (let p = 0; p < pn; p++) {
-    if (pB[p] >= 0 && pC[p] < 0) {           // a word that lives inside one 2-word phrase
-      for (const w of [pA[p], pB[p]]) if (uniOf[w] >= 0 && pCount[p] >= 0.8 * cnt[w]) absorbed[uniOf[w]] = 1;
-    }
-    if (pC[p] < 0) continue;
-    for (const key of [pA[p] * V + pB[p], pB[p] * V + pC[p]]) {
-      const q = bigramOf.get(key);
-      if (q !== undefined && pCount[p] >= 0.8 * pCount[q]) absorbed[q] = 1;
-    }
-  }
-  // "Keeps coming back".
-  const monthsSpan = model.months.length;
-  const minMonths = Math.max(3, Math.ceil(monthsSpan * 0.05));
-  const rec = [];
-  for (let p = 0; p < pn; p++) {
-    const n = nWords(p);
-    if (n < 2 || absorbed[p] || pCount[p] < 4 || pMonths[p] < minMonths) continue;
-    let left, right;
-    if (n === 2) { left = cnt[pA[p]]; right = cnt[pB[p]]; }
-    else { const bp = bigramOf.get(pA[p] * V + pB[p]); left = bp !== undefined ? pCount[bp] : cnt[pA[p]]; right = cnt[pC[p]]; }
-    const k11 = pCount[p], k12 = Math.max(0, left - k11), k21 = Math.max(0, right - k11), k22 = Math.max(0, T - left - right + k11);
-    if (k11 * T <= left * right) continue;     // together less often than chance
-    rec.push({ p, score: memLLR(k11, k12, k21, k22), n });
-  }
-  rec.sort((a, b) => b.score - a.score);
-  const recurring = [];
-  for (const r of rec) {
-    if (recurring.length >= 15) break;
-    const s = phraseText(r.p);
-    if (hidden && hidden.has(s)) continue;
-    if (_memNotAPhrase(phraseWords(r.p).map(w => words[w]))) continue;
-    const cand = { p: r.p, count: pCount[r.p] };
-    if (!pick(recurring, cand)) continue;
-    recurring.push({ text: s, ws: phraseWords(r.p), count: pCount[r.p], months: pMonths[r.p] });
-  }
-  // A phrase made by merging is hidden like any other the reader hid.
-  if (hidden) for (let k = recurring.length - 1; k >= 0; k--) if (hidden.has(recurring[k].text)) recurring.splice(k, 1);
-  // Pass 3 — per year / per person (phrases ≥ 5 times) and per month (words).
-  const yearsList = model.years.map(y => y.y);
-  const people = model.people.slice(0, 12).map(p => p.name);
-  const P = yearsList.length + people.length;
-  const slot = new Int32Array(pn).fill(-1);
-  let sn = 0;
-  for (let p = 0; p < pn; p++) if (pCount[p] >= 5 && (nWords(p) > 1 || okUni[pA[p]])) slot[p] = sn++;
-  const partCnt = new Int32Array(sn * P), partTok = new Float64Array(P);
-  const monthCnt = new Map();     // month·pn + p → count (single words only)
-  const monthTok = new Float64Array(monthsSpan);
-  const personOf = new Map(people.map((n, k) => [n, yearsList.length + k]));
-  // Re-index phrase keys → p for the phrases we count per part (the pass-2
-  // key scheme; a trigram's key goes through its 2-word prefix's id).
-  const keyOf = p => {
-    if (pB[p] < 0) return pA[p];
-    if (pC[p] < 0) return V + pA[p] * V + pB[p];
-    const bp = bigramOf.get(pA[p] * V + pB[p]);
-    return bp === undefined ? -1 : V + V * V + bp * V + pC[p];
-  };
-  const pk = new Map();
-  for (let p = 0; p < pn; p++) if (slot[p] >= 0) { const key = keyOf(p); if (key >= 0) pk.set(key, p); }
-  for (let q = 0; q < msgOf.length; q += 2) {
-    const i = msgOf[q], month = msgMonth[q / 2];
-    const yPart = yearsList.indexOf(model.months[month].y), pPart = personOf.has(msgs[i].sender) ? personOf.get(msgs[i].sender) : -1;
-    let clauseStart = msgOf[q + 1];
-    for (let x = msgOf[q + 1]; x < len && stream[x] !== -2; x++) {
-      if (stream[x] === -1) { clauseStart = x + 1; continue; }
-      const a = stream[x];
-      partTok[yPart]++; if (pPart >= 0) partTok[pPart]++;
-      monthTok[month]++;
-      const p1 = pk.get(a);
-      if (p1 !== undefined) {
-        const s1 = slot[p1] * P;
-        partCnt[s1 + yPart]++; if (pPart >= 0) partCnt[s1 + pPart]++;
-        const mk = month * pn + p1;
-        monthCnt.set(mk, (monthCnt.get(mk) || 0) + 1);
-      }
-      if (x - 1 >= clauseStart) {
-        const p2 = pk.get(V + stream[x - 1] * V + a);
-        if (p2 !== undefined) { const s2 = slot[p2] * P; partCnt[s2 + yPart]++; if (pPart >= 0) partCnt[s2 + pPart]++; }
-        if (x - 2 >= clauseStart) {
-          const bp = bigramOf.get(stream[x - 2] * V + stream[x - 1]);
-          const p3 = bp === undefined ? undefined : pk.get(V + V * V + bp * V + a);
-          if (p3 !== undefined) { const s3 = slot[p3] * P; partCnt[s3 + yPart]++; if (pPart >= 0) partCnt[s3 + pPart]++; }
-        }
-      }
-    }
-    if ((q / 2) % SLICE === SLICE - 1 && !(await yield_(Math.round(N * 0.9)))) return null;
-  }
-  const allTok = T;
-  const parts = [];
-  const rankPart = (k, label, kind) => {
-    const tp = partTok[k], tr = allTok - tp;
-    if (tp < 50 || tr < 50) return;
-    const list = [];
-    for (let p = 0; p < pn; p++) {
-      const s = slot[p];
-      if (s < 0 || absorbed[p]) continue;
-      const a = partCnt[s * P + k];
-      if (a < 4) continue;
-      const b = pCount[p] - a;
-      if (a / tp <= b / tr) continue;
-      // Log-odds with an informative Dirichlet prior (Monroe, Colaresi & Quinn
-      // 2008, "Fightin' Words"): the prior is the chat itself (α_w ∝ how often
-      // the whole chat says it), so a word said 5 times by one person no
-      // longer outranks one said 300 times mostly by them; z ≥ 3.29 is
-      // z ≥ 1.96 (p < 0.05, as in the paper). O(1) per phrase.
-      const aw = FW_A0 * pCount[p] / allTok;
-      const delta = Math.log((a + aw) / (tp + FW_A0 - a - aw)) - Math.log((b + aw) / (tr + FW_A0 - b - aw));
-      const g = delta / Math.sqrt(1 / (a + aw) + 1 / (b + aw));
-      if (g < 1.96) continue;                 // |z| > 1.96, as Monroe et al. show
-      if (_memNotAPhrase(phraseWords(p).map(w => words[w]))) continue;
-      list.push({ p, g, a, ratio: (a / tp) / ((b + 0.5) / tr) });
-    }
-    list.sort((x, y) => y.g - x.g);
-    const items = [];
-    for (const it of list) {
-      if (items.length >= 10) break;
-      const text = phraseText(it.p);
-      if (hidden && hidden.has(text)) continue;
-      if (!pick(items, { p: it.p, count: it.a })) continue;
-      items.push({ text, ws: phraseWords(it.p), count: it.a, ratio: it.ratio });
-    }
-    if (hidden) for (let k = items.length - 1; k >= 0; k--) if (hidden.has(items[k].text)) items.splice(k, 1);
-    if (items.length) parts.push({ kind, label, items });
-  };
-  if (yearsList.length > 1) yearsList.forEach((y, k) => rankPart(k, String(y), 'year'));
-  if (people.length > 1) people.forEach((n, k) => rankPart(yearsList.length + k, n, 'person'));
-  // A word for each month: the most over-represented single word (≥ 3 times).
-  const best = new Map();
-  for (const [key, a] of monthCnt) {
-    if (a < 3) continue;
-    const month = Math.floor(key / pn), p = key - month * pn;
-    const tp = monthTok[month], tr = allTok - tp, b = pCount[p] - a;
-    if (!tp || !tr || a / tp <= b / tr) continue;
-    const g = memLLR(a, b, tp - a, tr - b);
-    const cur = best.get(month);
-    if (!cur || g > cur.g) best.set(month, { g, p });
-  }
-  const monthWord = new Map();
-  for (const [month, v] of best) monthWord.set(month, words[pA[v.p]]);
+  const mc = await memCore();
+  if (!mc || gen !== dataGen()) return null;
   _mem.pct = 100;
-  return { recurring, parts, monthWord, tokens: allTok };
+  // Upgrade burst topic labels on the current model to unified MemCore topics
+  const model = _mem.model;
+  if (model && _mem.gen === gen) memLabelBursts(model);
+  return mc.toMemWords(_mem.wordsLang || 'all');
 }
 
 /* ---- Memories UI ----
@@ -16918,6 +16647,9 @@ function memStoryPicks(model) {
     const from = fresh.length ? fresh : pool;
     return from[Math.floor(rnd() * from.length)];
   };
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+  const dayQuotes = !newDay && !fixed && st.quotes && typeof st.quotes === 'object' ? st.quotes : null;
+  const quotesToday = {};
   const out = new Map(), shown = [];
   for (const y of model.years) for (const mon of y.months) {
     if (!mon.said) continue;
@@ -16927,7 +16659,8 @@ function memStoryPicks(model) {
     if (!fixed) {
       const rnd = _mulberry32(cyrb53(`${state.chatId}|${today}|${memMonthKey(mon)}`));
       if (!pick.pinned && mon.quotePool.length) {
-        const lenses = [['busy', mon.quotePool, 3]];
+        const busyPool = (mc && mon.quotePool.length > 5) ? mc.salientMoments(mon.quotePool, 5) : mon.quotePool;
+        const lenses = [['busy', busyPool, 3]];
         // This date in that month (the nearest day with words, ±3).
         const last = new Date(Date.UTC(mon.y, mon.mo + 1, 0)).getUTCDate();
         const want = _memDayNo(mon.y, mon.mo, Math.min(dom, last));
@@ -16944,8 +16677,11 @@ function memStoryPicks(model) {
         let r = rnd() * lenses.reduce((s, l) => s + l[2], 0), lens = lenses[0];
         for (const l of lenses) { if ((r -= l[2]) < 0) { lens = l; break; } }
         pick.lens = lens[0];
-        pick.q = choose(lens[1], rnd);
+        const keptQ = dayQuotes && dayQuotes[memMonthKey(mon)] !== undefined && byFp ? byFp.get(dayQuotes[memMonthKey(mon)]) : undefined;
+        if (keptQ !== undefined && model.quotable(keptQ) && lens[0] === 'busy') pick.q = keptQ;
+        else pick.q = choose(lens[1], rnd);
         if (lens[0] === 'first') pick.firstKey = firsts.find(f => f.idx === pick.q).key;
+        if (pick.q >= 0) quotesToday[memMonthKey(mon)] = fpKey(pick.q);
       }
       const photos = mon.photoPool.filter(i => hasMedia(state.messages[i].attachment));
       const kept = dayPhotos && dayPhotos[memMonthKey(mon)] !== undefined ? byFp.get(dayPhotos[memMonthKey(mon)]) : undefined;
@@ -16959,7 +16695,7 @@ function memStoryPicks(model) {
   }
   // Remember the new day's wall once (only its first render of the day).
   if (newDay && meta) {
-    meta.story = { ...st, day: today, seen, shown, photos: photosToday };
+    meta.story = { ...st, day: today, seen, shown, photos: photosToday, quotes: quotesToday };
     dbUpdate(meta.chatId, r => { r.story = meta.story; });
   }
   return out;
@@ -16991,9 +16727,20 @@ function memPageWords() {
   w.parts.forEach((p, k) => tabs.push({ key: 'p' + k, label: p.kind === 'year' ? p.label : (getResolvedDisplayName(p.label) || p.label) }));
   if (!tabs.some(x => x.key === _mem.wordsTab)) _mem.wordsTab = 'all';
   if (tabs.length > 1) h += '<div class="mem-tabs" role="tablist">' + tabs.map(x => `<button type="button" class="mem-tab" role="tab" aria-selected="${x.key === _mem.wordsTab}" data-mem-tab="words:${x.key}">${_ME(x.label)}</button>`).join('') + '</div>';
+  if (w.isBilingual) {
+    const curL = _mem.wordsLang || 'all';
+    h += '<div class="mem-lang-pills" role="group">' +
+      [['all', 'mem.lang.all'], ['zh', 'mem.lang.zh'], ['en', 'mem.lang.en']]
+        .map(([k, lk]) => `<button type="button" class="mem-lang-pill" aria-pressed="${curL === k}" data-mem-words-lang="${k}">${_ME(t(lk))}</button>`)
+        .join('') + '</div>';
+  }
   let title, items, stat;
-  const row = (it, st) => `<li><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(t('mem.words.searchIt'))}">${_ME(it.text)}</button>` +
-    `<span class="mem-dim">${_ME(st(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</li>`;
+  const row = (it, st, showWhy) => {
+    const tip = it.why ? `${it.why} · ${t('mem.words.searchIt')}` : t('mem.words.searchIt');
+    const whyHtml = showWhy && it.why ? `<span class="mem-why">${_ME(it.why)}</span>` : '';
+    return `<li><span class="mem-wmain"><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(tip)}">${_ME(it.text)}</button>${whyHtml}</span>` +
+      `<span class="mem-dim">${_ME(st(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</li>`;
+  };
   const ratio = it => '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
   if (_mem.wordsTab === 'all') {
     /* The whole chat on one page (2026-12-04: one list felt thin): what
@@ -17002,7 +16749,7 @@ function memPageWords() {
        opens its full list. */
     const recur = it => t('mem.words.recurringStat', { n: it.count.toLocaleString(), m: it.months.toLocaleString() });
     h += `<div class="an-card mem-words"><h4>${_ME(t('mem.words.recurring'))}</h4>`;
-    h += w.recurring.length ? '<ol class="mem-wl mem-wl-2">' + w.recurring.map(it => row(it, recur)).join('') + '</ol>' : `<div class="mem-empty">${_ME(t('mem.words.none'))}</div>`;
+    h += w.recurring.length ? '<ol class="mem-wl mem-wl-2">' + w.recurring.map(it => row(it, recur, true)).join('') + '</ol>' : `<div class="mem-empty">${_ME(t('mem.words.none'))}</div>`;
     h += '</div>';
     const group = (kind, titleKey, max) => {
       const ps = w.parts.map((p, k) => ({ p, k })).filter(x => x.p.kind === kind);
@@ -17011,7 +16758,7 @@ function memPageWords() {
       for (const { p, k } of ps.slice(0, kind === 'person' ? 6 : 30)) {
         const name = p.kind === 'year' ? p.label : (getResolvedDisplayName(p.label) || p.label);
         g += `<div class="an-card mem-words mem-wcol"><h4><button type="button" class="mem-link" data-mem-tab="words:p${k}">${_ME(name)} →</button></h4>` +
-          '<ol class="mem-wl">' + p.items.slice(0, max).map(it => row(it, ratio)).join('') + '</ol></div>';
+          '<ol class="mem-wl">' + p.items.slice(0, max).map(it => row(it, ratio, false)).join('') + '</ol></div>';
       }
       return g + '</div>';
     };
@@ -17026,7 +16773,7 @@ function memPageWords() {
   }
   h += `<div class="an-card mem-words"><h4>${_ME(title)}</h4>`;
   if (!items.length) h += `<div class="mem-empty">${_ME(t('mem.words.none'))}</div>`;
-  else h += '<ol class="mem-wl mem-wl-2">' + items.map(it => row(it, stat)).join('') + '</ol>';
+  else h += '<ol class="mem-wl mem-wl-2">' + items.map(it => row(it, stat, false)).join('') + '</ol>';
   h += '</div>';
   return h + `<p class="mem-note">${_ME(t('mem.words.note'))}</p>`;
 }
@@ -17439,6 +17186,13 @@ function memGoTo(idx, day) {
     if (d.memTab !== undefined) {
       const [which, key] = d.memTab.split(':');
       if (which === 'words') _mem.wordsTab = key; else _mem.colTab = key;
+      const y = body.scrollTop; renderMemPage(); body.scrollTop = y;
+      return;
+    }
+    if (d.memWordsLang !== undefined) {
+      _mem.wordsLang = d.memWordsLang;
+      const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+      if (mc) { _mem.words = mc.toMemWords(_mem.wordsLang); _mem.wordsGen = dataGen(); }
       const y = body.scrollTop; renderMemPage(); body.scrollTop = y;
       return;
     }
@@ -36729,22 +36483,29 @@ function _memCoreRun(input, onProgress) {
   }
   const activePh = [];
   const phKeyToSlot = new Map();
+  const ph4Slot = new Map();
   for (let i = 0; i < ph.length; i++) {
     const x = ph[i];
     if (x.gone || x.zw || x.cut || !x.sig || x.n[0] < MIN) continue;
     const sl = activeU.length + activePh.length;
     activePh.push(i);
     const t = x.toks;
-    let k = -1;
-    if (t.length === 2) k = V + t[0] * V + t[1];
-    else if (t.length === 3) { const bp = p2(t[0], t[1]); if (bp !== undefined) k = V + V * V + bp * V + t[2]; }
-    if (k >= 0) phKeyToSlot.set(k, sl);
+    if (t.length === 2) {
+      phKeyToSlot.set(V + t[0] * V + t[1], sl);
+    } else if (t.length === 3) {
+      const bp = p2(t[0], t[1]);
+      if (bp !== undefined) phKeyToSlot.set(V + V * V + bp * V + t[2], sl);
+    } else if (t.length === 4) {
+      const tp3 = p3(t[0], t[1], t[2]);
+      if (tp3 !== undefined) ph4Slot.set(tp3 * V + t[3], sl);
+    }
   }
   const S_TOT = activeU.length + activePh.length;
   const partCnt = new Int32Array(S_TOT * PART_N);
   const partTok = new Float64Array(PART_N);
   const monthCnt = new Map();
   const monthTok = new Float64Array(Math.max(1, M_months));
+  const hasPh4 = ph4Slot.size > 0;
   function runPartPass() {
     let q = 0, yp = msgYear[0], pp = msgSender[0] < P_N ? Y_N + msgSender[0] : -1, mo = msgMonth[0], cs = 0;
     for (let x = 0; x < len; x++) {
@@ -36783,6 +36544,15 @@ function _memCoreRun(input, onProgress) {
             const base = sp3 * PART_N;
             if (yp >= 0) partCnt[base + yp]++;
             if (pp >= 0) partCnt[base + pp]++;
+          }
+          if (hasPh4 && x - 3 >= cs) {
+            const tp3 = p3(stream[x - 3], stream[x - 2], stream[x - 1]);
+            const sp4 = tp3 === undefined ? undefined : ph4Slot.get(tp3 * V + v);
+            if (sp4 !== undefined) {
+              const base = sp4 * PART_N;
+              if (yp >= 0) partCnt[base + yp]++;
+              if (pp >= 0) partCnt[base + pp]++;
+            }
           }
         }
       }
@@ -37886,9 +37656,9 @@ function _mcBuildView(raw, hidden) {
     return _mcBalanceByLang(items, raw.langTokens, k, lang);
   };
 
-  // Query: topics(range = [fromDay, toDay], k) — fast Monroe log-odds over messages in range
-  const topics = (range, k = 3) => {
-    const model = memModel();
+  // Query: topics(range = [fromDay, toDay], k, modelArg) — fast Monroe log-odds over messages in range
+  const topics = (range, k = 3, modelArg) => {
+    const model = modelArg || memModel();
     const [fromD, toD] = range;
     const msgs = state.messages;
     const cur = new Map();
@@ -37934,7 +37704,7 @@ function _mcBuildView(raw, hidden) {
       if (z >= 1.8) scored.push({ text: wp.head, key, z, count: a });
     }
     scored.sort((a, b) => b.z - a.z);
-    return scored.slice(0, k);
+    return scored.slice(0, k).map(x => x.text);
   };
 
   // Query: salientMoments(candIdxs, k) — LexRank (10 power iterations) + MMR diversity over L3 vectors

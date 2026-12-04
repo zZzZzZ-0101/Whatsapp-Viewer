@@ -1943,22 +1943,29 @@ function _memCoreRun(input, onProgress) {
   }
   const activePh = [];
   const phKeyToSlot = new Map();
+  const ph4Slot = new Map();
   for (let i = 0; i < ph.length; i++) {
     const x = ph[i];
     if (x.gone || x.zw || x.cut || !x.sig || x.n[0] < MIN) continue;
     const sl = activeU.length + activePh.length;
     activePh.push(i);
     const t = x.toks;
-    let k = -1;
-    if (t.length === 2) k = V + t[0] * V + t[1];
-    else if (t.length === 3) { const bp = p2(t[0], t[1]); if (bp !== undefined) k = V + V * V + bp * V + t[2]; }
-    if (k >= 0) phKeyToSlot.set(k, sl);
+    if (t.length === 2) {
+      phKeyToSlot.set(V + t[0] * V + t[1], sl);
+    } else if (t.length === 3) {
+      const bp = p2(t[0], t[1]);
+      if (bp !== undefined) phKeyToSlot.set(V + V * V + bp * V + t[2], sl);
+    } else if (t.length === 4) {
+      const tp3 = p3(t[0], t[1], t[2]);
+      if (tp3 !== undefined) ph4Slot.set(tp3 * V + t[3], sl);
+    }
   }
   const S_TOT = activeU.length + activePh.length;
   const partCnt = new Int32Array(S_TOT * PART_N);
   const partTok = new Float64Array(PART_N);
   const monthCnt = new Map();
   const monthTok = new Float64Array(Math.max(1, M_months));
+  const hasPh4 = ph4Slot.size > 0;
   function runPartPass() {
     let q = 0, yp = msgYear[0], pp = msgSender[0] < P_N ? Y_N + msgSender[0] : -1, mo = msgMonth[0], cs = 0;
     for (let x = 0; x < len; x++) {
@@ -1997,6 +2004,15 @@ function _memCoreRun(input, onProgress) {
             const base = sp3 * PART_N;
             if (yp >= 0) partCnt[base + yp]++;
             if (pp >= 0) partCnt[base + pp]++;
+          }
+          if (hasPh4 && x - 3 >= cs) {
+            const tp3 = p3(stream[x - 3], stream[x - 2], stream[x - 1]);
+            const sp4 = tp3 === undefined ? undefined : ph4Slot.get(tp3 * V + v);
+            if (sp4 !== undefined) {
+              const base = sp4 * PART_N;
+              if (yp >= 0) partCnt[base + yp]++;
+              if (pp >= 0) partCnt[base + pp]++;
+            }
           }
         }
       }
@@ -3100,9 +3116,9 @@ function _mcBuildView(raw, hidden) {
     return _mcBalanceByLang(items, raw.langTokens, k, lang);
   };
 
-  // Query: topics(range = [fromDay, toDay], k) — fast Monroe log-odds over messages in range
-  const topics = (range, k = 3) => {
-    const model = memModel();
+  // Query: topics(range = [fromDay, toDay], k, modelArg) — fast Monroe log-odds over messages in range
+  const topics = (range, k = 3, modelArg) => {
+    const model = modelArg || memModel();
     const [fromD, toD] = range;
     const msgs = state.messages;
     const cur = new Map();
@@ -3148,7 +3164,7 @@ function _mcBuildView(raw, hidden) {
       if (z >= 1.8) scored.push({ text: wp.head, key, z, count: a });
     }
     scored.sort((a, b) => b.z - a.z);
-    return scored.slice(0, k);
+    return scored.slice(0, k).map(x => x.text);
   };
 
   // Query: salientMoments(candIdxs, k) — LexRank (10 power iterations) + MMR diversity over L3 vectors
