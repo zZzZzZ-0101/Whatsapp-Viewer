@@ -59,6 +59,15 @@
                                              dbq), Manglish (walau / wah lau,
                                              tapau / dabao), mixed lines read
                                              "我们 makan 先" and found by a tap
+                                         X22 the word model (43-word-model.js):
+                                             a coined name (阿胖) and a pet
+                                             name (胖胖) are words, never
+                                             grammar; set expressions (事情
+                                             太多了, 我也是) are phrases; a
+                                             sentence frame filled from 256
+                                             combinations gives no phrase and
+                                             no learnt word; 加班了 is 加班;
+                                             TT / QAQ / 555 / 呜呜 are crying
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -180,7 +189,10 @@ await scenario('X5 emoji only', Array.from({ length: 120 }, (_, k) => L(at(2025,
 await scenario('X6 Chinese + Japanese', Array.from({ length: 90 }, (_, k) => L(at(2024, 5, 1 + (k % 28), 20, k % 59), k % 2 ? '小明' : '美玲', ['我们去老地方吃饭吧', '今天好累啊', '明天见啦', 'カレーを食べたい', '哈哈哈哈', '好好好'][k % 6])), {}, async page => {
   const r = await engine(page);
   const ph = r.all.phrases.map(x => x[0]), w = r.all.words.map(x => x[0]);
-  check('X6 a Chinese phrase is found and written without spaces', ph.some(p => /^我们去老地方/.test(p)), JSON.stringify(ph));
+  // Five words and 吧 are longer than a phrase (2–4 words): the whole line is
+  // a message sent again and again, written as sent.
+  const sn = r.all.sent.map(x => x[0]);
+  check('X6 a Chinese line is found and written without spaces', [...ph, ...sn].some(p => /^我们去老地方/.test(p)), JSON.stringify([ph, sn]));
   check('X6 single characters and particles are not words', !w.some(x => [...x].length < 2) && !w.includes('啊'), JSON.stringify(w));
   check('X6 哈哈哈哈 is a laugh, 好好好 a repeat', r.all.laughs.n === 15 && r.all.repeats.some(x => x[0] === '好好好' && x[1] === 15), JSON.stringify([r.all.laughs, r.all.repeats]));
 });
@@ -549,6 +561,45 @@ console.log('\nX21  Chinese and English, with extra care');
   const found = await page.evaluate(() => state.matches.length);
   check('X21 a tap on it finds all 12 messages', found === 12, String(found));
   check('X21 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X22 */
+console.log('\nX22  the word model: words, phrases and grammar learnt from the chat');
+{
+  // A seeded random sentence frame: who × how × does × what, 4⁴ = 256 ways,
+  // each said ~6 times — the shape of grammar, never a phrase. Around it,
+  // the set things two people say, and the names they call each other.
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const SUBJ = ['我', '你', '她', '阿胖'], ADV = ['也', '就', '还', '都'], VERB = ['想', '去', '买', '吃'], NOUN = ['火锅', '奶茶', '电影', '寿司'];
+  const texts = [];
+  for (let i = 0; i < 1500; i++) texts.push(pick(SUBJ) + pick(ADV) + pick(VERB) + pick(NOUN));
+  const SET = [['事情太多了', 40], ['我也是', 40], ['晚安胖胖', 40], ['胖胖在吗', 20], ['阿胖到了吗', 20], ['加班了', 30], ['今天又加班', 20],
+    ['TT', 10], ['QAQ', 8], ['呜呜呜', 10], ['555', 6]];
+  // Half of each set expression inside a longer message (a whole message is
+  // listed under "sent again and again", not Phrases).
+  const LEAD = ['唉，', '好吧，', '真的，', '嗯嗯，', '哎呀，'];
+  for (const [tx, n] of SET) for (let i = 0; i < n; i++) texts.push(i % 2 && n >= 40 ? pick(LEAD) + tx : tx);
+  for (let i = texts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [texts[i], texts[j]] = [texts[j], texts[i]]; }
+  const lines = texts.map((tx, k) => L(new Date(2023, 0, 1 + Math.floor(k * 700 / texts.length), 8 + (k % 13), k % 60), k % 2 ? 'Ana' : 'Ben', tx));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r = (await engine(page)).all;
+  const raw = await page.evaluate(() => { const x = _mem.wsRaw; return { learnt: x.learnt.map(y => y[0]), little: [...x.learntLittle.keys()].filter(i => x.learntLittle[i]).map(i => x.words[i]) }; });
+  const W = r.words.map(x => x[0]), P = r.phrases.map(x => x[0]);
+  check('X22 阿胖 (no dictionary has it) is learnt and is a word', raw.learnt.includes('阿胖') && W.includes('阿胖'), JSON.stringify([raw.learnt.slice(0, 12), W.slice(0, 12)]));
+  check('X22 胖胖 and 阿胖 are never grammar ("little words")', !raw.little.includes('胖胖') && !raw.little.includes('阿胖'), JSON.stringify(raw.little));
+  check('X22 set expressions are phrases: 事情太多了 (40), 我也是 (40), 晚安胖胖 (40)',
+    ['事情太多了', '我也是', '晚安胖胖'].every(k => r.phrases.some(x => x[0] === k && x[1] === 40)), JSON.stringify(r.phrases.map(x => [x[0], x[1]])));
+  const frame = new RegExp(`^(${SUBJ.join('|')})(${ADV.join('|')})?(${VERB.join('|')})(${NOUN.join('|')})?`);
+  check('X22 the sentence frame (阿胖还买奶茶…) gives no phrase', !P.some(p => frame.test(p) && p !== '我也是'), JSON.stringify(P));
+  check('X22 …and no learnt word (你也说-like pieces are words in a row)', !raw.learnt.some(w => /^(我|你|她)(也|就|还|都)/.test(w) || /^(也|就|还|都)(想|去|买|吃)/.test(w)), JSON.stringify(raw.learnt));
+  check('X22 加班了 is 加班 (50), not a phrase', !P.includes('加班了') && r.words.some(x => x[0] === '加班' && x[1] === 50), JSON.stringify([P, r.words.find(x => x[0] === '加班')]));
+  check('X22 TT / QAQ / 呜呜呜 / 555 are crying (34), never words', r.cries.n === 34 && !W.some(w => /^(tt|qaq|555|呜+)$/i.test(w)), JSON.stringify([r.cries, W.slice(0, 20)]));
+  check('X22 the chat\'s phrase list shows nothing said fewer than 3 times', r.phrases.every(x => x[1] >= 3), JSON.stringify(r.phrases));
+  check('X22 no page error', v.errors.length === 0, v.errors.join(' | '));
   await v.browser.close();
 }
 

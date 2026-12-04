@@ -605,7 +605,7 @@
   .mem-peek[hidden] { display: none; }
   .an-card.mem-peek { margin-top: 12px; }
   .mem-peek-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .mem-peek-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
+  .mem-peek-t, .mem-mcal-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
   .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
   .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
   .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }

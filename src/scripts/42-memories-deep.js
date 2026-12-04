@@ -528,7 +528,7 @@ function memMonthCal(model) {
   // One tab stop: the open day if it is in this month, else its first day with messages.
   let tabDay = -1;
   for (let d = 1; d <= days; d++) { const n = first + d - 1, k = n - model.d0; if (k >= 0 && k < model.D && model.said[k] && !model.hid[k]) { if (tabDay < 0 || n === _mem.peekDay) tabDay = n; } }
-  let h = `<div class="an-card mem-mcal" id="mem-mcal"><div class="mem-peek-h">${nav(prev, 'mem.cal.prev', '‹')}<div class="mem-peek-t"><b>${_ME(memMonthLabel(y, mo, true))}</b></div>${nav(next, 'mem.cal.next', '›')}</div>` +
+  let h = `<div class="an-card mem-mcal" id="mem-mcal"><div class="mem-peek-h">${nav(prev, 'mem.cal.prev', '‹')}<div class="mem-mcal-t"><b>${_ME(memMonthLabel(y, mo, true))}</b></div>${nav(next, 'mem.cal.next', '›')}</div>` +
     `<div class="mem-mcal-g" role="group" aria-label="${_ME(memMonthLabel(y, mo, true))}">` +
     [0, 1, 2, 3, 4, 5, 6].map(k => `<div class="mem-mcal-wd" aria-hidden="true">${_ME(wdFmt.format(new Date(2024, 0, 1 + k)))}</div>`).join('');
   for (let k = 0; k < off; k++) h += '<div class="mem-mcal-pad" aria-hidden="true"></div>';

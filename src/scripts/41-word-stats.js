@@ -123,6 +123,10 @@ const _WS_WORD = /#?[\p{L}\p{N}][\p{L}\p{M}\p{N}']*/gu;
 const _WS_LAUGH = /^(?:(?:bw|mw|mu)?a?(?:h+[aeio]+){2,}h*|(?:a+h+){2,}a*|h{3,}|(?:x+i+){2,}|l+o+l+(?:o+l+)*[sz]*|lmf?a+o+|rofl+(?:mao)?|x+d+|xswl|23{3,})$/u;
 const _WS_HANLAUGH = /[哈呵嘻嘿]{2,}|嘎{2,}|笑死|笑哭/g;
 const _WS_WHOLELAUGH = /^[\s(（]*[草笑噗]{1,3}[\s)）!！。.~～]*$/;   // a message that is only 草 / 笑 / 噗
+/* Crying, by its pattern: TT / T_T / QAQ / QwQ, 555 and 呜呜 / 嘤嘤 (Chinese),
+   huhu (Malay). An expression of its own, never a word. */
+const _WS_CRY = /^(?:t+_*t+|qaq|qwq|5{3,}|(?:hu){2,}h?)$/u;
+const _WS_HANCRY = /[呜嘤]{2,}/g;
 const _WS_LAUGHMOJI = /\u{1F602}|\u{1F923}|\u{1F606}|\u{1F639}/gu;      // 😂 🤣 😆 😹
 /* Laughs in one message, by the same rules as the word engine (the Laughs
    tile and the side-by-side table use it, so the numbers agree). O(length). */
@@ -161,15 +165,13 @@ const _WS_STOP = new Set(('i\'m im i\'ve i\'ll i\'d you\'re you\'ve you\'ll it\'
   'ha ok okk oki okie okies okey kk k would could there here because cause cos coz gonna wanna gotta like oh ah eh uh um hmm hmmm mm u ur r ya yah yea yeh ' +
   'something anything nothing much many every ever may might must shall while yet would\'ve got min mins sec secs hr hrs am pm ' +
   'yup yep ye yo also too let me ' +
-  '我的 你的 他的 她的 就是 还是 没有 不是 一下 现在 然后 知道 觉得 已经 这样 那样 一样 的话 时候 不要 不会 可能 应该 真的 这么 那么 还有 其实 而且 或者 一起 有点 一点 只是 只有 是不是 有没有 要不要 ' +
-  '这些 那些 这里 那里 这边 那边 这样子 那样子 怎么样 什么样 一直 一定 好像 可是 不过 还好 那就 那我 所以说 就好 就行 一个 一些 有些 有个 一次 很多 好多 这种 那种 ' +
+  // Chinese: the closed classes only (pronouns with 的, demonstratives and
+  // measure words, conjunctions, modal verbs, question words, the replies
+  // that are only "yes / ok"). Every open word — and the generic ones like
+  // 也是, 事情, 感觉 — is judged by the model (43-word-model.js, L4), not here.
+  '我的 你的 他的 她的 我们的 就是 还是 没有 不是 然后 已经 这样 那样 一样 的话 不要 不会 可能 应该 可以 还有 其实 而且 或者 只是 只有 是不是 有没有 要不要 ' +
+  '这些 那些 这里 那里 这边 那边 这个 那个 哪个 这样子 那样子 怎么 什么 怎么样 什么样 为什么 一直 一定 可是 不过 但是 因为 所以 所以说 如果 虽然 那就 一个 一些 有些 有个 一次 这种 那种 自己 大家 别人 ' +
   '嗯嗯 哦哦 好吧 对啊 是啊 对呀 是的 对的 好呀 好啊 行吧 是吗 对吗 好不好 ' +
-  // Generic Chinese that every chat says (2026-12-04, from a real chat's list:
-  // 也是 都是 我也 之前 意思 事情 问题 感觉 led "what you say most").
-  '也是 都是 我也 你也 他也 也不 也有 也没 都不 都没 都有 之前 之后 以前 以后 意思 事情 问题 东西 感觉 不知道 可以 因为 所以 但是 如果 虽然 ' +
-  '怎么 什么 为什么 自己 别人 大家 那个 这个 哪个 时间 地方 有人 不行 不用 需要 开始 出来 起来 一般 比较 非常 好像 原来 本来 刚刚 刚才 ' +
-  '马上 还没 直接 反正 不然 这样 的时候 我是 你是 他是 是我 是你 我就 你就 就会 我要 你要 不了 我在 你在 在那 有个 没什么 我觉得 你觉得 ' +
-  '一天 每天 那天 有时候 怎么办 怎么了 这次 上次 下次 部分 方面 情况 那边 一会 一会儿 一样 不一样 差不多 ' +
   '我哋 你哋 佢哋 系咪 唔系 咁样 而家 嘅话 点解 乜嘢 边度 边个 咁多 啲嘢 有冇 系唔系 唔使 唔好').split(' '));
 /* Words WORD_STOP leaves out that are what a chat is about here: 谢谢 counts
    as "thanks" does, 明天 as "tomorrow". */
@@ -223,15 +225,6 @@ const _WS_LEX_SRC = 'tomorrow:tmr,tmrw,tmrow,tmrrw,tmro,tmoro,tomoro,tomorow,tom
   // Chinese (keys in Simplified: Traditional text is folded first)
   '谢谢:3q|拜拜:掰掰|对不起:dbq|不好意思:bhys|牛逼:nb,niubi,牛b,牛批,牛哔|没问题:冇问题|没有:木有|有没有:有木有|' +
   '什么:神马|怎么:肿么|这样子:酱紫|同学:童鞋|非常:灰常|好的:好滴,好哒|是的:是滴|么么哒:么么,么么么|哈喽:哈罗,哈啰|亲爱的:亲爱哒,亲爱滴';
-/* Chinese chat words the segmenter's dictionary does not have, so it cuts
-   them into single characters (没事 → 没 | 事, 么么哒 → 么 | 么 | 哒, 唔该 →
-   唔 | 该): put back together when the pieces stand next to each other, the
-   longest first. Colloquial Mandarin, internet words and Cantonese. A word
-   the segmenter already keeps whole is not touched. */
-const _WS_ZH_JOIN = new Set(('没事 没事儿 晚点 早点 亲爱的 亲爱哒 亲爱滴 么么哒 么么 么么么 有木有 木有 酱紫 肿么 神马 绝绝子 哈喽 哈罗 哈啰 好滴 好哒 是滴 ' +
-  '童鞋 灰常 抱抱 亲亲 想你 好想你 在干嘛 干嘛 干啥 咋了 咋办 啥事 啥时候 没啥 为啥 加油鸭 冲鸭 好嘞 好叻 收到 打工人 干饭 干饭人 ' +
-  '唔该 唔该晒 冇问题 冇事 冇得 冇钱 佢哋 我哋 你哋 而家 系咪 唔系 点解 乜嘢 边度 边个 咁样 有冇 唔使 唔好 早晨 食饭 返屋企 搞掂 好嘢 ' +
-  '钟意 靓仔 靓女 得闲 收工 犀利 好掂 饮茶 咁多 系唔系 唔紧要 牛批 牛哔').split(' '));
 let _wsLex = null;
 function _wsLexMap() {
   if (_wsLex) return _wsLex;
@@ -452,8 +445,31 @@ async function _wsBuild(gen) {
   const shown = people.length > 1 ? people.slice(0, 3) : [];
   const groupOf = new Map(shown.map((p, g) => [p, g]));
 
+  // ---- The chat's own word model (43-word-model.js): first read every
+  // Chinese run the way the counting below will see it (no laughs, no
+  // repeats, Simplified), and learn its words from them. ----
+  let wm = null;
+  {
+    const runs = [];
+    let chars = 0;
+    for (let i = 0; i < N && chars < 4e6; i++) {
+      if ((i & 255) === 255 && !(await slice(Math.round(i / N * 15)))) return null;
+      const raw = ok(i);
+      if (!raw || !_WS_SEGSCRIPT.test(raw)) continue;
+      let s = raw.normalize('NFC');
+      if (s.indexOf('\u3000') >= 0 || /[\uFF01-\uFF5E]/.test(s)) s = s.replace(_WS_FULLWIDTH, _wsHalf);
+      if (_WS_WHOLELAUGH.test(s)) continue;
+      s = _foldT2S(s.toLowerCase().replace(_WS_HANLAUGH, ' , ').replace(/(\p{Script=Han})\1{2,}/gu, ' , '));
+      for (const part of s.split(_WS_CLAUSE)) { _WM_HANRUN.lastIndex = 0; let m; while ((m = _WM_HANRUN.exec(part))) { runs.push(m[0]); chars += m[0].length; } }
+    }
+    wm = await wmLearn(runs, seg, () => slice(-1));
+    if (gen !== dataGen()) return null;
+  }
+
   const laughs = _wsCtr(), smash = _wsCtr(), repeats = _wsCtr(), stretched = _wsCtr(), particles = _wsCtr(), emoji = _wsCtr(), combos = _wsCtr();
-  const laughN = [0, 0, 0, 0], smashN = [0, 0, 0, 0];   // all, then per person
+  const laughN = [0, 0, 0, 0], smashN = [0, 0, 0, 0], cryN = [0, 0, 0, 0];   // all, then per person
+  const cries = _wsCtr();
+  const cryAt = (g, k) => { _wsAdd(cries, g, k); cryN[0]++; if (g >= 0) cryN[g + 1]++; };
   const laughAt = (g, k) => { _wsAdd(laughs, g, k); laughN[0]++; if (g >= 0) laughN[g + 1]++; };
   const wordStretched = new Set();
   // @mentions by name ("@Mei Ling"): the names of this chat, longest first.
@@ -472,11 +488,11 @@ async function _wsBuild(gen) {
   const sids = new Map(), sStr = [], sType = [];
   // sType: 0 the same word in another script form (謝謝), 1 a lexicon short form (tmr), 2 a word the chat's own merges took in (cats).
   const sidOf = (s, type) => { let k = sids.get(s); if (k === undefined) { k = sStr.length; sids.set(s, k); sStr.push(s); sType.push(type); } return k; };
-  const msgG = [];                           // group of each tokenised message (−1: someone else)
+  const msgG = [], msgDayOf = [];            // group of each tokenised message (−1: someone else), its day
   const sentRec = [];                        // short messages: [g, ids, how each was written, emoji]
 
   for (let i = 0; i < N; i++) {
-    if ((i & 63) === 63 && !(await slice(Math.round(i / N * 80)))) return null;   // slices of ~25 ms, whatever the text
+    if ((i & 63) === 63 && !(await slice(15 + Math.round(i / N * 65)))) return null;   // slices of ~25 ms, whatever the text
     const raw = ok(i);
     if (!raw) continue;
     const g = groupOf.has(msgs[i].sender) ? groupOf.get(msgs[i].sender) : -1;
@@ -521,10 +537,11 @@ async function _wsBuild(gen) {
     let sT = s;
     if (_WS_SEGSCRIPT.test(s)) {
       s = s.replace(_WS_HANLAUGH, m => { laughAt(g, m); return ' , '; });
+      s = s.replace(_WS_HANCRY, m => { cryAt(g, m); return ' , '; });
       s = s.replace(/(\p{Script=Han})\1{2,}/gu, (m, c) => { _wsAdd(repeats, g, c + c + c); return ' , '; });
       sT = _foldT2S(s);                      // one character for one: the reader's spelling is at the same place
     }
-    msgG.push(g);
+    msgG.push(g); msgDayOf.push(model.msgDay[i]);
     const sIds = short ? [] : null, sSf = short ? [] : null;
     let sWords = 0;
     const partsO = s.split(_WS_CLAUSE), partsT = sT === s ? partsO : sT.split(_WS_CLAUSE);
@@ -534,18 +551,11 @@ async function _wsBuild(gen) {
       if (!pt.trim()) continue;
       const tk = [], sf = [];                // the key's basis (folded) and the reader's spelling
       if (seg && _WS_SEGSCRIPT.test(pt)) {
+        // Chinese by the chat's own model (its learnt words, then Viterbi);
+        // without enough Chinese to learn from, the browser's dictionary.
         const at = [];
-        for (const x of seg.segment(pt)) if (x.isWordLike) { tk.push(x.segment); at.push(x.index); }
-        // Chat words the dictionary cut apart, put back (longest first, only
-        // pieces that touch): O(tokens · 4).
-        for (let a = 0; a < tk.length; a++) {
-          if (!_WS_ONECHAR.test(tk[a]) && tk[a].length > 2) continue;
-          for (let L = Math.min(4, tk.length - a); L >= 2; L--) {
-            let j = '', touch = true;
-            for (let k = a; k < a + L; k++) { if (k > a && at[k] !== at[k - 1] + tk[k - 1].length) { touch = false; break; } j += tk[k]; }
-            if (touch && _WS_ZH_JOIN.has(j)) { tk.splice(a, L, j); at.splice(a + 1, L - 1); break; }
-          }
-        }
+        if (wm && /\p{Script=Han}/u.test(pt)) { for (const x of wmSegment(wm, seg, pt)) { tk.push(x.segment); at.push(x.index); } }
+        else for (const x of seg.segment(pt)) if (x.isWordLike) { tk.push(x.segment); at.push(x.index); }
         for (let k = 0; k < tk.length; k++) sf.push(po.substr(at[k], tk[k].length));
       } else {
         _WS_WORD.lastIndex = 0;
@@ -559,8 +569,9 @@ async function _wsBuild(gen) {
       for (let ti = 0; ti < tk.length; ti++) {
         const w0 = tk[ti];
         if (!w0) continue;
-        if (_WS_LAUGH.test(w0) || (w0.length >= 6 && _wsSmash(w0))) {
+        if (_WS_LAUGH.test(w0) || _WS_CRY.test(w0.toLowerCase()) || (w0.length >= 6 && _wsSmash(w0))) {
           if (_WS_LAUGH.test(w0)) laughAt(g, w0);
+          else if (_WS_CRY.test(w0.toLowerCase())) cryAt(g, w0.toLowerCase());
           else { _wsAdd(smash, g, w0); smashN[0]++; if (g >= 0) smashN[g + 1]++; }
           if (sIds) { sIds.push(idOf(_wsFold(w0))); sSf.push(null); }
           endRun(); prev = ''; reps = 1; push(-1, -1); continue;     // a laugh ends a phrase
@@ -713,6 +724,58 @@ async function _wsBuild(gen) {
     isFunc[id] = _WS_FUNC.has(w) || _MEM_EDGE_STOP.has(w) ? 1 : 0;
     okWord[id] = !stop && !_WS_PARTICLES.has(w) && (!_WS_NUMISH.test(w) || w === '666') && !_WS_ONECHAR.test(w) && !_WS_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
   }
+  if (!(await slice(-1))) return null;
+  // ---- L4 (43-word-model.js): little words, learnt — no information about
+  // when they are said, and never said alone — and L6: how evenly each word
+  // is spread over the chat (1 − DP). For the W ≤ 4,000 words said most, over
+  // B ≤ 400 periods of equal length: O(T + W·B). ----
+  const even = new Float32Array(V).fill(1), learntLittle = new Uint8Array(V);
+  {
+    const cand = [];
+    for (let id = 0; id < V; id++) if (up[id] === id && df[0][id] >= 5 && !isStop[id]) cand.push(id);
+    cand.sort((a, b) => df[0][b] - df[0][a]);
+    cand.length = Math.min(cand.length, 4000);
+    const W = cand.length, slot = new Int32Array(V).fill(-1);
+    cand.forEach((id, k) => { slot[id] = k; });
+    const span = Math.max(1, model.D), B = Math.max(1, Math.min(400, span));
+    const gram = new Uint8Array(V);
+    for (let id = 0; id < V; id++) if (_WS_ONECHAR.test(words[id]) && wmClosed(words[id])) gram[id] = 1;
+    const counts = new Float64Array(W * B), tot = new Float64Array(B), alone = new Int32Array(W), dfw = new Int32Array(W);
+    const lastQ = new Int32Array(W).fill(-1), aloneQ = new Int32Array(W).fill(-1);
+    let q = 0, b = Math.min(B - 1, Math.floor((msgDayOf[0] - model.d0) * B / span)), inClause = 0, only = -1;
+    // …and how often it ends a clause: grammar leads into something (觉得 …,
+    // 知道 …), a thing is where a sentence stops (想吃火锅).
+    const occK = new Int32Array(W), endK = new Int32Array(W);
+    const endClause = () => { if (inClause === 1 && only >= 0 && aloneQ[only] !== q) { aloneQ[only] = q; alone[only]++; } if (only >= 0) endK[only]++; inClause = 0; only = -1; };
+    for (let x = 0; x < len; x++) {
+      if ((x & 0x3FFFF) === 0x3FFFF && !(await slice(-1))) return null;
+      const v = stream[x];
+      if (v === -2) { endClause(); q++; if (q < msgDayOf.length) b = Math.min(B - 1, Math.floor((msgDayOf[q] - model.d0) * B / span)); continue; }
+      if (v === -1) { endClause(); continue; }
+      tot[b]++;
+      const k = slot[v];
+      // Grammar characters (吧, 了, 吗…) do not stop a word being said on its
+      // own: 太好了吧 and 睡了吗 are 太好了 and 睡了 alone.
+      if (!gram[v]) { inClause++; only = k; if (k >= 0) occK[k]++; }
+      if (k < 0 || lastQ[k] === q) continue;
+      lastQ[k] = q; dfw[k]++;
+      counts[k * B + b]++;
+    }
+    const lw = wmLittleWords(counts, tot, alone, dfw, B);
+    // The spread test judges Chinese dictionary words only: English grammar
+    // is the closed class above, and a word this chat coined (the model
+    // learnt it: 阿胖, 我们俩) or a person's name is its own by definition.
+    const coined = new Set(wm ? wm.found.map(x => x[0]) : []);
+    const nameish = new Set(state.senders.flatMap(n => [n, getResolvedDisplayName(n) || n]).map(n => String(n).toLowerCase()));
+    for (let k = 0; k < W; k++) {
+      const id = cand[k], w = words[id];
+      even[id] = lw.even[k];
+      // AA reduplication of an open character (胖胖, 宝宝) is how Chinese makes
+      // a pet name or a fond word: never grammar.
+      const little = wmClosed(w) || (lw.little[k] && endK[k] < 0.1 * occK[k] && /^\p{Script=Han}+$/u.test(w) && !coined.has(w) && !nameish.has(w) && !/^(\p{Script=Han})\1$/u.test(w));
+      if (little && !_WS_KEEP.has(w)) { learntLittle[id] = 1; okWord[id] = 0; isFunc[id] = 1; }
+    }
+  }
   if (!(await slice(86))) return null;
 
   // Phrases: document frequency (once per message), Apriori-pruned. Keys
@@ -780,10 +843,61 @@ async function _wsBuild(gen) {
     }
     if (!(await slice(-1))) return null;
   }
+  // L5 (43-word-model.js): freedom at both ends. A phrase that is a piece
+  // of a longer one has the same word beside it nearly every time ("我 还" —
+  // always 以为 after it): the entropy of its left and right neighbours, a
+  // clause edge counting as a new neighbour each time. One more pass, only
+  // for the phrases seen in ≥ MIN messages: O(T · 3).
+  const nbL = new Map(), nbR = new Map(), occN = new Map(), wholeN = new Map();
+  // …and how often each word ends a clause: a phrase is a whole thing to say,
+  // so it cannot end on a word that (almost) never ends one — 阿胖已经, 我们俩有点
+  // are the start of something, not a phrase. Learnt from this chat, O(T).
+  const tokN = new Int32Array(V), endN = new Int32Array(V), startN = new Int32Array(V), partic = new Uint8Array(V);
+  for (let id = 0; id < V; id++) if (_WS_PARTICLES.has(words[id])) partic[id] = 1;
+  {
+    let edge = 0;
+    const note = (m, p, v) => { let x = m.get(p); if (!x) m.set(p, (x = new Map())); x.set(v, (x.get(v) || 0) + 1); };
+    let cs = 0;
+    for (let x = 0; x < len; x++) {
+      if ((x & 0xFFFF) === 0xFFFF && !(await slice(-1))) return null;
+      const v = stream[x];
+      if (v < 0) { cs = x + 1; continue; }
+      tokN[v]++;
+      if (x + 1 >= len || stream[x + 1] < 0 || partic[stream[x + 1]]) endN[v]++;
+      if (x === cs) startN[v]++;
+      for (let n = 2; n <= 4 && x - cs + 1 >= n; n++) {
+        let p;
+        if (n === 2) p = p2(stream[x - 1], v);
+        else if (n === 3) { const ab = p2(stream[x - 2], stream[x - 1]); p = ab === undefined ? undefined : K[3].get(ab * V + v); }
+        else { const abc = p3(stream[x - 3], stream[x - 2], stream[x - 1]); p = abc === undefined ? undefined : K[4].get(abc * V + v); }
+        if (p === undefined) break;
+        if (PH.n[0][p] < MIN) continue;
+        // A sentence particle after it (…吃饭吧, …busy啦) closes the clause: an edge.
+        const lE = x - n < cs, rE = !(x + 1 < len && stream[x + 1] >= 0) || partic[stream[x + 1]] === 1;
+        note(nbL, p, lE ? -(++edge) : stream[x - n]);
+        note(nbR, p, rE ? -(++edge) : stream[x + 1]);
+        occN.set(p, (occN.get(p) || 0) + 1);
+        if (lE && rE) wholeN.set(p, (wholeN.get(p) || 0) + 1);
+      }
+    }
+  }
+  const entropy = m => { if (!m) return 0; let t = 0, h = 0; for (const c of m.values()) t += c; for (const c of m.values()) h -= c / t * Math.log(c / t); return h; };
   stream = null; sstream = null;
-  const phraseOk = toks => {
-    if (_WS_START_EDGE.has(words[toks[0]]) || _WS_END_EDGE.has(words[toks[toks.length - 1]])) return false;
-    return toks.some(v => !isFunc[v]);
+  // A phrase holds at least one open word (not grammar, not a little word
+  // the model learnt) and does not end on a particle (图书馆吧 is 图书馆).
+  const phraseOk = (toks, p) => {
+    const last = words[toks[toks.length - 1]];
+    if (toks.length === 2 && words[toks[0]].length > 1 && last.length === 1 && wmClosed(last)) return false;   // 加班了 is 加班
+    // A whole clause most times it is said (我也是, 事情太多了, me too) is a set
+    // expression, whatever words it is made of.
+    if (!_WS_PARTICLES.has(last) && (wholeN.get(p) || 0) >= 0.5 * (occN.get(p) || 1) && (occN.get(p) || 0) >= MIN) return true;
+    if (_WS_START_EDGE.has(words[toks[0]]) || _WS_END_EDGE.has(last) || _WS_PARTICLES.has(last)) return false;
+    const z = toks[toks.length - 1];
+    if (/\p{Script=Han}$/u.test(last) && tokN[z] >= 20 && endN[z] < 0.03 * tokN[z]) return false;
+    // …nor start on one that never starts one (哦 / 了 / 啦 + what follows).
+    const a = toks[0], first = words[a];
+    if (/^\p{Script=Han}/u.test(first) && tokN[a] >= 20 && startN[a] < 0.03 * tokN[a]) return false;
+    return toks.some(v => !isFunc[v] && !isStop[v] && !wmClosed(words[v]));
   };
   // Only the phrases that can be shown are kept (the rest, and the key maps,
   // are let go): each with its counts, cohesion and, for 3–4 words, the two
@@ -791,20 +905,36 @@ async function _wsBuild(gen) {
   const keep = new Int32Array(PH.toks.length).fill(-1), ph = [];
   for (let p = 0; p < PH.toks.length; p++) {
     if ((p & 4095) === 4095 && !(await slice(-1))) return null;
-    if (PH.n[0][p] < MIN || !phraseOk(PH.toks[p])) continue;
+    if (PH.n[0][p] < MIN || !phraseOk(PH.toks[p], p)) continue;
     const toks = PH.toks[p], n0 = PH.n[0][p];
     // Normalised PMI over messages: log(p(phrase) / Π p(word)) / ((n−1)·−log p(phrase)), in [0, 1].
     let lp = Math.log(n0 / M), li = 0;
     for (const v of toks) li += Math.log(Math.max(df[0][v], n0) / M);
     const coh = lp < 0 ? Math.max(0, Math.min(1, (lp - li) / ((toks.length - 1) * -lp))) : 1;
+    // Said more often than chance would put its parts together: the t-score
+    // of a collocation (Church & Hanks 1991), (observed − expected) / √observed
+    // ≥ 1.96 (p < 0.05, as Our words), against the split that explains it best — the
+    // phrase cut in two halves meeting independently, E = max over cuts of
+    // n(left)·n(right)/M (the same minimum split as the word model's L2).
+    // A sentence pattern filled with every noun (阿胖想 + 加班) or two set
+    // phrases in a row (为啥 + 事情太多了) is no more than its halves.
+    const nOf = tk => { if (tk.length === 1) return df[0][tk[0]]; const q = pidOf(tk); return q === undefined ? 0 : PH.n[0][q]; };
+    let E = 0;
+    for (let k = 1; k < toks.length; k++) E = Math.max(E, nOf(toks.slice(0, k)) * nOf(toks.slice(k)) / M);
+    // …and its words hold together (normalised PMI ≥ 0.15): a sentence frame
+    // filled from a few thousand combinations can pass a test at 5 % by
+    // chance alone; its words barely attract each other (NPMI ≈ 0.05).
+    const sig = (n0 - E) / Math.sqrt(n0) >= 1.96 && coh >= 0.15;
     keep[p] = ph.length;
     // Two Han characters the segmenter keeps apart but the chat keeps
     // together, again and again (a pet name, 没事, 唔该…): a word of the chat's
     // own, listed under Words, not Phrases. Cohesion is what tells a word
-    // from two words that happen to meet (新词发现).
-    const zw = toks.length === 2 && _WS_ONECHAR.test(words[toks[0]]) && _WS_ONECHAR.test(words[toks[1]]) && /\p{Script=Han}/u.test(words[toks[0]] + words[toks[1]]) &&
+    // from two words that happen to meet (新词发现). Only without the word
+    // model (too little Chinese to learn from): the model has already cut.
+    const zw = !wm && toks.length === 2 && _WS_ONECHAR.test(words[toks[0]]) && _WS_ONECHAR.test(words[toks[1]]) && /\p{Script=Han}/u.test(words[toks[0]] + words[toks[1]]) &&
       coh >= 0.5 && !(isFunc[toks[0]] && isFunc[toks[1]]) && !stopW(words[toks[0]] + words[toks[1]]) && !_WS_PARTICLES.has(words[toks[1]]);
-    ph.push({ toks, n: [n0, PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1, coh, vs: PH.vars.get(p) || null, gone: false, zw });
+    const free = Math.min(entropy(nbL.get(p)), entropy(nbR.get(p)));
+    ph.push({ toks, n: [n0, PH.n[1][p], PH.n[2][p], PH.n[3][p]], l: -1, r: -1, coh, free, cut: free < Math.min(0.9, 0.45 * Math.log(Math.max(2, n0))), sig, vs: PH.vars.get(p) || null, gone: false, zw });
   }
   for (const x of ph) {
     if (x.toks.length < 3) continue;
@@ -883,7 +1013,8 @@ async function _wsBuild(gen) {
     sShow.set(key, _wsHead(key, (sent.all.get(key) || 0) - other, vs));
   }
   _mem.wsPct = 100;
-  return { V, words, ids, up, df, okWord, wShow, ph, shown, sent, sShow, emoji, combos, laughs, laughN, smash, smashN, repeats, stretched, particles, MIN };
+  return { V, words, ids, up, df, okWord, wShow, ph, shown, sent, sShow, emoji, combos, laughs, laughN, smash, smashN, cries, cryN, repeats, stretched, particles, MIN,
+    even, learntLittle, learnt: wm ? wm.found.slice(0, 200) : [] };
 }
 
 /* The lists, with the words the reader left out (✕) taken away: words,
@@ -891,7 +1022,7 @@ async function _wsBuild(gen) {
    [shown, count, {q: what a tap searches, vars, apart, fam, hide}].
    O(V log V + c·L). */
 function _wsBoards(raw, hidden) {
-  const { V, words, ids, up, df, okWord, wShow, ph, shown, sent, sShow, emoji, combos, laughs, laughN, smash, smashN, repeats, stretched, particles, MIN } = raw;
+  const { V, words, ids, up, df, okWord, wShow, ph, shown, sent, sShow, emoji, combos, laughs, laughN, smash, smashN, cries, cryN, repeats, stretched, particles, MIN } = raw;
   const hidId = new Uint8Array(V);
   for (const w of hidden) for (const k of [w, _wsKeyOfWord(w)]) { const id = ids.get(k); if (id !== undefined) hidId[up[id]] = 1; }
   const skip = k => hidden.has(k);
@@ -906,21 +1037,33 @@ function _wsBoards(raw, hidden) {
     if (!ok[p]) return;
     for (const sub of [x.l, x.r]) if (sub >= 0 && x.n[0] >= 0.75 * ph[sub].n[0]) inside[sub] = 1;
   });
+  // A Chinese word said ≥ 75 % of the time inside one phrase that is shown
+  // (说得 in 你说得对, 吃饭 in 吃饭了吗) is a piece of that phrase, where the
+  // segmenter's cut is a guess; a word written with spaces round it is the
+  // writer's own word, and stays (shiok in "wah so shiok"): O(c·L).
+  const wordIn = new Uint8Array(V);
+  ph.forEach((x, p) => {
+    if (!ok[p] || inside[p] || x.zw || x.cut || !x.sig || x.n[0] < MIN) return;
+    for (const v of x.toks) if (x.n[0] >= 0.75 * df[0][v] && /^\p{Script=Han}+$/u.test(words[v])) wordIn[v] = 1;
+  });
   const byKey = new Map(ph.map((x, p) => [x.toks.join(','), p]));
   const sentLine = (gi, [k, n]) => line(k, n, sShow.get(k));
   const board = (gi) => {
     const c = df[gi];
     const w = [];
     for (let id = 0; id < V; id++) {
-      if (!okWord[id] || hidId[id] || c[id] < (gi ? 2 : MIN)) continue;
+      if (!okWord[id] || hidId[id] || wordIn[id] || c[id] < (gi ? 2 : MIN)) continue;
       const sh = wShow.get(id);
       if (sh && hidden.has(sh.head)) continue;
       w.push(id);
     }
-    w.sort((a, b) => c[b] - c[a] || (words[a] < words[b] ? -1 : 1));
+    // L6: messages × √(evenness over time) — a word said for years before one
+    // pasted on a single day; the count shown stays the messages.
+    const rk = id => c[id] * Math.sqrt(Math.max(0.05, raw.even[id]));
+    w.sort((a, b) => rk(b) - rk(a) || (words[a] < words[b] ? -1 : 1));
     // The chat's own Chinese words (two characters the dictionary keeps
     // apart), in their place by count: O(c + k log k).
-    const wl = w.slice(0, gi ? 15 : 80).map(id => [c[id], line(words[id], c[id], wShow.get(id))]);
+    const wl = w.slice(0, gi ? 15 : 80).map(id => [rk(id), line(words[id], c[id], wShow.get(id))]);
     for (let p = 0; p < ph.length; p++) if (ph[p].zw && ok[p] && ph[p].n[gi] >= (gi ? 2 : MIN)) wl.push([ph[p].n[gi], line(ph[p].key, ph[p].n[gi], ph[p].show)]);
     wl.sort((a, b) => b[0] - a[0]);
     const sm = gi ? sent.by[gi - 1] : sent.all;
@@ -929,7 +1072,7 @@ function _wsBoards(raw, hidden) {
     // Phrases by messages × cohesion (longer ones a little ahead).
     const weight = p => ph[p].n[gi] * (1 + 0.25 * (ph[p].toks.length - 2)) * (0.35 + ph[p].coh);
     const ranked = [];
-    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && !ph[p].zw && ph[p].n[gi] >= MIN) ranked.push(p);
+    for (let p = 0; p < ph.length; p++) if (ok[p] && !inside[p] && !ph[p].zw && !ph[p].cut && ph[p].sig && ph[p].n[gi] >= MIN) ranked.push(p);
     ranked.sort((a, b) => weight(b) - weight(a));
     // Families: phrases that differ only in their last word ("see you
     // tomorrow / later / soon") are one line, "see you …", with each ending.
@@ -947,6 +1090,10 @@ function _wsBoards(raw, hidden) {
       const hp = byKey.get(k), sum = members.reduce((s, p) => s + ph[p].n[gi], 0);
       const pre = ph[members[0]].toks.slice(0, -1), preText = _wsJoin(pre.map(v => words[v]));
       if (hidden.has(preText)) continue;
+      // In Chinese the shared start must be a phrase in its own right (it
+      // passed the tests above: an open word, ends where a clause can end) —
+      // 她等 … / 我们俩已经 … are the start of a sentence, not a family.
+      if (hp === undefined && /\p{Script=Han}/u.test(preText)) continue;
       members.forEach(p => inFam.add(p));
       if (hp !== undefined) inFam.add(hp);
       const n = Math.max(sum, hp !== undefined ? ph[hp].n[gi] : 0);
@@ -978,6 +1125,7 @@ function _wsBoards(raw, hidden) {
       combos: _wsTop(pick(combos), 8, 2),
       laughs: { n: laughN[gi], top: _wsTop(pick(laughs), 6) },
       smash: { n: smashN[gi], top: _wsTop(pick(smash), 3) },
+      cries: { n: cryN[gi], top: _wsTop(pick(cries), 4) },
       repeats: _wsTop(pick(repeats), 8, 2, skip),
       stretched: _wsTop(pick(stretched), 8, 2, skip),
       particles: _wsTop(pick(particles), 8, MIN, skip),
@@ -1019,6 +1167,7 @@ function _wsBody(b, tab) {
   }
   let h = '';
   if (b.laughs.n) h += `<h4 class="st-sub">${_ME(t('st.say.laughs', { n: b.laughs.n.toLocaleString() }))}</h4>` + _wsList(b.laughs.top, { hide: false });
+  if (b.cries.n) h += `<h4 class="st-sub">${_ME(t('st.say.cries', { n: b.cries.n.toLocaleString() }))}</h4>` + _wsList(b.cries.top, { hide: false });
   if (b.smash.n) h += `<h4 class="st-sub">${_ME(t('st.say.smash', { n: b.smash.n.toLocaleString() }))}</h4>` + _wsList(b.smash.top, { hide: false });
   if (b.repeats.length) h += `<h4 class="st-sub">${_ME(t('st.say.repeats'))}</h4>` + _wsList(b.repeats);
   if (b.stretched.length) h += `<h4 class="st-sub">${_ME(t('st.say.stretched'))}</h4>` + _wsList(b.stretched);

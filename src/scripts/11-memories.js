@@ -739,11 +739,11 @@ async function _memBuildWords(gen) {
       // 2008, "Fightin' Words"): the prior is the chat itself (α_w ∝ how often
       // the whole chat says it), so a word said 5 times by one person no
       // longer outranks one said 300 times mostly by them; z ≥ 3.29 is
-      // p < 0.001. O(1) per phrase.
+      // z ≥ 1.96 (p < 0.05, as in the paper). O(1) per phrase.
       const aw = FW_A0 * pCount[p] / allTok;
       const delta = Math.log((a + aw) / (tp + FW_A0 - a - aw)) - Math.log((b + aw) / (tr + FW_A0 - b - aw));
       const g = delta / Math.sqrt(1 / (a + aw) + 1 / (b + aw));
-      if (g < 3.29) continue;
+      if (g < 1.96) continue;                 // |z| > 1.96, as Monroe et al. show
       if (_memNotAPhrase(phraseWords(p).map(w => words[w]))) continue;
       list.push({ p, g, a, ratio: (a / tp) / ((b + 0.5) / tr) });
     }
@@ -1162,8 +1162,12 @@ function memStoryPicks(model) {
   const newDay = !fixed && st.day !== today;
   if (newDay && Array.isArray(st.shown)) seen = seen.concat(st.shown).slice(-STORY_SEEN_MAX);
   const seenSet = new Set(seen);
+  // The day's photos, as first drawn: what is learnt about the photos later
+  // that day (42-memories-deep.js) changes tomorrow's wall, not today's.
+  const dayPhotos = !newDay && !fixed && st.photos && typeof st.photos === 'object' ? st.photos : null;
+  const photosToday = {};
   let byFp = null;
-  if (Object.keys(pins).length) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
+  if (Object.keys(pins).length || dayPhotos) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
   const choose = (pool, rnd) => {
     const fresh = pool.filter(i => !seenSet.has(fpKey(i)));
     const from = fresh.length ? fresh : pool;
@@ -1199,7 +1203,10 @@ function memStoryPicks(model) {
         if (lens[0] === 'first') pick.firstKey = firsts.find(f => f.idx === pick.q).key;
       }
       const photos = mon.photoPool.filter(i => hasMedia(state.messages[i].attachment));
-      if (photos.length) pick.p = choose(memPhotoChoices(photos), rnd);   // moments before screenshots (42-memories-deep.js)
+      const kept = dayPhotos && dayPhotos[memMonthKey(mon)] !== undefined ? byFp.get(dayPhotos[memMonthKey(mon)]) : undefined;
+      if (kept !== undefined && photos.includes(kept)) pick.p = kept;
+      else if (photos.length) pick.p = choose(memPhotoChoices(photos), rnd);   // moments before screenshots (42-memories-deep.js)
+      if (pick.p >= 0) photosToday[memMonthKey(mon)] = fpKey(pick.p);
     }
     if (pick.q >= 0 && !pick.pinned) shown.push(fpKey(pick.q));
     if (pick.p >= 0) shown.push(fpKey(pick.p));
@@ -1207,7 +1214,7 @@ function memStoryPicks(model) {
   }
   // Remember the new day's wall once (only its first render of the day).
   if (newDay && meta) {
-    meta.story = { ...st, day: today, seen, shown };
+    meta.story = { ...st, day: today, seen, shown, photos: photosToday };
     dbUpdate(meta.chatId, r => { r.story = meta.story; });
   }
   return out;

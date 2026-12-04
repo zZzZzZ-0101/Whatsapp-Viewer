@@ -351,9 +351,11 @@ function sanitizeChatMeta(raw, report) {
         (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
         (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
         (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.photos === undefined || (plain(s.photos) && Object.entries(s.photos).length <= 2000 && Object.entries(s.photos).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
-      for (const f of ['day', 'shown', 'seen', 'pins', 'today', 'lens']) if (s[f] !== undefined) out.story[f] = s[f];
+      const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'today', 'lens']);
+      for (const f of Object.keys(s)) if (known.has(f) && s[f] !== undefined) out.story[f] = s[f];   // in its own order: a backup reads back the same
     } else { delete out.story; bad(); }
   }
   if (out.keepsake !== undefined) {
