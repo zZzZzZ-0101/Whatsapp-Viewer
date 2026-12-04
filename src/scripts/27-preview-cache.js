@@ -9,7 +9,8 @@
        albums, Memories) — JPEG, at most PREVIEW_W px wide, ~15–30 KB;
      - each photo's real width and height (so a reopened chat gives every
        photo its exact box before it loads: nothing moves under the reader);
-     - the photo-copies search's 16×16 fingerprint (so it is instant later).
+     - the photo-copies search's fingerprint (16×16 + 32×32 grey, colour)
+       (so it is instant later).
    Full photos (the chat, the full-screen viewer, downloads) still come from
    the export, at full quality.
    Forgotten by itself: a chat's previews go when it hasn't been opened for
@@ -151,14 +152,14 @@ async function _pvMake(name) {
 
 /* ---- the photo-copies fingerprint ---- */
 /* A fingerprint kept from an earlier search. One from before the colour
-   cells (2026-11-27) is not used: the picture is read once more, and the
-   fuller one replaces it. */
+   cells (2026-11-27) or the finer 32×32 grid (2026-12-04) is not used: the
+   picture is read once more, and the fuller one replaces it. */
 async function cachedCopyThumb(name) {
   const rec = await _pvGet(name);
-  return rec && rec.g && rec.c ? { g: rec.g, c: rec.c, ar: rec.ar, size: rec.size, w: rec.cw || 0, h: rec.ch || 0 } : null;
+  return rec && rec.g && rec.c && rec.f && rec.f.length === COPY_FINE * COPY_FINE ? { g: rec.g, c: rec.c, f: rec.f, ar: rec.ar, size: rec.size, w: rec.cw || 0, h: rec.ch || 0 } : null;
 }
 function storeCopyThumb(name, th) {
-  if (th) _pvMerge(name, { g: th.g, c: th.c, ar: th.ar, size: th.size, cw: th.w, ch: th.h });
+  if (th) _pvMerge(name, { g: th.g, c: th.c, f: th.f, ar: th.ar, size: th.size, cw: th.w, ch: th.h });
 }
 
 /* ---- voice-note waveform peaks cache (32 Uint8 peaks + duration) ---- */

@@ -297,7 +297,13 @@ function sanitizeSettings(raw, report) {
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
   if (raw.copyRule !== undefined) {
     const r = raw.copyRule;
-    if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && [60, 300, 1800, 86400].includes(r.win) && typeof r.same === 'boolean') out.copyRule = { level: r.level, win: r.win, same: r.same };
+    // The windows are COPY_WINDOWS (25): 10 s, 30 s, 1 minute. 5 minutes,
+    // 30 minutes and a day were offered until 2026-12-04 (Lai: "one minute is
+    // the maximum"): a rule saved with one of them keeps its level and person
+    // choice and falls back to the default window — a migration, not damage.
+    const WINS = [10, 30, 60], OLD_WINS = [300, 1800, 86400];
+    if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && (WINS.includes(r.win) || OLD_WINS.includes(r.win)) && typeof r.same === 'boolean')
+      out.copyRule = { level: r.level, win: WINS.includes(r.win) ? r.win : DEFAULT_SETTINGS.copyRule.win, same: r.same };
     else bad();
   }
   for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel', 'autoHideCopies', 'resumeReading']) {
