@@ -35,6 +35,49 @@
                                              the cloud = the engine's words;
                                              the year keeps focus at its ends;
                                              a removed bookmark doesn't return
+                                         X20 hard text (2026-12-04, round 2):
+                                             a forwarded text counts once;
+                                             tmr / tmrw / tomorrow, thx / tks /
+                                             tq, 謝謝 / 谢谢, cafe / café, cats,
+                                             definately are one word each (and
+                                             never cat / cut, new / news, bad /
+                                             bed, though / through); laughs by
+                                             pattern (xixi, xswl, 233333, 哈哈,
+                                             笑死, 草…); keyboard smash; 5pm,
+                                             $20, google.com not words, #tbt
+                                             one; "see you …" one family; a
+                                             tap searches every spelling;
+                                             "not the same word" and back
+                                         X21 Chinese and English with extra
+                                             care (Lai: "I only care about
+                                             Chinese and English"): words the
+                                             segmenter cuts apart (没事, 么么哒,
+                                             唔该晒), the chat's own new words
+                                             (阿胖), 555 / 呜呜 are crying not
+                                             laughs, full-width ｏｋ, 666,
+                                             Chinese slang spellings (冇问题,
+                                             dbq), Manglish (walau / wah lau,
+                                             tapau / dabao), mixed lines read
+                                             "我们 makan 先" and found by a tap
+                                         X22 the word model (43-word-model.js):
+                                             a coined name (阿胖) and a pet
+                                             name (胖胖) are words, never
+                                             grammar; set expressions (事情
+                                             太多了, 我也是) are phrases; a
+                                             sentence frame filled from 256
+                                             combinations gives no phrase and
+                                             no learnt word; 加班了 is 加班;
+                                             TT / QAQ / 555 / 呜呜 are crying
+                                         X23 motion (44-motion.js) and the year
+                                             in the app's own colours: at rest
+                                             in an automated browser; with it
+                                             on, a ghost that leaves, counts
+                                             that end on their number, the
+                                             quiz kept, a 1080 × 1350 picture,
+                                             the theme circle; the year wears
+                                             the theme (its background, text
+                                             ≥ 4.5 : 1 light and dark), a
+                                             doodle per card drawn in
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -156,7 +199,10 @@ await scenario('X5 emoji only', Array.from({ length: 120 }, (_, k) => L(at(2025,
 await scenario('X6 Chinese + Japanese', Array.from({ length: 90 }, (_, k) => L(at(2024, 5, 1 + (k % 28), 20, k % 59), k % 2 ? '小明' : '美玲', ['我们去老地方吃饭吧', '今天好累啊', '明天见啦', 'カレーを食べたい', '哈哈哈哈', '好好好'][k % 6])), {}, async page => {
   const r = await engine(page);
   const ph = r.all.phrases.map(x => x[0]), w = r.all.words.map(x => x[0]);
-  check('X6 a Chinese phrase is found and written without spaces', ph.some(p => /^我们去老地方/.test(p)), JSON.stringify(ph));
+  // Five words and 吧 are longer than a phrase (2–4 words): the whole line is
+  // a message sent again and again, written as sent.
+  const sn = r.all.sent.map(x => x[0]);
+  check('X6 a Chinese line is found and written without spaces', [...ph, ...sn].some(p => /^我们去老地方/.test(p)), JSON.stringify([ph, sn]));
   check('X6 single characters and particles are not words', !w.some(x => [...x].length < 2) && !w.includes('啊'), JSON.stringify(w));
   check('X6 哈哈哈哈 is a laugh, 好好好 a repeat', r.all.laughs.n === 15 && r.all.repeats.some(x => x[0] === '好好好' && x[1] === 15), JSON.stringify([r.all.laughs, r.all.repeats]));
 });
@@ -216,7 +262,9 @@ await scenario('X12 calls', [
 });
 await scenario('X13 one huge message', [L(at(2025, 7, 1, 9), 'Ana', 'start'), L(at(2025, 7, 1, 9, 1), 'Ben', ('long story '.repeat(9000)) + 'end'), L(at(2025, 7, 1, 9, 2), 'Ana', 'wow')], {}, async page => {
   const r = await engine(page);
-  check('X13 a 100k-character message is read in full', (r.all.words.find(w => w[0] === 'story') || [0, 0])[1] === 9000, JSON.stringify(r.all.words.slice(0, 3)));
+  // Read in full (its last word is read), and counted as the one message it is: a pasted text doesn't fill the list.
+  const raw = await page.evaluate(() => ({ end: _mem.wsRaw.ids.has('end'), story: _mem.wsRaw.df[0][_mem.wsRaw.ids.get('story')] }));
+  check('X13 a 100k-character message is read in full, and counts once', raw.end && raw.story === 1 && !r.all.words.some(w => w[0] === 'story'), JSON.stringify([raw, r.all.words.slice(0, 3)]));
 });
 
 /* ---------------------------------------------------------------- X14 */
@@ -228,21 +276,21 @@ console.log('\nX14  the word engine on hard text');
   const R = (n, f) => { for (let i = 0; i < n; i++) f(i); };
   R(40, i => say('Mei Ling', ['hahaha ok lah', 'HAHAHAHA', 'hahahahaha so funny', '哈哈哈哈哈', 'lol', 'ok', 'Ok.', 'okkk'][i % 8]));
   R(32, i => say('Alex Tan', ['on my way', 'On my way!', 'good night 😴', 'see you tomorrow', 'sooo tired', 'soooooo hungry', 'noooo way', 'so tired'][i % 8]));
-  R(36, i => say('Siti', ['bla bla bla', 'no no no', 'bye bye', '好好好', 'wkwkwk', 'blablabla', 'jajaja', 'ㅋㅋㅋㅋ', 'ไปกินข้าวกันไหม 555'][i % 9]));
+  R(36, i => say('Siti', ['bla bla bla', 'no no no', 'bye bye', '好好好', 'hehehe', 'blablabla', 'xixi', 'hhhh', '嘻嘻嘻 ไปกินข้าวกันไหม'][i % 9]));
   R(24, i => say('Mei Ling', ['👍🏽👍🏽', '🇸🇬 national day!', '👨‍👩‍👧 family dinner', '❤️❤', '😂😂😂😂', '1️⃣ first', '🙏🏻❤️ thank you', 'thank you so much'][i % 8]));
-  R(24, i => say('Alex Tan', ['https://example.com/a?b=1 check this', '@Mei Ling see this', '@⁨Siti⁩ look', 'mail me at a@b.com', 'مرحبا صديقي', 'שלום חבר', 'ههههه', 'חחחח'][i % 8]));
+  R(24, i => say('Alex Tan', ['https://example.com/a?b=1 check this', '@Mei Ling see this', '@⁨Siti⁩ look', 'mail me at a@b.com', 'مرحبا صديقي', 'שלום חבר', '哈哈哈哈', 'lmao'][i % 8]));
   await scenario('X14 hard text', S, {}, async page => {
     const r = await engine(page);
     const A = r.all, get = (list, k) => (list.find(x => x[0] === k) || [0, 0])[1];
     check('X14 every laugh, in every spelling, is a laugh', A.laughs.n === 25 + 12 + 16 + 6, `${A.laughs.n} ${JSON.stringify(A.laughs.top)}`);
-    check('X14 laughs never become words', !A.words.some(w => /^(ha)+|lol|wk|jaja|ㅋ|555|هه|חח/.test(w[0])), JSON.stringify(A.words.slice(0, 10)));
+    check('X14 laughs never become words', !A.words.some(w => /^(ha)+|lol|lmao|hehe|xixi|hhh|哈|嘻/.test(w[0])), JSON.stringify(A.words.slice(0, 10)));
     check('X14 "bla bla bla", "no no no", "bye bye", "blablabla", "好好好" are repeats', get(A.repeats, 'bla bla bla') === 4 && get(A.repeats, 'no no no') === 4 && get(A.repeats, 'bye bye') === 4 && get(A.repeats, 'blablabla') === 4 && get(A.repeats, '好好好') === 4, JSON.stringify(A.repeats));
     check('X14 stretched spellings are listed, and count as the plain word', get(A.stretched, 'sooo') === 4 && get(A.sent, 'so tired') === 8 && get(A.sent, 'ok') === 15 && !A.words.some(w => w[0] === 'soo'), JSON.stringify([A.stretched, A.sent.slice(0, 6)]));
-    check('X14 the phrase "on my way" (any case, any punctuation)', get(A.phrases, 'on my way') === 8 && get(A.sent, 'on my way') === 8, JSON.stringify(A.phrases.slice(0, 6)));
+    check('X14 "on my way" (any case, any punctuation), always the whole message: under Sent most only', get(A.sent, 'on my way') === 8 && !get(A.phrases, 'on my way'), JSON.stringify([A.sent.slice(0, 6), A.phrases.slice(0, 6)]));
     check('X14 skin tone, flag, family and keycap are one picture each', get(A.emoji, '👍🏽') === 6 && get(A.emoji, '🇸🇬') === 3 && get(A.emoji, '👨‍👩‍👧') === 3 && get(A.emoji, '1️⃣') === 3 && !A.emoji.some(e => e[0] === '🏽' || e[0] === '‍'), JSON.stringify(A.emoji));
     check('X14 emoji sent together are counted as combinations', get(A.combos, '👍🏽👍🏽') === 3 && get(A.combos, '😂😂😂') === 3 && get(A.combos, '🙏🏻❤️') === 3, JSON.stringify(A.combos));
     check('X14 links, e-mail addresses and @mentions are not words', !A.words.some(w => /example|https|com|ling|siti|mail/.test(w[0]) && w[0] !== 'mail'), JSON.stringify(A.words));
-    check('X14 Arabic, Hebrew and Thai words are words', ['مرحبا', 'שלום', 'กิน'].every(x => A.words.some(w => w[0] === x)), JSON.stringify(A.words));
+    check('X14 other languages are read by the general rules: Arabic, Hebrew and Thai words are words', ['مرحبا', 'שלום', 'กิน'].every(x => A.words.some(w => w[0] === x)), JSON.stringify(A.words));
     check('X14 each person has their own lists', r.by.length === 3 && r.by.every(p => p.b.sent.length || p.b.laughs.n), r.by.map(p => p.name).join(', '));
     // X15 the card while it reads, then filled in place.
     await page.evaluate(() => { _mem.ws = null; _mem.wsGen = -1; });
@@ -279,9 +327,11 @@ console.log('\nX17  Year in review by hand');
     check(`X17 End goes to the last card, › is then disabled (${where})`, await page.evaluate(n => _yr.i === n - 1 && document.querySelector('[data-yr-step="1"]').disabled, n));
     await page.keyboard.press('Home');
     const box = await page.$eval('#yr-card', el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-    await page.mouse.click(box.x + box.w * 0.8, box.y + box.h / 2);
-    await page.mouse.click(box.x + box.w * 0.8, box.y + box.h / 2);
-    await page.mouse.click(box.x + box.w * 0.1, box.y + box.h / 2);
+    // On the card's own space (its top padding), never on a bubble: a bubble
+    // is a door to the chat, not a page turn.
+    await page.mouse.click(box.x + box.w * 0.8, box.y + 10);
+    await page.mouse.click(box.x + box.w * 0.8, box.y + 10);
+    await page.mouse.click(box.x + box.w * 0.1, box.y + 10);
     check(`X17 a tap on the right goes on, on the left goes back (${where})`, (await page.evaluate(() => _yr.i)) === 1);
     const segs = await page.evaluate(() => document.querySelectorAll('.yr-seg').length);
     check(`X17 one segment per card (${where})`, segs === n, `${segs} / ${n}`);
@@ -408,6 +458,275 @@ console.log('\nX19  what the 2026-12-04 review found');
   });
   check('X19 a kept message comes back a week later, and not once its bookmark is removed', kept.a && !kept.b, JSON.stringify(kept));
   check('X19 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X20 */
+console.log('\nX20  hard text: spellings, laughs, families, not-words');
+{
+  const C = [
+    ['see you tmr', 20], ['ok tmrw then', 15], ['tomorrow is fine', 10],
+    ['the cat is asleep', 8], ['cats are weird', 8], ['cut the cake', 8],
+    ['Café after work?', 5], ['cafe later', 5], ['謝謝你', 10], ['谢谢你', 10],
+    [('covid vaccine booster appointment clinic '.repeat(60)).trim(), 1],
+    ['meet at 5pm', 15], ['call at 10am', 15], ['$20 each', 10],
+    ['xixi', 6], ['233333', 6], ['hhhh', 6], ['LOLOL', 6], ['xswl', 6], ['哈哈哈哈哈', 6], ['嘻嘻', 6], ['笑死', 6], ['草', 6], ['ahahahah', 6], ['lmfaooo', 6], ['hehe', 6],
+    ['asdfghjkl', 10], ['see you later', 10], ['see you soon', 10], ['see you tonight', 10],
+    ['i love you', 15], ['love you', 10], ['love u', 10], ['luv u', 5], ['ily', 5],
+    ['晚安', 10], ['早安', 10], ['我爱你', 10], ['我愛你', 5],
+    ['check google.com', 10], ['#tbt lol', 10],
+    ['pleaseeee', 5], ['please', 5], ['good morning', 10], ['Good morning!!', 5], ['gm', 10], ['gd mrng', 4],
+    ['thanks', 8], ['thx', 8], ['tks', 6], ['tq', 4], ['thank you', 8], ['ty', 6],
+    ['definitely', 6], ['definately', 6], ['defo', 4],
+    ['the news today', 6], ['a new phone', 6], ['bad weather', 6], ['bed early', 6], ['even though it rains', 10], ['walk through the park', 10], ['your turn', 5], ['us too', 5],
+  ];
+  const lines = [];
+  let k = 0;
+  for (const [tx, n] of C) for (let i = 0; i < n; i++, k++) lines.push(L(new Date(2024, 0, 1 + (k % 600), 8 + (k % 12), k % 60), k % 2 ? 'Ana' : 'Ben', tx));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r = (await engine(page)).all;
+  const row = (list, w) => list.find(x => x[0] === w);
+  const vars = x => (x && x[2] && x[2].vars ? x[2].vars.map(v => v[0]) : []);
+  const has = (list, w, n, vs = []) => { const x = row(list, w); return !!x && (n === undefined || x[1] === n) && vs.every(s => vars(x).includes(s)); };
+  check('X20 a forwarded text (60 × five words) counts once: none of its words is listed', !r.words.some(x => /covid|vaccine|booster|clinic/.test(x[0])), JSON.stringify(r.words.slice(0, 6)));
+  check('X20 tmr, tmrw, tomorrow are one word (45), shown with its spellings', has(r.words, 'tomorrow', 45, ['tmr', 'tmrw']), JSON.stringify(row(r.words, 'tomorrow')));
+  check('X20 thx, tks, tq are "thanks" (26); ty is "thank you"', has(r.words, 'thanks', 26, ['thx', 'tks', 'tq']) && has(r.sent, 'thank you', 14, ['ty']), JSON.stringify([row(r.words, 'thanks'), row(r.sent, 'thank you')]));
+  check('X20 謝謝 and 谢谢 are one word (20); 我愛你 / 我爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '我爱你', 15, ['我愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
+  check('X20 cafe / café, cats / cat, definately / defo are one word each', has(r.words, 'café', 10, ['cafe']) && has(r.words, 'cat', 16, ['cats']) && has(r.words, 'definitely', 16, ['definately', 'defo']), JSON.stringify([row(r.words, 'café'), row(r.words, 'cat'), row(r.words, 'definitely')]));
+  const apartPairs = await page.evaluate(() => { const R = _mem.wsRaw, k = w => R.up[R.ids.get(w)]; return [['cat', 'cut'], ['new', 'news'], ['bad', 'bed'], ['though', 'through'], ['you', 'your'], ['us', 'you']].map(([a, b]) => [a, b, R.ids.has(a) && R.ids.has(b) && k(a) !== k(b)]); });
+  check('X20 never one word: cat / cut, new / news, bad / bed, though / through, you / your, us / you', apartPairs.every(x => x[2]), JSON.stringify(apartPairs));
+  check('X20 every laugh is a laugh (English and Chinese): 12 spellings × 6 + "#tbt lol" × 10 = 82', r.laughs.n === 82, `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
+  check('X20 no laugh is a word, a repeat or a stretched word', !r.words.some(x => /^(?:xixi|xswl|笑死|草|哈|嘻|hehe|hhh|lolol|233)/.test(x[0])) && !r.repeats.some(x => /哈|嘻|xi|he/.test(x[0])) && !r.stretched.some(x => /^hh/.test(x[0])), JSON.stringify([r.words.slice(0, 8), r.repeats, r.stretched]));
+  check('X20 asdfghjkl is a keyboard smash (10), not a word', r.smash.n === 10 && !r.words.some(x => x[0] === 'asdfghjkl'), JSON.stringify(r.smash));
+  check('X20 5pm, 10am, $20, google.com are not words; #tbt is one', !r.words.some(x => /^(?:5pm|10am|20|google|com)$/.test(x[0])) && has(r.words, '#tbt', 10), JSON.stringify(r.words.slice(0, 30).map(x => x[0])));
+  const fam = row(r.phrases, 'see you');
+  check('X20 "see you …" is one family: tmr 20 · later · soon · tonight 10', !!fam && fam[2].fam && ['tmr', 'later', 'soon', 'tonight'].every(t => fam[2].fam.some(f => f[0] === t)) && fam[1] === 50, JSON.stringify(fam));
+  check('X20 good morning / Good morning!! / gm / gd mrng: one message under Sent most (29), not again under Phrases', has(r.sent, 'good morning', 29, ['gm', 'gd mrng']) && !row(r.phrases, 'good morning'), JSON.stringify([row(r.sent, 'good morning'), r.phrases.map(x => x[0])]));
+  check('X20 love you / love u / luv u is one phrase (45)', has(r.phrases, 'love you', 45, ['love u', 'luv u']), JSON.stringify(row(r.phrases, 'love you')));
+  check('X20 "cats are weird" keeps the chat\'s own spelling', !!row(r.phrases, 'cats are weird'), JSON.stringify(r.phrases.map(x => x[0])));
+  // The card: a tap on "tomorrow" searches every spelling.
+  await memOpen(page, 'numbers');
+  await page.waitForSelector('#st-say .st-rank', { timeout: 30000 });
+  const q = await page.getAttribute('#st-say .st-rank li:has([data-ws-apart-open="tomorrow"]) .mem-phrase', 'data-mem-search');
+  check('X20 the card shows the spellings, and its search asks for all of them', /tomorrow/.test(q) && /tmrw/.test(q) && / OR /.test(q), q);
+  await page.click('#st-say .st-rank li:has([data-ws-apart-open="tomorrow"]) .mem-phrase');
+  await settle(page, 800);
+  check('X20 that search finds the messages of every spelling (≥ 45)', (await page.evaluate(() => state.matches.length)) >= 45, String(await page.evaluate(() => state.matches.length)));
+  // "Not the same word": ≠ on the tomorrow line, then "tmr" — counted on its own, and back.
+  await memOpen(page, 'numbers');
+  await page.waitForSelector('#st-say [data-ws-apart-open="tomorrow"]', { timeout: 30000 });
+  await page.click('#st-say [data-ws-apart-open="tomorrow"]');
+  await page.click('#st-say .st-apart [data-ws-apart="tmr"]');
+  await page.waitForFunction(() => { const r = wordStatsReady(); return r && r.all.words.some(x => x[0] === 'tmr'); }, null, { timeout: 30000 });
+  const split = await page.evaluate(() => { const w = wordStatsReady().all.words; return { tm: w.find(x => x[0] === 'tomorrow'), tmr: w.find(x => x[0] === 'tmr'), corr: Object.keys(corrStore(false).apart) }; });
+  check('X20 "not the same word": tmr is counted on its own (20), tomorrow 25, kept as a correction', split.tm && split.tm[1] === 25 && split.tmr && split.tmr[1] === 20 && split.corr.includes('tmr'), JSON.stringify(split));
+  await page.evaluate(() => changeCorrections(c => { delete c.apart.tmr; }));
+  await page.evaluate(() => wordStats());
+  const back = await page.evaluate(() => wordStatsReady().all.words.find(x => x[0] === 'tomorrow'));
+  check('X20 and undone, tmr is "tomorrow" again (45)', back && back[1] === 45, JSON.stringify(back));
+  // ✕ on the family hides it.
+  await page.evaluate(() => changeCorrections(c => { c.words['see you'] = Date.now(); }));
+  check('X20 ✕ on "see you …" takes the family away', !(await page.evaluate(() => wordStatsReady().all.phrases.some(x => x[0] === 'see you'))));
+  check('X20 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X21 */
+console.log('\nX21  Chinese and English, with extra care');
+{
+  const C = [
+    ['没事没事', 8], ['没事啦', 6], ['么么哒', 8], ['唔该晒', 6], ['冇问题', 5], ['没问题', 5], ['dbq', 4], ['对不起', 4],
+    ['阿胖到了吗', 6], ['阿胖在哪', 6], ['问阿胖', 6],
+    ['555', 6], ['呜呜呜呜', 6], ['huhu', 4], ['哈哈哈哈', 6], ['ｈａｈａ', 4], ['噗', 4], ['嘿嘿', 6],
+    ['ｏｋ好的', 6], ['我今天很busy啦', 8], ['好busy', 6], ['我们 makan 先', 10], ['我们makan先', 2],
+    ['666', 4], ['66666', 4], ['yyds', 6],
+    ['walau eh', 6], ['wah lau so late', 6], ['tapau for me', 5], ['dabao pls', 5], ['gtg', 6], ['got to go', 4],
+    ['謝謝你', 5], ['谢谢你', 5], ['明天3点见', 6], ['给我50块', 6],
+  ];
+  const lines = [];
+  let k = 0;
+  for (const [tx, n] of C) for (let i = 0; i < n; i++, k++) lines.push(L(new Date(2024, 0, 1 + (k % 300), 8 + (k % 12), k % 60), k % 2 ? 'Ana' : 'Ben', tx));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r = (await engine(page)).all;
+  const row = (list, w) => list.find(x => x[0] === w);
+  const vars = x => (x && x[2] && x[2].vars ? x[2].vars.map(v => v[0]) : []);
+  const has = (list, w, n, vs = []) => { const x = row(list, w); return !!x && (n === undefined || x[1] === n) && vs.every(s => vars(x).includes(s)); };
+  check('X21 没事 (cut 没 | 事 by the dictionary) is one word, in 14 messages; "没事 没事" a repeat', has(r.words, '没事', 14) && !!row(r.repeats, '没事 没事'), JSON.stringify([row(r.words, '没事'), r.repeats]));
+  check('X21 么么哒 and 唔该晒 are words, not lost as single characters', has(r.words, '么么哒', 8) && has(r.words, '唔该晒', 6), JSON.stringify(r.words.map(x => x[0])));
+  check('X21 the chat\'s own word 阿胖 (no dictionary has it) is a word (18), not a phrase', has(r.words, '阿胖', 18) && !row(r.phrases, '阿胖'), JSON.stringify([row(r.words, '阿胖'), r.phrases.map(x => x[0])]));
+  check('X21 冇问题 is 没问题 (10); dbq is 对不起 (8); 謝謝 is 谢谢 (10)', has(r.words, '没问题', 10, ['冇问题']) && has(r.words, '对不起', 8, ['dbq']) && has(r.words, '谢谢', 10, ['謝謝']), JSON.stringify([row(r.words, '没问题'), row(r.words, '对不起'), row(r.words, '谢谢')]));
+  check('X21 laughs: 哈哈 6, ｈａｈａ 4, 噗 4, 嘿嘿 6 = 20; 555, 呜呜 and huhu are crying, not laughs', r.laughs.n === 20 && !r.laughs.top.some(x => /555|呜|huhu/.test(x[0])), `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
+  check('X21 full-width ｏｋ is ok (a little word, not listed); "busy" is found inside Chinese (14)', !r.words.some(x => /ｏｋ|^ok$/.test(x[0])) && has(r.words, 'busy', 14), JSON.stringify(r.words.slice(0, 12)));
+  check('X21 666 and 66666 are one word, 666 (8), and never "stretched"', has(r.words, '666', 8) && !r.stretched.some(x => /6/.test(x[0])), JSON.stringify([row(r.words, '666'), r.stretched]));
+  check('X21 yyds is a word; 3点 and 50块 are not', has(r.words, 'yyds', 6) && !r.words.some(x => /^(?:3|50|点|块)$/.test(x[0])), JSON.stringify(r.words.map(x => x[0])));
+  check('X21 Manglish: walau / wah lau one word (12), tapau / dabao one (10); gtg is "got to go" (10)', has(r.words, 'walau', 12, ['wah lau']) && has(r.words, 'tapau', 10, ['dabao']) && has(r.sent, 'got to go', 10, ['gtg']), JSON.stringify([row(r.words, 'walau'), row(r.words, 'tapau'), row(r.sent, 'got to go')]));
+  const mixed = row(r.sent, '我们 makan 先');
+  check('X21 a line in both languages reads "我们 makan 先" (12: with and without the spaces), "我今天很 busy" too', !!mixed && mixed[1] === 12 && !!row(r.phrases, '我今天很 busy'), JSON.stringify([r.sent.map(x => [x[0], x[1]]), r.phrases.map(x => [x[0], x[1]])]));
+  check('X21 its search asks for the words, wherever the spaces were', mixed && mixed[2].q === '我们 makan 先', JSON.stringify(mixed && mixed[2]));
+  await memOpen(page, 'numbers');
+  await page.waitForSelector('#st-say .st-rank', { timeout: 30000 });
+  await page.evaluate(() => document.querySelector('[data-st-tab="sent"]').click());
+  await page.click('#st-say .st-rank .mem-phrase[data-mem-search="我们 makan 先"]');
+  await settle(page, 800);
+  const found = await page.evaluate(() => state.matches.length);
+  check('X21 a tap on it finds all 12 messages', found === 12, String(found));
+  check('X21 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X22 */
+console.log('\nX22  the word model: words, phrases and grammar learnt from the chat');
+{
+  // A seeded random sentence frame: who × how × does × what, 4⁴ = 256 ways,
+  // each said ~6 times — the shape of grammar, never a phrase. Around it,
+  // the set things two people say, and the names they call each other.
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const SUBJ = ['我', '你', '她', '阿胖'], ADV = ['也', '就', '还', '都'], VERB = ['想', '去', '买', '吃'], NOUN = ['火锅', '奶茶', '电影', '寿司'];
+  const texts = [];
+  for (let i = 0; i < 1500; i++) texts.push(pick(SUBJ) + pick(ADV) + pick(VERB) + pick(NOUN));
+  const SET = [['事情太多了', 40], ['我也是', 40], ['晚安胖胖', 40], ['胖胖在吗', 20], ['阿胖到了吗', 20], ['加班了', 30], ['今天又加班', 20],
+    ['TT', 10], ['QAQ', 8], ['呜呜呜', 10], ['555', 6]];
+  // Half of each set expression inside a longer message (a whole message is
+  // listed under "sent again and again", not Phrases).
+  const LEAD = ['唉，', '好吧，', '真的，', '嗯嗯，', '哎呀，'];
+  for (const [tx, n] of SET) for (let i = 0; i < n; i++) texts.push(i % 2 && n >= 40 ? pick(LEAD) + tx : tx);
+  for (let i = texts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [texts[i], texts[j]] = [texts[j], texts[i]]; }
+  const lines = texts.map((tx, k) => L(new Date(2023, 0, 1 + Math.floor(k * 700 / texts.length), 8 + (k % 13), k % 60), k % 2 ? 'Ana' : 'Ben', tx));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r = (await engine(page)).all;
+  const raw = await page.evaluate(() => { const x = _mem.wsRaw; return { learnt: x.learnt.map(y => y[0]), little: [...x.learntLittle.keys()].filter(i => x.learntLittle[i]).map(i => x.words[i]) }; });
+  const W = r.words.map(x => x[0]), P = r.phrases.map(x => x[0]);
+  check('X22 阿胖 (no dictionary has it) is learnt and is a word', raw.learnt.includes('阿胖') && W.includes('阿胖'), JSON.stringify([raw.learnt.slice(0, 12), W.slice(0, 12)]));
+  check('X22 胖胖 and 阿胖 are never grammar ("little words")', !raw.little.includes('胖胖') && !raw.little.includes('阿胖'), JSON.stringify(raw.little));
+  check('X22 set expressions are phrases: 事情太多了 (40), 我也是 (40), 晚安胖胖 (40)',
+    ['事情太多了', '我也是', '晚安胖胖'].every(k => r.phrases.some(x => x[0] === k && x[1] === 40)), JSON.stringify(r.phrases.map(x => [x[0], x[1]])));
+  const frame = new RegExp(`^(${SUBJ.join('|')})(${ADV.join('|')})?(${VERB.join('|')})(${NOUN.join('|')})?`);
+  check('X22 the sentence frame (阿胖还买奶茶…) gives no phrase', !P.some(p => frame.test(p) && p !== '我也是'), JSON.stringify(P));
+  check('X22 …and no learnt word (你也说-like pieces are words in a row)', !raw.learnt.some(w => /^(我|你|她)(也|就|还|都)/.test(w) || /^(也|就|还|都)(想|去|买|吃)/.test(w)), JSON.stringify(raw.learnt));
+  check('X22 加班了 is 加班 (50), not a phrase', !P.includes('加班了') && r.words.some(x => x[0] === '加班' && x[1] === 50), JSON.stringify([P, r.words.find(x => x[0] === '加班')]));
+  check('X22 TT / QAQ / 呜呜呜 / 555 are crying (34), never words', r.cries.n === 34 && !W.some(w => /^(tt|qaq|555|呜+)$/i.test(w)), JSON.stringify([r.cries, W.slice(0, 20)]));
+  check('X22 the chat\'s phrase list shows nothing said fewer than 3 times', r.phrases.every(x => x[1] >= 3), JSON.stringify(r.phrases));
+  check('X22 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X23 */
+console.log('\nX23  motion, and the year in the app\'s own colours');
+{
+  // Two people, all of 2024 (a chat of one year: no per-year word list),
+  // words with a clear order, so the year has a quiz.
+  const V = [['coffee', 9], ['train', 7], ['movie', 5], ['dinner', 4], ['beach', 3], ['music', 2]];
+  const bag = V.flatMap(([w, n]) => Array(n).fill(w));
+  const lines = [];
+  for (let d = 0; d < 366; d++) for (let k = 0; k < 4; k++) {
+    const t0 = new Date(2024, 0, 1 + d, 9 + k * 3, (d * 7 + k) % 60);
+    lines.push(L(t0, k % 2 ? 'Ana' : 'Ben', `${bag[(d * 4 + k) % bag.length]} again today`));
+  }
+  const v = await openChat(lines, { clock: new Date(2025, 0, 10, 10) });
+  const page = v.page;
+  await page.evaluate(() => { settings.skin = 'pig'; settings.accent = 'sakura'; applySettings(settings); });
+  await memOpen(page, 'story');
+  await page.evaluate(async () => { await memWords(); await wordStats(); });
+  const calm = await page.evaluate(() => document.documentElement.dataset.motion);
+  check('X23 an automated browser gets the page at rest (data-motion="off")', calm === 'off', calm);
+  // Motion off: nothing animates, numbers are final at once.
+  const off = await page.evaluate(() => {
+    yrOpen(2024); yrShow(1);
+    const n = document.querySelector('#yr-card [data-mo-n]');
+    const r = { n: n && n.textContent, want: n && Number(n.dataset.moN).toLocaleString(), anims: document.getAnimations().filter(a => { const el = a.effect && a.effect.target; return el && el.closest && el.closest('.yr-view'); }).length, ghosts: document.querySelectorAll('.mo-ghost').length };
+    yrClose(true);
+    return r;
+  });
+  check('X23 motion off: the count is final at once, no ghost, nothing in the year animating', off.n && off.n === off.want && off.ghosts === 0 && off.anims === 0, JSON.stringify(off));
+  // Motion on.
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'on'; });
+  const on = await page.evaluate(async () => {
+    yrOpen(2024);
+    const kinds = _yr.kinds.slice();
+    yrShow(1);
+    const ghost = document.querySelectorAll('.yr-view .mo-ghost').length;
+    const draw = document.getAnimations().some(a => a.animationName === 'yr-draw'), bubble = !!document.querySelector('#yr-card .yr-bubble [data-mo-n]');
+    const n = document.querySelector('#yr-card [data-mo-n]');
+    const early = n.textContent, want = Number(n.dataset.moN).toLocaleString(), label = n.getAttribute('aria-label');
+    await new Promise(r => setTimeout(r, 1700));
+    return { kinds, ghost, draw, bubble, early, want, label, late: n.textContent, ghostLater: document.querySelectorAll('.mo-ghost').length, doodle: !!_yr.el.style.getPropertyValue('--yr-doodle'), pet: !!document.querySelector('#yr-card .yr-pet') };
+  });
+  check('X23 leaving a card leaves a ghost, and it is gone a moment later', on.ghost === 1 && on.ghostLater === 0, JSON.stringify(on));
+  check('X23 the corner doodle draws itself in, the count arrives as a sent message', on.draw && on.bubble, JSON.stringify(on));
+  check('X23 the count rises to its number (and says the number to a screen reader from the start)', on.early !== on.want && on.late === on.want && on.label === on.want, JSON.stringify([on.early, on.late, on.want, on.label]));
+  // The year wears the theme, not colours of its own (Lai: "no neon
+  // background, keep the whole thing coherent"): the background of
+  // Memories, cards in the theme's surfaces, text readable on every card in
+  // a light and a dark theme, one doodle per card.
+  const look = await page.evaluate(async () => {
+    const rgb = c => { const m = c.match(/[\d.]+/g).map(Number); return c.startsWith('color(') ? m.slice(0, 3).map(v => v * 255) : m.slice(0, 3); };
+    const lum = c => { const v = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const out = { same: [], worst: 99, motifs: 0, where: '' };
+    for (const th of ['light', 'dark']) {
+      settings.theme = th; applySettings(settings);
+      out.same.push(getComputedStyle(_yr.el).backgroundColor === getComputedStyle(document.getElementById('analytics')).backgroundColor);
+      for (let i = 0; i < _yr.cards.length; i++) {
+        yrShow(i);
+        const card = document.getElementById('yr-card'), bg = getComputedStyle(card).backgroundColor;
+        out.motifs += card.querySelectorAll(':scope > .yr-motif').length;
+        for (const el of card.querySelectorAll('.yr-h, .yr-eye, .yr-sub, .yr-big, .yr-poster dt')) {
+          if (el.closest('.yr-bubble')) continue;
+          const r = ratio(getComputedStyle(el).color, bg);
+          if (r < out.worst) { out.worst = r; out.where = `${th} ${_yr.kinds[i]} .${el.className}`; }
+        }
+      }
+    }
+    settings.theme = 'light'; applySettings(settings);
+    return out;
+  });
+  check('X23 the year sits on the theme\'s own background (light and dark), no colours of its own', look.same.every(Boolean), JSON.stringify(look.same));
+  check('X23 every card\'s text reads at 4.5 : 1 or more on its card, light and dark', look.worst >= 4.5, `${look.worst.toFixed(2)} at ${look.where}`);
+  check('X23 one doodle in a corner of every card', look.motifs === on.kinds.length * 2, `${look.motifs} / ${on.kinds.length * 2}`);
+  check('X23 the pig and the chat\'s doodles come along when a skin is chosen', on.doodle && await page.evaluate(() => { yrShow(0); return !!document.querySelector('#yr-card .yr-pet'); }), JSON.stringify(on));
+  // The quiz: answered, then remembered when the card comes back.
+  const qi = on.kinds.indexOf('quiz');
+  check('X23 the year has a quiz (four of its own words)', qi >= 0, on.kinds.join(','));
+  if (qi >= 0) {
+    await page.evaluate(qi => yrShow(qi), qi);
+    await page.click('#yr-card .yr-opt[data-yr-quiz="0"]');
+    const q = await page.evaluate(qi => {
+      const a = { top: wordStatsReady().all.words[0][0], answered: document.querySelector('#yr-card').classList.contains('answered') || !!document.querySelector('#yr-card .answered'), wrong: !!document.querySelector('#yr-card .yr-opt.wrong'), right: (document.querySelector('#yr-card .yr-opt.right') || {}).textContent };
+      yrShow(0); yrShow(qi);
+      a.kept = !!document.querySelector('#yr-card .yr-opt.right') && !!document.querySelector('#yr-card .yr-opt.wrong');
+      return a;
+    }, qi);
+    check('X23 a wrong guess shows the right word — the one said most that year (one-year chat: the chat\'s top word) — and it is kept when the card comes back', q.answered && q.wrong && q.right === q.top && q.kept, JSON.stringify(q));
+  }
+  // Save picture: a 1080 × 1350 PNG, made here, saved here.
+  const png = await page.evaluate(async () => {
+    const was = window.saveBlobAs;
+    let got = null;
+    window.saveBlobAs = async (blob, name) => { got = { type: blob.type, size: blob.size, name, wh: await createImageBitmap(blob).then(b => [b.width, b.height]) }; };
+    try { await yrSavePicture(); } finally { window.saveBlobAs = was; }
+    return got;
+  });
+  check('X23 Save picture gives a 1080 × 1350 PNG named for the year', png && png.type === 'image/png' && png.wh[0] === 1080 && png.wh[1] === 1350 && /2024/.test(png.name) && png.size > 5000, JSON.stringify(png));
+  await page.evaluate(() => yrClose(true));
+  // The theme reveal: the look changes, the circle finishes, nothing is left behind.
+  const th = await page.evaluate(async () => {
+    closeAnalytics();
+    openSettings();
+    const tile = document.querySelector('#wp-grid .theme-tile[data-theme="dark"]');
+    if (!tile) return { none: true };
+    const r = tile.getBoundingClientRect();
+    tile.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 5, clientY: r.y + 5 }));
+    const during = document.documentElement.classList.contains('mo-theme');
+    await new Promise(r => setTimeout(r, 1200));
+    return { during, theme: settings.theme, after: document.documentElement.classList.contains('mo-theme'), dark: document.body.className };
+  });
+  check('X23 a theme tile grows the new look as a circle, then the setting is the new one and nothing is left', th.during && th.theme === 'dark' && th.after === false, JSON.stringify(th));
+  check('X23 no page error', v.errors.length === 0, v.errors.join(' | '));
   await v.browser.close();
 }
 

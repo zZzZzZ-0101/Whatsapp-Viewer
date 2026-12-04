@@ -626,12 +626,23 @@ anywhere else on the card goes to the message.
   line of the busiest day). Nothing is ever made up: every line is a real
   message you can tap to see in the chat. Each year's heading has **▶ Your
   {year}**: the **year in review**, one card at a time — the year in
-  numbers, its first message, the month that talked most, the busiest day,
-  the longest run of days in a row, the year's words, its photos, the day
-  that mattered most, who talked most (groups) and the year's last message.
-  It never moves by itself: **›** / **‹**, a tap on the right or left of the
-  card, a swipe, **→ ← Space Home End**; **Esc** closes it. The photos and
-  lines are drawn afresh each time; **Save as PDF** prints every card.
+  numbers (a dot for every day you talked), its first message, **when you
+  talk** (a 24-hour clock and your busiest weekday), the month that talked
+  most, **a guess**: which word did you say most that year? (four of the
+  year's own words; your answer is remembered), the word of each month, your
+  emoji, the busiest day, the longest run of days in a row, **the way you
+  talk** (night owls, early birds, quick repliers, storytellers… — each with
+  the number that earned it), the day that mattered most, **you two** (who
+  starts conversations, who replies faster, who writes longer; a tie says
+  "Even"), photos, the year beside the one before, the last message, and
+  the whole year **on one page** — **Save picture** makes a 1080 × 1350
+  image of it on your device. The year wears your theme — its background,
+  its cards, your accent where Memories uses it — with your panda or pig and
+  its doodles if you chose a skin; each card has its own layout and doodle,
+  and with motion on the year rises digit by digit, the count arrives as a
+  sent message whose ✓✓ turn blue, and each doodle draws itself in. It never moves by itself: **›** / **‹**, a tap on the right or left
+  of the card, a swipe, **→ ← Space Home End**; **Esc** closes it. The photos
+  and lines are drawn afresh each time; **Save as PDF** prints every card.
   "Open this day" goes to the chat, and **Back to Memories** returns to the
   same card. Ctrl+K → "year" finds it too.
 - **Our words** — phrases that keep coming back, the words of each year, and
@@ -771,8 +782,8 @@ for thousands of photos; you can keep reading).
 **The ones it is sure about are tidied away by themselves** (since
 2026-11-29): the same file, or the same picture sent again by the same person
 seconds later, is shown once — the sharper copy (the larger file) stays — and a
-note at the bottom says how many, with **See them**, **Show them again** (puts
-every one back) and **Good**. Hundreds of copies need no ticking. It is still a
+note at the bottom says how many, with **See them**, **Undo — show these n
+again** and **Good**. Hundreds of copies need no ticking. It is still a
 correction: listed under Hidden, undoable one by one, the export untouched.
 Settings → Behaviour → **Hide photos the export holds twice** turns this off;
 then the note asks instead, as below.
@@ -786,10 +797,12 @@ note asks once per chat:
   Memories, and Ctrl/⌘K → "Photos sent twice"). There:
   - **How strict**: *Strict* (identical files and the very closest only),
     *Balanced* (the usual), *Loose* (more look-alikes to check — never more
-    that it is sure about). **Sent within**: 1 minute, 5 or 30 minutes, or a
-    day. **From the same person only** (on by default; off also finds a photo
-    one person sent back to the other). Your choice is remembered; changing
-    it looks again in a moment.
+    that it is sure about). **Sent within**: 10 seconds, 30 seconds or
+    1 minute (the default and the most: the copies an export holds are
+    seconds apart — photos further apart are different photos). **From the
+    same person only** (on by default; off also finds a photo one person sent
+    back to the other). Your choice is remembered; changing it looks again in
+    a moment.
   - Filters: **All · Identical files · The same picture · Look alike ·
     Hidden**, each with its count.
   - Each card is one photo with all its copies (a photo sent three times is
@@ -804,13 +817,28 @@ note asks once per chat:
 - **Not now** leaves everything as it is.
 
 How it decides: the pictures are compared at a glance (grey 16×16 and their
-colours, 4×4); a copy whose brightness changed on the way still lines up as a
-look-alike, while a black-and-white or filtered version is never taken for
-"the same picture" — at most a look-alike for you to check.
+colours, 4×4) **and** more closely (grey 32×32: are the edges — lines of text,
+bubbles, lights — in the same places?). Both must agree, more strictly for a
+nearly plain picture (a night sky, a white wall). So two different screenshots,
+two pages of a book or two night shots sent seconds apart are not taken for
+copies, while the same picture sent again smaller or at another quality is. A
+copy whose brightness changed on the way still lines up as a look-alike, while
+a black-and-white or filtered version is never taken for "the same picture" —
+at most a look-alike for you to check. A photo is only ever a copy of the photo
+that stays: if A looks like B and B like C, but A not like C, C stays out.
 
-**See exactly what was hidden.** After hiding, the confirmation has **See
-them**; any time later, **Photos sent twice → Hidden** (and My corrections)
-shows the same list. Each hidden copy (right, faded) stands beside the photo
+**Undo, clearly.** Every hide — the ones tidied away by themselves, **Show
+each once**, **Hide n selected**, **Hide this copy** — has its own **Undo —
+show these n again** button, in the note at the bottom of the chat and at the
+top of **Photos sent twice** ("Last change (10:42): hid 3 copies."). It undoes
+exactly that hide — not the ones before it, not any other correction you made
+since — and it stays while you look around (See them, filters, Memories, the
+chat) until your next hide or until you press **Good**. After an undo, the hide
+before it is offered next.
+
+**See exactly what was hidden.** After hiding, the note has **See them**; any
+time later, **Photos sent twice → Hidden** (and My corrections) shows the same
+list. Each hidden copy (right, faded) stands beside the photo
 that stays (left), with when it was sent and why it was taken for a copy
 ("identical file", "the same picture", "looked alike — you chose to hide it",
 "hidden by you"), and its own **Show again**. Nothing is deleted.
@@ -988,8 +1016,12 @@ never your chats. Open an export with its pickers: save the export to Files
 first, then open it from the app. There is deliberately no "Share → app":
 sharing would mean uploading.
 
-If your device asks to reduce motion, the viewer leaves out its opening
-animation.
+Things move a little: panels and menus open with a short slide, Settings
+and the manual turn their pages sideways, Memories' cards rise in one after
+another, numbers in the year in review count up, and a new theme grows as a
+circle from where you tapped. The chat's own messages never move under you.
+If your device asks to reduce motion, none of this plays — everything simply
+appears.
 
 ## 18. Keyboard shortcuts
 

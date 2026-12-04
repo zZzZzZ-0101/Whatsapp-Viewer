@@ -181,6 +181,13 @@ if (email.length) errors.push(`possible e-mail addresses in file: ${email.slice(
 const fnNames = [...code.matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
 const dup = fnNames.filter((n, i) => fnNames.indexOf(n) !== i);
 if (dup.length) warnings.push(`duplicate top-level function declarations: ${[...new Set(dup)].join(', ')}`);
+// A merge that leaves its conflict markers behind (v2.2.0 shipped three docs with them).
+{
+  const { execFileSync } = await import('node:child_process');
+  let hits = '';
+  try { hits = execFileSync('git', ['grep', '-nE', '^(<<<<<<<|>>>>>>>) ', '--', '*.md', '*.html', '*.js', '*.css', '*.mjs', '*.json'], { encoding: 'utf8' }); } catch { /* exit 1 = none; no git = skip */ }
+  if (hits.trim()) errors.push('merge conflict markers left in: ' + [...new Set(hits.trim().split('\n').map(l => l.split(':')[0]))].join(', '));
+}
 info.transitionAll = (src.match(/transition:\s*all/g) || []).length;
 info.backdropFilter = (src.match(/backdrop-filter/g) || []).length;
 info.bytes = Buffer.byteLength(src);

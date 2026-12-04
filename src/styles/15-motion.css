@@ -1,0 +1,47 @@
+  /* ---------- Motion (44-motion.js, 2026-12-04) ----------
+     Everything here plays only under html[data-motion="on"]: never with
+     prefers-reduced-motion, never in an automated browser. Keyframes move
+     with the individual translate / scale properties, which add to any
+     transform a panel or menu already uses to place itself. Only things that
+     have just appeared move; the chat's rows never do. */
+  /* A new look is applied in one frame (pauseTransitionsForSwap, 08): no
+     colour fades while a theme, skin or accent changes, motion on or off. */
+  html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transition: none !important; }
+  :root { --mo-ease: cubic-bezier(.2, .8, .2, 1); --mo-spring: cubic-bezier(.34, 1.36, .64, 1); }
+  @keyframes mo-fade { from { opacity: 0; } }
+  @keyframes mo-rise { from { opacity: 0; translate: 0 16px; } }
+  @keyframes mo-pop { from { opacity: 0; scale: .94; } }
+  @keyframes mo-drop { from { opacity: 0; translate: 0 -6px; scale: .97; } }
+  @keyframes mo-from-right { from { opacity: 0; translate: 32px 0; } }
+  @keyframes mo-from-left { from { opacity: 0; translate: -32px 0; } }
+  @keyframes mo-to-left { to { opacity: 0; translate: -56px 0; scale: .96; } }
+  @keyframes mo-to-right { to { opacity: 0; translate: 56px 0; scale: .96; } }
+
+  /* Panels and overlays as they open. */
+  html[data-motion="on"] :is(#analytics, #bookmarks, #bundle-gallery, #gallery, #album-gallery).open { animation: mo-fade .22s var(--mo-ease); }
+  html[data-motion="on"] :is(#analytics, #bookmarks, #bundle-gallery, #gallery, #album-gallery).open > .ov-header { animation: mo-drop .3s var(--mo-ease); }
+  html[data-motion="on"] .day-panel.open { animation: mo-from-right .3s var(--mo-ease); }
+  html[data-motion="on"] .cmdk.open > * { animation: mo-pop .22s var(--mo-spring); }
+  html[data-motion="on"] :is(.ctx-menu, .refresh-dropdown, #user-switcher).open { animation: mo-drop .16s var(--mo-ease); transform-origin: top; }
+  html[data-motion="on"] .corr-toast.open { animation: mo-rise .32s var(--mo-spring); }
+  html[data-motion="on"] .rc-card.open { animation: mo-pop .22s var(--mo-ease); }
+
+  /* A page that has just been shown: from its side (books: Settings, the
+     manual), or rising (Memories' cards, one after another). */
+  html[data-motion="on"] .mo-in.mo-fwd { animation: mo-from-right .3s var(--mo-ease); }
+  html[data-motion="on"] .mo-in.mo-back { animation: mo-from-left .3s var(--mo-ease); }
+  html[data-motion="on"] .mo-in.mo-up { animation: mo-rise .3s var(--mo-ease); }
+  html[data-motion="on"] #an-body > .mo-rise, html[data-motion="on"] .mo-rise { animation: mo-rise .46s var(--mo-ease) both; animation-delay: calc(var(--mo-i, 0) * 55ms); }
+  /* What left: its ghost slides away over the new content (motionGhost). */
+  .mo-ghost { z-index: 3; }
+  html[data-motion="on"] .mo-ghost.mo-out-fwd { animation: mo-to-left .34s var(--mo-ease) forwards; }
+  html[data-motion="on"] .mo-ghost.mo-out-back { animation: mo-to-right .34s var(--mo-ease) forwards; }
+
+  /* A press answers the finger. */
+  html[data-motion="on"] :is(.btn, .icon-btn, .mem-link, .mem-tab, .theme-tile, .yr-nav, .yr-opt, .st-tab, .chip):not(:disabled) { transition: scale .12s var(--mo-ease), background-color .15s, border-color .15s, color .15s; }
+  html[data-motion="on"] :is(.btn, .icon-btn, .mem-link, .mem-tab, .theme-tile, .yr-nav, .yr-opt, .st-tab, .chip):not(:disabled):active { scale: .96; }
+
+  /* The theme reveal (motionReveal): the new look is drawn by the circle,
+     not cross-faded. */
+  html.mo-theme::view-transition-old(root), html.mo-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html.mo-theme::view-transition-new(root) { z-index: 2; }

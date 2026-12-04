@@ -297,7 +297,13 @@ function sanitizeSettings(raw, report) {
   if (raw.globalBg != null) { if (safeImageSrc(raw.globalBg)) out.globalBg = raw.globalBg; else bad(); }
   if (raw.copyRule !== undefined) {
     const r = raw.copyRule;
-    if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && [60, 300, 1800, 86400].includes(r.win) && typeof r.same === 'boolean') out.copyRule = { level: r.level, win: r.win, same: r.same };
+    // The windows are COPY_WINDOWS (25): 10 s, 30 s, 1 minute. 5 minutes,
+    // 30 minutes and a day were offered until 2026-12-04 (Lai: "one minute is
+    // the maximum"): a rule saved with one of them keeps its level and person
+    // choice and falls back to the default window — a migration, not damage.
+    const WINS = [10, 30, 60], OLD_WINS = [300, 1800, 86400];
+    if (r && typeof r === 'object' && ['strict', 'balanced', 'loose'].includes(r.level) && (WINS.includes(r.win) || OLD_WINS.includes(r.win)) && typeof r.same === 'boolean')
+      out.copyRule = { level: r.level, win: WINS.includes(r.win) ? r.win : DEFAULT_SETTINGS.copyRule.win, same: r.same };
     else bad();
   }
   for (const k of ['lightboxLocate', 'showSearchPanel', 'storyChanges', 'keepChatText', 'dayPanel', 'autoHideCopies', 'resumeReading']) {
@@ -340,12 +346,22 @@ function sanitizeChatMeta(raw, report) {
   // The Story's memory (L-49): which day, what it showed, what was seen, pins.
   if (out.story !== undefined) {
     const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
-    if (plain(s) && (s.day === undefined || /^\d{4}-\d{2}-\d{2}$/.test(s.day)) &&
+    // Today's memory adds its own keys to the seen list: a kept moment's
+    // return ("kw" / "km" / "kq" / "ky3" + its key) and a phrase ("w:…").
+    const seenKey = v => fp(v) || (typeof v === 'string' && (/^(?:k(?:w|m|q|y\d{1,3})|a\d{4})f[0-9a-z]{1,12}$/.test(v) || (v.startsWith('w:') && v.length <= 200)));
+    const isoDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const lensOk = L => plain(L) && Object.entries(L).length <= 20 && Object.entries(L).every(([k, v]) => /^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length <= 4 &&
+      v.every((x, j) => (j < 2 ? Number.isInteger(x) && x >= 0 && x < 1e6 : x === 0 || isoDay(x))));
+    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4));
+    if (plain(s) && (s.day === undefined || isoDay(s.day)) &&
         (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
-        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(fp))) &&
-        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v))))) {
+        (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
+        (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.photos === undefined || (plain(s.photos) && Object.entries(s.photos).length <= 2000 && Object.entries(s.photos).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
-      for (const f of ['day', 'shown', 'seen', 'pins']) if (s[f] !== undefined) out.story[f] = s[f];
+      const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'today', 'lens']);
+      for (const f of Object.keys(s)) if (known.has(f) && s[f] !== undefined) out.story[f] = s[f];   // in its own order: a backup reads back the same
     } else { delete out.story; bad(); }
   }
   if (out.keepsake !== undefined) {
@@ -517,7 +533,20 @@ function applyAccentSurfaces(s, tint, acc) {
   document.body.classList.toggle('accent-surface', on);
   _tokenRules = null;   // the readable-colour pass re-reads the rules
 }
+/* A new look lands in one frame: with transitions paused while it is
+   applied, no background can fade behind text that has already changed
+   (2026-12-04: a button's text sat on its old background at 1.24 : 1 for
+   0.15 s — the CI accessibility audit caught it). The pause ends after the
+   next rendered frame; repeated calls (a slider) share one. */
+let _themeSwapRaf = 0;
+function pauseTransitionsForSwap() {
+  const root = document.documentElement;
+  root.classList.add('theme-swap');
+  if (_themeSwapRaf) return;
+  _themeSwapRaf = requestAnimationFrame(() => { _themeSwapRaf = requestAnimationFrame(() => { _themeSwapRaf = 0; root.classList.remove('theme-swap'); }); });
+}
 function applySettings(s) {
+  pauseTransitionsForSwap();
   document.documentElement.style.setProperty('--msg-font-size', s.fontSize + 'px');
   document.documentElement.style.setProperty('--chat-max-width', (s.chatWidth || 980) + 'px');
   document.documentElement.style.setProperty('--app-font', FONT_STACKS[s.fontFamily] || FONT_STACKS.system);
@@ -730,10 +759,14 @@ for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid'
     // from then on it no longer follows the device.
     if (key === 'theme' && !settings.themePicked) { settings.themePicked = true; saveSettings(settings); syncThemeHint(); }
     if (settings[key] === tile.dataset[key]) return;
-    settings[key] = tile.dataset[key];
-    applySettings(settings);
-    saveSettings(settings);
-    syncAppearanceUI();
+    const v = tile.dataset[key];
+    // The new look grows from the tile as a circle (44-motion.js; at once with motion off).
+    motionReveal(() => {
+      settings[key] = v;
+      applySettings(settings);
+      saveSettings(settings);
+      syncAppearanceUI();
+    }, e.clientX || undefined, e.clientY || undefined);
   });
 }
 

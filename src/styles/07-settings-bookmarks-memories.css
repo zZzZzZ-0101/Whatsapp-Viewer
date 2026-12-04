@@ -382,8 +382,10 @@
     font-size: 28px;
   }
   /* --- Heatmap UI --- */
-  .an-heatmap-container { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
-  .an-heatmap-row { display: flex; gap: 5px; align-items: center; }
+  /* At most ~26 px a cell (2026-12-04: on a wide screen each hour was a
+     60 px block and the card filled the screen). */
+  .an-heatmap-container { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-width: 760px; }
+  .an-heatmap-row { display: flex; gap: 4px; align-items: center; }
   .an-heatmap-label { width: 28px; text-align: right; font-weight: 600; font-size: 11px; color: var(--text-dim); }
   .an-heatmap-header { flex: 1; text-align: center; font-size: 10px; color: var(--text-faint); font-weight: 500; }
   .an-heatmap-cell {
@@ -521,7 +523,7 @@
   .mem-year-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
   .mem-year-n { font-size: 26px; font-weight: 300; color: var(--accent-ink, var(--accent-2)); }
   .mem-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
-  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); }
+  .mem-month { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; cursor: pointer; color: var(--text); display: flex; flex-direction: column; min-width: 0; }
   .mem-month:hover { border-color: var(--accent); }
   .mem-month-h { display: flex; justify-content: space-between; font-weight: 600; }
   .mem-month-h span { color: var(--text-faint); font-weight: 400; }
@@ -530,9 +532,16 @@
   .mem-month-w { color: var(--text-dim); }
   .mem-month-w b { color: var(--text); }
   .mem-month-img { display: block; width: 100%; height: 110px; object-fit: cover; border-radius: 6px; margin: 6px 0 2px; background: var(--panel-2); }
-  .mem-month-q { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
-  .mem-month-q .mem-x { padding: 0 4px; vertical-align: middle; }
-  .mem-month-x { margin-top: 6px; color: var(--text-faint); font-size: 11.5px; }
+  /* The line and its 📌 ✕ side by side; the facts at the card's foot, each
+     kept whole (2026-12-04: they used to break mid-item). */
+  .mem-month-q { margin-top: 4px; color: var(--text); display: flex; align-items: flex-start; gap: 2px; }
+  .mem-month-qt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mem-month-qa { display: inline-flex; flex: none; opacity: 0.55; }
+  .mem-month:hover .mem-month-qa, .mem-month-qa:focus-within, .mem-month-qa .mem-pin.on { opacity: 1; }
+  @media (hover: none) { .mem-month-qa { opacity: 1; } }
+  .mem-month-q .mem-x { padding: 0 4px; }
+  .mem-month-x { margin-top: auto; padding-top: 6px; color: var(--text-faint); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .mem-month-xi { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .mem-month.mem-quiet { opacity: 0.55; cursor: default; }
   .mem-month.mem-hidden { cursor: default; color: var(--text-faint);
     background: repeating-linear-gradient(45deg, var(--panel), var(--panel) 6px, var(--panel-2) 6px, var(--panel-2) 12px); }
@@ -568,6 +577,13 @@
   .st-rank .mem-x { flex: none; opacity: 0; }
   .st-rank li:hover .mem-x, .st-rank li:focus-within .mem-x { opacity: 1; }
   @media (hover: none) { .st-rank .mem-x { opacity: 0.6; } }
+  .st-rank li.st-more { flex-wrap: wrap; }
+  .st-vars { display: block; font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
+  .st-rank .st-apart-btn { font-size: 15px; min-width: 28px; flex: none; }
+  span.st-apart-btn { display: inline-block; width: 28px; }
+  .st-rank .st-apart-btn[aria-expanded="true"] { opacity: 1; color: var(--accent); }
+  .st-fam, .st-apart { flex: 1 0 100%; padding: 2px 0 8px 28px; align-items: center; }
+  .st-apart .mem-dim { font-size: 12px; margin-right: 2px; }
   .st-side { overflow-x: auto; }
   .st-side table { border-collapse: collapse; width: 100%; font-size: 13px; }
   .st-side th, .st-side td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border-2); white-space: nowrap; }
@@ -589,10 +605,66 @@
   .mem-peek[hidden] { display: none; }
   .an-card.mem-peek { margin-top: 12px; }
   .mem-peek-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .mem-peek-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
+  .mem-peek-t, .mem-mcal-t { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; }
   .mem-peek-nav { font-size: 20px; min-width: 36px; min-height: 36px; }
   .mem-peek-nav:disabled { opacity: 0.3; cursor: default; }
   .mem-peek .mem-bubbles { max-width: 680px; margin-left: auto; margin-right: auto; }
+  /* Days (2026-12-04): a month calendar beside the open day, then dates that
+     come back, then every year. Lunar dates in a Chinese chat. */
+  .mem-days-top { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 18px; }
+  .mem-days-top .an-card { margin: 0; }
+  @media (max-width: 860px) { .mem-days-top { grid-template-columns: minmax(0, 1fr); } }
+  .mem-mcal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mem-mcal-wd { text-align: center; font-size: 11px; color: var(--text-faint); padding-bottom: 2px; }
+  .mem-mcal-d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-height: 48px; padding: 5px 2px 4px; border: 0; border-radius: 8px; font: inherit; color: var(--text); background: var(--bg-3); line-height: 1.1; min-width: 0; }
+  .mem-mcal-pad { min-height: 48px; }
+  button.mem-mcal-d { cursor: pointer; }
+  button.mem-mcal-d:hover { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .mem-mcal-d:focus { outline: none; }
+  .mem-mcal-d:focus-visible, .mem-mcal-d.mem-csel { outline: 2px solid var(--text); outline-offset: 0; }
+  .mem-mcal-d.mem-l0 { background: transparent; color: var(--text-faint); }
+  .mem-mcal-d.mem-l1 { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+  .mem-mcal-d.mem-l2 { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+  .mem-mcal-d.mem-l3 { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
+  /* At most 40 % accent: text (--text) on it stays ≥ 4.5 : 1 in every
+     theme × accent (axe, test:a11y); 62 % failed with a dark accent on
+     Light and a bright one on Dark. */
+  .mem-mcal-d.mem-l4 { background: color-mix(in srgb, var(--accent) 40%, var(--panel)); }
+  .mem-mcal-d.mem-mcal-h { background: repeating-linear-gradient(45deg, var(--panel-2) 0 3px, var(--bg-3) 3px 6px); }
+  .mem-mcal-n { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mem-mcal-l, .mem-mcal-f { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .mem-mcal-d.mem-l0 .mem-mcal-l { color: var(--text-dim); }
+  .mem-mcal-l1 { font-weight: 600; }
+  .mem-mcal-f { font-weight: 700; }
+  .mem-mcal-m { display: flex; gap: 1px; font-size: 9.5px; font-style: normal; min-height: 11px; }
+  .mem-mcal-m i { font-style: normal; }
+  .mem-mk-k { color: #e11d48; }
+  .mem-mk-b { color: #d97706; }
+  .mem-anniv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; align-items: start; }
+  .an-card.mem-anniv-c { position: relative; margin: 0; }
+  .mem-anniv-t { display: flex; align-items: center; gap: 6px; margin: 0 26px 8px 0; font-size: 13.5px; }
+  .mem-anniv-t .ic { width: 16px; height: 16px; color: #d97706; flex: none; }
+  /* Chapters (Story): the chat's seasons, found by change points. */
+  .mem-chapters { margin: 6px 0 22px; }
+  .mem-ch-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; align-items: start; }
+  .an-card.mem-chap { display: flex; gap: 12px; margin: 0; }
+  .mem-ch-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent-ink, var(--accent-2)); }
+  .mem-ch-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .mem-ch-w { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+  .mem-ch-body > .mem-link { align-self: flex-start; padding-left: 0; }
+  .mem-anniv + .mem-hint { margin-top: 8px; }
+  .mem-chap[data-rhythm="daily"] .mem-ch-n, .mem-chap[data-rhythm="most"] .mem-ch-n { background: var(--accent); color: #fff; }
+  /* Calm widths (2026-12-04, from a real chat on a wide screen): pages of
+     reading sit in a column; grids keep the width. */
+  #an-body[data-page="today"] > * { max-width: 880px; margin-left: auto; margin-right: auto; }
+  #an-body[data-page="words"] > *, #an-body[data-page="days"] > *, #an-body[data-page="keepsake"] > * { max-width: 1040px; margin-left: auto; margin-right: auto; }
+  #an-body[data-page="today"] .mem-otd-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  /* Our words on one page: two columns of phrases on a wide screen; people
+     and years side by side. */
+  @media (min-width: 900px) { .mem-wl-2 { column-count: 2; column-gap: 28px; } .mem-wl-2 li { break-inside: avoid; } }
+  .mem-wcols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+  .an-card.mem-wcol { margin: 0; }
+  .mem-wcol h4 .mem-link { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
   .mem-c0 { fill: var(--bg-3); opacity: 0.45; }
   .mem-c1 { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
   .mem-c2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -1102,48 +1174,164 @@
   .mem-yr-btn { display: inline-flex; align-items: center; gap: 6px; }
   .mem-yr-btn .ic { width: 14px; height: 14px; }
   .mem-year-head .mem-yr-btn { margin-top: 6px; }
-  .yr-view { position: absolute; inset: 0; z-index: 2; background: var(--bg); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) clamp(12px, 4vw, 28px) max(12px, env(safe-area-inset-bottom)); }
-  .yr-top { display: flex; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+  /* Year in review (2026-12-04): Memories' own surfaces, told larger —
+     the theme's background (with the chat's doodles when a skin is chosen,
+     --yr-doodle), one card in the panel colour of every Memories card, the
+     theme's text colours, and the accent only where Memories already puts
+     it: bars, dots, the busiest hour, links (Lai: "no neon background,
+     keep the whole thing coherent"). Light, Dark, Clean and Bright all
+     follow on their own, contrast included. */
+  .yr-view { position: absolute; inset: 0; z-index: 2; background-color: var(--bg); background-image: var(--yr-doodle, none); background-size: 200px; color: var(--text); display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    padding: max(10px, env(safe-area-inset-top)) clamp(12px, 4vw, 28px) max(12px, env(safe-area-inset-bottom)); }
+  .yr-top { display: flex; align-items: center; gap: 10px; max-width: 760px; width: 100%; margin: 0 auto; }
   .yr-segs { flex: 1; display: flex; gap: 4px; min-width: 0; }
   .yr-seg { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
-  .yr-seg i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--border); }
+  .yr-seg i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--bg-3); overflow: hidden; position: relative; }
   .yr-seg.done i, .yr-seg.on i { background: var(--accent); }
-  .yr-seg.on i { box-shadow: 0 0 0 1px var(--accent); }
-  .yr-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-  .yr-stage { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; max-width: 720px; width: 100%; margin: 0 auto; }
-  .yr-nav { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+  html[data-motion="on"] .yr-seg.on i { background: var(--bg-3); }
+  html[data-motion="on"] .yr-seg.on i::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: yr-seg .45s var(--mo-ease, ease) both; }
+  @keyframes yr-seg { from { scale: 0 1; } }
+  .yr-seg:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 3px; }
+  .yr-stage { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; max-width: 760px; width: 100%; margin: 0 auto; }
+  .yr-nav { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
   .yr-nav:disabled { opacity: 0.35; cursor: default; }
   .yr-nav:hover:not(:disabled) { border-color: var(--accent); }
-  .yr-card { flex: 1; min-width: 0; max-height: 100%; overflow: auto; padding: 22px clamp(14px, 4vw, 30px); border-radius: 18px; background: var(--panel); border: 1px solid var(--border); outline: none; cursor: pointer; min-height: min(440px, 100%); display: flex; flex-direction: column; justify-content: center; }
-  .yr-card .mem-bubbles, .yr-card button, .yr-card img { cursor: auto; }
+  .yr-card { flex: 1; min-width: 0; max-height: 100%; overflow: auto; padding: 26px clamp(16px, 4vw, 36px); outline: none; cursor: pointer; min-height: min(460px, 100%); display: flex; flex-direction: column; justify-content: center;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px; color: var(--text); }
+  .yr-card .mem-bubbles, .yr-card img { cursor: auto; }
   .yr-card button { cursor: pointer; }
-  .yr-year { font-size: 15px; font-weight: 600; color: var(--accent-ink, var(--accent)); letter-spacing: 0.08em; }
-  .yr-big { font-size: clamp(30px, 8vw, 52px); font-weight: 700; line-height: 1.1; margin: 8px 0 6px; overflow-wrap: anywhere; }
-  .yr-sub { color: var(--text-dim); font-size: 14px; margin: 4px 0; }
-  .yr-h { margin: 0 0 6px; font-size: 18px; }
-  .yr-when { margin-bottom: 10px; }
-  .yr-card .mem-bubbles { margin-top: 12px; }
-  .yr-card .mem-acts { margin-top: 12px; }
-  .yr-bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin-top: 18px; }
+  .yr-eye { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+  .yr-pet { align-self: flex-start; line-height: 0; margin: 0 0 12px; }
+  .yr-year { font-size: clamp(64px, 17vw, 128px); font-weight: 700; line-height: 1; letter-spacing: -.03em; margin: 4px 0 8px; font-variant-numeric: tabular-nums; color: var(--accent-ink, var(--accent-2)); }
+  .yr-big { font-size: clamp(40px, 10vw, 72px); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; margin: 6px 0 8px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .yr-h { margin: 4px 0 8px; font-size: clamp(21px, 4.6vw, 30px); font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+  .yr-sub { color: var(--text-dim); font-size: 15px; margin: 4px 0; }
+  .yr-go { margin-top: 18px; font-weight: 600; color: var(--accent-ink, var(--accent-2)); }
+  .yr-card .mem-link { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .yr-card .mem-bubbles { margin-top: 14px; }
+  .yr-card .mem-acts { margin-top: 14px; }
+  /* A dot a day, a column a week: the columns share the card's width, so
+     the year fits any screen. */
+  .yr-dots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: repeat(7, auto); gap: 2px; margin: 14px 0 8px; width: 100%; max-width: 560px; }
+  .yr-dots i { aspect-ratio: 1; border-radius: 2px; background: var(--bg-3); }
+  .yr-dots i.x { background: none; }
+  .yr-dots i.on { background: var(--accent); }
+  html[data-motion="on"] .yr-dots i.on { animation: yr-dot .5s var(--mo-ease, ease) both; animation-delay: calc(250ms + var(--c, 0) * 18ms); }
+  @keyframes yr-dot { from { opacity: 0; scale: .2; } }
+  @media (max-width: 520px) { .yr-dots { gap: 1px; } .yr-dots i { border-radius: 1px; } }
+  .yr-clock { flex: none; width: min(300px, 72vw); height: auto; margin: 10px 0; }
+  .yr-clock line { stroke: var(--bg-3); stroke-width: 6; stroke-linecap: round; }
+  .yr-clock line.on { stroke: var(--accent); stroke-width: 8; }
+  .yr-clock text { fill: var(--text-dim); font-size: 10px; text-anchor: middle; }
+  html[data-motion="on"] .yr-clock line { animation: mo-fade .5s var(--mo-ease, ease) both; animation-delay: calc(var(--mo-i, 0) * 25ms); }
+  .yr-bars { display: flex; align-items: flex-end; gap: 4px; height: 150px; margin-top: 18px; }
   .yr-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-  .yr-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--border-2, var(--border)); }
+  .yr-bar i { display: block; width: 100%; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--accent) 35%, var(--bg-3)); transform-origin: bottom; }
   .yr-bar.on i { background: var(--accent); }
-  .yr-bar b { font-weight: 400; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
+  html[data-motion="on"] .yr-bar i { animation: yr-grow .6s var(--mo-ease, ease) both; animation-delay: calc(200ms + var(--mo-i, 0) * 45ms); }
+  @keyframes yr-grow { from { scale: 1 0; } }
+  .yr-bar b { font-weight: 500; font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
+  .yr-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .yr-opt { min-height: 56px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg-2); color: var(--text); font: inherit; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .yr-opt:hover { border-color: var(--accent); }
+  .yr-opt:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .yr-opt.right { background: var(--accent-fill, var(--accent-2)); color: #fff; border-color: var(--accent-fill, var(--accent-2)); }
+  .yr-opt.wrong { opacity: .6; text-decoration: line-through; }
+  .yr-ans { display: none; margin-top: 16px; }
+  .answered .yr-ans { display: block; }
+  .answered .yr-opt { cursor: default; }
+  .yr-ans-t { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
+  .yr-top5 { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .yr-top5 li { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .yr-rank { flex: none; width: 1.6em; font-weight: 700; font-size: 18px; color: var(--accent-ink, var(--accent-2)); }
+  .yr-top5 li:first-child .mem-phrase { font-size: clamp(22px, 5vw, 30px); font-weight: 700; }
+  .yr-top5 .mem-phrase { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+  .yr-c { margin-left: auto; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .yr-sprint { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .yr-sprint li { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) minmax(40px, 30%) auto; align-items: center; gap: 10px; }
+  .yr-sprint b { font-weight: 600; color: var(--text-dim); font-size: 13px; white-space: nowrap; }
+  .yr-sprint .mem-phrase { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; text-align: left; }
+  .yr-spr { height: 8px; border-radius: 4px; background: var(--bg-3); overflow: hidden; }
+  .yr-spr i { display: block; height: 100%; width: var(--w); background: var(--accent); border-radius: 4px; transform-origin: left; }
+  html[data-motion="on"] .yr-spr i { animation: yr-bar .7s var(--mo-ease, ease) both; animation-delay: calc(300ms + var(--mo-i, 0) * 70ms); }
+  @keyframes yr-bar { from { scale: 0 1; } }
+  .yr-emo1 { font-size: clamp(72px, 20vw, 128px); line-height: 1.05; margin: 4px 0; }
+  html[data-motion="on"] .yr-emo1 { animation: mo-pop .7s var(--mo-spring, ease) both .15s; }
+  .yr-emos { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+  .yr-emos span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .yr-emos b { font-size: 40px; font-weight: 400; line-height: 1.1; }
+  .yr-emos small { color: var(--text-dim); }
+  .yr-badge { width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--bg-2)); font-size: clamp(56px, 15vw, 100px); }
+  .yr-also { margin-top: 10px; }
+  .yr-split { height: 22px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 30%, var(--bg-3)); overflow: hidden; margin: 14px 0 6px; }
+  .yr-split i { display: block; height: 100%; width: var(--p); background: var(--accent); transform-origin: left; }
+  html[data-motion="on"] .yr-split i { animation: yr-bar .9s var(--mo-ease, ease) both .2s; }
+  .yr-split-l { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; font-size: 15px; }
+  .yr-facts { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .yr-facts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); }
+  .yr-facts b { text-align: right; font-weight: 700; color: var(--accent-ink, var(--accent-2)); }
+  .yr-facts small { grid-column: 1 / -1; color: var(--text-dim); }
   .yr-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
-  .yr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--panel-2); cursor: zoom-in; }
-  .yr-wl { margin-top: 10px; }
-  .yr-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; min-height: 40px; }
-  .yr-foot .mem-link { display: inline-flex; align-items: center; gap: 6px; }
+  .yr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--bg-3); cursor: zoom-in; }
+  html[data-motion="on"] .yr-photos img { animation: mo-pop .5s var(--mo-spring, ease) both; animation-delay: calc(150ms + var(--mo-i, 0) * 80ms); }
+  .yr-poster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin: 14px 0 0; }
+  .yr-poster div { min-width: 0; }
+  .yr-poster dt { font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .yr-poster dd { margin: 2px 0 0; font-size: clamp(18px, 4.2vw, 24px); font-weight: 700; overflow-wrap: anywhere; }
+  .yr-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 760px; width: 100%; margin: 0 auto; min-height: 40px; color: var(--text-dim); }
+  .yr-foot .mem-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+  /* Diverse cards, one family: three tones of the theme's own surfaces
+     (the panel, a wash of the accent, WhatsApp's sent-message green), a
+     layout per kind (centred, split, list), one doodle in a corner. */
+  .yr-card { position: relative; isolation: isolate; }
+  .yr-card[data-tone="0"] { background: var(--bg-2); }
+  .yr-card[data-tone="1"] { background: color-mix(in srgb, var(--accent) 8%, var(--bg-2)); }
+  .yr-card[data-tone="2"] { background: color-mix(in srgb, var(--bubble-me) 40%, var(--bg-2)); }
+  .yr-motif { position: absolute; top: 14px; right: 16px; z-index: -1; width: clamp(56px, 12vw, 96px); height: auto; color: var(--accent); opacity: .3; rotate: 12deg; pointer-events: none; }
+  html[data-motion="on"] .yr-motif :is(path, circle, ellipse) { stroke-dasharray: 160; stroke-dashoffset: 160; animation: yr-draw 1.2s var(--mo-ease, ease) .25s forwards; }
+  @keyframes yr-draw { to { stroke-dashoffset: 0; } }
+  .yr-card:is([data-kind="intro"], [data-kind="count"], [data-kind="club"], [data-kind="emoji"], [data-kind="streak"], [data-kind="busy"], [data-kind="burst"], [data-kind="vs"]) { align-items: center; text-align: center; }
+  .yr-card:is([data-kind="intro"], [data-kind="club"]) .yr-pet { align-self: center; }
+  .yr-card .mem-bubbles { align-self: stretch; text-align: left; }
+  .yr-card[data-kind="intro"] .yr-eye { display: inline-block; padding: 5px 12px; border-radius: 8px; background: color-mix(in srgb, var(--text) 7%, transparent); font-size: 13px; }
+  .yr-year span { display: inline-block; }
+  html[data-motion="on"] .yr-year span { animation: yr-digit .7s var(--mo-spring, ease) both; animation-delay: calc(120ms + var(--mo-i, 0) * 90ms); }
+  @keyframes yr-digit { from { opacity: 0; translate: 0 .45em; scale: .9; } }
+  /* The count as a message you sent: WhatsApp's own bubble, ✓✓ read. */
+  .yr-bubble { position: relative; display: inline-block; margin: 8px 0 4px; padding: 12px 22px 8px; border-radius: 18px 18px 4px 18px; background: var(--bubble-me); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 1px .5px rgba(11, 20, 26, .13); }
+  .yr-bubble .yr-big { margin: 0; }
+  .yr-bubble .yr-sub { margin: 0; color: var(--text-dim); }
+  .yr-ticks { margin-left: 8px; letter-spacing: -.32em; font-size: 13px; color: #53bdeb; }
+  html[data-motion="on"] .yr-bubble { transform-origin: 100% 100%; animation: mo-pop .5s var(--mo-spring, ease) both .1s; }
+  html[data-motion="on"] .yr-ticks { animation: yr-read .25s ease both 1.4s; }
+  @keyframes yr-read { from { color: var(--text-dim); } }
+  /* When you talk: the clock beside its words on a wide screen. */
+  @media (min-width: 700px) {
+    .yr-card[data-kind="clock"] { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-content: center; align-items: center; }
+    .yr-card[data-kind="clock"] > :not(.yr-clock, .yr-motif) { grid-column: 2; }
+    .yr-card[data-kind="clock"] > .yr-clock { grid-column: 1; grid-row: 1 / span 3; }
+  }
+  /* The year on one page: small tiles that turn over one after another. */
+  .yr-poster div { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+  html[data-motion="on"] .yr-poster div { animation: yr-flip .5s var(--mo-ease, ease) both; animation-delay: calc(150ms + var(--mo-i, 0) * 70ms); transform-origin: 50% 0; }
+  @keyframes yr-flip { from { opacity: 0; rotate: x -70deg; } }
+  html[data-motion="on"] .yr-view { transition: background-position .7s var(--mo-ease, ease); }
   .yr-all { display: none; }
   @media (max-width: 520px) {
     .yr-nav { display: none; }
-    .yr-card { padding: 18px 14px; }
+    .yr-card { padding: 20px 14px; align-self: stretch; }   /* the whole screen is the card */
+    .yr-sprint li { grid-template-columns: minmax(52px, auto) minmax(0, 1fr) auto; }
+    .yr-sprint .yr-spr { display: none; }
   }
   @media print {
     body.print-year #analytics > *:not(.yr-view), body.print-year .yr-top, body.print-year .yr-stage, body.print-year .yr-foot { display: none !important; }
-    body.print-year .yr-view { position: static !important; padding: 0 !important; display: block !important; }
+    body.print-year .yr-view { position: static !important; padding: 0 !important; display: block !important; background: #fff !important; color: #000 !important; }
     body.print-year .yr-all { display: block !important; }
-    body.print-year .yr-all .yr-card { break-inside: avoid; margin: 0 0 14px; max-height: none; overflow: visible; }
+    body.print-year .yr-all .yr-card { break-inside: avoid; margin: 0 0 14px; max-height: none; overflow: visible; color: #000; background: #fff; min-height: 0; border: 1px solid #ccc; border-radius: 12px; }
+    body.print-year .yr-all :is(.yr-eye, .yr-sub, .yr-c, .mem-dim, .yr-poster dt, .yr-bar b, .yr-split-l, .yr-facts small) { color: #333 !important; }
+    body.print-year .yr-all :is(.mem-phrase, .mem-link) { color: #000 !important; }
+    body.print-year .yr-all .yr-ans { display: block; }
+    body.print-year .yr-all .yr-opt { border-color: #999; color: #000; background: none; }
     body.print-year .yr-all .mem-acts { display: none !important; }
   }
   .mem-chip[aria-pressed="true"] { background: var(--accent-fill, var(--accent-2)); border-color: var(--accent-fill, var(--accent-2)); color: #fff; }

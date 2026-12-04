@@ -6,7 +6,63 @@ years from now with a different model.
 
 ---
 
-<<<<<<< HEAD
+## 2026-12-04 · v2.3.0: the year in the theme's own surfaces, motion, the word model, photo copies
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, after v2.2.0 (PR #18). Lai's
+brief, in order: a word model "layered … learnt from the chat, not keyword lists" (done, 43-word-model.js);
+photo copies "different photos taken for copies, undo easy to lose, one minute is the maximum" (done, L-76);
+"the yearly work as outstanding as the yearly recaps people love"; "include more transition features across
+the whole HTML"; "don't copy blatantly — coherent styles, keep the creative structures"; "I don't want the
+neon background, keep the whole thing coherent"; "more creative and more diverse"; "deliver visual impact and
+transitions and motions". Only Chinese and English matter (Singlish/Manglish = English, Cantonese = Chinese).
+The AI part is Lai's, not this branch's. Lai's real screenshots were private: never kept, every test and
+image uses synthetic chats.
+
+**Done:**
+- **Year in review** (40-year-review.js + the year block in 07 CSS): new cards (a dot per day, when you talk —
+  a 24-hour clock, a guess at the word said most, words of the month by lift, emoji, the way you talk, you two,
+  the year beside the last, one page + **Save picture** 1080 × 1350 via `saveBlobAs`). The look went through
+  two rounds: a scene per card from the accent's hues (dropped — "no neon"), then the final: Memories' own
+  background (+ the chat's doodles with a skin), cards in three tones of the theme's surfaces (`data-tone`),
+  a layout per kind (`data-kind` in CSS), a DOODLE_MOTIFS doodle per card (`_yrMotif`), the date chip, the
+  count as a sent bubble with ✓✓. Motion: digits rise, the bubble pops from its tail and its ticks turn read,
+  doodles draw in (stroke-dashoffset), bars / dots / tiles, the wallpaper drifts per card.
+- **Motion** (new 44-motion.js, 15-motion.css): `html[data-motion]` — off for reduced motion **and for
+  `navigator.webdriver`** (suites measure the page at rest; X23 switches it on). DOM changes at once; motion
+  is drawn on top (entrance, ghost, cascade, count-up, the theme circle via View Transition scoped by
+  `html.mo-theme`). Hooks in 08 (theme tiles), 11 (Memories pages), 36 (books), 40.
+- **Honest findings fixed:** the quiz answered with the year's most *distinctive* word while asking for the
+  most *said*; a one-year chat had no words card (no year part) → the year's words are counted in the year;
+  "you two" named a winner on a tie → "Even"; with motion off the year's background still faded.
+- **Month calendar a11y (L-78):** day cells at 62 % accent failed contrast; `aria-label` hid the visible day /
+  lunar date (WCAG 2.5.3). Tints 10–40 %, labels in `--text`, the name from content + `.sr-only`.
+- Docs: MANUAL §10 + motion, 使用手册, in-app manual, DECISIONS ×3, LEGACY L-77 / L-78, ARCHITECTURE (Motion
+  row, year, word model), src/README, RELEASE_NOTES v2.3.0 EN + ZH, CLAUDE.md (memedges X22/X23), README
+  images regenerated (`npm run screenshots`). Version 2.3.0 (package, lock, ⓘ, Settings).
+
+**Measured:** memedges 178/178 (X23 14 checks: motion off/on, ghost, count-up, doodle draw, sent bubble,
+the theme's background light + dark, every card's text ≥ 4.5 : 1 — worst 5.79 — quiz kept, picture, theme
+circle), memories 63/63, story 15/15, a11y 3/3 (run alone), spacing 53/53, extremes 35/35, appearance 21/21,
+walk 36/36, phone 36/36, truth 23/23, review 24/24, smoke 43/43, features 22/22; check + lint clean. Size
+4,320,545 (main, v2.2.0) → 4,497,578 bytes (+177 KB, +4.1 %: the word model, copies, calendar, motion, year).
+
+**Known / honest:**
+- **L-79 (found by CI on PR #19, fixed):** a theme switch faded backgrounds for 0.15 s behind text that had
+  already changed (1.24 : 1 for that moment). The `#contact-name` a11y finding I first put down to load was
+  this. `html.theme-swap` pauses transitions until the next frame; `test:appearance` A7 (116 → 0).
+- CI once failed `test:glitch` G5 on this branch (one 183 ms frame, "no script — the browser itself"). Locally,
+  twice each, branch vs main: longest frames ≤ 100 vs ≤ 67 ms, all six scenarios green; bench heap 46.6 vs
+  44–49 MB, load 1.5–1.8 s on both. The "chat rebuilt N×" count differs between runs on main too (it counts
+  ±51-node edge loads). Not reproduced; recorded here in case it returns.
+- X17's tap check moved to the card's top padding: the calmer type put a message bubble (a door to the chat)
+  under the old tap point. The behaviour was right; the test's point was not.
+- The year's text contrast is measured on the cards (X23); the doodle wallpaper sits behind the cards only.
+
+**Next:** Lai's AI connection (AI_BRIDGE) is Lai's own work in a new chat. Task "#44 Memories weak points from
+Lai's screenshots" (Story photos/cards widths, hour map) is partly covered by 3ea64f8; re-check with Lai.
+
+---
+
 ## 2026-12-04 · v2.2.0: Memories that stay fresh for years, Year in review, "what you say most"
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e`, on top of v2.1.0 (PR #15). Lai's brief,
@@ -82,7 +138,9 @@ chat, a removed bookmark returning, the phrase scan on every Today render, long 
 
 **Next:** merge, release v2.2.0 (Actions → release). Then the plan's stretch items
 (album first photo / date divider over hidden copies; CSS fallbacks for `color-mix()` / `:has()`).
-=======
+
+---
+
 ## 2026-11-29 · P3 (Inline Blob Web Worker + Firefox/WebKit CI), Visual Coherence Polish & Safari/WebKit `file://` Fixes
 
 **Who / where:** Antigravity, branch `feat/search-voice-lightbox-polish` (PR #16, on top of merged PR #14 P0–P2 and PR #15 v2.1.0). User approved continuing through P3 (#12–#13, including CSP `worker-src 'self' blob:`) plus a full visual/UX coherence audit of `whatsapp_viewer.html`.
@@ -107,7 +165,6 @@ chat, a removed bookmark returning, the phrase scan on every Today render, long 
 **Not verified:** real physical iOS Safari `.opus` playback & touch pinch/swipe hardware gestures (verified via Playwright WebKit 26 + synthetic audio/EXIF/touch events).
 
 **Next:** CI run (including the new `cross-engine` Firefox + WebKit matrix) on PR #16 and merge.
->>>>>>> origin/main
 
 ---
 

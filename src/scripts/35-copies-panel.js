@@ -4,9 +4,14 @@
 
    The finding itself is 25-photo-copies.js. This is where the reader looks
    and decides, in one place instead of a section of My corrections:
-     · the rule: Strict / Balanced / Loose, how far apart (1 min … a day),
-       same person only — changing one looks again (the fingerprints are
-       kept for the chat, so a second look costs O(pairs), no decoding);
+     · the rule: Strict / Balanced / Loose, how far apart (10 s, 30 s or
+       1 minute — at most a minute since 2026-12-04: copies in an export are
+       seconds apart; 5 min, 30 min and a day only ever added different
+       photos), same person only — changing one looks again (the
+       fingerprints are kept for the chat, so a second look costs O(pairs),
+       no decoding);
+     · the last hide, with its own Undo at the top (#cp-undo, 2026-12-04):
+       it undoes exactly that hide, and stays until the next one or OK;
      · filters with counts: all, identical files, the same picture, looks
        alike, hidden;
      · GROUPS, not pairs (a photo sent three times is one card): the photo
@@ -95,6 +100,7 @@ function _cpGroupsShown() {
 }
 
 function _cpRender() {
+  cpRenderUndo();
   const groups = _cpGroupsShown();
   const count = { all: groups.length, same: 0, sure: 0, maybe: 0, hidden: hiddenCopyCount() };
   for (const g of groups) count[g.kind]++;
@@ -222,6 +228,20 @@ function _cpCard(g) {
   return card;
 }
 
+/* The last hide, undoable from the top of the panel (2026-12-04): "Last
+   change: hid n copies at 10:42 · Undo — show these n again · OK". It
+   stays through filters, Compare and re-looks until the next hide, an
+   Undo (then the one before is offered) or OK (25-photo-copies.js). */
+function cpRenderUndo() {
+  const bar = $('cp-undo');
+  const acts = _copyActsNow(), act = acts[acts.length - 1];
+  bar.replaceChildren();
+  bar.hidden = !act;
+  if (!act) return;
+  const when = new Date(act.at).toLocaleTimeString(CURRENT_LANG === 'zh' ? 'zh-CN' : undefined, { hour: '2-digit', minute: '2-digit' });
+  bar.appendChild(_corrEl('span', 'cp-undo-text', t(act.n === 1 ? 'cp.lastOne' : 'cp.lastN', { n: act.n.toLocaleString(), time: when })));
+  for (const b of _copyUndoButtons(act, state.loadGen, () => { bar.hidden = true; }, true)) bar.appendChild(b);
+}
 /* What "Hide" will hide: every ticked copy of a shown group, beside the
    photo that stays. */
 function _cpSelected() {

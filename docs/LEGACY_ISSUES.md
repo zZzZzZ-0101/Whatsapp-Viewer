@@ -1334,6 +1334,138 @@ emoji, the most used 'bla bla bla' … very advanced algorithms may be required"
      agreed only after a reopen); progress moves through the phrase passes;
      © ® ™ written as text are not emoji.
 
+## L-76 Photo copies: different photos taken for copies; an undo easy to lose; windows up to a day — **FIXED 2026-12-04**
+
+Lai (translated): "Duplicate detection: content that is obviously different is
+still identified as duplicates." "The undo mechanism is not obvious enough. If
+the user clicks another button, they can no longer undo; or one click on undo
+reverts everything." "The time gap between copies in an export is very short
+(e.g. within 10 seconds). Whether the setting is strict or loose, it's
+impossible that all photos within a day are copies … one minute is the maximum."
+
+1. **Different photos taken for copies.** Reproduced first with real JPEGs made
+   in the browser (synthetic, `test:copies` P17), each pair from one person 4 s
+   apart. The 16×16 grey thumbnail averages away exactly what tells flat
+   pictures apart: two dense book pages under one lamp gave mean 2.97 / largest
+   cell 15 → **"the same picture"** (Balanced), two night shots with the lights
+   elsewhere 0.36 / 11 → "the same picture" **even under Strict**, two list
+   screens with other rows 4.04 / 46 → "looks alike"; the colour cells (0–0.7)
+   did not help. Second cause: groups were **single-link** (union–find), so
+   A~B and B~C joined A and C though they differ (P18: three frames of a slowly
+   moving scene under Strict — A~B, B~C "sure", A~C nothing — were one "same
+   picture" group and C would be hidden as a copy of A). **Fix**
+   (`25-photo-copies.js`): a finer 32×32 grey grid from the same 128 px decode
+   (`_copyFine`): `grad` = Σ|∇a − ∇b| / Σ(|∇a| + |∇b| + 2) over neighbouring
+   cells (are the edges in the same places?) plus the largest fine cell; both
+   grids must agree for "sure" and "maybe" (Strict 0.12 / 40, Balanced 0.15 / 48
+   sure and 0.22 / 64 maybe, Loose 0.25 / 80 maybe), two thirds / half of that
+   for a nearly plain picture (edge detail < 2). Measured: real copies (the same
+   picture re-encoded smaller at quality 0.55–0.6, HD copies, P13's 2,500 pairs)
+   0.00–0.12; different screenshots / pages / list screens / night shots
+   0.18–0.80. Groups are now **complete-link** around the photo that stays (the
+   largest file): only photos that match it directly are its copies, the rest
+   are split off and grouped again among themselves (O(k²) verdicts for a set of
+   k, sets are tiny). The finer grid is cached with the fingerprint
+   (`27-preview-cache.js`); a cached record without it is read again, never
+   trusted. Identical files stay "identical", always (now checked even when a
+   picture can't be decoded). Cost: +1 KB per photo cached, O(1024) per pair.
+   Also fixed on the way: "Copy numbers for a report" printed Balanced's limits
+   whatever the level; it now prints the rule the search ran under, with the
+   finer grid's numbers per pair.
+2. **Undo.** Before: a hide said "undo any time in My corrections" in a notice
+   that went after 6 s or at the next click; its Undo restored the whole
+   corrections record as it was before the hide (any correction made since went
+   with it); the auto-hide note's "Show them again" vanished the moment "See
+   them" was pressed, and undid every auto-hidden copy. **Fix:** every hide (the
+   automatic one, Show each once, Hide n selected, Hide this copy) is one
+   action, remembered per chat with what each photo was before. Its Undo —
+   a real button, "Undo — show these n again" (撤销——重新显示这 n 张), aria-label
+   "Undo this hide…" — puts back exactly the photos that action is still the last
+   to have hidden: not earlier hides, not other corrections made since. It is in
+   a note over the chat (`#copy-undo-note`) and at the top of the copies panel
+   (`#cp-undo`, "Last change (10:42): hid 3 copies."), and stays through other
+   clicks (See them, filters, Compare, Memories, the chat) until the next hide or
+   **Good**; after an undo the hide before it is offered. Per-copy **Show again**
+   in the Hidden list and **Show them all again** in My corrections stay. Still
+   corrections (undoable, in backups).
+3. **Windows.** "Sent within" is 10 s / 30 s / 1 minute (was 1 min / 5 / 30 min
+   / a day). Default 1 minute, the widest: an album sent again in HD lands its
+   copies later the longer it is (P15: 15 s), and it is the finer grid and the
+   complete-link groups that keep different photos apart, not a narrower window.
+   A saved rule with 5 / 30 min or a day keeps its strictness and person choice
+   and falls back to 1 minute (`sanitizeSettings`, not counted as damage).
+   i18n `cp.win300/1800/86400`, `copies.hidden(One)`, `copies.autoUndo(ne)`
+   removed (en + zh).
+
+**Evidence:** `test:copies` 65/65 (was 43): P17 (4 kinds × different / re-encoded,
+the old rule's verdict beside the new, the cache), P18 (chain), P19 (windows,
+old saved rules, a photo 5 min later never a copy), P20 (undo: panel bar, note
+staying through clicks, exactly one action, a correction made since kept, the
+action before offered next, Hide this copy, OK, 中文); P9 / P11 / P16 updated.
+Run against the build before this change, P17–P20 fail (book / night "sure",
+list "maybe", the chain one group, the old windows, no Undo). Manuals §13 (EN +
+ZH) and the in-app manual updated.
+
+## L-77 The year in review looked like another product's; a one-year chat had no words card; the quiz answer was not the word said most — **FIXED 2026-12-04**
+
+Lai: "The yearly work should be as outstanding … as the yearly recaps", "include
+more transition features across the whole HTML", then "don't copy blatantly — I
+want our styles to be coherent while keeping the beautiful and creative
+structures".
+
+**What was wrong:** eight neon colour scenes and words ("wrapped", "club") that
+belonged to another product; heavy 800-weight all-caps type unlike the rest of the
+app. Found while testing: (1) a chat that spans a single year had no words card and
+no quiz — the year's words came only from Our words' per-year part, which exists
+only when there are several years; (2) the quiz asked "which word did you say most"
+but its answer was the year's most *distinctive* word; (3) "You two" named a winner
+on a tie ("4 characters · 4 characters") and showed "0.0 · 0.0" emoji rows; (4) with
+motion off, the year's background still faded between cards.
+
+**Fix:** first a scene per card from the reader's accent and its nearest hues;
+Lai then: "I don't want the neon background — keep the whole thing coherent; more
+creative and diverse; visual impact, transitions and motion". Final: the year sits
+on Memories' own background (the chat's doodles when a skin is chosen), each card
+in one of three tones of the theme's surfaces with its own layout (centred, split,
+list) and a doodle in its corner; the cover's year rises digit by digit, the count
+is a sent message whose ✓✓ turn read, doodles draw themselves in, the wallpaper
+drifts a step per card; the saved picture uses the same surfaces. App font at calm
+weights, plain words in EN + ZH. The year's words are counted
+in the year (engine top words + the year's distinctive words) and ranked by count;
+ties read "Even" / "不相上下"; empty rows are left out; the background fade plays
+only with motion on. Motion across the app: 44-motion.js + 15-motion.css (DECISIONS
+2026-12-04).
+
+**Evidence:** memedges X23 (12 checks). On the build before the fix, "the year has a
+quiz" (one-year chat) and "motion off: nothing in the year animating" fail.
+
+## L-78 The month calendar: day cells too dark to read, names that hid what they show — **FIXED 2026-12-04**
+
+Found by `test:a11y` (axe) on this branch: the busiest day cells mixed 62 % of the
+accent into the panel, so the small lunar date fell below 4.5 : 1 (a dark accent on
+Light, a bright one on Dark), and each day button's `aria-label` ("Thu, Jan 1, 2026:
+3 messages") left out the day number and lunar date it shows (WCAG 2.5.3,
+label-content-name-mismatch ×34). **Fix:** tints of 10 / 20 / 30 / 40 %, the lunar and
+festival labels in `--text`; the name comes from the visible content followed by the
+description in an `.sr-only` span. Also seen in that run, under four parallel suites:
+two `#contact-name` contrast findings that do not reproduce on their own (the header's
+0.15 s colour transition caught mid-way under load) — rerun alone, see HANDOVER.
+That was a real bug, not load: see L-79.
+
+## L-79 A theme switch faded backgrounds behind text that had already changed — **FIXED 2026-12-04**
+
+CI's `test:a11y` on PR #19 failed with color-contrast ×3 on the photo-copies note's
+buttons (light/pig/sakura); at rest they read at 11 : 1. Reproduced: in the frame
+after `applySettings`, 116 elements still had their old background, border or colour
+(`.pm-btn` and the header fade `background` for 0.15 s while `color` changes at once),
+so a button read at 1.24 : 1 for that moment — readers saw it too, and axe caught it
+whenever the machine was slow. The `#contact-name` finding in L-78 was the same thing.
+**Fix:** `pauseTransitionsForSwap()` (08) adds `html.theme-swap`, which sets
+`transition: none` on everything until the next rendered frame (15-motion.css); every
+colour of a new look lands in one frame. No code waits for `transitionend`.
+**Test:** `test:appearance` A7 — three switches, every shown element's colours equal
+their values 0.7 s later in the frame after the switch (116 → 0).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

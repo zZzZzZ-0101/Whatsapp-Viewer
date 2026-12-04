@@ -12,19 +12,25 @@
    full-screen list and Memories skip it.
 
    Finding: candidate pairs are photos from the same person at most
-   COPY_WINDOW_S seconds apart (the reader can widen it), with at most
-   COPY_WINDOWS[win] of that person's photos between them — other messages
-   don't count — O(N · photos per window). Each candidate picture is
-   decoded once at 128 px wide and averaged down to a 16×16 grey thumbnail, plus its aspect ratio and file
-   size. Two pictures are compared:
+   COPY_WINDOW_S seconds apart (at most a minute; the reader can narrow it
+   to 30 or 10 s), with at most COPY_WINDOWS[win] of that person's photos
+   between them — other messages don't count — O(N · photos per window).
+   Each candidate picture is decoded once at 128 px wide and averaged down
+   to a 16×16 grey thumbnail, 4×4 colour cells and (2026-12-04) a finer
+   32×32 grey grid, plus its aspect ratio and file size. Two pictures are
+   compared:
      same   the files are byte for byte identical (sizes equal, then bytes)
      sure   mean difference < 3 and no cell differs by 30 or more
      maybe  mean difference < 6 and no cell differs by 60 or more
-   (out of 255). An HD and a normal copy of one photo differ by ~0–1 on
-   average; two burst shots by far more — and a still scene where one thing
-   moved has a low mean but a few very different cells, which the per-cell
-   cap catches. Matches join into groups (union–find: a picture three times
-   is one group). Each group keeps its SHARPEST copy — the largest file (Lai,
+   (out of 255), AND the finer grid agrees: the edges in the same places
+   (_copyFine; stricter for a nearly plain picture). An HD and a normal copy
+   of one photo differ by ~0–1 on average; two burst shots by far more — and
+   a still scene where one thing moved has a low mean but a few very
+   different cells, which the per-cell cap catches; two pages of text or two
+   night shots look alike at 16×16 and only the finer grid tells them apart.
+   Matches form groups COMPLETE-LINK: every photo of a group matches the one
+   that stays (single-link union–find chained different photos together
+   through a third). Each group keeps its SHARPEST copy — the largest file (Lai,
    2026-10-14: "keep the sharper one"; the HD copy is the bigger file), the
    earlier one on a tie — and offers to hide the others, except any copy
    with a caption or reactions of its own: hiding never hides words.
@@ -44,8 +50,7 @@
    unzipping run off the main thread), each file once; the comparisons are
    then O(pairs). On Lai's export (~2,200 photos) one at a time took ~5 min.
    ============================================================ */
-const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6, COPY_PARALLEL = 4;
-const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
+const COPY_WINDOW_S = 60, COPY_LOOKAHEAD = 6, COPY_PARALLEL = 4, COPY_FINE = 32;
 /* The reader's rule (the copies panel, 2026-11-27: "more accurate, flexible,
    advanced"). Balanced is the rule above — calibrated on Lai's export —
    plus a colour guard; Strict keeps only identical files and the closest
@@ -54,18 +59,30 @@ const COPY_SURE = { mean: 3, cell: 30 }, COPY_MAYBE = { mean: 6, cell: 60 };
      chroma     4×4 colour difference (Cb/Cr, brightness left out): a photo
                 and its black-and-white or filtered version are not "the
                 same picture" — at most a look-alike to check
+     grad/fcell the finer 32×32 grid (2026-12-04): the edges in the same
+                places, no fine cell far off (_copyFine)
    A look-alike may also match after exposure is evened out (below). */
 const COPY_RULES = {
-  strict:   { sure: { mean: 2, cell: 20, chroma: 8 },  maybe: null },
-  balanced: { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 6, cell: 60, chroma: 24 } },
-  loose:    { sure: { mean: 3, cell: 30, chroma: 12 }, maybe: { mean: 10, cell: 90, chroma: 36 } },
+  strict:   { sure: { mean: 2, cell: 20, chroma: 8, grad: 0.12, fcell: 40 },  maybe: null },
+  balanced: { sure: { mean: 3, cell: 30, chroma: 12, grad: 0.15, fcell: 48 }, maybe: { mean: 6, cell: 60, chroma: 24, grad: 0.22, fcell: 64 } },
+  loose:    { sure: { mean: 3, cell: 30, chroma: 12, grad: 0.15, fcell: 48 }, maybe: { mean: 10, cell: 90, chroma: 36, grad: 0.25, fcell: 80 } },
 };
 /* How far apart two photos may be: seconds, and how many photos of the
    same person (any person, when "same person only" is off) may come in
    between. Only those photos count — other people's messages in a busy
    group, and an album of more than six sent again, used to push a copy out
-   of reach (test:copies P15, 2026-11-28). The time window is the real bound. */
-const COPY_WINDOWS = { 60: 40, 300: 60, 1800: 120, 86400: 400 };
+   of reach (test:copies P15, 2026-11-28). The time window is the real bound.
+   At most a minute (2026-12-04, Lai: "the copies in an export are seconds
+   apart … whether strict or loose, it is impossible that all photos within
+   a day are copies; one minute is the maximum"). 5 minutes, 30 minutes and
+   a day are gone; a rule saved with one falls back to the default
+   (sanitizeSettings, 08). The default stays 1 minute, the widest: an album
+   sent again in HD lands its copies later the longer it is (P15: 12 photos,
+   each copy 15 s after its photo), and it is the finer fingerprint and the
+   complete-link groups below — not a narrower window — that keep different
+   photos apart. 10 s and 30 s are there for a reader who wants fewer
+   candidates still. */
+const COPY_WINDOWS = { 10: 20, 30: 30, 60: 40 };
 function copyRule() {
   const r = (typeof settings !== 'undefined' && settings.copyRule) || {};
   return { level: COPY_RULES[r.level] ? r.level : 'balanced', win: COPY_WINDOWS[r.win] ? r.win : COPY_WINDOW_S, same: r.same !== false };
@@ -121,10 +138,19 @@ async function _copyThumb(name) {
         cc[p * 2] = Math.max(0, Math.min(255, Math.round(128 - 0.1687 * R - 0.3313 * G + 0.5 * B)));
         cc[p * 2 + 1] = Math.max(0, Math.min(255, Math.round(128 + 0.5 * R - 0.4187 * G - 0.0813 * B)));
       }
-      out = { g, c: cc, ar: mid.width / Math.max(1, mid.height), size: blob.size, w: info ? info.w : 0, h: info ? info.h : 0 };
+      // The finer grid (2026-12-04): 32×32 grey from the same 128 px
+      // picture — where text, bubbles and lights are, which 16×16 averages away.
+      const fine = await createImageBitmap(mid, { resizeWidth: COPY_FINE, resizeHeight: COPY_FINE, resizeQuality: 'high' });
+      const c2 = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(COPY_FINE, COPY_FINE) : Object.assign(document.createElement('canvas'), { width: COPY_FINE, height: COPY_FINE });
+      const ctx2 = c2.getContext('2d', { willReadFrequently: true });
+      ctx2.drawImage(fine, 0, 0);
+      const fd = ctx2.getImageData(0, 0, COPY_FINE, COPY_FINE).data, f = new Uint8Array(COPY_FINE * COPY_FINE);
+      for (let p = 0; p < f.length; p++) f[p] = (fd[p * 4] * 299 + fd[p * 4 + 1] * 587 + fd[p * 4 + 2] * 114) / 1000;
+      out = { g, c: cc, f, ar: mid.width / Math.max(1, mid.height), size: blob.size, w: info ? info.w : 0, h: info ? info.h : 0 };
       if (mid.close) mid.close();
       if (small.close) small.close();
       if (tiny.close) tiny.close();
+      if (fine.close) fine.close();
     }
   } catch (_) { out = null; }       // not a decodable picture: never a copy
   _copyThumbs.set(key, out);
@@ -227,7 +253,8 @@ async function _copyDecodeSmall(blob, info) {
                    while a scene where something moved still differs in a
                    few cells
      chroma        4×4 colour difference (Cb/Cr), brightness left out
-     shape         how far the aspect ratios differ */
+     shape         how far the aspect ratios differ
+     alpha, beta   the exposure fit, for the finer grid (_copyFine) */
 function _copyDiff(a, b) {
   if (!a || !b) return null;
   let sum = 0, cell = 0, sa = 0, sb = 0, sbb = 0, sab = 0;
@@ -244,16 +271,58 @@ function _copyDiff(a, b) {
   for (let p = 0; p < 256; p++) { const d = Math.abs(a.g[p] - (alpha * b.g[p] + beta)); sumN += d; if (d > cellN) cellN = d; }
   let chroma = 0;
   if (a.c && b.c) { for (let p = 0; p < 32; p++) chroma += Math.abs(a.c[p] - b.c[p]); chroma /= 32; }
-  return { mean: sum / n, cell, meanN: sumN / n, cellN, chroma, shape: Math.abs(a.ar / b.ar - 1) };
+  return { mean: sum / n, cell, meanN: sumN / n, cellN, chroma, shape: Math.abs(a.ar / b.ar - 1), alpha, beta };
+}
+/* The finer look (2026-12-04, Lai: "content that is obviously different is
+   still identified as duplicates"). 16×16 grey averages away exactly what
+   tells two flat pictures apart: two pages of a book under the same lamp
+   (mean 2.97, largest cell 15 → "the same picture"), two night shots with
+   the lights in other places (0.36 / 11 → "the same picture" even under
+   Strict), two list screens with other rows (4.04 / 46 → a look-alike).
+   On the 32×32 grid (from the same 128 px decode) it compares STRUCTURE:
+     grad    Σ|∇a − ∇b| / Σ(|∇a| + |∇b| + 2) over every pair of neighbouring
+             cells (∇ = the step to the right / below): 0 = the same edges in
+             the same places, towards 1 = edges elsewhere. The + 2 per step
+             keeps a plain picture's JPEG noise from counting as edges.
+     cell    the largest single-cell difference (after the exposure fit, when
+             one is given)
+     detail  how much edge the plainer of the two has (mean |∇|): below
+             COPY_FLAT the picture is nearly plain (a night sky, a white
+             wall) and the limits tighten by COPY_FLAT_K.
+   Measured (test:copies P17; synthetic pictures, real JPEG re-encoding):
+   copies at another size / quality 0.00–0.12 (a text screenshot re-encoded
+   small at quality 0.6 is the hardest, 0.12); different pages, screens and
+   chats 0.18–0.80; night shots 0.22 with detail 0.6. O(F²) = O(1024). */
+const COPY_FLAT = 2, COPY_FLAT_K = { grad: 2 / 3, fcell: 1 / 2 };
+function _copyFine(a, b, alpha = 1, beta = 0) {
+  if (!a || !b || !a.f || !b.f) return null;
+  const F = COPY_FINE, A = a.f, B = b.f;
+  let gd = 0, ga = 0, gb = 0, cell = 0;
+  for (let p = 0; p < F * F; p++) {
+    const d = Math.abs(A[p] - (alpha * B[p] + beta));
+    if (d > cell) cell = d;
+    if (p % F + 1 < F) { const da = A[p + 1] - A[p], db = (B[p + 1] - B[p]) * alpha; gd += Math.abs(da - db); ga += Math.abs(da); gb += Math.abs(db); }
+    if (p + F < F * F) { const da = A[p + F] - A[p], db = (B[p + F] - B[p]) * alpha; gd += Math.abs(da - db); ga += Math.abs(da); gb += Math.abs(db); }
+  }
+  const n = 2 * F * (F - 1);
+  return { grad: gd / (ga + gb + 2 * n), cell, detail: Math.min(ga, gb) / n };
 }
 /* → 'sure' | 'maybe' | null, under the reader's rule (Balanced: the rule
-   calibrated on Lai's export, plus the colour guard). */
+   calibrated on Lai's export, plus the colour guard and, since 2026-12-04,
+   the finer grid: both must agree — more strictly for a nearly plain
+   picture). A fingerprint without the finer grid never matches here (a
+   cached one is recomputed, never trusted — 27-preview-cache.js). */
 function _copyMatch(a, b, rule = COPY_RULES[copyRule().level]) {
   const d = _copyDiff(a, b);
   if (!d || d.shape > 0.03) return null;
+  const f = _copyFine(a, b);
+  if (!f) return null;
+  const flat = f.detail < COPY_FLAT;
+  const fineOk = (x, L) => !!x && x.grad < L.grad * (flat ? COPY_FLAT_K.grad : 1) && x.cell < L.fcell * (flat ? COPY_FLAT_K.fcell : 1);
   const S = rule.sure, M = rule.maybe;
-  if (d.mean < S.mean && d.cell < S.cell && d.chroma < S.chroma) return 'sure';
-  if (M && d.chroma < M.chroma && ((d.mean < M.mean && d.cell < M.cell) || (d.meanN < M.mean && d.cellN < M.cell))) return 'maybe';
+  if (d.mean < S.mean && d.cell < S.cell && d.chroma < S.chroma && fineOk(f, S)) return 'sure';
+  if (M && d.chroma < M.chroma && ((d.mean < M.mean && d.cell < M.cell && fineOk(f, M)) ||
+    (d.meanN < M.mean && d.cellN < M.cell && fineOk(_copyFine(a, b, d.alpha, d.beta), M)))) return 'maybe';
   return null;
 }
 /* "How alike", for people: 100 % the same pixels at a glance, down by one
@@ -302,51 +371,85 @@ async function findPhotoCopies(onProgress, opts = copyRule(), stop = null) {
   await Promise.all(Array.from({ length: COPY_PARALLEL }, worker));
   if (gen !== state.loadGen || (stop && stop())) return null;
   if (onProgress) onProgress(files.length, files.length);
-  const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [] };
-  // Union–find over the matches; per group: are all links sure / identical?
-  const parent = new Map(), weak = new Set(), notSame = new Set(), alike = new Map();
-  // Path compression: a long run of copies (an album sent again and again)
-  // stays near O(1) per lookup instead of walking the whole chain.
-  const root = x => {
-    let r = x;
-    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r);
-    while (x !== r && parent.has(x)) { const nx = parent.get(x); parent.set(x, r); x = nx; }
-    return r;
+  const stats = { pairs: pairs.length, files: files.length, ms: 0, rows: [], level: COPY_RULES[opts.level] ? opts.level : 'balanced', win: opts.win || COPY_WINDOW_S };
+  // Every pair's verdict: 'same' (identical files), 'sure', 'maybe' or none.
+  const link = new Map(), adj = new Map(), key = (i, j) => i < j ? i * 4294967296 + j : j * 4294967296 + i;
+  const judge = async (i, j) => {
+    const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
+    const match = _copyMatch(ti, tj, rule), d = _copyDiff(ti, tj);
+    // Identical files are always copies, whatever the pictures say.
+    const same = (!ti || !tj || ti.size === tj.size) && await _copyIdentical(msgs[i].attachment, msgs[j].attachment);
+    const v = same ? { kind: 'same', alike: 100 } : match ? { kind: match, alike: _copyAlike(d) } : null;
+    link.set(key(i, j), v);
+    return { v, ti, tj, d, match: same ? 'same' : match };
   };
   for (const [i, j] of pairs) {
     if (gen !== state.loadGen || (stop && stop())) return null;
-    const ti = await _copyThumb(msgs[i].attachment), tj = await _copyThumb(msgs[j].attachment);
-    const match = _copyMatch(ti, tj, rule), d = _copyDiff(ti, tj);
+    const { v, ti, tj, d, match } = await judge(i, j);
+    const f = _copyFine(ti, tj);
     stats.rows.push({ dt: Math.round((_copyTime(msgs[j]) - _copyTime(msgs[i])) / 1000), dm: j - i,
-      sa: ti ? ti.size : 0, sb: tj ? tj.size : 0, d, match: match || 'no' });
-    if (match) {
-      const same = ti.size === tj.size && await _copyIdentical(msgs[i].attachment, msgs[j].attachment);
-      for (const x of [i, j]) if (!parent.has(x)) parent.set(x, x);
-      const a = root(i), b = root(j), r = Math.min(a, b);
-      parent.set(a, r); parent.set(b, r);
-      if ((weak.has(a) || weak.has(b)) || (match !== 'sure' && !same)) weak.add(r);
-      if (notSame.has(a) || notSame.has(b) || !same) notSame.add(r);
-      // The group is as alike as its least alike link.
-      const al = same ? 100 : _copyAlike(d);
-      alike.set(r, Math.min(alike.has(a) ? alike.get(a) : 100, alike.has(b) ? alike.get(b) : 100, al));
-    }
+      sa: ti ? ti.size : 0, sb: tj ? tj.size : 0, d, f, match: match || 'no' });
+    if (v) for (const [x, y] of [[i, j], [j, i]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
   }
   if (gen !== state.loadGen) return null;
+  /* Groups are COMPLETE-LINK around the photo that stays (2026-12-04). The
+     union–find before chained A~B, B~C into one group though A and C were
+     different photos — and hid C as a copy of A. Now, within each connected
+     set: the sharpest photo stays (the largest file, the earlier on a tie);
+     only the photos that match IT directly are its copies (a pair outside
+     the window or of another person never does); the others are split off
+     and grouped again among themselves the same way. Each round removes at
+     least the photo that stays, so a set of k photos costs O(k²) verdicts
+     at worst — sets are a handful of photos; most are a pair. */
+  const sizeOf = x => { const th = _copyThumbs.get(msgs[x].attachment.toLowerCase()); return th ? th.size : 0; };
+  const verdict = async (a, b) => {
+    const k = key(a, b);
+    if (link.has(k)) return link.get(k);
+    const [i, j] = a < b ? [a, b] : [b, a];
+    if (_copyTime(msgs[j]) - _copyTime(msgs[i]) > winMs || (opts.same && msgs[i].sender !== msgs[j].sender)) { link.set(k, null); return null; }
+    return (await judge(i, j)).v;
+  };
+  const components = list => {
+    const inList = new Set(list), seen = new Set(), comps = [];
+    for (const s of list) {
+      if (seen.has(s)) continue;
+      const comp = [], todo = [s];
+      seen.add(s);
+      while (todo.length) {
+        const x = todo.pop();
+        comp.push(x);
+        for (const y of adj.get(x) || []) if (inList.has(y) && !seen.has(y) && link.get(key(x, y))) { seen.add(y); todo.push(y); }
+      }
+      if (comp.length > 1) comps.push(comp.sort((a, b) => a - b));
+    }
+    return comps;
+  };
+  const out = [], groupList = [];
+  let todo = components([...adj.keys()].sort((a, b) => a - b));
+  while (todo.length) {
+    if (gen !== state.loadGen) return null;
+    const members = todo.pop();
+    let keep = members[0];
+    for (const x of members) if (sizeOf(x) > sizeOf(keep)) keep = x;
+    const inGroup = [keep], rest = [];
+    let sure = true, same = true, alike = 100;
+    for (const x of members) {
+      if (x === keep) continue;
+      const v = await verdict(keep, x);
+      if (!v) { rest.push(x); continue; }
+      inGroup.push(x);
+      if (v.kind === 'maybe') sure = false;
+      if (v.kind !== 'same') same = false;
+      alike = Math.min(alike, v.alike);
+    }
+    if (rest.length > 1) todo.push(...components(rest));
+    inGroup.sort((a, b) => a - b);
+    for (const x of inGroup) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure, same });
+    groupList.push({ members: inGroup, keep, kind: same ? 'same' : sure ? 'sure' : 'maybe', alike: same ? 100 : alike,
+      dt: Math.round((_copyTime(msgs[inGroup[inGroup.length - 1]]) - _copyTime(msgs[inGroup[0]])) / 1000) });
+  }
   stats.ms = Math.round(performance.now() - t0);
   _copyStats = { gen, ...stats };
-  const groups = new Map();
-  for (const x of parent.keys()) { const r = root(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
-  const out = [], groupList = [];
-  for (const [r, members] of groups) {
-    members.sort((a, b) => a - b);
-    // The sharpest copy stays: the largest file, the earlier one on a tie.
-    let keep = members[0];
-    for (const x of members) if (_copyThumbs.get(msgs[x].attachment.toLowerCase()).size > _copyThumbs.get(msgs[keep].attachment.toLowerCase()).size) keep = x;
-    const sure = !weak.has(r), same = !notSame.has(r);
-    for (const x of members) if (x !== keep && _copyBare(msgs[x])) out.push({ keep, copy: x, sure, same });
-    groupList.push({ members, keep, kind: same ? 'same' : sure ? 'sure' : 'maybe', alike: same ? 100 : (alike.get(r) ?? 100),
-      dt: Math.round((_copyTime(msgs[members[members.length - 1]]) - _copyTime(msgs[members[0]])) / 1000) });
-  }
   _copyGroups = groupList.sort((a, b) => a.members[0] - b.members[0]);
   _copyGroupsGen = gen;
   return out.sort((a, b) => a.copy - b.copy);
@@ -360,24 +463,130 @@ function copyThumbFacts(name) {
   return th ? { size: th.size || 0, w: th.w || 0, h: th.h || 0 } : null;
 }
 
-function hidePhotoCopies(list) {
-  if (!list.length) return Promise.resolve();
-  return changeCorrections(c => {
+/* ---- Hiding, and undoing exactly one hide (2026-12-04) ----
+   Lai: "the undo is not obvious enough; click another button and it can no
+   longer be undone; or one undo reverts everything". Before, a hide said
+   "undo any time in My corrections" in a notice that went after 6 s or at
+   the next click, and its Undo put back the whole corrections record as it
+   was before — any change made since went with it; the auto-hide note's
+   "Show them again" went the moment "See them" was pressed.
+   Now every hide is an ACTION — the auto-hide, "Show each once", "Hide n
+   selected", "Hide this copy" — remembered for this chat with what each of
+   its photos was before. Its Undo puts back exactly those photos (only the
+   ones this action is still the last to have hidden), nothing else. It is
+   offered by a real, labelled button that stays until the next hide or until
+   the reader says OK: in a note over the chat (#copy-undo-note) and at the
+   top of the copies panel (#cp-undo); the panel's Hidden list keeps "Show
+   again" per copy, My corrections "Show them all again". Undoing the last
+   offers the one before. Still the reader's own correction: listed, in
+   backups, the export untouched. Undo costs O(photos in the action). */
+const COPY_ACTS_MAX = 20;
+let _copyActs = [], _copyActsGen = -1, _copyActSeq = 0;
+const _copyOwner = new Map();      // fp → id of the action that last hid it (this chat)
+function _copyActsNow() {
+  if (_copyActsGen !== state.loadGen) { _copyActs = []; _copyOwner.clear(); _copyActsGen = state.loadGen; }
+  return _copyActs;
+}
+/* Hide [{ keep, copy, sure, same }] (keep < 0: chosen by hand, no photo
+   named) as one action of `kind` ('auto' | 'hide' | 'one'). → the action, or
+   null when nothing changed. */
+async function _copyHideAction(list, kind) {
+  if (!list.length) return null;
+  const acts = _copyActsNow(), gen = state.loadGen;
+  const act = { id: ++_copyActSeq, kind, n: 0, at: Date.now(), prev: new Map() };
+  const changed = await changeCorrections(c => {
     for (const { keep, copy, sure, same } of list) {
       const fp = fpOf(copy);
-      const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
-      r.copy = 'hidden'; r.at = Date.now();
+      const r = c.msgs[fp];
+      if (r && r.copy) continue;                    // hidden already: not this action's
+      act.prev.set(fp, r ? { keep: r.keep, why: r.why } : null);
+      const rec = r || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
+      rec.copy = 'hidden'; rec.at = Date.now();
       // Remembered so the reader can see which photo stayed, and why.
-      r.keep = fpOf(keep); r.why = same ? 'same' : sure ? 'sure' : 'maybe';
+      if (keep >= 0) rec.keep = fpOf(keep); else delete rec.keep;
+      rec.why = kind === 'one' ? 'manual' : same ? 'same' : sure ? 'sure' : 'maybe';
     }
-  }, t(list.length === 1 ? 'copies.hiddenOne' : 'copies.hidden', { n: list.length.toLocaleString() }),
-  { label: t('copies.seeThem'), run: openHiddenCopies });
+  }, null, null, true);
+  if (!changed || gen !== state.loadGen) return null;
+  act.n = act.prev.size;
+  for (const fp of act.prev.keys()) _copyOwner.set(fp, act.id);
+  acts.push(act);
+  if (acts.length > COPY_ACTS_MAX) acts.shift();
+  _copyUndoShow(act);
+  return act;
+}
+/* Undo exactly one action: its photos go back to what they were, unless a
+   later action (or "Show again") has changed them since. */
+async function undoCopyAction(act) {
+  const acts = _copyActsNow();
+  const at = acts.indexOf(act);
+  if (at < 0) return;
+  acts.splice(at, 1);
+  const mine = [...act.prev].filter(([fp]) => _copyOwner.get(fp) === act.id);
+  let back = 0;
+  await changeCorrections(c => {
+    for (const [fp, was] of mine) {
+      const r = c.msgs[fp];
+      if (!r || r.copy !== 'hidden') continue;
+      back++;
+      delete r.copy; delete r.keep; delete r.why;
+      if (was) { if (was.keep !== undefined) r.keep = was.keep; if (was.why !== undefined) r.why = was.why; }
+      r.at = Date.now();
+      _pruneMsgRecord(c, fp);
+    }
+  }, null, null, true);
+  for (const [fp] of mine) _copyOwner.delete(fp);
+  showCorrToast(back ? t(back === 1 ? 'copies.undoneOne' : 'copies.undone', { n: back.toLocaleString() }) : t('copies.undoNothing'));
+  // The one before can be undone next (if it is still this chat's).
+  _copyUndoShow(acts[acts.length - 1] || null);
+  if ($('copies-modal').classList.contains('open')) _cpRender();
+  if ($('corr-modal').classList.contains('open')) renderCorrModal();
+}
+/* The Undo, said where the reader is: a note over the chat, and the top of
+   the copies panel. Both show the latest action; OK puts both away (the
+   Hidden list and My corrections still show every copy again). */
+function _copyUndoShow(act) {
+  const old = document.getElementById('copy-undo-note');
+  if (old) old.remove();
+  if (typeof cpRenderUndo === 'function') cpRenderUndo();
+  if (!act) return;
+  const gen = state.loadGen;
+  const note = _corrEl('div', 'media-note copy-note');
+  note.id = 'copy-undo-note';
+  note.setAttribute('role', 'status');
+  const say = act.kind === 'auto' ? t(act.n === 1 ? 'copies.autoOne' : 'copies.auto', { n: act.n.toLocaleString() })
+    : t(act.n === 1 ? 'copies.hidOne' : 'copies.hid', { n: act.n.toLocaleString() });
+  note.appendChild(_corrEl('span', 'who-q', say));
+  for (const b of _copyUndoButtons(act, gen, () => note.remove())) note.appendChild(b);
+  floatNote(note);
+}
+/* "See them", "Undo — show these n again" (a real button, named for what it
+   does) and OK. `gone` takes the note or bar away. */
+function _copyUndoButtons(act, gen, gone, noSee) {
+  const out = [];
+  const btn = (text, run, cls) => {
+    const b = _corrEl('button', 'pm-btn' + (cls ? ' ' + cls : ''), text);
+    b.type = 'button';
+    b.addEventListener('click', () => { if (state.loadGen === gen) run(); });
+    out.push(b);
+    return b;
+  };
+  // Looking does not take the Undo away.
+  if (!noSee) btn(t('copies.seeThem'), openHiddenCopies);
+  const u = btn(t(act.n === 1 ? 'copies.undoOne' : 'copies.undoN', { n: act.n.toLocaleString() }), () => undoCopyAction(act), 'primary copy-undo-btn');
+  u.setAttribute('aria-label', t(act.n === 1 ? 'copies.undoOneLabel' : 'copies.undoNLabel', { n: act.n.toLocaleString() }));
+  btn(t('copies.autoOk'), () => { gone(); _copyActsNow().length = 0; _copyUndoShow(null); });
+  return out;
+}
+function hidePhotoCopies(list) {
+  return _copyHideAction(list, 'hide');
 }
 function setCopyHidden(idx, hide) {
+  if (hide) return _copyHideAction([{ keep: -1, copy: idx, sure: false, same: false }], 'one');
   const fp = fpOf(idx);
   return changeCorrections(c => {
     const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[idx]) });
-    if (hide) { r.copy = 'hidden'; r.why = 'manual'; } else { delete r.copy; delete r.keep; delete r.why; }
+    delete r.copy; delete r.keep; delete r.why;
     r.at = Date.now();
     _pruneMsgRecord(c, fp);
   });
@@ -419,32 +628,11 @@ async function scanPhotoCopiesOnce() {
   if (sure.length) await autoHidePhotoCopies(sure, gen);
   if (rest.length && gen === state.loadGen) showCopyNote(rest);
 }
-/* Hide the sure copies and say so: how many, See them, Undo. */
+/* Hide the sure copies and say so: how many, See them, Undo, OK — one
+   action, its note staying until it is answered. */
 async function autoHidePhotoCopies(list, gen) {
-  const undo = await changeCorrections(c => {
-    for (const { keep, copy, same } of list) {
-      const fp = fpOf(copy);
-      const r = c.msgs[fp] || (c.msgs[fp] = { at: Date.now(), snippet: _snippet(state.messages[copy]) });
-      r.copy = 'hidden'; r.at = Date.now(); r.keep = fpOf(keep); r.why = same ? 'same' : 'sure'; r.auto = true;
-    }
-  }, null, null, true);
   if (gen !== state.loadGen) return;
-  const old = document.getElementById('copy-auto-note');
-  if (old) old.remove();
-  const note = _corrEl('div', 'media-note copy-note');
-  note.id = 'copy-auto-note';
-  note.setAttribute('role', 'status');
-  note.appendChild(_corrEl('span', 'who-q', t(list.length === 1 ? 'copies.autoOne' : 'copies.auto', { n: list.length.toLocaleString() })));
-  const btn = (k, run, cls) => {
-    const b = _corrEl('button', 'pm-btn' + (cls ? ' ' + cls : ''), t(k));
-    b.type = 'button';
-    b.addEventListener('click', async () => { note.remove(); if (state.loadGen === gen) await run(); });
-    note.appendChild(b);
-  };
-  btn('copies.seeThem', openHiddenCopies);
-  if (undo) btn('copies.autoUndo', async () => { await undo(); showCorrToast(t('copies.autoUndone')); });
-  btn('copies.autoOk', () => {}, 'primary');
-  floatNote(note);
+  await _copyHideAction(list, 'auto');
 }
 /* While the background search runs, a quiet line says so (it floats, so the
    chat doesn't move) — and Memories → Collections shows the same. */
@@ -572,7 +760,7 @@ function renderCopiesSection(inner) {
     all.type = 'button';
     all.addEventListener('click', () => changeCorrections(c => {
       for (const [fp, r] of Object.entries(c.msgs)) if (r.copy) { delete r.copy; delete r.keep; delete r.why; _pruneMsgRecord(c, fp); }
-    }).then(renderCorrModal));
+    }).then(() => { _copyActsNow().length = 0; _copyUndoShow(null); renderCorrModal(); }));   // nothing hidden is left to undo
     row.appendChild(all);
   }
   // Looking, choosing and comparing happen in the copies panel (35).
@@ -673,17 +861,21 @@ function copyCollectionsAction(what) {
 
 /* Numbers only, to calibrate the rule on real exports without sharing them:
    per compared pair the seconds and messages apart, both file sizes, the
-   shape difference and the two picture differences, and the verdict. No
-   picture, file name, person or date. */
+   shape difference, the picture differences (16×16, colour, and the finer
+   32×32 grid's edges), and the verdict. No picture, file name, person or
+   date. The rule line is the rule the search ran under (it said Balanced's
+   numbers whatever the level until 2026-12-04). */
 function copyReport() {
   const s = _copyStats;
   const meta = state.chatMeta || {};
+  const lim = L => L ? `mean<${L.mean} & cell<${L.cell} & colour<${L.chroma} & edges<${L.grad} & fine cell<${L.fcell}` : 'none';
   const head = [`photo copies · ${s.pairs} pairs compared · ${s.files} pictures · ${s.ms} ms · ${COPY_PARALLEL} at a time`,
-    `rule: sure mean<${COPY_SURE.mean} & cell<${COPY_SURE.cell}; maybe mean<${COPY_MAYBE.mean} & cell<${COPY_MAYBE.cell}; shape ≤ 3 %`,
+    `rule: ${s.level} · within ${s.win} s · sure ${lim(COPY_RULES[s.level].sure)}; maybe ${lim(COPY_RULES[s.level].maybe)}; shape ≤ 3 %; plain pictures (edges < ${COPY_FLAT}) stricter`,
     `hidden now: ${hiddenCopyCount()} · asked before: ${meta.copyScan ? 'yes' : 'no'}`, ''];
   const kb = n => Math.round(n / 1024);
   const rows = s.rows.slice(0, 5000).map(r => r.d
-    ? `${r.dt}s ${r.dm}msg ${kb(r.sa)}/${kb(r.sb)}KB shape ${(r.d.shape * 100).toFixed(1)}% mean ${r.d.mean.toFixed(1)} cell ${r.d.cell} → ${r.match}`
-    : `${r.dt}s ${r.dm}msg (a picture could not be read) → no`);
+    ? `${r.dt}s ${r.dm}msg ${kb(r.sa)}/${kb(r.sb)}KB shape ${(r.d.shape * 100).toFixed(1)}% mean ${r.d.mean.toFixed(1)} cell ${r.d.cell} colour ${r.d.chroma.toFixed(1)}` +
+      (r.f ? ` edges ${r.f.grad.toFixed(3)} fine cell ${r.f.cell} detail ${r.f.detail.toFixed(1)}` : '') + ` → ${r.match}`
+    : `${r.dt}s ${r.dm}msg (a picture could not be read) → ${r.match}`);
   return head.concat(rows).join('\n');
 }
