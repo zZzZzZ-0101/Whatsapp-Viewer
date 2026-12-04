@@ -546,7 +546,9 @@ function memMonthCal(model) {
     const marks = (kept.has(n) ? '<i class="mem-mk-k" aria-hidden="true">♡</i>' : '') + (burst.has(n) ? '<i class="mem-mk-b" aria-hidden="true">★</i>' : '') + (a ? '<i class="mem-mk-a" aria-hidden="true">🎂</i>' : '');
     const label = `${memDayLabel(n, true)}: ${inChat && model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v)}${a ? ' · ' + memAnnivLabel(a) : ''}${kept.has(n) ? ' · ' + t('mem.keepOff') : ''}`;
     const cls = `mem-mcal-d mem-l${lvl}${n === _mem.peekDay ? ' mem-csel' : ''}${inChat && model.hid[k] ? ' mem-mcal-h' : ''}`;
-    h += v ? `<button type="button" class="${cls}" data-mem-peek="${n}" tabindex="${n === tabDay ? 0 : -1}" aria-label="${_ME(label)}"><span class="mem-mcal-n">${d}</span>${sub}<span class="mem-mcal-m">${marks}</span></button>`
+    // The name is the visible day and lunar date, then the description
+    // (WCAG 2.5.3: what is seen is part of what is said).
+    h += v ? `<button type="button" class="${cls}" data-mem-peek="${n}" tabindex="${n === tabDay ? 0 : -1}"><span class="mem-mcal-n">${d}</span>${sub}<span class="mem-mcal-m">${marks}</span><span class="sr-only">, ${_ME(label)}</span></button>`
       : `<div class="${cls}"><span class="mem-mcal-n">${d}</span>${sub}<span class="mem-mcal-m">${marks}</span></div>`;
   }
   return h + '</div></div>';

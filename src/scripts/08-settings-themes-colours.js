@@ -746,10 +746,14 @@ for (const [grid, key, valid] of [['wp-grid', 'theme', THEME_KEYS], ['skin-grid'
     // from then on it no longer follows the device.
     if (key === 'theme' && !settings.themePicked) { settings.themePicked = true; saveSettings(settings); syncThemeHint(); }
     if (settings[key] === tile.dataset[key]) return;
-    settings[key] = tile.dataset[key];
-    applySettings(settings);
-    saveSettings(settings);
-    syncAppearanceUI();
+    const v = tile.dataset[key];
+    // The new look grows from the tile as a circle (44-motion.js; at once with motion off).
+    motionReveal(() => {
+      settings[key] = v;
+      applySettings(settings);
+      saveSettings(settings);
+      syncAppearanceUI();
+    }, e.clientX || undefined, e.clientY || undefined);
   });
 }
 

@@ -48,6 +48,7 @@ function bookShow(id, page) {
   const b = _book(id);
   let i = b.tabs.findIndex(t => t.dataset.page === page);
   if (i < 0) i = 0;
+  const was = b.cur;
   b.tabs.forEach((t, k) => {
     const on = k === i;
     t.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -65,6 +66,7 @@ function bookShow(id, page) {
     else if (x + tab.offsetWidth > l.scrollLeft + l.clientWidth) l.scrollLeft = x + tab.offsetWidth - l.clientWidth + 8;
   }
   if (b.onShow) b.onShow(i);
+  if (was >= 0 && was !== i) motionEnter(b.pages[i], i > was ? 1 : -1);   // the page slides in from its side
 }
 /* The page a book is on (its data-page name), or null before it opened. */
 function bookPage(id) {

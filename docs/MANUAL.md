@@ -626,12 +626,23 @@ anywhere else on the card goes to the message.
   line of the busiest day). Nothing is ever made up: every line is a real
   message you can tap to see in the chat. Each year's heading has **▶ Your
   {year}**: the **year in review**, one card at a time — the year in
-  numbers, its first message, the month that talked most, the busiest day,
-  the longest run of days in a row, the year's words, its photos, the day
-  that mattered most, who talked most (groups) and the year's last message.
-  It never moves by itself: **›** / **‹**, a tap on the right or left of the
-  card, a swipe, **→ ← Space Home End**; **Esc** closes it. The photos and
-  lines are drawn afresh each time; **Save as PDF** prints every card.
+  numbers (a dot for every day you talked), its first message, **when you
+  talk** (a 24-hour clock and your busiest weekday), the month that talked
+  most, **a guess**: which word did you say most that year? (four of the
+  year's own words; your answer is remembered), the word of each month, your
+  emoji, the busiest day, the longest run of days in a row, **the way you
+  talk** (night owls, early birds, quick repliers, storytellers… — each with
+  the number that earned it), the day that mattered most, **you two** (who
+  starts conversations, who replies faster, who writes longer; a tie says
+  "Even"), photos, the year beside the one before, the last message, and
+  the whole year **on one page** — **Save picture** makes a 1080 × 1350
+  image of it on your device. The year wears your theme — its background,
+  its cards, your accent where Memories uses it — with your panda or pig and
+  its doodles if you chose a skin; each card has its own layout and doodle,
+  and with motion on the year rises digit by digit, the count arrives as a
+  sent message whose ✓✓ turn blue, and each doodle draws itself in. It never moves by itself: **›** / **‹**, a tap on the right or left
+  of the card, a swipe, **→ ← Space Home End**; **Esc** closes it. The photos
+  and lines are drawn afresh each time; **Save as PDF** prints every card.
   "Open this day" goes to the chat, and **Back to Memories** returns to the
   same card. Ctrl+K → "year" finds it too.
 - **Our words** — phrases that keep coming back, the words of each year, and
@@ -1005,8 +1016,12 @@ never your chats. Open an export with its pickers: save the export to Files
 first, then open it from the app. There is deliberately no "Share → app":
 sharing would mean uploading.
 
-If your device asks to reduce motion, the viewer leaves out its opening
-animation.
+Things move a little: panels and menus open with a short slide, Settings
+and the manual turn their pages sideways, Memories' cards rise in one after
+another, numbers in the year in review count up, and a new theme grows as a
+circle from where you tapped. The chat's own messages never move under you.
+If your device asks to reduce motion, none of this plays — everything simply
+appears.
 
 ## 18. Keyboard shortcuts
 

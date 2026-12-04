@@ -1,5 +1,51 @@
 # Release notes
 
+## v2.3.0 — December 2026
+
+Your year, told in the app's own voice — and a viewer that moves a little.
+
+**Your year in review, redone**
+- New cards: **when you talk** (a 24-hour clock and your busiest weekday),
+  **a guess** — which word did you say most? (four of the year's own words;
+  your answer is remembered), the **word of each month**, your **emoji**, **the
+  way you talk** (night owls, early birds, quick repliers, storytellers… each
+  with the number behind it), **you two** side by side, the year **beside the
+  one before**, and the whole year **on one page** — **Save picture** makes a
+  1080 × 1350 image on your device.
+- It wears your theme: Memories' own background and cards, your accent where
+  Memories uses it, your panda or pig and its doodles. Every card has its own
+  layout and doodle; the count arrives as a message you sent, ✓✓ and all.
+
+**Motion, everywhere it helps**
+- Panels slide in, Settings and the manual turn their pages, Memories' cards
+  rise one after another, numbers count up, a new theme grows as a circle from
+  where you tapped. Messages in the chat never move under you, and if your
+  device asks for reduced motion, nothing moves at all.
+
+**What you say most, understood better**
+- A word model that learns from your chat itself: the names you made up and
+  your pet names are words, set expressions ("我也是", "see you tmr") are
+  phrases, grammar is never a "word". One key per spelling (Traditional and
+  Simplified, plurals, accents, typos), laughs by pattern, crying (TT, QAQ,
+  555, 呜呜) on its own, "not the same word" when two spellings should stay
+  apart.
+
+**Memories**
+- Days as a month calendar (lunar dates and festivals in Chinese), dates that
+  come back, chapters, conversations and reunions; Our words on one page.
+
+**Photos sent twice**
+- No more different photos taken for copies (a finer check, groups that don't
+  chain), each hide with its own Undo, and copies at most a minute apart.
+
+**Fixed**
+- The year's quiz now asks about the word you really said most, and a chat of
+  a single year gets its words card. A tie on "you two" says "Even".
+- The month calendar reads well in every theme and tells screen readers what
+  it shows.
+
+---
+
 ## v2.2.0 — December 2026
 
 Memories, for reading every day — not just once.
@@ -193,6 +239,43 @@ nothing leaves the device.
 - Real iPhone / Safari (Back swipe, emoji, PDF printing).
 - A few export wordings with no reliable sample. They are listed in
   `docs/EDGE_CASES.md` §4.2b.
+
+---
+
+## v2.3.0 — 2026 年 12 月
+
+用这个应用自己的语气讲你们的一年——界面也会轻轻地动了。
+
+**年度回顾，重新做**
+- 新卡片：**什么时候聊**（24 小时的钟和最热闹的星期几）、**猜一猜**：这一年说得最多的是
+  哪个词？（四个选项都来自这一年，你的答案会被记住）、**每月一词**、你们的**表情**、**你们
+  聊天的样子**（夜猫子、早起的鸟儿、秒回选手、讲故事的人……每个都附上得来的数字）、**你们俩**
+  并排比一比、**和前一年比**，以及**一页看完**的整年——**存为图片** 在你的设备上生成
+  1080 × 1350 的图。
+- 它穿的是你的主题：回忆自己的背景和卡片，强调色只用在回忆本来用它的地方，还有你的熊猫或
+  小猪和它的涂鸦。每张卡片有自己的排版和涂鸦；消息总数像一条你发出的消息一样出现，带着 ✓✓。
+
+**需要的地方都会动**
+- 面板滑入，设置和使用手册左右翻页，回忆的卡片一张接一张浮上来，数字会数上去，换主题时新的
+  样子从你点的地方以圆形展开。聊天里的消息从不在你眼前移动；设备要求减少动态效果时，什么都
+  不动。
+
+**更懂你们最常说什么**
+- 从你们的聊天本身学习的词语模型：你们自己起的名字和昵称是词，固定说法（“我也是”、
+  “see you tmr”）是短语，语法字永远不算“词”。同一个词的各种写法算一个（繁简、复数、重音、
+  错字），笑声按模式识别，哭（TT、QAQ、555、呜呜）单独算，两个写法不该合并时可以分开。
+
+**回忆**
+- 每一天变成月历（中文显示农历和节日），会回来的日子、章节、对话和重逢；“我们的话”一页看完。
+
+**发了两次的照片**
+- 不再把不同的照片当成重复（更细的比对，分组不会串起来），每次隐藏都有自己的撤销，
+  重复最多相隔一分钟。
+
+**修好了**
+- 年度回顾的“猜一猜”现在问的是你们真正说得最多的词；只有一年的聊天也有词语卡片。
+  “你们俩”打平时写“不相上下”。
+- 月历在每个主题下都清楚易读，也会告诉读屏软件它显示的内容。
 
 ---
 

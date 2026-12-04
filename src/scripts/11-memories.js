@@ -890,9 +890,11 @@ function renderMemNav() {
 function memShowPage(p) {
   const body = $('an-body');
   _mem.scroll[_mem.page] = body.scrollTop;
+  const pages = memPages(), was = pages.indexOf(_mem.page);
   _mem.page = p;
   renderMemNav();
   renderMemPage();
+  if (was >= 0 && was !== pages.indexOf(p)) motionCascade(body, 6);      // the new page's cards rise in turn
   body.scrollTop = _mem.scroll[p] || 0;
   const cur = $('mem-nav').querySelector('[aria-current="page"]');
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });

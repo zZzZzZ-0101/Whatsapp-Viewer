@@ -68,6 +68,16 @@
                                              combinations gives no phrase and
                                              no learnt word; 加班了 is 加班;
                                              TT / QAQ / 555 / 呜呜 are crying
+                                         X23 motion (44-motion.js) and the year
+                                             in the app's own colours: at rest
+                                             in an automated browser; with it
+                                             on, a ghost that leaves, counts
+                                             that end on their number, the
+                                             quiz kept, a 1080 × 1350 picture,
+                                             the theme circle; the year wears
+                                             the theme (its background, text
+                                             ≥ 4.5 : 1 light and dark), a
+                                             doodle per card drawn in
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -317,9 +327,11 @@ console.log('\nX17  Year in review by hand');
     check(`X17 End goes to the last card, › is then disabled (${where})`, await page.evaluate(n => _yr.i === n - 1 && document.querySelector('[data-yr-step="1"]').disabled, n));
     await page.keyboard.press('Home');
     const box = await page.$eval('#yr-card', el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-    await page.mouse.click(box.x + box.w * 0.8, box.y + box.h / 2);
-    await page.mouse.click(box.x + box.w * 0.8, box.y + box.h / 2);
-    await page.mouse.click(box.x + box.w * 0.1, box.y + box.h / 2);
+    // On the card's own space (its top padding), never on a bubble: a bubble
+    // is a door to the chat, not a page turn.
+    await page.mouse.click(box.x + box.w * 0.8, box.y + 10);
+    await page.mouse.click(box.x + box.w * 0.8, box.y + 10);
+    await page.mouse.click(box.x + box.w * 0.1, box.y + 10);
     check(`X17 a tap on the right goes on, on the left goes back (${where})`, (await page.evaluate(() => _yr.i)) === 1);
     const segs = await page.evaluate(() => document.querySelectorAll('.yr-seg').length);
     check(`X17 one segment per card (${where})`, segs === n, `${segs} / ${n}`);
@@ -600,6 +612,121 @@ console.log('\nX22  the word model: words, phrases and grammar learnt from the c
   check('X22 TT / QAQ / 呜呜呜 / 555 are crying (34), never words', r.cries.n === 34 && !W.some(w => /^(tt|qaq|555|呜+)$/i.test(w)), JSON.stringify([r.cries, W.slice(0, 20)]));
   check('X22 the chat\'s phrase list shows nothing said fewer than 3 times', r.phrases.every(x => x[1] >= 3), JSON.stringify(r.phrases));
   check('X22 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X23 */
+console.log('\nX23  motion, and the year in the app\'s own colours');
+{
+  // Two people, all of 2024 (a chat of one year: no per-year word list),
+  // words with a clear order, so the year has a quiz.
+  const V = [['coffee', 9], ['train', 7], ['movie', 5], ['dinner', 4], ['beach', 3], ['music', 2]];
+  const bag = V.flatMap(([w, n]) => Array(n).fill(w));
+  const lines = [];
+  for (let d = 0; d < 366; d++) for (let k = 0; k < 4; k++) {
+    const t0 = new Date(2024, 0, 1 + d, 9 + k * 3, (d * 7 + k) % 60);
+    lines.push(L(t0, k % 2 ? 'Ana' : 'Ben', `${bag[(d * 4 + k) % bag.length]} again today`));
+  }
+  const v = await openChat(lines, { clock: new Date(2025, 0, 10, 10) });
+  const page = v.page;
+  await page.evaluate(() => { settings.skin = 'pig'; settings.accent = 'sakura'; applySettings(settings); });
+  await memOpen(page, 'story');
+  await page.evaluate(async () => { await memWords(); await wordStats(); });
+  const calm = await page.evaluate(() => document.documentElement.dataset.motion);
+  check('X23 an automated browser gets the page at rest (data-motion="off")', calm === 'off', calm);
+  // Motion off: nothing animates, numbers are final at once.
+  const off = await page.evaluate(() => {
+    yrOpen(2024); yrShow(1);
+    const n = document.querySelector('#yr-card [data-mo-n]');
+    const r = { n: n && n.textContent, want: n && Number(n.dataset.moN).toLocaleString(), anims: document.getAnimations().filter(a => { const el = a.effect && a.effect.target; return el && el.closest && el.closest('.yr-view'); }).length, ghosts: document.querySelectorAll('.mo-ghost').length };
+    yrClose(true);
+    return r;
+  });
+  check('X23 motion off: the count is final at once, no ghost, nothing in the year animating', off.n && off.n === off.want && off.ghosts === 0 && off.anims === 0, JSON.stringify(off));
+  // Motion on.
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'on'; });
+  const on = await page.evaluate(async () => {
+    yrOpen(2024);
+    const kinds = _yr.kinds.slice();
+    yrShow(1);
+    const ghost = document.querySelectorAll('.yr-view .mo-ghost').length;
+    const draw = document.getAnimations().some(a => a.animationName === 'yr-draw'), bubble = !!document.querySelector('#yr-card .yr-bubble [data-mo-n]');
+    const n = document.querySelector('#yr-card [data-mo-n]');
+    const early = n.textContent, want = Number(n.dataset.moN).toLocaleString(), label = n.getAttribute('aria-label');
+    await new Promise(r => setTimeout(r, 1700));
+    return { kinds, ghost, draw, bubble, early, want, label, late: n.textContent, ghostLater: document.querySelectorAll('.mo-ghost').length, doodle: !!_yr.el.style.getPropertyValue('--yr-doodle'), pet: !!document.querySelector('#yr-card .yr-pet') };
+  });
+  check('X23 leaving a card leaves a ghost, and it is gone a moment later', on.ghost === 1 && on.ghostLater === 0, JSON.stringify(on));
+  check('X23 the corner doodle draws itself in, the count arrives as a sent message', on.draw && on.bubble, JSON.stringify(on));
+  check('X23 the count rises to its number (and says the number to a screen reader from the start)', on.early !== on.want && on.late === on.want && on.label === on.want, JSON.stringify([on.early, on.late, on.want, on.label]));
+  // The year wears the theme, not colours of its own (Lai: "no neon
+  // background, keep the whole thing coherent"): the background of
+  // Memories, cards in the theme's surfaces, text readable on every card in
+  // a light and a dark theme, one doodle per card.
+  const look = await page.evaluate(async () => {
+    const rgb = c => { const m = c.match(/[\d.]+/g).map(Number); return c.startsWith('color(') ? m.slice(0, 3).map(v => v * 255) : m.slice(0, 3); };
+    const lum = c => { const v = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const out = { same: [], worst: 99, motifs: 0, where: '' };
+    for (const th of ['light', 'dark']) {
+      settings.theme = th; applySettings(settings);
+      out.same.push(getComputedStyle(_yr.el).backgroundColor === getComputedStyle(document.getElementById('analytics')).backgroundColor);
+      for (let i = 0; i < _yr.cards.length; i++) {
+        yrShow(i);
+        const card = document.getElementById('yr-card'), bg = getComputedStyle(card).backgroundColor;
+        out.motifs += card.querySelectorAll(':scope > .yr-motif').length;
+        for (const el of card.querySelectorAll('.yr-h, .yr-eye, .yr-sub, .yr-big, .yr-poster dt')) {
+          if (el.closest('.yr-bubble')) continue;
+          const r = ratio(getComputedStyle(el).color, bg);
+          if (r < out.worst) { out.worst = r; out.where = `${th} ${_yr.kinds[i]} .${el.className}`; }
+        }
+      }
+    }
+    settings.theme = 'light'; applySettings(settings);
+    return out;
+  });
+  check('X23 the year sits on the theme\'s own background (light and dark), no colours of its own', look.same.every(Boolean), JSON.stringify(look.same));
+  check('X23 every card\'s text reads at 4.5 : 1 or more on its card, light and dark', look.worst >= 4.5, `${look.worst.toFixed(2)} at ${look.where}`);
+  check('X23 one doodle in a corner of every card', look.motifs === on.kinds.length * 2, `${look.motifs} / ${on.kinds.length * 2}`);
+  check('X23 the pig and the chat\'s doodles come along when a skin is chosen', on.doodle && await page.evaluate(() => { yrShow(0); return !!document.querySelector('#yr-card .yr-pet'); }), JSON.stringify(on));
+  // The quiz: answered, then remembered when the card comes back.
+  const qi = on.kinds.indexOf('quiz');
+  check('X23 the year has a quiz (four of its own words)', qi >= 0, on.kinds.join(','));
+  if (qi >= 0) {
+    await page.evaluate(qi => yrShow(qi), qi);
+    await page.click('#yr-card .yr-opt[data-yr-quiz="0"]');
+    const q = await page.evaluate(qi => {
+      const a = { top: wordStatsReady().all.words[0][0], answered: document.querySelector('#yr-card').classList.contains('answered') || !!document.querySelector('#yr-card .answered'), wrong: !!document.querySelector('#yr-card .yr-opt.wrong'), right: (document.querySelector('#yr-card .yr-opt.right') || {}).textContent };
+      yrShow(0); yrShow(qi);
+      a.kept = !!document.querySelector('#yr-card .yr-opt.right') && !!document.querySelector('#yr-card .yr-opt.wrong');
+      return a;
+    }, qi);
+    check('X23 a wrong guess shows the right word — the one said most that year (one-year chat: the chat\'s top word) — and it is kept when the card comes back', q.answered && q.wrong && q.right === q.top && q.kept, JSON.stringify(q));
+  }
+  // Save picture: a 1080 × 1350 PNG, made here, saved here.
+  const png = await page.evaluate(async () => {
+    const was = window.saveBlobAs;
+    let got = null;
+    window.saveBlobAs = async (blob, name) => { got = { type: blob.type, size: blob.size, name, wh: await createImageBitmap(blob).then(b => [b.width, b.height]) }; };
+    try { await yrSavePicture(); } finally { window.saveBlobAs = was; }
+    return got;
+  });
+  check('X23 Save picture gives a 1080 × 1350 PNG named for the year', png && png.type === 'image/png' && png.wh[0] === 1080 && png.wh[1] === 1350 && /2024/.test(png.name) && png.size > 5000, JSON.stringify(png));
+  await page.evaluate(() => yrClose(true));
+  // The theme reveal: the look changes, the circle finishes, nothing is left behind.
+  const th = await page.evaluate(async () => {
+    closeAnalytics();
+    openSettings();
+    const tile = document.querySelector('#wp-grid .theme-tile[data-theme="dark"]');
+    if (!tile) return { none: true };
+    const r = tile.getBoundingClientRect();
+    tile.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 5, clientY: r.y + 5 }));
+    const during = document.documentElement.classList.contains('mo-theme');
+    await new Promise(r => setTimeout(r, 1200));
+    return { during, theme: settings.theme, after: document.documentElement.classList.contains('mo-theme'), dark: document.body.className };
+  });
+  check('X23 a theme tile grows the new look as a circle, then the setting is the new one and nothing is left', th.during && th.theme === 'dark' && th.after === false, JSON.stringify(th));
+  check('X23 no page error', v.errors.length === 0, v.errors.join(' | '));
   await v.browser.close();
 }
 

@@ -146,7 +146,9 @@ npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, on
                      #   emoji only, 中文 + 日本語, Singlish, 25 years, 29 Feb, 40 people, all hidden,
                      #   calls, 100k chars; the word engine on hard text (laughs, repeats, skin
                      #   tones, flags, @mentions); Year in review by hand; 30 mornings; the review's
-                     #   findings (✕ without re-reading, long laughs, focus at a year's ends) (~6 min)
+                     #   findings (✕ without re-reading, long laughs, focus at a year's ends); X22 the
+                     #   word model; X23 motion on (ghost, count-up, quiz kept, picture, theme circle)
+                     #   and the year in the theme's own surfaces (≥ 4.5 : 1 light and dark) (~6 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)

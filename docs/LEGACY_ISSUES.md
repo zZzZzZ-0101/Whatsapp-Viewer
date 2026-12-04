@@ -1406,6 +1406,51 @@ Run against the build before this change, P17–P20 fail (book / night "sure",
 list "maybe", the chain one group, the old windows, no Undo). Manuals §13 (EN +
 ZH) and the in-app manual updated.
 
+## L-77 The year in review looked like another product's; a one-year chat had no words card; the quiz answer was not the word said most — **FIXED 2026-12-04**
+
+Lai: "The yearly work should be as outstanding … as the yearly recaps", "include
+more transition features across the whole HTML", then "don't copy blatantly — I
+want our styles to be coherent while keeping the beautiful and creative
+structures".
+
+**What was wrong:** eight neon colour scenes and words ("wrapped", "club") that
+belonged to another product; heavy 800-weight all-caps type unlike the rest of the
+app. Found while testing: (1) a chat that spans a single year had no words card and
+no quiz — the year's words came only from Our words' per-year part, which exists
+only when there are several years; (2) the quiz asked "which word did you say most"
+but its answer was the year's most *distinctive* word; (3) "You two" named a winner
+on a tie ("4 characters · 4 characters") and showed "0.0 · 0.0" emoji rows; (4) with
+motion off, the year's background still faded between cards.
+
+**Fix:** first a scene per card from the reader's accent and its nearest hues;
+Lai then: "I don't want the neon background — keep the whole thing coherent; more
+creative and diverse; visual impact, transitions and motion". Final: the year sits
+on Memories' own background (the chat's doodles when a skin is chosen), each card
+in one of three tones of the theme's surfaces with its own layout (centred, split,
+list) and a doodle in its corner; the cover's year rises digit by digit, the count
+is a sent message whose ✓✓ turn read, doodles draw themselves in, the wallpaper
+drifts a step per card; the saved picture uses the same surfaces. App font at calm
+weights, plain words in EN + ZH. The year's words are counted
+in the year (engine top words + the year's distinctive words) and ranked by count;
+ties read "Even" / "不相上下"; empty rows are left out; the background fade plays
+only with motion on. Motion across the app: 44-motion.js + 15-motion.css (DECISIONS
+2026-12-04).
+
+**Evidence:** memedges X23 (12 checks). On the build before the fix, "the year has a
+quiz" (one-year chat) and "motion off: nothing in the year animating" fail.
+
+## L-78 The month calendar: day cells too dark to read, names that hid what they show — **FIXED 2026-12-04**
+
+Found by `test:a11y` (axe) on this branch: the busiest day cells mixed 62 % of the
+accent into the panel, so the small lunar date fell below 4.5 : 1 (a dark accent on
+Light, a bright one on Dark), and each day button's `aria-label` ("Thu, Jan 1, 2026:
+3 messages") left out the day number and lunar date it shows (WCAG 2.5.3,
+label-content-name-mismatch ×34). **Fix:** tints of 10 / 20 / 30 / 40 %, the lunar and
+festival labels in `--text`; the name comes from the visible content followed by the
+description in an `.sr-only` span. Also seen in that run, under four parallel suites:
+two `#contact-name` contrast findings that do not reproduce on their own (the header's
+0.15 s colour transition caught mid-way under load) — rerun alone, see HANDOVER.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
