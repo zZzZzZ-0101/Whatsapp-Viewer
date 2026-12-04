@@ -35,6 +35,20 @@
                                              the cloud = the engine's words;
                                              the year keeps focus at its ends;
                                              a removed bookmark doesn't return
+                                         X20 hard text (2026-12-04, round 2):
+                                             a forwarded text counts once;
+                                             tmr / tmrw / tomorrow, thx / tks /
+                                             tq, 謝謝 / 谢谢, cafe / café, cats,
+                                             definately, 사랑해요, 보고 싶어 are
+                                             one word each (and never cat /
+                                             cut, new / news, bad / bed, though
+                                             / through); laughs by pattern
+                                             (hshs, rsrs, mdr, xixi, 233333,
+                                             笑死, 草…); keyboard smash; 5pm,
+                                             $20, google.com not words, #tbt
+                                             one; "see you …" one family; a
+                                             tap searches every spelling;
+                                             "not the same word" and back
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -216,7 +230,9 @@ await scenario('X12 calls', [
 });
 await scenario('X13 one huge message', [L(at(2025, 7, 1, 9), 'Ana', 'start'), L(at(2025, 7, 1, 9, 1), 'Ben', ('long story '.repeat(9000)) + 'end'), L(at(2025, 7, 1, 9, 2), 'Ana', 'wow')], {}, async page => {
   const r = await engine(page);
-  check('X13 a 100k-character message is read in full', (r.all.words.find(w => w[0] === 'story') || [0, 0])[1] === 9000, JSON.stringify(r.all.words.slice(0, 3)));
+  // Read in full (its last word is read), and counted as the one message it is: a pasted text doesn't fill the list.
+  const raw = await page.evaluate(() => ({ end: _mem.wsRaw.ids.has('end'), story: _mem.wsRaw.df[0][_mem.wsRaw.ids.get('story')] }));
+  check('X13 a 100k-character message is read in full, and counts once', raw.end && raw.story === 1 && !r.all.words.some(w => w[0] === 'story'), JSON.stringify([raw, r.all.words.slice(0, 3)]));
 });
 
 /* ---------------------------------------------------------------- X14 */
@@ -238,7 +254,7 @@ console.log('\nX14  the word engine on hard text');
     check('X14 laughs never become words', !A.words.some(w => /^(ha)+|lol|wk|jaja|ㅋ|555|هه|חח/.test(w[0])), JSON.stringify(A.words.slice(0, 10)));
     check('X14 "bla bla bla", "no no no", "bye bye", "blablabla", "好好好" are repeats', get(A.repeats, 'bla bla bla') === 4 && get(A.repeats, 'no no no') === 4 && get(A.repeats, 'bye bye') === 4 && get(A.repeats, 'blablabla') === 4 && get(A.repeats, '好好好') === 4, JSON.stringify(A.repeats));
     check('X14 stretched spellings are listed, and count as the plain word', get(A.stretched, 'sooo') === 4 && get(A.sent, 'so tired') === 8 && get(A.sent, 'ok') === 15 && !A.words.some(w => w[0] === 'soo'), JSON.stringify([A.stretched, A.sent.slice(0, 6)]));
-    check('X14 the phrase "on my way" (any case, any punctuation)', get(A.phrases, 'on my way') === 8 && get(A.sent, 'on my way') === 8, JSON.stringify(A.phrases.slice(0, 6)));
+    check('X14 "on my way" (any case, any punctuation), always the whole message: under Sent most only', get(A.sent, 'on my way') === 8 && !get(A.phrases, 'on my way'), JSON.stringify([A.sent.slice(0, 6), A.phrases.slice(0, 6)]));
     check('X14 skin tone, flag, family and keycap are one picture each', get(A.emoji, '👍🏽') === 6 && get(A.emoji, '🇸🇬') === 3 && get(A.emoji, '👨‍👩‍👧') === 3 && get(A.emoji, '1️⃣') === 3 && !A.emoji.some(e => e[0] === '🏽' || e[0] === '‍'), JSON.stringify(A.emoji));
     check('X14 emoji sent together are counted as combinations', get(A.combos, '👍🏽👍🏽') === 3 && get(A.combos, '😂😂😂') === 3 && get(A.combos, '🙏🏻❤️') === 3, JSON.stringify(A.combos));
     check('X14 links, e-mail addresses and @mentions are not words', !A.words.some(w => /example|https|com|ling|siti|mail/.test(w[0]) && w[0] !== 'mail'), JSON.stringify(A.words));
@@ -408,6 +424,78 @@ console.log('\nX19  what the 2026-12-04 review found');
   });
   check('X19 a kept message comes back a week later, and not once its bookmark is removed', kept.a && !kept.b, JSON.stringify(kept));
   check('X19 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X20 */
+console.log('\nX20  hard text: spellings, laughs, families, not-words');
+{
+  const C = [
+    ['see you tmr', 20], ['ok tmrw then', 15], ['tomorrow is fine', 10],
+    ['the cat is asleep', 8], ['cats are weird', 8], ['cut the cake', 8],
+    ['Café after work?', 5], ['cafe later', 5], ['謝謝你', 10], ['谢谢你', 10],
+    [('covid vaccine booster appointment clinic '.repeat(60)).trim(), 1],
+    ['meet at 5pm', 15], ['call at 10am', 15], ['$20 each', 10],
+    ['hshshs', 6], ['rsrsrs', 6], ['mdr', 6], ['xixi', 6], ['233333', 6], ['hhhh', 6], ['LOLOL', 6], ['kekeke', 6], ['笑死', 6], ['草', 6], ['ahahahah', 6], ['lmfaooo', 6],
+    ['asdfghjkl', 10], ['see you later', 10], ['see you soon', 10], ['see you tonight', 10],
+    ['i love you', 15], ['love you', 10], ['love u', 10], ['luv u', 5], ['ily', 5],
+    ['晚安', 10], ['早安', 10], ['我爱你', 10], ['我愛你', 5], ['사랑해', 5], ['사랑해요', 5], ['보고 싶어', 6], ['보고싶어', 6],
+    ['check google.com', 10], ['#tbt lol', 10], ['hasta mañana', 6], ['hasta manana', 6],
+    ['pleaseeee', 5], ['please', 5], ['good morning', 10], ['Good morning!!', 5], ['gm', 10], ['gd mrng', 4],
+    ['thanks', 8], ['thx', 8], ['tks', 6], ['tq', 4], ['thank you', 8], ['ty', 6],
+    ['definitely', 6], ['definately', 6], ['defo', 4],
+    ['the news today', 6], ['a new phone', 6], ['bad weather', 6], ['bed early', 6], ['even though it rains', 10], ['walk through the park', 10], ['your turn', 5], ['us too', 5],
+  ];
+  const lines = [];
+  let k = 0;
+  for (const [tx, n] of C) for (let i = 0; i < n; i++, k++) lines.push(L(new Date(2024, 0, 1 + (k % 600), 8 + (k % 12), k % 60), k % 2 ? 'Ana' : 'Ben', tx));
+  const v = await openChat(lines);
+  const page = v.page;
+  const r = (await engine(page)).all;
+  const row = (list, w) => list.find(x => x[0] === w);
+  const vars = x => (x && x[2] && x[2].vars ? x[2].vars.map(v => v[0]) : []);
+  const has = (list, w, n, vs = []) => { const x = row(list, w); return !!x && (n === undefined || x[1] === n) && vs.every(s => vars(x).includes(s)); };
+  check('X20 a forwarded text (60 × five words) counts once: none of its words is listed', !r.words.some(x => /covid|vaccine|booster|clinic/.test(x[0])), JSON.stringify(r.words.slice(0, 6)));
+  check('X20 tmr, tmrw, tomorrow are one word (45), shown with its spellings', has(r.words, 'tomorrow', 45, ['tmr', 'tmrw']), JSON.stringify(row(r.words, 'tomorrow')));
+  check('X20 thx, tks, tq are "thanks" (26); ty is "thank you"', has(r.words, 'thanks', 26, ['thx', 'tks', 'tq']) && has(r.sent, 'thank you', 14, ['ty']), JSON.stringify([row(r.words, 'thanks'), row(r.sent, 'thank you')]));
+  check('X20 謝謝 and 谢谢 are one word (20); 我愛你 / 我爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '我爱你', 15, ['我愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
+  check('X20 cafe / café, manana / mañana, cats / cat, definately / defo are one word each', has(r.words, 'café', 10, ['cafe']) && has(r.words, 'mañana', 12, ['manana']) && has(r.words, 'cat', 16, ['cats']) && has(r.words, 'definitely', 16, ['definately', 'defo']), JSON.stringify([row(r.words, 'café'), row(r.words, 'mañana'), row(r.words, 'cat'), row(r.words, 'definitely')]));
+  check('X20 사랑해요 is 사랑해 (10); 보고 싶어 is 보고싶어 (12)', has(r.words, '사랑해', 10, ['사랑해요']) && has(r.words, '보고싶어', 12, ['보고 싶어']), JSON.stringify(r.words.filter(x => /[가-힣]/.test(x[0]))));
+  const apartPairs = await page.evaluate(() => { const R = _mem.wsRaw, k = w => R.up[R.ids.get(w)]; return [['cat', 'cut'], ['new', 'news'], ['bad', 'bed'], ['though', 'through'], ['you', 'your'], ['us', 'you']].map(([a, b]) => [a, b, R.ids.has(a) && R.ids.has(b) && k(a) !== k(b)]); });
+  check('X20 never one word: cat / cut, new / news, bad / bed, though / through, you / your, us / you', apartPairs.every(x => x[2]), JSON.stringify(apartPairs));
+  check('X20 every laugh is a laugh: 12 spellings × 6 + "#tbt lol" × 10 = 82', r.laughs.n === 82, `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
+  check('X20 no laugh is a word, a repeat or a stretched word', !r.words.some(x => /^(?:mdr|xixi|笑死|草|hshs|rsrs|kek|hhh|lolol|233)/.test(x[0])) && !r.repeats.some(x => /hs|rs|ke/.test(x[0])) && !r.stretched.some(x => /^hh/.test(x[0])), JSON.stringify([r.words.slice(0, 8), r.repeats, r.stretched]));
+  check('X20 asdfghjkl is a keyboard smash (10), not a word', r.smash.n === 10 && !r.words.some(x => x[0] === 'asdfghjkl'), JSON.stringify(r.smash));
+  check('X20 5pm, 10am, $20, google.com are not words; #tbt is one', !r.words.some(x => /^(?:5pm|10am|20|google|com)$/.test(x[0])) && has(r.words, '#tbt', 10), JSON.stringify(r.words.slice(0, 30).map(x => x[0])));
+  const fam = row(r.phrases, 'see you');
+  check('X20 "see you …" is one family: tmr 20 · later · soon · tonight 10', !!fam && fam[2].fam && ['tmr', 'later', 'soon', 'tonight'].every(t => fam[2].fam.some(f => f[0] === t)) && fam[1] === 50, JSON.stringify(fam));
+  check('X20 good morning / Good morning!! / gm / gd mrng: one message under Sent most (29), not again under Phrases', has(r.sent, 'good morning', 29, ['gm', 'gd mrng']) && !row(r.phrases, 'good morning'), JSON.stringify([row(r.sent, 'good morning'), r.phrases.map(x => x[0])]));
+  check('X20 love you / love u / luv u is one phrase (45)', has(r.phrases, 'love you', 45, ['love u', 'luv u']), JSON.stringify(row(r.phrases, 'love you')));
+  check('X20 "cats are weird" keeps the chat\'s own spelling', !!row(r.phrases, 'cats are weird'), JSON.stringify(r.phrases.map(x => x[0])));
+  // The card: a tap on "tomorrow" searches every spelling.
+  await memOpen(page, 'numbers');
+  await page.waitForSelector('#st-say .st-rank', { timeout: 30000 });
+  const q = await page.getAttribute('#st-say .st-rank li:has([data-ws-apart-open="tomorrow"]) .mem-phrase', 'data-mem-search');
+  check('X20 the card shows the spellings, and its search asks for all of them', /tomorrow/.test(q) && /tmrw/.test(q) && / OR /.test(q), q);
+  await page.click('#st-say .st-rank li:has([data-ws-apart-open="tomorrow"]) .mem-phrase');
+  await settle(page, 800);
+  check('X20 that search finds the messages of every spelling (≥ 45)', (await page.evaluate(() => state.matches.length)) >= 45, String(await page.evaluate(() => state.matches.length)));
+  // "Not the same word": ≠ on the tomorrow line, then "tmr" — counted on its own, and back.
+  await memOpen(page, 'numbers');
+  await page.waitForSelector('#st-say [data-ws-apart-open="tomorrow"]', { timeout: 30000 });
+  await page.click('#st-say [data-ws-apart-open="tomorrow"]');
+  await page.click('#st-say .st-apart [data-ws-apart="tmr"]');
+  await page.waitForFunction(() => { const r = wordStatsReady(); return r && r.all.words.some(x => x[0] === 'tmr'); }, null, { timeout: 30000 });
+  const split = await page.evaluate(() => { const w = wordStatsReady().all.words; return { tm: w.find(x => x[0] === 'tomorrow'), tmr: w.find(x => x[0] === 'tmr'), corr: Object.keys(corrStore(false).apart) }; });
+  check('X20 "not the same word": tmr is counted on its own (20), tomorrow 25, kept as a correction', split.tm && split.tm[1] === 25 && split.tmr && split.tmr[1] === 20 && split.corr.includes('tmr'), JSON.stringify(split));
+  await page.evaluate(() => changeCorrections(c => { delete c.apart.tmr; }));
+  await page.evaluate(() => wordStats());
+  const back = await page.evaluate(() => wordStatsReady().all.words.find(x => x[0] === 'tomorrow'));
+  check('X20 and undone, tmr is "tomorrow" again (45)', back && back[1] === 45, JSON.stringify(back));
+  // ✕ on the family hides it.
+  await page.evaluate(() => changeCorrections(c => { c.words['see you'] = Date.now(); }));
+  check('X20 ✕ on "see you …" takes the family away', !(await page.evaluate(() => wordStatsReady().all.phrases.some(x => x[0] === 'see you'))));
+  check('X20 no page error', v.errors.length === 0, v.errors.join(' | '));
   await v.browser.close();
 }
 

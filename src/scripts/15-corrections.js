@@ -363,7 +363,7 @@ function sanitizeCorrections(raw, bad) {
   // line reading "constructor" or "__proto__" can never hit an inherited
   // property; "__proto__" keys are refused outright.
   const map = () => Object.create(null);
-  const out = { v: 1, msgs: map(), rules: map(), aliases: map(), chat: map(), words: map(), periods: [], unpair: map(), days: map() };
+  const out = { v: 1, msgs: map(), rules: map(), aliases: map(), chat: map(), words: map(), periods: [], unpair: map(), days: map(), apart: map() };
   const okKey = k => k !== '__proto__';
   if (plain(raw.msgs)) for (const [fp, r] of Object.entries(raw.msgs)) {
     if (!FP.test(fp) || !plain(r)) { bad(); continue; }
@@ -400,6 +400,9 @@ function sanitizeCorrections(raw, bad) {
     if (d !== undefined) { if (plain(d) && ['dmy', 'mdy', 'ymd'].includes(d.v)) out.chat.dateOrder = { v: d.v, at: at(d.at) }; else bad(); }
   }
   if (plain(raw.words)) for (const [w, a] of Object.entries(raw.words)) { if (okKey(w) && str(w, 60)) out.words[w] = at(a); else bad(); }
+  // Spellings the reader said are "not the same word" (What you say most): counted on their own.
+  if (plain(raw.apart)) for (const [w, a] of Object.entries(raw.apart).slice(0, 2000)) { if (okKey(w) && str(w, 60)) out.apart[w] = at(a); else bad(); }
+  else if (raw.apart !== undefined) bad();
   // Days not to be shown as a memory (Phase 4): "YYYY-MM-DD" → when.
   if (plain(raw.days)) for (const [d, a] of Object.entries(raw.days).slice(0, 5000)) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) out.days[d] = at(a); else bad(); }
   else if (raw.days !== undefined) bad();
@@ -917,7 +920,7 @@ function renderCorrModal() {
   const inner = $('corr-modal-inner');
   const keepScroll = inner.scrollTop;
   inner.replaceChildren();
-  const c = corrStore(false) || { msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [], unpair: {}, days: {} };
+  const c = corrStore(false) || { msgs: {}, rules: {}, aliases: {}, chat: {}, words: {}, periods: [], unpair: {}, days: {}, apart: {} };
   const head = _corrEl('div', 'corr-head');
   head.appendChild(_corrEl('h3', 'corr-title', t('corr.modalTitle')));
   const close = _corrEl('button', 'icon-btn');
@@ -1048,6 +1051,15 @@ function renderCorrModal() {
   ws.appendChild(wr);
   for (const w of Object.keys(c.words)) ws.appendChild(_corrListRow(w, null, () => changeCorrections(cc => { delete cc.words[w]; }).then(renderCorrModal)));
   inner.appendChild(ws);
+
+  // Spellings counted on their own ("not the same word", What you say most) — undo puts them back together.
+  const ap = Object.keys(c.apart || {});
+  if (ap.length) {
+    const as = _corrEl('div', 'corr-sec');
+    as.appendChild(_corrEl('h4', null, t('corr.apartSection')));
+    for (const w of ap) as.appendChild(_corrListRow(w, null, () => changeCorrections(cc => { delete cc.apart[w]; }).then(renderCorrModal)));
+    inner.appendChild(as);
+  }
 
   // People marked "not a real person" (Group info) — undoable here.
   const removedList = (state.chatMeta && state.chatMeta.removedSenders) || [];
