@@ -1210,13 +1210,15 @@
   .yr-card .mem-link { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
   .yr-card .mem-bubbles { margin-top: 14px; }
   .yr-card .mem-acts { margin-top: 14px; }
-  .yr-dots { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 2px; margin: 14px 0 8px; max-width: 100%; justify-content: start; }
-  .yr-dots i { width: 9px; height: 9px; border-radius: 2px; background: var(--bg-3); }
+  /* A dot a day, a column a week: the columns share the card's width, so
+     the year fits any screen. */
+  .yr-dots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: repeat(7, auto); gap: 2px; margin: 14px 0 8px; width: 100%; max-width: 560px; }
+  .yr-dots i { aspect-ratio: 1; border-radius: 2px; background: var(--bg-3); }
   .yr-dots i.x { background: none; }
   .yr-dots i.on { background: var(--accent); }
   html[data-motion="on"] .yr-dots i.on { animation: yr-dot .5s var(--mo-ease, ease) both; animation-delay: calc(250ms + var(--c, 0) * 18ms); }
   @keyframes yr-dot { from { opacity: 0; scale: .2; } }
-  @media (max-width: 520px) { .yr-dots i { width: 5px; height: 5px; } .yr-dots { gap: 1px; } }
+  @media (max-width: 520px) { .yr-dots { gap: 1px; } .yr-dots i { border-radius: 1px; } }
   .yr-clock { flex: none; width: min(300px, 72vw); height: auto; margin: 10px 0; }
   .yr-clock line { stroke: var(--bg-3); stroke-width: 6; stroke-linecap: round; }
   .yr-clock line.on { stroke: var(--accent); stroke-width: 8; }
