@@ -50,6 +50,10 @@ walk 36/36, phone 36/36, truth 23/23, review 24/24, smoke 43/43, features 22/22;
 - Under four suites in parallel, a11y once reported two `#contact-name` contrast findings (dark/pig/teal,
   bright + amber) that do not reproduce alone — the header's 0.15 s colour transition caught mid-way under
   load. CI runs a11y in its own job. If it ever shows in CI, wait for `transitionend` in a11y.mjs's `setTheme`.
+- CI once failed `test:glitch` G5 on this branch (one 183 ms frame, "no script — the browser itself"). Locally,
+  twice each, branch vs main: longest frames ≤ 100 vs ≤ 67 ms, all six scenarios green; bench heap 46.6 vs
+  44–49 MB, load 1.5–1.8 s on both. The "chat rebuilt N×" count differs between runs on main too (it counts
+  ±51-node edge loads). Not reproduced; recorded here in case it returns.
 - X17's tap check moved to the card's top padding: the calmer type put a message bubble (a door to the chat)
   under the old tap point. The behaviour was right; the test's point was not.
 - The year's text contrast is measured on the cards (X23); the doodle wallpaper sits behind the cards only.
