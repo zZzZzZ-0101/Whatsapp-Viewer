@@ -645,9 +645,14 @@ anywhere else on the card goes to the message.
   and lines are drawn afresh each time; **Save as PDF** prints every card.
   "Open this day" goes to the chat, and **Back to Memories** returns to the
   same card. Ctrl+K → "year" finds it too.
-- **Our words** — phrases that keep coming back, the words of each year, and
-  what each person says more than anyone. Worked out on your device. Click one
-  to search for it.
+- **Our words** — phrases that keep coming back (ranked against everyday
+  English and Chinese so your own phrases and nicknames rise above generic
+  small talk), the words of each year, and what each person says more than
+  anyone. Each phrase explains why it is listed (e.g. how much more often you
+  say it than everyday speech, across how many months). In bilingual chats,
+  **All / 中文 / English** pills let you read both languages balanced together
+  or one at a time. Worked out off the main thread on your device. Click one
+  to search for it; **✕** removes it immediately from every Memories view.
 - **Days** — a calendar of every day, darker where more was said. Click a day
   (or Tab to the calendar and press Enter) to read it right there: up to six
   of its messages, **‹ ›** to the day before or after that has messages,
@@ -663,11 +668,15 @@ anywhere else on the card goes to the message.
   hour, who says the first word of the day, the quickest reply, laughs,
   calls (answered ones, with their length), the longest message, words (in
   pages of a book) and media; a tile with a date opens that day.
-  **What you say most** reads every message on your device — for the whole
-  chat or each of the three people who wrote most:
-  - **Words** — without the little words of about twelve languages (the,
-    的, que, yang, der…); stretched spellings count as the word ("soooo" is
-    "so"); Chinese, Japanese and Thai are cut into real words.
+  **What you say most** shares the same offline engine (**MemCore**) as Our
+  words, Chapters, Story, Today, and Year in review — for the whole chat or
+  each of the three people who wrote most, with **All / 中文 / English** filter
+  pills when a chat uses both languages:
+  - **Words** — without the little words learnt from the chat itself (both
+    English and Chinese); spellings and abbreviations the chat uses
+    interchangeably ("tmr / tmrw / tomorrow", "soooo / so", "tapau / dabao",
+    "謝謝 / 谢谢") are merged into one entry with **≠ Not the same word** to
+    split any pair back apart.
   - **Phrases** — 2 to 4 words that go together ("on my way", "see you
     tomorrow", "我们去老地方"), counted once per message; a shorter phrase that
     mostly lives inside a longer one gives way to it.
@@ -677,17 +686,19 @@ anywhere else on the card goes to the message.
     is one emoji; **Sent together** shows the combinations ("🙏🏻❤️", "😂😂😂").
   - **Expressions** — **laughs** in every spelling (haha, hahahaha, 哈哈哈,
     lol, lmao, 😂, ㅋㅋ, wkwk, jaja, kkkk, 555, xD, ههه…) and how many;
-    **said again and again** ("bla bla bla", "bye bye", "好好好"); **stretched
-    out** ("sooo", "noooo"); **little words** (lah, leh, lor, 啦, 吧, よ…).
+    **crying** (TT, QAQ, 555, 呜呜, huhu); **said again and again**
+    ("bla bla bla", "bye bye", "好好好"); **stretched out** ("sooo", "noooo");
+    **little words** (lah, leh, lor, 啦, 吧, よ…).
 
   Tap anything to find it in the chat; **✕** leaves a word, phrase or
-  message out of every list (undo in My corrections). Links, e-mail
-  addresses, @mentions and file names are never words. Then **Side by side**
-  (one column per person) and **All the numbers**: message types, response
-  times, who starts conversations, links, emoji, activity by month / hour /
-  weekday, busiest days, a reply network (groups), and the word cloud.
-  Click a word to search for it (Memories closes); right-click or
-  long-press a word to hide it.
+  message out of **every** Memories list at once (Our words, Numbers,
+  Chapters, Year in review, Today, Story — undo in My corrections). Links,
+  e-mail addresses, @mentions and file names are never words. Then **Side by
+  side** (one column per person) and **All the numbers**: message types,
+  response times, who starts conversations, links, emoji, activity by month /
+  hour / weekday, busiest days, a reply network (groups), and the word cloud.
+  Click a word to search for it (Memories closes); right-click or long-press
+  a word to hide it.
 - **Keepsake** — see §9.
 
 ## 11. Names, photos and "who is me"

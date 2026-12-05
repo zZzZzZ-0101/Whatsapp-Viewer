@@ -358,9 +358,10 @@ function sanitizeChatMeta(raw, report) {
         (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
         (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.photos === undefined || (plain(s.photos) && Object.entries(s.photos).length <= 2000 && Object.entries(s.photos).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
+        (s.quotes === undefined || (plain(s.quotes) && Object.entries(s.quotes).length <= 2000 && Object.entries(s.quotes).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
-      const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'today', 'lens']);
+      const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'quotes', 'today', 'lens']);
       for (const f of Object.keys(s)) if (known.has(f) && s[f] !== undefined) out.story[f] = s[f];   // in its own order: a backup reads back the same
     } else { delete out.story; bad(); }
   }

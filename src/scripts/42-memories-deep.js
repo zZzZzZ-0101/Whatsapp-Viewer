@@ -117,7 +117,8 @@ function memGapCut(gaps) {
    Cached per data generation. O(N). */
 function memSessions() {
   const model = memModel();
-  if (_mem.sess && _mem.sess.gen === model.gen) return _mem.sess.r;
+  const ck = typeof _mcBaseKey === 'function' ? _mcBaseKey() : model.gen;
+  if (_mem.sess && _mem.sess.gen === ck) return _mem.sess.r;
   const msgs = state.messages;
   const idx = [], ts = [];
   for (let i = 0; i < model.N; i++) {
@@ -150,7 +151,7 @@ function memSessions() {
   for (const s of sessions) if (s.two && s.n >= 6 && (!longest || s.t1 - s.t0 > longest.t1 - longest.t0)) longest = s;
   const two = sessions.filter(s => s.two).length;
   const r = { cut, sessions, opens, closes, longest, two };
-  _mem.sess = { gen: model.gen, r };
+  _mem.sess = { gen: ck, r };
   return r;
 }
 
@@ -159,7 +160,8 @@ function memSessions() {
    surprising silences, most surprising first. O(conversations). */
 function memReunions() {
   const model = memModel();
-  if (_mem.reun && _mem.reun.gen === model.gen) return _mem.reun.r;
+  const ck = typeof _mcBaseKey === 'function' ? _mcBaseKey() : model.gen;
+  if (_mem.reun && _mem.reun.gen === ck) return _mem.reun.r;
   const { sessions } = memSessions();
   const DAY = 86400000, WIN = 60 * DAY;
   const out = [];
@@ -178,7 +180,7 @@ function memReunions() {
     out.push({ idx: i, days: Math.round(gap / DAY), surprise, day: model.msgDay[i] });
   }
   out.sort((x, y) => y.surprise - x.surprise);
-  _mem.reun = { gen: model.gen, r: out };
+  _mem.reun = { gen: ck, r: out };
   return out;
 }
 
@@ -209,9 +211,15 @@ function memChangePoints(c, beta, minLen) {
 /* The chapters: [{from, to (days), rhythm, perDay, words, firstDay}]. */
 function memChapters() {
   const model = memModel();
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
   const w = memWordsReady();
-  const ck = `${model.gen}|${w ? 1 : 0}`;
+  const ck = `${model.gen}|${mc ? 2 : (w ? 1 : 0)}`;
   if (_mem.chap && _mem.chap.ck === ck) return _mem.chap.r;
+  if (mc && typeof mc.chapters === 'function') {
+    const r = mc.chapters();
+    _mem.chap = { ck, r };
+    return r;
+  }
   const W = Math.ceil(model.D / 7);
   let r = [];
   if (W >= 16 && model.total >= 100) {
@@ -333,6 +341,8 @@ function memChineseChat() {
 function memLunarDays(model, now) {
   if (!memChineseChat() && CURRENT_LANG !== 'zh') return [];
   const todayNo = _memDayNo(now.getFullYear(), now.getMonth(), now.getDate());
+  const ck = `${typeof _mcBaseKey === 'function' ? _mcBaseKey() : model.gen}|${todayNo}`;
+  if (_mem.lunarDays && _mem.lunarDays.ck === ck) return _mem.lunarDays.r;
   const L = memLunar(todayNo);
   if (!L) return [];
   const fest = memFestival(todayNo);
@@ -350,6 +360,7 @@ function memLunarDays(model, now) {
     if (hit < 0 || hit === g) continue;                        // the same as On this day: shown there
     out.push({ day: hit, ago: now.getFullYear() - y, fest, lunar: L });
   }
+  _mem.lunarDays = { ck, r: out };
   return out;
 }
 
@@ -398,7 +409,8 @@ const _WISH_BDAY = /happy\s*(?:b[\s-]*day|birth\s*day|bday)|\bhbd\b|生日快乐
 const _WISH_ANNIV = /happy\s*anniversary|周年快乐|週年快樂|纪念日快乐|紀念日快樂/i;
 function memAnniversaries() {
   const model = memModel();
-  if (_mem.anniv && _mem.anniv.gen === model.gen) return _mem.anniv.r;
+  const ck = typeof _mcBaseKey === 'function' ? _mcBaseKey() : model.gen;
+  if (_mem.anniv && _mem.anniv.gen === ck) return _mem.anniv.r;
   const msgs = state.messages, wishes = [];
   for (let i = 0; i < model.N; i++) {
     const m = msgs[i];
@@ -453,7 +465,7 @@ function memAnniversaries() {
   }
   out.sort((a, b) => b.years.length - a.years.length);
   const r = out.slice(0, 12);
-  _mem.anniv = { gen: model.gen, r };
+  _mem.anniv = { gen: ck, r };
   return r;
 }
 /* Does day `n` fall on one of these dates (its Gregorian or lunar key)? */

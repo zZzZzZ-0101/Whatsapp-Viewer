@@ -79,6 +79,7 @@ function resetState() {
   state.observer = null;
   state.messageEls = [];
   if (typeof terminateIndexWorker === 'function') terminateIndexWorker();
+  if (typeof terminateMemCoreWorker === 'function') terminateMemCoreWorker();
   state.trigramIndex = null;
   state.wordFreq = null;
   state.wordList = null;

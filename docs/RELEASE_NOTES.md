@@ -1,5 +1,24 @@
 # Release notes
 
+## Unreleased — MemCore (Unified Offline Memory Engine)
+
+One offline, deterministic memory engine (**MemCore**, `45-mem-core.js`) now powers every Memories surface — Our words, Numbers, Chapters, Story, Today, Burst topics, and Year in review.
+
+**One engine, off the main thread**
+- Runs once per chat inside a `Blob` Web Worker (100% offline, unchanged CSP, transparent main-thread fallback). On 123k messages: builds in ~1.2 s with zero main-thread long tasks (down from ~4.0 s / 201 ms freeze); 500k messages completes cleanly at ~212 MB heap.
+- Every Memories view agrees on words, phrases, spelling merges, and hidden items: clicking **✕** re-ranks every surface in < 50 ms without re-reading the chat.
+
+**Your own words, not everyday small talk**
+- Ranks recurring phrases against a compact embedded EN + ZH spoken-dialogue prior (MIT OpenSubtitles, 52.5 KB deflated) via Monroe weighted log-odds so your nicknames and signature phrases rise above generic filler, with plain-language captions explaining why each item is listed.
+- **Bilingual balance:** proportional quota balancing ensures English and Chinese are both represented in mixed chats, with **All / 中文 / English** filter pills on Our words and Numbers.
+- **Behavioural spelling & variant discovery:** merges chat abbreviations, typos, and phonetic variants (`tmr / tmrw / tomorrow`, `tapau / dabao`, `walau / wah lau`, `謝謝 / 谢谢`) via on-device distributional vectors (Shifted PPMI + deterministic Randomized SVD, `d = 64`), with **≠ Not the same word** to split any pair.
+
+**Topic-aware chapters & salient moments**
+- Chapters combine weekly volume with daily topic-vector shifts and ±14-day boundary refinement, detecting life-era shifts even when message volume stays constant.
+- Story and Today pick central, diverse real messages via LexRank + MMR while keeping same-day stability and least-recently-seen rotation.
+
+---
+
 ## v2.3.0 — December 2026
 
 Your year, told in the app's own voice — and a viewer that moves a little.
@@ -241,6 +260,25 @@ nothing leaves the device.
 - Real iPhone / Safari (Back swipe, emoji, PDF printing).
 - A few export wordings with no reliable sample. They are listed in
   `docs/EDGE_CASES.md` §4.2b.
+
+---
+
+## 未发布 — MemCore（统一离线回忆引擎）
+
+一套 100% 离线、确定性的统一回忆引擎（**MemCore**，`45-mem-core.js`）现已驱动所有回忆界面——我们的话、数据、章节、故事、今天、重要日主题与年度回顾。
+
+**一套引擎，后台运行不卡顿**
+- 在内联 `Blob` Web Worker 中对每个聊天只构建一次（零网络请求、CSP 不变，支持无 Worker 透明降级）。12.3 万条消息约 1.2 秒完成，主线程零长任务（此前约 4.0 秒、最长卡顿 201 毫秒）；50 万条消息稳定完成，堆内存约 212 MB。
+- 所有回忆视图共享同一套分词、变体归并与隐藏状态：点击 **✕** 无需重读聊天，50 毫秒内从全部界面同步移除。
+
+**真正属于你们的话，不再被日常客套话淹没**
+- 内置轻量级中英文日常对话频率先验（MIT OpenSubtitles，压缩后 52.5 KB），通过 Monroe 加权对数几率把你们的昵称与口头禅排在日常高频词之上，并附上通俗说明解释上榜原因。
+- **双语均衡：** 中英混聊按比例配额均衡呈现，并在“我们的话”与“数据”中提供 **全部 / 中文 / English** 筛选胶囊。
+- **基于使用行为的变体发现：** 借助设备端分布向量（Shifted PPMI + 确定性随机化 SVD，`d = 64`）自动归并聊天缩写、拼写与音近变体（`tmr / tmrw / tomorrow`、`tapau / dabao`、`walau / wah lau`、`謝謝 / 谢谢`），随时可通过 **≠ 不是同一个词** 拆开。
+
+**能感知话题变化的章节与更具代表性的瞬间**
+- 章节联合考量每周消息量与每日话题向量变化，并做 ±14 天日级边界精修，即使聊天频率没变也能发现生活阶段的切换。
+- 故事与今天通过 LexRank + MMR 挑选有代表性且不重复的真实消息，同时保持当天稳定与最少见过优先轮换。
 
 ---
 

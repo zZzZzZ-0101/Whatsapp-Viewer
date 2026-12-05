@@ -171,6 +171,25 @@ for (const lang of ['en', 'zh']) {
   }
 }
 
+// ---- 3e. Embedded MemCore L4 background prior (@memprior) ------------------
+{
+  const pm = src.match(/\/\* @memprior:begin \*\/'([A-Za-z0-9+/=]*)'\/\* @memprior:end \*\//);
+  if (!pm || !pm[1]) errors.push('MemCore background prior not embedded (run: npm run prior:embed)');
+  else {
+    try {
+      const raw = zlib.inflateRawSync(Buffer.from(pm[1], 'base64')).toString('utf8');
+      const parts = raw.split('\x01');
+      if (parts.length !== 3) errors.push(`embedded @memprior must have 3 sections, got ${parts.length}`);
+      else {
+        const countWords = (s, sep) => s.split('\n').reduce((acc, l) => { const c = l.indexOf(':'); return c > 0 ? acc + l.slice(c + 1).split(sep).filter(Boolean).length : acc; }, 0);
+        const enN = countWords(parts[0], ' '), zhN = countWords(parts[1], ' '), phN = countWords(parts[2], '|');
+        if (enN < 4000 || zhN < 4000 || phN < 200) errors.push(`embedded @memprior too small (EN=${enN}, ZH=${zhN}, phrases=${phN})`);
+        info.memPrior = { en: enN, zh: zhN, phrases: phN, b64Bytes: pm[1].length };
+      }
+    } catch (e) { errors.push('embedded @memprior does not inflate: ' + e.message); }
+  }
+}
+
 // ---- 4. Personal data guard --------------------------------------------
 const phone = src.match(/\+\d{2,3}[\s-]?\d{4}[\s-]?\d{4}\b/g) || [];
 const email = (src.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) || []).filter(e => !/example\.(com|org)$/.test(e));

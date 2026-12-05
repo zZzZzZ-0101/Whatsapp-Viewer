@@ -34,6 +34,9 @@ await settle(page, 600);
 const wall = () => page.evaluate(async () => {
   openAnalytics('story');
   for (let k = 0; k < 60 && !document.querySelector('#an-body .mem-month'); k++) await new Promise(r => setTimeout(r, 50));
+  // Wait for the off-thread MemCore Worker to finish populating month words so
+  // slow runners don't snapshot Story before .mem-month-w has rendered.
+  if (typeof memWords === 'function') await memWords();
   await new Promise(r => setTimeout(r, 100));
   return [...document.querySelectorAll('#an-body .mem-month')].map(el => ({
     label: el.querySelector('.mem-month-h').textContent.trim(),
