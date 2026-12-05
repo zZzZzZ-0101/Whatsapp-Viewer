@@ -24,6 +24,7 @@ function openAnalytics(page) {
       $('mem-sub').textContent = memSubtitle();
       renderMemNav();
       renderMemPage();
+      if (typeof memAnimatePage === 'function') memAnimatePage($('an-body'));
       $('an-body').scrollTop = _mem.scroll[_mem.page] || 0;
     }, 30);
   });
@@ -375,7 +376,7 @@ function renderAnalytics() {
   }
 
   // Top headline cards
-  html += '<div class="an-cards" style="margin-bottom:18px">';
+  html += '<div class="an-cards">';
   html += `<div class="an-card"><div class="an-stat-num">${total.toLocaleString()}</div><div class="an-stat-sub">${escapeHtml(t('analytics.totalMessages'))}</div></div>`;
   html += `<div class="an-card"><div class="an-stat-num">${totalDays.toLocaleString()}</div><div class="an-stat-sub">${escapeHtml(t('analytics.daysWithRate', { rate: msgPerDay }))}</div></div>`;
   html += `<div class="an-card"><div class="an-stat-num">${maxStreak.toLocaleString()}</div><div class="an-stat-sub">${escapeHtml(t('analytics.longestStreak'))}</div></div>`;
@@ -385,6 +386,8 @@ function renderAnalytics() {
   html += `<div class="an-card"><div class="an-stat-num">${mediaCount.toLocaleString()}</div><div class="an-stat-sub">${escapeHtml(t('analytics.mediaItems'))}</div></div>`;
   html += `<div class="an-card"><div class="an-stat-num">${avgLen}</div><div class="an-stat-sub">${escapeHtml(t('analytics.avgChars'))}</div></div>`;
   html += '</div>';
+
+  html += '<div class="an-charts-grid">';
 
   // Senders
   html += `<div class="an-card"><h4>${escapeHtml(t('analytics.byPerson'))}</h4>`;
@@ -400,7 +403,7 @@ function renderAnalytics() {
   const responseStats = responseStatsFused;
   if (responseStats.length) {
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.responseTimes'))}</h4>`;
-    html += `<div style="font-size:11px; color:var(--text-dim); margin-top:-6px; margin-bottom:12px;">${escapeHtml(t('analytics.responseTimesSub'))}</div>`;
+    html += `<div class="an-card-sub">${escapeHtml(t('analytics.responseTimesSub'))}</div>`;
     const maxMs = Math.max(...responseStats.map(r => r.medianMs));
     for (const r of responseStats) {
       const pct = maxMs > 0 ? (r.medianMs / maxMs * 100) : 0;
@@ -421,7 +424,7 @@ function renderAnalytics() {
       const list = Object.entries(dynamics).map(([s, d]) => ({ name: s, val: d[key] })).filter(x => x.val > 0).sort((a, b) => b.val - a.val);
       if (!list.length) return '';
       const maxVal = list[0].val;
-      let res = `<div style="font-size:12px; font-weight:600; margin-top:12px; margin-bottom:8px; color:var(--text);">${escapeHtml(t(labelKey))}</div>`;
+      let res = `<div class="an-subhead">${escapeHtml(t(labelKey))}</div>`;
       for (const item of list) {
         const pct = maxVal > 0 ? (item.val / maxVal * 100) : 0;
         const dispVal = isTime ? humaniseDuration(item.val) : item.val.toLocaleString();
@@ -443,18 +446,18 @@ function renderAnalytics() {
   
   if (sortedDomains.length > 0) {
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.linksDashboard'))}</h4>`;
-    html += `<div style="font-size:11px; color:var(--text-dim); margin-top:-6px; margin-bottom:12px;">${escapeHtml(t('analytics.linksTopDomains'))}</div>`;
+    html += `<div class="an-card-sub">${escapeHtml(t('analytics.linksTopDomains'))}</div>`;
     const maxDomains = 10;
     for (let i=0; i<Math.min(sortedDomains.length, maxDomains); i++) {
       const item = sortedDomains[i];
       const pct = (item.count / sortedDomains[0].count) * 100;
       html += `<div class="an-row"><div class="an-row-label">${escapeHtml(item.domain)}</div><div class="an-row-bar"><div class="an-row-bar-fill" style="width:${pct}%"></div></div><div class="an-row-value">${item.count}</div></div>`;
       const sampleLinks = item.urls.slice(0, 3);
-      html += `<div style="font-size:11px; color:var(--text-faint); margin-bottom: 8px;">`;
+      html += `<div class="an-sample-links">`;
       for (const link of sampleLinks) {
-        html += `<a href="${escapeHtml(link)}" target="_blank" style="color: var(--accent-ink, var(--accent)); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(link)}</a>`;
+        html += `<a href="${escapeHtml(link)}" target="_blank" class="an-sample-link">${escapeHtml(link)}</a>`;
       }
-      if (item.urls.length > 3) html += `<div style="color:var(--text-faint); margin-top:2px;">${escapeHtml(t('analytics.moreLinks', { n: (item.urls.length - 3).toLocaleString() }))}</div>`;
+      if (item.urls.length > 3) html += `<div class="an-more-links">${escapeHtml(t('analytics.moreLinks', { n: (item.urls.length - 3).toLocaleString() }))}</div>`;
       html += `</div>`;
     }
     html += '</div>';
@@ -464,7 +467,7 @@ function renderAnalytics() {
   if (state.senders.length > 1) {
     let hasEmojis = false;
     let emojiHtml = `<div class="an-card"><h4>${escapeHtml(t('analytics.emojiProfiling')) || 'Emoji Profiling'}</h4>`;
-    emojiHtml += `<div style="font-size:11px; color:var(--text-dim); margin-top:-6px; margin-bottom:12px;">${escapeHtml(t('analytics.emojiSignature')) || 'Top signature emojis per person'}</div>`;
+    emojiHtml += `<div class="an-card-sub">${escapeHtml(t('analytics.emojiSignature')) || 'Top signature emojis per person'}</div>`;
     
     const sendersList = Object.keys(senderEmojiCounts).sort((a,b) => senders[b] - senders[a]);
     for (const s of sendersList) {
@@ -480,16 +483,6 @@ function renderAnalytics() {
     }
     emojiHtml += `</div>`;
     if (hasEmojis) html += emojiHtml;
-  }
-
-  // Activity over time (months)
-  if (monthList.length > 1) {
-    html += `<div class="an-card"><h4>${escapeHtml(t('analytics.activity'))}</h4>`;
-    for (const [k, c] of monthList) {
-      const pct = maxMonth > 0 ? (c / maxMonth * 100) : 0;
-      html += `<div class="an-row"><div class="an-row-label">${escapeHtml(k)}</div><div class="an-row-bar"><div class="an-row-bar-fill" style="width:${pct}%"></div></div><div class="an-row-value">${c.toLocaleString()}</div></div>`;
-    }
-    html += '</div>';
   }
 
   // Hour-of-day
@@ -517,7 +510,38 @@ function renderAnalytics() {
     html += '</div>';
   }
 
-  // Heatmap
+  // Top days
+  if (dayList.length) {
+    html += `<div class="an-card"><h4>${escapeHtml(t('analytics.busiestDays'))}</h4>`;
+    for (const [d, c] of dayList) {
+      const pct = maxDay > 0 ? (c / maxDay * 100) : 0;
+      html += `<div class="an-row"><div class="an-row-label" style="min-width:90px">${escapeHtml(formatDate(d))}</div><div class="an-row-bar"><div class="an-row-bar-fill" style="width:${pct}%"></div></div><div class="an-row-value">${c.toLocaleString()}</div></div>`;
+    }
+    html += '</div>';
+  }
+
+  // Top emojis
+  if (emojiList.length) {
+    html += `<div class="an-card"><h4>${escapeHtml(t('analytics.mostEmojis'))}</h4><div class="an-emoji-grid">`;
+    for (const [e, c] of emojiList) {
+      html += `<div class="an-emoji"><span>${e}</span><span class="an-emoji-count">${c.toLocaleString()}</span></div>`;
+    }
+    html += '</div></div>';
+  }
+
+  html += '</div>';
+
+  // Activity over time (months) — full-width card
+  if (monthList.length > 1) {
+    html += `<div class="an-card"><h4>${escapeHtml(t('analytics.activity'))}</h4>`;
+    for (const [k, c] of monthList) {
+      const pct = maxMonth > 0 ? (c / maxMonth * 100) : 0;
+      html += `<div class="an-row"><div class="an-row-label">${escapeHtml(k)}</div><div class="an-row-bar"><div class="an-row-bar-fill" style="width:${pct}%"></div></div><div class="an-row-value">${c.toLocaleString()}</div></div>`;
+    }
+    html += '</div>';
+  }
+
+  // Heatmap — full-width card
   let maxHeat = 0;
   for (let d = 0; d < 7; d++) {
     for (let h = 0; h < 24; h++) {
@@ -550,25 +574,6 @@ function renderAnalytics() {
       html += `</div>`;
     }
     html += `</div></div>`;
-  }
-
-  // Top days
-  if (dayList.length) {
-    html += `<div class="an-card"><h4>${escapeHtml(t('analytics.busiestDays'))}</h4>`;
-    for (const [d, c] of dayList) {
-      const pct = maxDay > 0 ? (c / maxDay * 100) : 0;
-      html += `<div class="an-row"><div class="an-row-label" style="min-width:90px">${escapeHtml(formatDate(d))}</div><div class="an-row-bar"><div class="an-row-bar-fill" style="width:${pct}%"></div></div><div class="an-row-value">${c.toLocaleString()}</div></div>`;
-    }
-    html += '</div>';
-  }
-
-  // Top emojis
-  if (emojiList.length) {
-    html += `<div class="an-card"><h4>${escapeHtml(t('analytics.mostEmojis'))}</h4><div class="an-emoji-grid">`;
-    for (const [e, c] of emojiList) {
-      html += `<div class="an-emoji"><span>${e}</span><span class="an-emoji-count">${c.toLocaleString()}</span></div>`;
-    }
-    html += '</div></div>';
   }
 
   // Response-time analytics moved up

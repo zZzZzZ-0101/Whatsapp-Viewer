@@ -105,3 +105,15 @@ function motionCascade(root, max) {
     el.addEventListener('animationend', function done(e) { if (e.target === el) { el.classList.remove('mo-rise'); el.removeEventListener('animationend', done); } });
   }
 }
+/* Inner grid card stagger (Memories KPI tiles, chapters, months, OTD cards). */
+function motionStagger(root, selector, max) {
+  if (!root || !motionOn()) return;
+  const items = root.querySelectorAll(selector);
+  const limit = Math.min(items.length, max || 10);
+  for (let i = 0; i < limit; i++) {
+    const el = items[i];
+    el.style.setProperty('--mo-i', String(i));
+    el.classList.add('mo-card');
+    el.addEventListener('animationend', function done(e) { if (e.target === el) { el.classList.remove('mo-card'); el.removeEventListener('animationend', done); } });
+  }
+}

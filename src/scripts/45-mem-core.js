@@ -2947,16 +2947,16 @@ function _mcBalanceByLang(items, langTokens, k, reqLang) {
   return out.slice(0, k);
 }
 
-function _mcFormatWhy(item, shownNames) {
+function _mcFormatWhy(item, shownNames, omitMonths) {
   if (!item) return '';
   const parts = [];
   if (item.coined) parts.push(t('mem.why.coined'));
   else if (item.lift && item.lift >= 2.5) {
-    const x = item.lift >= 10 ? Math.round(item.lift) : item.lift.toFixed(1);
+    const x = item.lift >= 10 ? Math.round(item.lift).toLocaleString() : item.lift.toFixed(1);
     const key = item.lang === 2 ? 'mem.why.liftEn' : item.lang === 1 ? 'mem.why.liftZh' : 'mem.why.lift';
     parts.push(t(key, { x }));
   }
-  if (item.months && item.months >= 2) parts.push(t('mem.why.months', { m: item.months.toLocaleString() }));
+  if (!omitMonths && item.months && item.months >= 2) parts.push(t('mem.why.months', { m: item.months.toLocaleString() }));
   if (item.topWho >= 0 && item.topWhoPct >= 65 && shownNames && shownNames[item.topWho]) {
     const nm = getResolvedDisplayName(shownNames[item.topWho]) || shownNames[item.topWho];
     parts.push(t('mem.why.by', { name: nm, pct: item.topWhoPct }));
@@ -3278,7 +3278,7 @@ function _mcBuildView(raw, hidden) {
   const toMemWords = (lang = 'all') => {
     const recurring = phrasesFn({ mode: 'salient', lang, k: 15 }).map(p => ({
       text: p.text, count: p.count, months: p.months, firstMsg: p.firstMsg,
-      lang: p.lang, lift: p.lift, why: p.why, q: p.q,
+      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.shownNames, true) || p.why, q: p.q,
     }));
     const parts = raw.parts.map(pt => {
       const clean = pt.items.filter(it => !isHiddenItem(it));
