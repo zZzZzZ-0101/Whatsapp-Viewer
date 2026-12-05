@@ -898,17 +898,17 @@ function memStoryPicks(model) {
   // The day's photos, as first drawn: what is learnt about the photos later
   // that day (42-memories-deep.js) changes tomorrow's wall, not today's.
   const dayPhotos = !newDay && !fixed && st.photos && typeof st.photos === 'object' ? st.photos : null;
+  const dayQuotes = !newDay && !fixed && st.quotes && typeof st.quotes === 'object' ? st.quotes : null;
   const photosToday = {};
+  const quotesToday = {};
   let byFp = null;
-  if (Object.keys(pins).length || dayPhotos) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
+  if (Object.keys(pins).length || dayPhotos || dayQuotes) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
   const choose = (pool, rnd) => {
     const fresh = pool.filter(i => !seenSet.has(fpKey(i)));
     const from = fresh.length ? fresh : pool;
     return from[Math.floor(rnd() * from.length)];
   };
   const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
-  const dayQuotes = !newDay && !fixed && st.quotes && typeof st.quotes === 'object' ? st.quotes : null;
-  const quotesToday = {};
   const out = new Map(), shown = [];
   for (const y of model.years) for (const mon of y.months) {
     if (!mon.said) continue;

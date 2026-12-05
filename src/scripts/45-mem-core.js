@@ -2775,9 +2775,11 @@ async function _mcCollectInput(gen) {
     }
   });
   const model = memModel();
-  await nextFrame();
-  if (gen !== dataGen()) return null;
   const msgs = state.messages, N = msgs.length;
+  if (N >= 30000) {
+    await nextFrame();
+    if (gen !== dataGen()) return null;
+  }
   const yearsList = model.years.map(y => y.y);
   const yearMap = new Map(yearsList.map((y, idx) => [y, idx]));
   const m0Y = model.months.length ? model.months[0].y : 0;
@@ -2841,8 +2843,10 @@ async function _mcCollectInput(gen) {
     msgMonth[q] = dayMo[dk];
     msgYear[q] = dayYr[dk];
   }
-  await nextFrame();
-  if (gen !== dataGen()) return null;
+  if (N >= 30000) {
+    await nextFrame();
+    if (gen !== dataGen()) return null;
+  }
 
   const cc = corrStore(false);
   const apartList = cc && cc.apart ? Object.keys(cc.apart) : [];
