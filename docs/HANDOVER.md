@@ -6,6 +6,32 @@ years from now with a different model.
 
 ---
 
+## 2026-12-04 · MemCore: one offline, deterministic memory engine under all of Memories
+
+**Who / where:** Gemini (cloud devbox), branch `gemini/memcore-2026-12-04` from `main` (`f13bee0`). Spec: `GEMINI_MEMORY_ENGINE.md`; plan & final metrics: `docs/MEMCORE_PLAN.md`.
+
+**What was built:**
+- **Unified L0–L6 Worker engine (`src/scripts/45-mem-core.js`):** replaces the split word/phrase pipelines (`11-memories.js` `_memBuildWords`, `41-word-stats.js` `_wsBuild`, `43-word-model.js`, `40-year-review.js` regex rescan, `10-numbers-albums.js` primary path) with one inline `Blob` Web Worker (transparent main-thread fallback, unchanged CSP `worker-src 'self' blob:; connect-src 'none'`).
+  - **L0/L1:** per-script tagging (`ZH/EN/OTHER`), OpenCC T→S folding (surface preserved), Unigram soft-EM Han segmentation + deduplicated Han runs, Latin elongation/accent/light lemma folding, structural expression routing (laughs, cries, repeats, keyboard smash, keycap/ZWJ/flag grapheme emoji), shared `Int32Array` streams & `firstMsg` O(1) lookup.
+  - **L2:** Apriori 2–4 token phrases with O(1) `prevP2`/`prevP3` arrays, NPMI + weakest-split Dunning G² + t-score, branching entropy (whole-clause set expressions exempt from `cut` only, never `sig`), C-value nesting suppression, and phrase-family grouping.
+  - **L3:** Shifted-PPMI + deterministic Randomized Truncated SVD (`d = 64`, `VEC_MAX = 1600`, seeded `mulberry32`), behavioural variant discovery (consonant skeleton, SymSpell 1-delete, phonetic stop-voicing equivalence, L3 cosine + mutual exclusivity, respecting `≠ apart`), and an honesty-gated emoji-centroid distant emotion probe (5-fold CV macro-F1 ≥ 0.75 gate: `n = 311, macroF1 = 1.0, kept = true` on gold; auto-disables on sparse/noisy chats; internal-only, never generates UI labels).
+  - **L4:** Embedded MIT OpenSubtitles 2018 EN+ZH spoken-dialogue prior (`tools/prior/embed.mjs`, `@memprior` validated in `tests/static-checks.mjs`, 52.5 KB deflated, licence in `docs/licences/MIT-FrequencyWords.txt`), Monroe weighted log-odds salience with compositional Han sub-word backoff, universal EN+ZH Gerlach temporal-information little words, proportional bilingual quota balancing, and compact `All / 中文 / English` filter pills + `.mem-why` captions on Our words and Numbers.
+  - **L5:** Mean-centered daily L3 topic vectors + joint Volume & Topic optimal-partitioning chapters with ±14-day boundary refinement, plus LexRank + MMR `salientMoments` for Story (with `story.quotes` same-day stability, validated in `sanitizeChatMeta`) and Today.
+  - **L6:** Frozen view API (`memCore()` / `memCoreReady()`). `memModel`, `memSessions`, `memReunions`, `memAnniversaries`, `memLunarDays` cache by `_mcBaseKey()` across word-only `✕` hides so hiding a word/phrase propagates to **every** Memories surface in **< 50 ms** without rebuilding the Worker.
+- **Deleted:** `src/scripts/43-word-model.js` (removed from `src/index.html`) and ~2,400 lines of duplicate engines across `41-word-stats.js`, `11-memories.js`, and `40-year-review.js`.
+- **Tests & CI:** Added `tests/gen-memory-gold.mjs` + `tests/e2e/memcore.mjs` (`npm run test:memcore`), wired into `npm test`, `.github/workflows/ci.yml` (shard 3, verified by `node tests/ci-suites.mjs`), and `npm run prior:embed`.
+
+**Measured (all real browsers, 0 network requests, 0 page errors):**
+- `npm run check`: OK (incl. `@memprior` inflation & structure check); `npm run lint`: **0 errors, 0 warnings**; `node tests/ci-suites.mjs`: OK (42 checks, 41 in shards).
+- `test:memcore -- --perf` (Chromium): **16/16 passed** — M1 ZH `0.875` (`recall@15 = 1.0`), M1 EN `1.000`, Combined top 15 `0.933` (14/15; baseline `0.000`); M2 junk `0`; M3 generic above sig `0`; M4 70/30 EN share `33.3%` in both Words30 & Our words15 (baseline `10.0% / 0.0%`); M5 variants `9/10 (90%)` (baseline `80%`); M6 chapters `3/3 (100%, 0-day error)` (baseline `0/3`); M7 determinism `100%`; M8 `✕` hide `0 leaks, 47 ms` (baseline leaked `ourWords.parts`, `253 ms`); M9 123k `1,272 ms` wall (`949 ms` Worker), `0` main-thread long tasks, `95.1 MB` heap (baseline `3,969 ms / 201 ms`).
+- **500k synthetic chat stress:** completed in `4,250 ms` (`3,740 ms` Worker) at **`212.4 MB` heap** (`< 300 MB`), 0 errors, 0 net.
+- `npm run bench -- --label "memcore"` (`tests/bench-history.jsonl`): `wordsMs: 92 ms` (down from 380–555 ms), `memHeapMB: 54.2 MB`.
+- **Chromium gates:** `test:memedges` 178/178, `test:memories` 63/63, `test:story` 15/15, `test:river` 27/27, `test:smoke` 43/43, `test:truth` 23/23, `test:props` 9/9, `test:injection` 7/7, `test:upgrades` 19/19, `test:a11y` 3/3, `test:spacing` 53/53, `test:extremes` 35/35, `test:phone` 36/36.
+- **Cross-engine:** `test:firefox` 100% (search 7/7, zip 57/57, smoke 43/43, emoji 11/11, upgrades 19/19) + Firefox `test:memcore` **14/14** (`76 ms` re-rank); `test:webkit` 100% (search 7/7, zip 57/57, smoke 43/43, upgrades 19/19) + WebKit `test:memcore` **14/14** (`54 ms` re-rank) — bit-for-bit identical M1–M7 metrics across Chromium, Firefox, and WebKit.
+- **Binary size:** `whatsapp_viewer.html` `4,497,242` → **`4,609,857` bytes** (**`+112,615 B` / `+110.0 KB`**, incl. `53,736 B` / `52.5 KB` deflated `@memprior`). i18n: `1,208` keys per language (+12 EN/ZH).
+
+---
+
 ## 2026-12-04 · Repository scan after v2.3.0
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` restarted from main after

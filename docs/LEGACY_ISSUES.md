@@ -1466,6 +1466,23 @@ colour of a new look lands in one frame. No code waits for `transitionend`.
 **Test:** `test:appearance` A7 — three switches, every shown element's colours equal
 their values 0.7 s later in the frame after the switch (116 → 0).
 
+## L-80 Split word pipelines disagreed, dropped English in mixed chats, and blocked the main thread — **FIXED 2026-12-04**
+
+Four separate word/phrase pipelines (`11-memories.js`, `41-word-stats.js`, `10-numbers-albums.js`,
+`40-year-review.js`) disagreed on tokens, spelling variants, and `✕` hides; lacked a background
+language prior (so generic phrases crowded out personal signatures); had no bilingual balancing
+(English fell to 0% of Our words and 10% of top 30 Words in a 70/30 ZH/EN chat); detected
+chapters from weekly volume alone (missing 3/3 topic shifts); and ran sequentially on the main
+thread (~3.97 s, 201 ms worst frame at 123k).
+**Fix:** Unified **MemCore** (`src/scripts/45-mem-core.js`, replacing `43-word-model.js` and the
+duplicate engines) running L0–L5 once inside an inline `Blob` Web Worker with embedded MIT
+OpenSubtitles EN+ZH prior (`@memprior`, 52.5 KB deflated), Monroe log-odds salience, proportional
+bilingual quota balancing + `All / 中文 / English` pills, behavioural variant discovery, joint
+Volume + L3 Topic chapters (±14-day refinement), LexRank+MMR salient moments, and < 50 ms `✕`
+re-rank across every surface.
+**Test:** `npm run test:memcore` (14/14 checks; 16/16 with `--perf`: M1–M10 all green),
+`test:memedges` (178/178), `test:memories` (63/63), `test:story` (15/15).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

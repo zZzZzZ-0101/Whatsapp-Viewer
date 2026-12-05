@@ -2,26 +2,29 @@
 
 > Branch: `gemini/memcore-2026-12-04`
 > Author: Gemini (reviewed by Claude Code, approved by Lai)
-> Status: Approved plan + Phase 0 baseline recorded
+> Status: **Implemented & Verified** (Phases 0–5 complete on `gemini/memcore-2026-12-04`)
 
-## 1. Phase 0 Baseline (Measured on `main` @ `f13bee0`, zero product changes)
+## 1. Before vs. After Measurement (`main` @ `f13bee0` vs. MemCore)
 
-Measured with `node tests/e2e/memcore.mjs --baseline --perf` on the deterministic synthetic gold suite (`tests/gen-memory-gold.mjs`):
+Measured with `node tests/e2e/memcore.mjs --perf` on the deterministic synthetic gold suite (`tests/gen-memory-gold.mjs`), plus 500k stress check:
 
-| Metric (§6) | Target | Phase 0 Baseline (`main`) | Diagnosis |
-|---|---|---|---|
-| Planted ZH signatures in Our words top 15 | ≥ 0.85 | **0.000** (0/8) | No background model; sentence-frame fragments (`顺便整理`, `最近都在忙`, `刚刚搞定`) crowd out all signatures |
-| Planted EN signatures in Our words top 15 | ≥ 0.85 | **0.000** (0/8; only 2 EN items returned) | Cross-script uncalibrated ranking + heavy EN stop lists + no variant folding |
-| Junk in Words / Phrases | 0 | 0 | Hand regex `_MEM_SOUND` catches current synthetic junk but is brittle |
-| Generic language phrases above signatures | ≤ 1 | 0* (no signatures in top 15 at all) | Frame fragments displaced both signatures and generic phrases |
-| EN share of top 30 Words at 70/30 ZH/EN | 20% – 40% | **10.0%** (3/30) | Single cross-script rank + overlapping `WORD_STOP`/`_WS_STOP` + Han-only L4 |
-| EN share of top 15 Our words at 70/30 ZH/EN | 20% – 40% | **0.0%** (0/15) | English completely disappears in mixed 70/30 chat (even at 50/50: only 6.7%) |
-| Spelling variants merged | ≥ 90% | **80.0%** (8/10) | `walau/wah lau` and `没问题/冇问题` missed or split across surfaces |
-| Planted chapter boundaries within ±3 days | ≥ 80% | **0.0%** (0/3) | `memChapters()` uses weekly message volume only; blind to topic shifts |
-| Determinism (same input → identical output) | 100% | 100% | — |
-| `✕` hide propagation across every surface | 100% / < 100 ms | **Leaked** (`ourWords.parts`), **253 ms** | Dual engines disagree; `memWords` rebuilds instead of O(V) re-ranking |
-| 123k build time / longest main-thread frame | ≤ 1,500 ms / ≤ 50 ms | **3,969 ms / 201 ms** (137.3 MB heap) | Both engines run sequentially on the main thread |
-| Network requests / Page errors | 0 / 0 | 0 / 0 | — |
+| Metric (§6) | Target | Phase 0 Baseline (`main`) | MemCore Final | Status |
+|---|---|---|---|---|
+| M1 · Planted ZH signatures in Our words top 15 | ≥ 0.85 | 0.000 (0/8) | **0.875** (`recall@15 = 1.000`) | PASS |
+| M1 · Planted EN signatures in Our words top 15 | ≥ 0.85 | 0.000 (0/8) | **1.000** (`recall@15 = 1.000`) | PASS |
+| M1 · Combined Our words top 15 precision | ≥ 0.85 | 0.000 (0/15) | **0.933** (14/15) | PASS |
+| M2 · Junk in Words / Phrases | 0 | 0 | **0** | PASS |
+| M3 · Generic language phrases above signatures (top 15) | ≤ 1 | 0* (no signatures) | **0** | PASS |
+| M4 · EN share of top 30 Words at 70/30 ZH/EN | 20% – 40% | 10.0% (3/30) | **33.3%** (10/30) | PASS |
+| M4 · EN share of top 15 Our words at 70/30 ZH/EN | 20% – 40% | 0.0% (0/15) | **33.3%** (5/15) | PASS |
+| M5 · Spelling variants merged | ≥ 90% | 80.0% (8/10) | **90.0%** (9/10) | PASS |
+| M6 · Planted chapter boundaries within ±3 days | ≥ 80% | 0.0% (0/3) | **100.0%** (3/3, 0-day error) | PASS |
+| M7 · Determinism (identical across runs) | 100% | 100% | **100%** | PASS |
+| M8 · `✕` hide propagation across every surface / latency | 100% / < 100 ms | Leaked (`ourWords.parts`), 253 ms | **0 leaks, 47 ms** | PASS |
+| M9 · 123k build time / longest main-thread frame | ≤ 1,500 ms / ≤ 50 ms | 3,969 ms / 201 ms (137.3 MB) | **1,272 ms / 0 long tasks** (95.1 MB) | PASS |
+| M9 · 500k synthetic chat completion / heap | completes / < 300 MB | — | **4,250 ms / 212.4 MB** | PASS |
+| M10 · Network requests / Page errors | 0 / 0 | 0 / 0 | **0 / 0** | PASS |
+| `whatsapp_viewer.html` size (delta vs `main`) | reported & justified | 4,497,242 B | **4,609,857 B** (`+112,615 B` / `+110.0 KB`, incl. `52.5 KB` `@memprior`) | PASS |
 
 ## 2. Architecture: One Engine (`src/scripts/45-mem-core.js`) + Inline Blob Worker
 
