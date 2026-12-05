@@ -276,12 +276,12 @@ function memChaptersHTML() {
   ch.forEach((c, k) => {
     const range = t('mem.range', { from: memDayLabel(c.from), to: memDayLabel(c.to) });
     const rate = c.perDay >= 1 ? Math.round(c.perDay).toLocaleString() : c.perDay.toFixed(1);
-    h += `<li class="an-card mem-chap" data-rhythm="${c.rhythm}"><div class="mem-ch-n" aria-hidden="true">${k + 1}</div><div class="mem-ch-body">` +
-      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b> <span class="mem-dim">· ${_ME(t('mem.ch.rate', { n: rate }))}</span></div>` +
-      `<div class="mem-dim">${_ME(range)}</div>` +
-      (c.gap >= 7 ? `<div class="mem-dim">${_ME(t('mem.ch.gap', { n: c.gap.toLocaleString() }))}</div>` : '') +
+    h += `<li class="an-card mem-chap" data-rhythm="${c.rhythm}"><div class="mem-ch-head"><div class="mem-ch-n" aria-hidden="true">${k + 1}</div>` +
+      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b><span class="mem-ch-rate mem-dim">${_ME(t('mem.ch.rate', { n: rate }))}</span></div></div>` +
+      `<div class="mem-ch-body"><div class="mem-ch-range mem-dim">${_ME(range)}</div>` +
+      (c.gap >= 7 ? `<div class="mem-ch-gap mem-dim">${_ME(t('mem.ch.gap', { n: c.gap.toLocaleString() }))}</div>` : '') +
       (c.words.length ? `<div class="mem-ch-w">${c.words.map(x => `<button type="button" class="mem-chip" data-mem-search="${_ME(x)}">${_ME(x)}</button>`).join('')}</div>` : '') +
-      (c.firstDay >= 0 ? `<button type="button" class="mem-link" data-mem-day="${c.firstDay}">${_ME(t('mem.ch.open'))} →</button>` : '') +
+      (c.firstDay >= 0 ? `<div class="mem-ch-foot"><button type="button" class="mem-link" data-mem-day="${c.firstDay}">${_ME(t('mem.ch.open'))} →</button></div>` : '') +
       '</div></li>';
   });
   return h + '</ol></section>';
