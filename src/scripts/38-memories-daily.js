@@ -263,10 +263,14 @@ function memDailyCard() {
   return h;
 }
 function memDailyAnother() {
-  memDailyPick(memModel(), true);
   const body = $('an-body'), y = body.scrollTop;
+  const prev = body.querySelector('.mem-daily'), prevHtml = prev ? prev.innerHTML : '';
+  if (prev && typeof motionGhost === 'function') motionGhost(prev, 1, prevHtml);
+  memDailyPick(memModel(), true);
   renderMemPage();
   body.scrollTop = y;
+  const next = body.querySelector('.mem-daily');
+  if (next && typeof motionEnter === 'function') motionEnter(next, 1);
   const a = body.querySelector('[data-mem-another]');
   if (a) a.focus();
 }

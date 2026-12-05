@@ -618,6 +618,13 @@ function renderMemNav() {
     nav.appendChild(b);
   }
 }
+function memAnimatePage(body) {
+  if (!body || typeof motionCascade !== 'function') return;
+  motionCascade(body, 8);
+  if (typeof motionStagger === 'function') {
+    motionStagger(body, '.st-facts > .st-tile, .mem-ch-list > .mem-chap, .mem-months > .mem-month, .mem-otd-grid > .mem-otd, .mem-wcols > .mem-wcol, .mem-people > .mem-person, .an-charts-grid > .an-card', 10);
+  }
+}
 function memShowPage(p) {
   const body = $('an-body');
   _mem.scroll[_mem.page] = body.scrollTop;
@@ -625,7 +632,7 @@ function memShowPage(p) {
   _mem.page = p;
   renderMemNav();
   renderMemPage();
-  if (was >= 0 && was !== pages.indexOf(p)) motionCascade(body, 6);      // the new page's cards rise in turn
+  if (was >= 0 && was !== pages.indexOf(p)) memAnimatePage(body);
   body.scrollTop = _mem.scroll[p] || 0;
   const cur = $('mem-nav').querySelector('[aria-current="page"]');
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -985,20 +992,25 @@ function memPageWords() {
   const tabs = [{ key: 'all', label: t('mem.words.tabAll') }];
   w.parts.forEach((p, k) => tabs.push({ key: 'p' + k, label: p.kind === 'year' ? p.label : (getResolvedDisplayName(p.label) || p.label) }));
   if (!tabs.some(x => x.key === _mem.wordsTab)) _mem.wordsTab = 'all';
-  if (tabs.length > 1) h += '<div class="mem-tabs" role="tablist">' + tabs.map(x => `<button type="button" class="mem-tab" role="tab" aria-selected="${x.key === _mem.wordsTab}" data-mem-tab="words:${x.key}">${_ME(x.label)}</button>`).join('') + '</div>';
-  if (w.isBilingual) {
-    const curL = _mem.wordsLang || 'all';
-    h += '<div class="mem-lang-pills" role="group">' +
-      [['all', 'mem.lang.all'], ['zh', 'mem.lang.zh'], ['en', 'mem.lang.en']]
-        .map(([k, lk]) => `<button type="button" class="mem-lang-pill" aria-pressed="${curL === k}" data-mem-words-lang="${k}">${_ME(t(lk))}</button>`)
-        .join('') + '</div>';
+  const hasTabs = tabs.length > 1;
+  if (hasTabs || w.isBilingual) {
+    h += '<div class="mem-controls">';
+    if (hasTabs) h += '<div class="mem-tabs" role="tablist">' + tabs.map(x => `<button type="button" class="mem-tab" role="tab" aria-selected="${x.key === _mem.wordsTab}" data-mem-tab="words:${x.key}">${_ME(x.label)}</button>`).join('') + '</div>';
+    if (w.isBilingual) {
+      const curL = _mem.wordsLang || 'all';
+      h += '<div class="mem-lang-pills" role="group">' +
+        [['all', 'mem.lang.all'], ['zh', 'mem.lang.zh'], ['en', 'mem.lang.en']]
+          .map(([k, lk]) => `<button type="button" class="mem-lang-pill" aria-pressed="${curL === k}" data-mem-words-lang="${k}">${_ME(t(lk))}</button>`)
+          .join('') + '</div>';
+    }
+    h += '</div>';
   }
   let title, items, stat;
   const row = (it, st, showWhy) => {
     const tip = it.why ? `${it.why} · ${t('mem.words.searchIt')}` : t('mem.words.searchIt');
-    const whyHtml = showWhy && it.why ? `<span class="mem-why">${_ME(it.why)}</span>` : '';
-    return `<li><span class="mem-wmain"><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(tip)}">${_ME(it.text)}</button>${whyHtml}</span>` +
-      `<span class="mem-dim">${_ME(st(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</li>`;
+    const whyHtml = showWhy && it.why ? `<div class="mem-why">${_ME(it.why)}</div>` : '';
+    return `<li><div class="mem-wrow"><div class="mem-wtop"><span class="mem-wmain"><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(tip)}">${_ME(it.text)}</button></span>` +
+      `<span class="mem-wstat mem-dim">${_ME(st(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</div>${whyHtml}</div></li>`;
   };
   const ratio = it => '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
   if (_mem.wordsTab === 'all') {
@@ -1061,9 +1073,14 @@ function memPeek(n, focusCell) {
   const model = memModel(), el = $('mem-peek'), body = $('an-body');
   const k = n - model.d0;
   if (!el || k < 0 || k >= model.D || !model.said[k] || model.hid[k]) return;
+  const prevDay = _mem.peekDay;
   _mem.peekDay = n;
   el.hidden = false;
   el.innerHTML = memPeekHtml(model, n);
+  if (prevDay != null && prevDay !== n && typeof motionEnter === 'function') {
+    const bub = el.querySelector('.mem-bubbles');
+    if (bub) motionEnter(bub, n > prevDay ? 1 : -1);
+  }
   // The month calendar follows the day (42-memories-deep.js); then both grids
   // mark it, with one tab stop each (roving tabindex).
   const inMonth = focusCell && document.activeElement && document.activeElement.classList.contains('mem-mcal-d');
@@ -1307,8 +1324,9 @@ function memPageKeepsake() {
     const [y] = day > -2147483648 ? _memYMD(day) : [null];
     if (y !== year && y != null) { year = y; h += `<h3 class="mem-book-year">${y}</h3>`; }
     const out = b.book === false;
-    h += `<div class="mem-book-item${out ? ' mem-out' : ''}"><label class="mem-noprint mem-inbook"><input type="checkbox" data-mem-book="${i}"${out ? '' : ' checked'}> ${_ME(t('mem.keep.inBook'))}</label>`;
-    h += `<div class="mem-book-date">${_ME(day > -2147483648 ? memDayLabel(day, true) : formatDate(m.date))} · ${_ME(formatTime(m.time))}</div>`;
+    h += `<div class="mem-book-item${out ? ' mem-out' : ''}"><div class="mem-book-item-head">` +
+      `<div class="mem-book-date">${_ME(day > -2147483648 ? memDayLabel(day, true) : formatDate(m.date))} · ${_ME(formatTime(m.time))}</div>` +
+      `<label class="mem-noprint mem-inbook"><input type="checkbox" data-mem-book="${i}"${out ? '' : ' checked'}> ${_ME(t('mem.keep.inBook'))}</label></div>`;
     // An album: every photo of it.
     const bi = state.bundleByMsgIdx && state.bundleByMsgIdx[i];
     if (bi !== undefined && bi >= 0 && state.bundles[bi]) {
@@ -1380,7 +1398,7 @@ function memGoTo(idx, day) {
   const onClick = e => {
     if (e.target.closest('a[href]')) return;              // links open as links
     if (e.target.closest('video, audio')) return;         // their own controls, not "go to the message"
-    const el = e.target.closest('[data-mem-year],[data-mem-month],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
+    const el = e.target.closest('[data-mem-year],[data-mem-month],[data-mem-peek],[data-mem-peek-random],[data-mem-another],[data-mem-retry],[data-mem-keep],[data-mem-hide-idx],[data-mem-hide-day],[data-mem-hide-word],[data-mem-search],[data-mem-play],[data-mem-photo],[data-mem-tab],[data-mem-words-lang],[data-mem-expand],[data-mem-more],[data-mem-page],[data-mem-scroll],[data-mem-day],[data-mem-ai-day],[data-mem-pin],[data-mem-copies],[data-mem-go],#mem-keep-print');
     if (!el || !e.currentTarget.contains(el)) return;
     const d = el.dataset;
     memDailySignal(el);                                    // Today's memory learns from the reader (42-memories-deep.js)
@@ -1390,7 +1408,14 @@ function memGoTo(idx, day) {
     if (d.memMonth !== undefined) {
       _mem.calMonth = parseInt(d.memMonth, 10);
       const cal = $('mem-mcal'), back = el.classList.contains('mem-mcal-prev');
-      if (cal) { cal.outerHTML = memMonthCal(memModel()); const b = $('mem-mcal') && $('mem-mcal').querySelector(back ? '.mem-mcal-prev' : '.mem-mcal-next'); if (b && !b.disabled) b.focus(); }
+      if (cal) {
+        cal.outerHTML = memMonthCal(memModel());
+        const nextCal = $('mem-mcal');
+        const g = nextCal && nextCal.querySelector('.mem-mcal-g');
+        if (g && typeof motionEnter === 'function') motionEnter(g, back ? -1 : 1);
+        const b = nextCal && nextCal.querySelector(back ? '.mem-mcal-prev' : '.mem-mcal-next');
+        if (b && !b.disabled) b.focus();
+      }
       return;
     }
     if (d.memPeek !== undefined) { memPeek(parseInt(d.memPeek, 10), el.tagName === 'rect' || el.classList.contains('mem-mcal-d')); return; }
@@ -1446,6 +1471,8 @@ function memGoTo(idx, day) {
       const [which, key] = d.memTab.split(':');
       if (which === 'words') _mem.wordsTab = key; else _mem.colTab = key;
       const y = body.scrollTop; renderMemPage(); body.scrollTop = y;
+      const card = body.querySelector('.an-card.mem-words, .mem-pm, .mem-list, .an-card.mem-host, .mem-empty');
+      if (card && typeof motionEnter === 'function') motionEnter(card, 0);
       return;
     }
     if (d.memWordsLang !== undefined) {
@@ -1453,6 +1480,10 @@ function memGoTo(idx, day) {
       const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
       if (mc) { _mem.words = mc.toMemWords(_mem.wordsLang); _mem.wordsGen = dataGen(); }
       const y = body.scrollTop; renderMemPage(); body.scrollTop = y;
+      const card = body.querySelector('.an-card.mem-words');
+      if (card && typeof motionEnter === 'function') motionEnter(card, 0);
+      const again = body.querySelector(`[data-mem-words-lang="${d.memWordsLang}"]`);
+      if (again) again.focus();
       return;
     }
     if (d.memExpand !== undefined || d.memMore !== undefined) {

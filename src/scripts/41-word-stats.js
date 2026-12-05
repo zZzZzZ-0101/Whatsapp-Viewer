@@ -95,14 +95,19 @@ function statsSayInner() {
   const labels = { words: 'st.say.words', phrases: 'st.say.phrases', sent: 'st.say.sent', emoji: 'st.say.emoji', expr: 'st.say.expr' };
   let h = `<div class="mem-tabs st-tabs" role="tablist" aria-label="${_ME(t('st.say.title'))}">` + _WS_TABS.map(k =>
     `<button type="button" role="tab" class="mem-tab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" data-st-tab="${k}">${_ME(t(labels[k]))}</button>`).join('') + '</div>';
-  if (r.by.length) h += '<div class="mem-chips st-who">' + [-1, ...r.by.map((_, g) => g)].map(g =>
-    `<button type="button" class="mem-chip${g === who ? ' on' : ''}" aria-pressed="${g === who}" data-st-who="${g}">${_ME(g < 0 ? t('mem.words.tabAll') : _stName(r.by[g].name))}</button>`).join('') + '</div>';
-  if (r.isBilingual && (tab === 'words' || tab === 'phrases')) {
-    const curL = _mem.stLang || 'all';
-    h += '<div class="mem-lang-pills" role="group">' +
-      [['all', 'mem.lang.all'], ['zh', 'mem.lang.zh'], ['en', 'mem.lang.en']]
-        .map(([k, lk]) => `<button type="button" class="mem-lang-pill" aria-pressed="${curL === k}" data-st-lang="${k}">${_ME(t(lk))}</button>`)
-        .join('') + '</div>';
+  const showLang = r.isBilingual && (tab === 'words' || tab === 'phrases');
+  if (r.by.length || showLang) {
+    h += '<div class="mem-filter-row">';
+    if (r.by.length) h += '<div class="mem-chips st-who">' + [-1, ...r.by.map((_, g) => g)].map(g =>
+      `<button type="button" class="mem-chip${g === who ? ' on' : ''}" aria-pressed="${g === who}" data-st-who="${g}">${_ME(g < 0 ? t('mem.words.tabAll') : _stName(r.by[g].name))}</button>`).join('') + '</div>';
+    if (showLang) {
+      const curL = _mem.stLang || 'all';
+      h += '<div class="mem-lang-pills" role="group">' +
+        [['all', 'mem.lang.all'], ['zh', 'mem.lang.zh'], ['en', 'mem.lang.en']]
+          .map(([k, lk]) => `<button type="button" class="mem-lang-pill" aria-pressed="${curL === k}" data-st-lang="${k}">${_ME(t(lk))}</button>`)
+          .join('') + '</div>';
+    }
+    h += '</div>';
   }
   return h + `<div class="st-say-body" role="tabpanel">${_wsBody(who < 0 ? r.all : r.by[who].b, tab)}</div>`;
 }
@@ -137,6 +142,10 @@ $('an-body').addEventListener('click', e => {
   if (el.dataset.stLang !== undefined) _mem.stLang = el.dataset.stLang;
   if (!box) return;
   box.innerHTML = statsSayInner();
+  if (el.dataset.stTab || el.dataset.stWho !== undefined || el.dataset.stLang !== undefined) {
+    const panel = box.querySelector('.st-say-body');
+    if (panel && typeof motionEnter === 'function') motionEnter(panel, 0);
+  }
   const sel = el.dataset.stTab ? `[data-st-tab="${el.dataset.stTab}"]` : el.dataset.stWho !== undefined ? `[data-st-who="${el.dataset.stWho}"]` : el.dataset.stLang !== undefined ? `[data-st-lang="${el.dataset.stLang}"]` : `[data-ws-apart-open="${CSS.escape(el.dataset.wsApartOpen)}"]`;
   const again = box.querySelector(sel);
   if (again) again.focus();
