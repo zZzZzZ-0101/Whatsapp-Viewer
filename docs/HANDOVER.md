@@ -6,6 +6,62 @@ years from now with a different model.
 
 ---
 
+## 2026-12-12 · MemCore refined: honest "why", other chats as background, PELT chapters, typical moments
+
+**Who / where:** Claude Code (cloud session), branch `claude/zen-cray-zfj320` from `main`
+(`3581d3d`). Lai: "全面检查 the engine of the memories and propose refinements", then "现在开始，
+一次性全部做完" and "抓取最新的最高级的算法". Review with probes → proposals R1–R8 → all done in
+one go; every refinement has a `test:memcore` check that failed on the old code first.
+
+**Done (LEGACY L-86 … L-90, DECISIONS 2026-12-12 rows, MEMCORE_PLAN §6):**
+- **R3 / L-86** the "why" lines say only what was measured: a word's multiple is per token
+  against an exact prior entry, < 100× (past that "over 100×"); outside the prior "not among
+  the 5,000 commonest … words"; phrases never "more than everyday"; years "only in 2024" /
+  "almost only in 2024", the ×-column "×100+"; phrase totals per year now in occurrences
+  (same unit as the per-year counts). Chinese "是日常中文的 3.2 倍". M17.
+- **R4 / L-87** the reader's other kept chats are a measured background: a count sketch
+  (messages per word / phrase / whole message, ≤ 18,000 keys, ≤ ~300 KB) is kept in a new
+  `counts` store (IndexedDB `wa-viewer-texts-v1` version 3) beside the kept text, removed with
+  it (✕); Monroe log-odds vs other chats of other people (each ≥ 300 msgs, ≥ 1,000 in all),
+  salience = min(z vs language, z vs other chats); a line under the list says so. M3h:
+  everyday phrases 5 → 0 in the top 15, signatures 10 → 12; ✕ removes the counts.
+- **R5 / L-88** chapters: PELT once + the best ≤ 10 over its cuts (segment neighbourhood);
+  merged chapters sum their centroids. 25 years: 2 → 10 chapters, 9/9 cuts within ±7 days,
+  L5 645 → 132 ms (M18); M6 unchanged (3/3, 0 days).
+- **R2 / L-89** the Worker returns each message's word ids (CSR); `topics()` and
+  `salientMoments()` use them (no second segmenter, token units both sides). M16.
+- **R1 / L-90** moments: SIF vectors + facility-location greedy (no λ). M15 61.7 → 46.8.
+- **R7** removed the emoji emotion probe and `similar()` (never shown).
+- **R6 retracted** (DECISIONS): the pre-MemCore fallbacks drew no different chapter list in
+  four chats; they are first paint / failure / hidden-message paths. MEMCORE_PLAN §4 corrected
+  (it said they were deleted).
+- Docs: MANUAL + 使用手册 (Our words, kept counts), Settings "kept" line (EN/ZH), CLAUDE.md
+  test:memcore line, ARCHITECTURE, the 45 header (q = 1, V_vec 1,600, 57 acronym groups, the
+  phrase list is hand-written), `tools/prior/embed.mjs` comment (not "empirically calibrated").
+
+**Measured:** check + lint clean (i18n 1,216 each, +10 keys). memcore 29/29 (--perf: 123k build
+484 ms, longest frame 18 ms, heap 70.9 MB vs 68.1 — the per-message ids), memedges 178/178,
+memories 63/63, story 15/15, upgrades 19/19, injection 7/7, truth 23/23, library 20/20, review
+24/24, extremes 35/35, smoke 43/43, zip 57/57, parser 35/35, scrub 42/42, corpus 102/102
+(--strict), chars 7/7, a11y 3/3, props 9/9; earlier in the session also newer 23, features 22,
+personas 13, torture 18, walk 36, cache 11, combine 44 (all pass). Bench 123k: load 1,087 ms
+(1,470), heap 47.6 MB (47), words 59 ms (55), Memories heap 59.5 MB (66.7) — this run's fixture
+had no media files (0 vs 7,457 last time), so load is not like-for-like.
+
+**Not verified / for Lai:**
+- Real chats: the gold chats are synthetic. Whether "hardly ever in your other chats" on every
+  row reads as noise on a real list is a taste question — it is the reason the row is there.
+- A chat with no other kept chat still cannot tell its everyday phrases from its own
+  (`m3h_alone` reported: 5 of 15). Only more kept chats, or a measured phrase corpus (a
+  download / large embed, not taken), would change that.
+- Ten chapters is a cap: on 25 years the 9 cuts kept are the strongest of 39 planted shifts.
+- Not run this session: glitch, steady, copies, media, app, phone, spacing, firefox/webkit.
+
+**Next:** Lai reads Our words on a real chat with one or two other kept chats; if the
+repeated "why" is too much, show it only for numbers (keep the note under the list).
+
+---
+
 ## 2026-12-12 · Review of MemCore after merge, clean-up, v2.4.0
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` from `main` (`1decd56`).
