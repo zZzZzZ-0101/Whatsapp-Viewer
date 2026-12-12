@@ -2,7 +2,9 @@
 
 > Branch: `gemini/memcore-2026-12-04`
 > Author: Gemini (reviewed by Claude Code, approved by Lai)
-> Status: **Implemented & Verified** (Phases 0–5 complete on `gemini/memcore-2026-12-04`)
+> Status: **Implemented & Verified** (Phases 0–5 complete on `gemini/memcore-2026-12-04`);
+> reviewed after merge on 2026-12-12 — see **§6** for what was corrected and measured since.
+> Where §1–§5 and §6 disagree, §6 is current.
 
 ## 1. Before vs. After Measurement (`main` @ `f13bee0` vs. MemCore)
 
@@ -43,7 +45,7 @@ Measured with `node tests/e2e/memcore.mjs --perf` on the deterministic synthetic
 - **Big-O**: $O(C + C_{\text{Han}} \cdot L_{\max} \cdot R_{\text{EM}})$ ($C_{\text{Han}} \le 4\text{M}, L_{\max}=4, R_{\text{EM}}=2$).
 
 ### L1 · Shared Integer-Coded Counts & Bounded Co-occurrence
-- **Algorithm**: Single-pass `Int32Array` token & surface streams, global/per-person (top 12)/per-year/per-month DF & TF, `firstMsgIdx` (O(1) lookup for Daily `said` lens), `aloneCnt`/`clauseStartCnt`/`clauseEndCnt` for both EN & ZH, `langTokens` per script, and bounded window-$\pm 3$ sparse symmetric co-occurrence over top $V_{\text{vec}} \le 3000$ words ($\text{nnz} \le 200\text{k}$, < 4 MB RAM).
+- **Algorithm**: Single-pass `Int32Array` token & surface streams, global/per-person (top 12)/per-year/per-month DF & TF, `firstMsgIdx` (O(1) lookup for Daily `said` lens), `aloneCnt`/`clauseStartCnt`/`clauseEndCnt` for both EN & ZH, `langTokens` per script, and bounded window-$\pm 3$ sparse symmetric co-occurrence over top $V_{\text{vec}} \le 1600$ words ($\text{nnz} \le 200\text{k}$, < 4 MB RAM).
 - **Big-O**: $O(T)$.
 
 ### L2 · Multi-Word Expressions & Nesting
@@ -51,35 +53,36 @@ Measured with `node tests/e2e/memcore.mjs --perf` on the deterministic synthetic
 - **Big-O**: $O(T \cdot 3 + P \log P)$.
 
 ### L3 · On-Device Semantics (No Download, 100% Deterministic)
-- **Algorithm**: Shifted PPMI ($\text{shift} = \log 2$) + **Deterministic Randomized Truncated SVD** (Halko, Martinsson & Tropp 2011) with seeded `mulberry32` test matrix $\Omega$, rank $d = 64$, sketch $l = 72$, $q = 2$ power iterations, and pure-JS Jacobi eigendecomposition of the $l \times l$ core. Row $L_2$-normalised `Float32Array(V_vec * 64)` ($\le 768\text{ KB}$).
-- **Behavioural variant discovery (feedback to L0/L1)**: Consonant-skeleton / subsequence match (`tmr/tmrw → tomorrow`, `ltr → later`), SymSpell 1-delete typos (`definately → definitely`), phonetic voicing pairs (`tapau/dabao`, `walau/walao`), verified by L3 cosine similarity + low in-message co-occurrence ($< 5\%$), respecting user's `apart` corrections (`≠`). Supplemented by a minimal ~25-entry multi-word/cross-script acronym prior (`gm`, `gn`, `ty`, `ily`, `gtg`, `omw`, `dbq`, `3q`, `冇问题`) that is also user-splittable via `≠`.
-- **Distant emotion probe (honest gate)**: Emoji-centroid linear probe evaluated in Phase 2 on synthetic gold emotion messages; shipped only if cross-validated macro-F1 ≥ 0.75, otherwise honestly omitted.
+- **Algorithm**: Shifted PPMI ($\text{shift} = \log 2$) + **Deterministic Randomized Truncated SVD** (Halko, Martinsson & Tropp 2011) with seeded `mulberry32` test matrix $\Omega$, rank $d = 64$, sketch $l = 72$, $q = 1$ power iteration, and pure-JS Jacobi eigendecomposition of the $l \times l$ core. Row $L_2$-normalised `Float32Array(V_vec * 64)` ($\le 768\text{ KB}$).
+- **Behavioural variant discovery (feedback to L0/L1)**: Consonant-skeleton / subsequence match (`tmr/tmrw → tomorrow`, `ltr → later`), SymSpell 1-delete typos (`definately → definitely`), phonetic voicing pairs (`tapau/dabao`, `walau/walao`), verified by L3 cosine similarity + low in-message co-occurrence ($< 5\%$), respecting user's `apart` corrections (`≠`). Supplemented by a minimal 57-group multi-word/cross-script acronym prior (`gm`, `gn`, `ty`, `ily`, `gtg`, `omw`, `dbq`, `3q`, `冇问题`) that is also user-splittable via `≠`.
+- ~~Distant emotion probe~~ — removed 2026-12-12 (computed, never shown; its F1 = 1.0 was measured on emoji the generator planted). §6.
 - **Big-O**: $O(\text{nnz} \cdot l \cdot (2q+1) + V_{\text{vec}} \cdot l^2)$ (~40–80 ms in Worker).
 
 ### L4 · "Yours" vs. "The Language"
 - **Embedded background prior (`tools/prior/embed.mjs`)**:
   - Source: Hermit Dave FrequencyWords (OpenSubtitles 2018 spoken dialogue corpus; word lists **CC BY-SA 4.0** — corrected 2026-12-12, first labelled MIT by mistake; licence in `docs/licences/CC-BY-SA-4.0-FrequencyWords.txt`).
-  - Contents: 5,000 EN words + 5,000 Simplified ZH words (OpenCC-folded) + 293 everyday conversational phrases (EN + ZH).
+  - Contents: 5,000 EN words + 5,000 Simplified ZH words (OpenCC-folded) + 293 everyday conversational phrases (EN + ZH). The phrases and their probabilities are **written by hand**, not measured (they are used only to rank; §6 R3/R4).
   - Encoding: 1-byte quantized $\log_{10} p$ bucketed lines, `deflate-raw` level 9 + base64 = **52.5 KB** (`53,736 B`).
 - **Universal little words (both EN & ZH)**: Gerlach, Shi & Amaral (2019) temporal information $I(w) = (H_{\text{rand}}(w) - H(w)) / H_{\text{rand}}(w)$ + standalone ratio + clause-end ratio applied equally to **both** Han and Latin tokens, paired with a single finite closed-class grammar prior (~110 EN grammar words + ~100 ZH/Cantonese closed-class chars).
-- **Salience**: Weighted log-odds with an informative Dirichlet prior (Monroe, Colaresi & Quinn 2008) against the composite background (embedded prior + optional local other-chat TF + closed-class grammar), producing both $z$-score and interpretable lift ratio ("9× more than everyday English").
+- **Salience**: Weighted log-odds with an informative Dirichlet prior (Monroe, Colaresi & Quinn 2008) against the embedded prior + closed-class grammar, and — since 2026-12-12 — against the reader's other kept chats (§6 R4; the "optional local other-chat TF" of the first plan was not built until then). The shown ratio was a per-message rate over a per-word probability (5,611×); it is now per token, exact prior entries only, < 100× (§6 R3).
 - **Bilingual balance**: Independent within-language ranking + proportional quota merge with floor ($\ge 15\%$ word-token share guarantees proportional representation in top lists), plus compact `All / 中文 / English` filter pills when bilingual ($\ge 10\%$ each).
 - **Big-O**: $O(V + P + W \cdot B)$ ($W \le 4000, B \le 400$).
 
 ### L5 · Time, Chapters & Representative Moments
-- **Joint Volume + Topic Chapters**: Combines weekly Poisson volume cost with daily L3 topic-vector cosine-divergence optimal partitioning + ±14-day boundary refinement (targeting ±3-day accuracy on topic shifts even when message volume stays flat).
-- **Representative Moments**: Bounded ($n \le 60$) **LexRank** (10 power iterations over L3 message-vector cosine graph) + **MMR diversity** selection for Story, Today, and Year in review, while keeping `chatMeta.story.seen` least-recently-seen rotation.
-- **Big-O**: Chapters $O(W^2 + C \cdot 28)$; LexRank+MMR $O(n^2 \cdot d) < 1\text{ ms}$ per range.
+- **Joint Volume + Topic Chapters**: Combines weekly Poisson volume cost with daily L3 topic-vector cosine-divergence + ±14-day boundary refinement (targeting ±3-day accuracy on topic shifts even when message volume stays flat). Since 2026-12-12: **PELT** once + the best ≤ 10 chapters over its cut points (§6 R5), not the penalty raised until ≤ 9 cuts.
+- **Representative Moments**: since 2026-12-12 **SIF** message vectors + **facility-location** greedy selection over ≤ 120 candidates (§6 R1), replacing LexRank + MMR ($n \le 60$, λ = 0.7), while keeping `chatMeta.story.seen` least-recently-seen rotation.
+- **Big-O**: Chapters $O(W \cdot |R| + m^2 d + K m^2)$; moments $O(n^2 d + k n^2)$, $n \le 120$.
 
 ### L6 · One API (`memCore()` / `memCoreReady()`)
-- Methods: `words()`, `salientWords()`, `phrases()`, `sent()`, `emoji()`, `expressions()`, `similar(word, k)`, `topics(range, k)`, `chapters()`, `salientMoments(range, k)`, `why(item)`.
+- Methods: `words()`, `salientWords()`, `phrases()`, `sent()`, `emoji()`, `expressions()`, `topics(range, k)`, `chapters()`, `salientMoments(candIdxs, k)`, `why(item)`, `canonicalOf(word)` (`similar()` removed 2026-12-12).
 - Every listed item carries a localised `why` explanation (EN + ZH via `t()`).
 - Compatibility adapters (`memWords()`, `wordStats()`, `computeTopWords()`) delegate directly to `MemCore`.
 
 ## 4. What This Replaces & Deletes (Phase 4)
 
-- **Deleted pipelines**: `_memBuildWords` & `memTokens` (`11-memories.js`), `_wsBuild` (`41-word-stats.js`), fallback bigram scan in `computeTopWords` (`10-numbers-albums.js`), duplicate regex rescan in `memYearMore` (`40-year-review.js`), O(N) `_memFirstSaidScan` (`38-memories-daily.js`).
-- **Deleted hand tables**: `WORD_STOP`, `_MEM_EDGE_STOP`, `_MEM_SOUND`, `_memNotAPhrase`, `_WS_STOP`, `_WS_FUNC`, `_WS_KEEP`, `_WS_START_EDGE`, `_WS_END_EDGE`, and the large `_WS_LEX_SRC` (~150 entries).
+- **Deleted pipelines**: `_wsBuild` (`41-word-stats.js`), duplicate regex rescan in `memYearMore` (`40-year-review.js`). `_memBuildWords` now only adapts MemCore.
+- **Deleted hand tables**: `_MEM_SOUND`, `_memNotAPhrase`, `_WS_STOP`, `_WS_FUNC`, `_WS_KEEP`, `_WS_START_EDGE`, `_WS_END_EDGE`, and the large `_WS_LEX_SRC` (~150 entries).
+- **Still there (correction, 2026-12-12 — this list first said they were deleted):** `memTokens`, `WORD_STOP`, `_MEM_EDGE_STOP` (burst topics before MemCore is ready; relabelled by MemCore when it is), `_memFirstSaidScan` (a first use in a hidden message), `computeTopWords` (the word cloud when the reading fails), the rhythm-only chapter partition in `memChapters` (before MemCore is ready). Removing them was proposed and retracted (§6 R6).
 - **Kept**: Single finite closed-class grammar prior (EN + ZH/Cantonese) and compact ~25-entry multi-word/cross-script acronym prior (user-splittable via `≠`).
 
 ## 5. Risks & What We Decided NOT to Do
@@ -89,3 +92,32 @@ Measured with `node tests/e2e/memcore.mjs --perf` on the deterministic synthetic
 - **No generative text**: Every chapter label, topic chip, and moment is real chat words or real messages.
 - **Risk — `Intl.Segmenter` inside Blob Workers on older browsers**: Guarded with `typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'` check and clean pure-character Unigram EM fallback.
 - **Risk — Existing test internals (`_mem.wsRaw`)**: `test:memedges` X19/X20/X22 inspect `_mem.wsRaw` for `ids`, `up`, `words`, `learnt`, `learntLittle`; `MemCore` exposes lightweight read-only projections on `_mem.wsRaw` so all 178 `memedges` checks stay green without duplicating computation.
+
+## 6. Review of 2026-12-12 (Claude Code) — what was corrected, and measured
+
+A full read of the engine with probes (held-out everyday phrases, a 25-year chat, the "why"
+lines, 123k) found seven problems; each got a check in `test:memcore` that failed first.
+
+| | Finding | Refinement | Check | Before → after |
+|---|---|---|---|---|
+| R1 | Moments 3–5 untypical (MMR λ = 0.7 a guess) | SIF vectors (Arora et al. 2017, first PC removed) + facility location (Lin & Bilmes 2011, 1 − 1/e) over ≤ 120 | M15 mean typicality percentile of picks 2–5 (≤ 50) | 61.7 → **46.8** |
+| R2 | `topics()` / moments re-cut text with another segmenter (红糖姜茶 → 红糖\|姜\|茶; 24 of the top 200 ZH words unreachable) and mixed token / message counts | the Worker returns every message's word ids (CSR `msgTokOff` / `msgTok`), token counts on both sides | M16 红糖姜茶 among 2024's topics | absent → **first** |
+| R3 | "× more than everyday" was not a measurement (5,611×, 22,347×) | per token, exact prior entries, < 100×; words otherwise; phrases never vs "everyday" | M17 multiples > 100 / phrases vs everyday (gold) | 107 / 25 → **0 / 0** |
+| R4 | Everyday phrases the hand list lacks rank as "yours" (held-out: 5 of 15) | the reader's other kept chats as a measured background (count sketch beside the kept text; Monroe log-odds; min of both z) | M3h generic in top 15 / signatures | 5 / 10 → **0 / 12** (alone: reported) |
+| R5 | 25 years → 2 chapters (β raised until ≤ 9 cuts), 645 ms | PELT once + the best ≤ 10 over its cuts (segment neighbourhood); merged chapters sum centroids | M18 chapters / cuts within ±7 d / L5 time | 2 / 1 of 1 / 645 ms → **10 / 9 of 9 / 132 ms** |
+| R6 | (proposed) fallbacks before MemCore is ready | **retracted**: no visible swap in four chats; they are first paint / failure / hidden-message paths | — | — |
+| R7 | Emotion probe and `similar()` computed, never shown | removed | M10, every suite | — |
+
+Unchanged gates (gold): M1 0.875 / 1.000 / 0.933, M2 0, M3 0, M4 33 % / 33 %, M5 90 %, M6 3/3
+(0-day error), M7 identical, M8 0 leaks (36 ms), M11–M14 pass. **123k (M9):** build 522 →
+**499 ms**, longest frame 19 → **17 ms**, heap 68.1 → **70.8 MB** (+2.5 MB: the per-message word
+ids). Considered and not taken: FPOP (needs a one-dimensional cost; ours has a 64-d topic term),
+CROPS (all penalties — more than a fixed number of chapters needs), pretrained Chinese
+segmenters (LLM-WS, ACL 2025; PLM probing, EMNLP 2023 — need model weights: a download or tens of
+MB, against rule 1).
+
+Sources: Killick, Fearnhead & Eckley 2012 (arXiv 1101.1438); Haynes, Eckley & Fearnhead 2017
+(CROPS, arXiv 1412.3617); Rigaill 2015 (pDPA, arXiv 1004.0887); Maidstone et al. 2017 (FPOP,
+arXiv 1409.1842); Lin & Bilmes 2011 (ACL P11-1052); Arora, Liang & Ma 2017 (SIF, ICLR);
+Erkan & Radev 2004 (LexRank, arXiv 1109.2128); Monroe, Colaresi & Quinn 2008 (Political
+Analysis 16:372).

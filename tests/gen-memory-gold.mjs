@@ -342,6 +342,75 @@ export function generateRatioGold(zhPct, enPct, seed = 1000) {
   };
 }
 
+/* ---- Held-out everyday phrases (2026-12-12 review) ----
+   The primary chat's generic phrases are all in the hand-written phrase list
+   of tools/prior/embed.mjs, so M3 could not show whether the engine knows
+   everyday language or only that list. These ten + ten are in no list; they
+   replace the listed ones one for one (same rates, same places). */
+export const HELD_OUT = {
+  genericZh: ['你到哪了', '刚睡醒', '今天好冷', '外面下雨了', '我先洗澡', '晚点打给你', '我先走了', '你吃饭没', '刚开完会', '路上小心'],
+  genericEn: ['just woke up', 'on the bus', 'almost home', 'whats up', 'be there soon', 'call me later', 'still at work', 'just landed', 'all done', 'any news'],
+};
+export function generateHeldOutGold(seed = 20261204) {
+  const g = generatePrimaryGold(seed);
+  let s = g.text;
+  GOLD_TRUTH.genericZh.forEach((p, i) => { s = s.split(p).join(HELD_OUT.genericZh[i]); });
+  GOLD_TRUTH.genericEn.forEach((p, i) => { s = s.split(': ' + p + ', ').join(': ' + HELD_OUT.genericEn[i] + ', '); });
+  return { name: 'gold-held-out', text: s, messageCount: g.messageCount, truth: GOLD_TRUTH, heldOut: HELD_OUT };
+}
+
+/* Another chat of the same person (Mei Ling) with someone else: the held-out
+   everyday phrases at everyday rates, other filler, none of the signatures.
+   Kept on the device, it is the background "your other chats" (R4). */
+export function generateOtherChat(seed = 77) {
+  const rnd = mulberry32(seed);
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const A = 'Mei Ling', B = 'Jun Hao';
+  const rows = [];
+  const ZH_O = ['作业', '电脑', '桌子', '鞋子', '台灯', '花盆', '杯子', '钥匙', '车票', '围巾', '帽子', '袜子'];
+  const ZH_V = ['找到', '修好', '放好', '收好', '洗好', '借到'];
+  const EN_O = ['desk', 'lamp', 'socks', 'keys', 'scarf', 'printer', 'stapler', 'mug', 'laptop', 'notes'];
+  const EN_V = ['fixed', 'moved', 'cleaned', 'returned', 'borrowed', 'found'];
+  for (let dn = dayNoOf(2024, 1, 1); dn <= dayNoOf(2024, 12, 31); dn++) {
+    const dt = new Date(dn * 86400000);
+    const y = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, da = dt.getUTCDate();
+    const at = (h, mi) => new Date(y, mo - 1, da, h, mi, Math.floor(rnd() * 60));
+    rows.push({ d: at(8, 30), who: rnd() < 0.5 ? A : B, text: `${pick(HELD_OUT.genericZh)}，${pick(ZH_V)}${pick(ZH_O)}了` });
+    rows.push({ d: at(12, 10), who: rnd() < 0.5 ? A : B, text: `${pick(ZH_V)}${pick(ZH_O)}没有` });
+    if (dn % 2 === 0) rows.push({ d: at(18, 40), who: rnd() < 0.5 ? A : B, text: `${pick(HELD_OUT.genericEn)}, ${pick(EN_V)} the ${pick(EN_O)}` });
+    rows.push({ d: at(21, 5), who: rnd() < 0.5 ? A : B, text: `${pick(HELD_OUT.genericZh)}` });
+  }
+  rows.sort((x, y) => x.d - y.d);
+  return { name: 'other-chat', text: rows.map(r => fmtLine(r.d, r.who, r.text)).join('\n') + '\n', messageCount: rows.length };
+}
+
+/* Twenty-five years: the primary chat ten times over, each copy 30 months
+   later (its four topic chapters each time: 39 planted topic shifts). */
+export function generateLongGold(copies = 10, seed = 20261204) {
+  const lines = generatePrimaryGold(seed).text.trim().split('\n');
+  const out = [];
+  const iso = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+  const shift = (y, m, c) => { const mm = m - 1 + c * 30; return [y + Math.floor(mm / 12), (mm % 12) + 1]; };
+  for (let c = 0; c < copies; c++) {
+    for (const ln of lines) {
+      out.push(ln.replace(/^\[(\d+)\/(\d+)\/(\d{4}),/, (m, da, mo, y) => {
+        const [yy, mm] = shift(+y, +mo, c);
+        return `[${Math.min(+da, 28)}/${mm}/${yy},`;
+      }));
+    }
+  }
+  const bounds = [];
+  for (let c = 0; c < copies; c++) {
+    if (c > 0) { const [y, m] = shift(2023, 1, c); bounds.push(iso(y, m, 1)); }
+    for (const b of GOLD_TRUTH.chapterBoundaries) {
+      const [y0, m0, d0] = b.split('-').map(Number);
+      const [y, m] = shift(y0, m0, c);
+      bounds.push(iso(y, m, d0));
+    }
+  }
+  return { name: 'gold-25-years', text: out.join('\n') + '\n', messageCount: out.length, bounds };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);

@@ -1532,9 +1532,62 @@ M11 (8 of 14 top words were units or numbers → 0).
 building restarts the build (wasted work, no stale data; the old promises never settle and
 hold nothing); emoji combos are not filtered by a hidden emoji (as before MemCore); results can
 differ in browsers without `Intl.Segmenter` (Firefox < 125); `similar`, `canonicalOf`,
-`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown;
+`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown
+(`similar` and the emotion probe removed in L-90);
 `_mem.wsRaw` exists only for `test:memedges`; Numbers' word cloud uses the old regex counts
 until MemCore is ready.
+
+## L-86 "× more than everyday" numbers were not measurements — **FIXED 2026-12-12**
+
+Our words read "晚安胖胖 — 5,611× more than everyday Chinese", "我先走了 — 7,088×", "updated —
+22,347×". The multiple divided a per-message rate by a per-word probability, used a floor
+(1.5 × 10⁻⁶) for every word outside the prior's 5,000, and for phrases a hand-set
+probability × 10. **Fix (MemCore R3):** a word's multiple is its share of the chat's tokens in
+its language over its share in the prior, only for an exact prior entry, shown below 100×;
+past 100× "over 100× more than everyday …"; a word the prior does not hold "not among the
+5,000 commonest … words"; phrases are never compared with everyday language. Year / person
+parts: "only in 2024" when never said in other years, "almost only in 2024" past 100×, the
+×-column "×100+". Chinese wording "是日常中文的 3.2 倍" (多说 3.2 倍 reads as 4.2). **Test:**
+`test:memcore` M17 (gold: 107 multiples above 100 and 25 phrases "more than everyday" → 0;
+held-out the same).
+
+## L-87 Everyday phrases the hand list did not know ranked as the chat's own — **FIXED 2026-12-12 (with other kept chats)**
+
+With ten everyday phrases outside the 293 hand-written ones (我先走了, 路上小心, "be there
+soon"…), 5 of Our words' top 15 were everyday phrases and 10 signatures were left. The prior
+knows words, not a person's everyday phrases. **Fix (R4):** each kept chat also keeps a sketch
+of its counts (messages per word, phrase and whole message; ≤ 18,000 keys) beside its text,
+removed with it (✕); Our words compares the open chat with the reader's other kept chats of
+other people (each ≥ 300 messages, ≥ 1,000 in all) — Monroe log-odds, salience the smaller of
+the two z-scores — and says so under the list. **Test:** `test:memcore` M3h: 5 → 0 everyday
+phrases, signatures 10 → 12. **Not fixed:** a chat with no other kept chat still cannot tell
+(reported as `m3h_alone`, not gated).
+
+## L-88 Long chats were cut into two chapters — **FIXED 2026-12-12**
+
+Chapters raised the penalty ×1.25 until at most 9 cuts remained; on 25 years with 39 planted
+topic shifts the optimum collapsed to one cut (a first chapter of 24 years), in 645 ms. A merged
+chapter also kept the first part's topic centroid, so its words came from that part only.
+**Fix (R5):** PELT (Killick, Fearnhead & Eckley 2012) once with ½·log W (+ topic term), then the
+best ≤ 10 chapters among PELT's cut points by a segment-neighbourhood DP (exact for that set);
+merged chapters sum their centroids. **Test:** `test:memcore` M18: 10 chapters, 9/9 cuts within
+±7 days of a planted shift, L5 132 ms; M6 (3/3, 0-day error) unchanged.
+
+## L-89 Topics of a stretch of days were counted with another segmenter, in mixed units — **FIXED 2026-12-12**
+
+`topics()` (burst days, important days) re-cut messages with the browser's segmenter — 红糖姜茶
+became 红糖 | 姜 | 茶, 24 of the top 200 Chinese words could not be reached — and compared a
+token count in the range with a message count overall. **Fix (R2):** the Worker returns every
+message's canonical word ids (CSR, 4 bytes a token); `topics()` and `salientMoments()` read
+those, token counts on both sides. **Test:** `test:memcore` M16 (红糖姜茶 named for 2024).
+
+## L-90 Representative moments 3–5 were not representative; unused engine parts — **FIXED 2026-12-12**
+
+LexRank + MMR (λ = 0.7, a guess) chose picks 3–5 at the 56th–90th typicality percentile of
+their month. **Fix (R1):** SIF message vectors (Arora, Liang & Ma 2017) and facility-location
+greedy selection (Lin & Bilmes 2011, within 1 − 1/e of the best set, no λ). **Test:**
+`test:memcore` M15: mean percentile of picks 2–5, 61.7 → 46.8. **Also removed (R7):** the emoji
+emotion probe and `similar()` — computed on every build, shown nowhere.
 
 ## Retracted — do not redo without new evidence
 

@@ -14,6 +14,14 @@
      M8  ✕ hide propagation across every surface (100%) & re-rank < 100 ms
      M9  Performance on 123k messages (optional --perf): build ≤ 1.5 s, max main-thread frame ≤ 50 ms
      M10 Zero network requests, zero page errors
+     M11–M14 (2026-12-12 review): units / numbers, a failed Worker, Chinese
+             moments by meaning, the language pill on Our words only
+     M15 Picks 2–5 of a month's moments are typical of it (percentile ≤ 50)
+     M16 topics() names a word the engine learnt (红糖姜茶)
+     M17 "Why" lines: no multiple above 100, no phrase "more than everyday"
+     M3h Ten everyday phrases outside the hand list: alone (reported), and
+         with another of the reader's chats kept on the device (gated)
+     M18 Twenty-five years: ≥ 8 chapters, cuts near the planted shifts
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -23,7 +31,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, GOLD_TRUTH } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, GOLD_TRUTH, HELD_OUT } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -73,7 +81,7 @@ async function runEngines(page) {
     // Extract variant resolution map (works for both old _mem.wsRaw and MemCore)
     let variantInfo = null;
     if (mc && typeof mc.canonicalOf === 'function') {
-      variantInfo = { mode: 'memcore', emotionProbe: mc.emotionProbe, langTokens: mc.langTokens, similarExample: mc.similar('ramen', 5) };
+      variantInfo = { mode: 'memcore', langTokens: mc.langTokens };
     } else if (_mem.wsRaw) {
       variantInfo = { mode: 'legacy' };
     }
@@ -231,6 +239,116 @@ summary.m7_determinism = deterministic;
 if (!BASELINE) {
   check('M7 determinism: identical output across runs', deterministic);
 }
+
+/* ---- M15: Story and Today's picks after the first are typical moments of
+   the month, not its outliers (2026-12-12 review: MMR added a centrality of
+   about 1/60 to a similarity of 0–1, so from the second pick on it chose what
+   was least like the rest — picks 3–5 sat at the 56th / 74th / 90th
+   percentile). Judged by the test's own measure, independent of the engine:
+   TF-IDF over the browser's word segmenter, a message's typicality = the mean
+   of its three highest cosines to the other candidates of that month. ---- */
+const typicality = await page.evaluate(async () => {
+  const mc = await memCore();
+  const model = memModel();
+  const seg = new Intl.Segmenter('zh', { granularity: 'word' });
+  const toks = s => { const out = []; for (const g of seg.segment(String(s || '').toLowerCase())) if (g.isWordLike) out.push(g.segment); return out; };
+  const months = [];
+  for (const y of model.years) for (const mon of y.months) if (mon.quotePool && mon.quotePool.length > 5) months.push(mon.quotePool);
+  const df = new Map();
+  let nDocs = 0;
+  for (const pool of months) for (const i of pool) { nDocs++; for (const w of new Set(toks(state.messages[i].text))) df.set(w, (df.get(w) || 0) + 1); }
+  const vec = i => {
+    const tf = new Map();
+    for (const w of toks(state.messages[i].text)) tf.set(w, (tf.get(w) || 0) + 1);
+    let n = 0;
+    for (const [w, c] of tf) { const v = c * Math.log(1 + nDocs / (df.get(w) || 1)); tf.set(w, v); n += v * v; }
+    n = Math.sqrt(n) || 1;
+    for (const [w, v] of tf) tf.set(w, v / n);
+    return tf;
+  };
+  const cos = (a, b) => { let s = 0; for (const [w, v] of a) { const u = b.get(w); if (u) s += v * u; } return s; };
+  const pcts = [];
+  for (const pool of months) {
+    const vs = pool.map(vec);
+    const typ = vs.map((v, i) => { const sims = vs.map((u, j) => (i === j ? -1 : cos(v, u))).sort((a, b) => b - a); return (sims[0] + sims[1] + sims[2]) / 3; });
+    const order = typ.map((t, i) => i).sort((a, b) => typ[b] - typ[a]);
+    const pct = i => 100 * order.indexOf(i) / Math.max(1, pool.length - 1);
+    const picks = mc.salientMoments(pool, 5);
+    picks.slice(1).forEach(ix => pcts.push(pct(pool.indexOf(ix))));
+  }
+  return { months: months.length, picks: pcts.length, meanPct: +(pcts.reduce((s, x) => s + x, 0) / Math.max(1, pcts.length)).toFixed(1) };
+});
+summary.m15_moments = typicality;
+if (!BASELINE) {
+  check('M15 picks 2–5 are typical moments of their month (mean typicality percentile ≤ 50)', typicality.picks > 0 && typicality.meanPct <= 50, JSON.stringify(typicality));
+}
+
+/* ---- M16: one tokeniser — topics() reads the words MemCore learnt (2026-12-12
+   review: topics() and salientMoments() re-cut Chinese with the browser's
+   segmenter, which splits 红糖姜茶 into 红糖|姜|茶, so a burst title or a
+   moment's meaning could never use 24 of the engine's top 200 Chinese words).
+   2024 has extra 红糖姜茶 (planted): it is that year's topic. ---- */
+const topics2024 = await page.evaluate(async () => {
+  const mc = await memCore();
+  return mc.topics([_memDayNo(2024, 0, 1), _memDayNo(2024, 11, 31)], 5);
+});
+summary.m16_topics = topics2024;
+if (!BASELINE) {
+  check('M16 topics() names a word the engine learnt (红糖姜茶 in 2024)', topics2024.includes('红糖姜茶'), JSON.stringify(topics2024));
+}
+
+/* ---- M17: the "why" lines say only what was measured (2026-12-12 review:
+   "我先走了 — 7,088× more than everyday Chinese", "updated — 22,347×": a
+   per-message rate over a per-word one, and a floor for every word outside
+   the prior's 5,000). No shown multiple above 100; no phrase compared with
+   "everyday" language (no measured rate exists for phrases). ---- */
+async function whyLines() {
+  return page.evaluate(async () => {
+    const mc = await memCore();
+    const ow = mc.toMemWords('all'), ws = mc.toWordStats('all');
+    const out = [];
+    for (const r of ow.recurring) out.push({ src: 'rec', text: r.text, why: r.why || '' });
+    for (const p of ow.parts) for (const it of p.items) out.push({ src: p.kind, text: it.text, why: it.why || '' });
+    for (const w of ws.all.words) out.push({ src: 'words', text: w[0], why: (w[2] && w[2].why) || '' });
+    for (const w of ws.all.phrases) out.push({ src: 'phrases', text: w[0], why: (w[2] && w[2].why) || '' });
+    return out;
+  });
+}
+function whyFindings(lines) {
+  const big = [];
+  for (const l of lines) for (const m of String(l.why).matchAll(/([\d,]+(?:\.\d+)?)×|([\d,]+(?:\.\d+)?) 倍/g)) {
+    const x = parseFloat((m[1] || m[2]).replace(/,/g, ''));
+    if (x > 100) big.push(`${l.text}: ${l.why}`);
+  }
+  const phraseVsLang = lines.filter(l => (l.src === 'rec' || l.src === 'phrases') && /everyday|日常/.test(l.why)).map(l => `${l.text}: ${l.why}`);
+  return { lines: lines.length, big: big.slice(0, 6), bigN: big.length, phraseVsLang: phraseVsLang.slice(0, 6), phraseVsLangN: phraseVsLang.length };
+}
+const whyGold = whyFindings(await whyLines());
+summary.m17_why_gold = whyGold;
+if (!BASELINE) {
+  check('M17 why lines: no multiple above 100, no phrase "more than everyday" (gold)', whyGold.bigN === 0 && whyGold.phraseVsLangN === 0, JSON.stringify(whyGold));
+}
+
+/* ---- M3h: everyday phrases the hand list does not know (2026-12-12 review).
+   Alone, the language prior cannot tell 我先走了 from a nickname: reported,
+   not gated (the honest state). With another of the reader's chats kept on
+   the device (R4, at the end of this file) it is gated. ---- */
+const heldOut = generateHeldOutGold();
+await openText(page, heldOut.text);
+const resH = await runEngines(page);
+const heldList = [...HELD_OUT.genericZh, ...HELD_OUT.genericEn];
+const topH = resH.recurring.slice(0, 15).map(x => x.text);
+summary.m3h_alone = {
+  genericInTop15: topH.filter(t => matchesAny(t, heldList)),
+  sigInTop15: topH.filter(t => matchesAny(t, gold.truth.sigZh) || matchesAny(t, gold.truth.sigEn)).length,
+};
+const whyHeld = whyFindings(await whyLines());
+summary.m17_why_heldout = whyHeld;
+if (!BASELINE) {
+  check('M17 why lines: no multiple above 100, no phrase "more than everyday" (held-out)', whyHeld.bigN === 0 && whyHeld.phraseVsLangN === 0, JSON.stringify(whyHeld));
+}
+await openText(page, gold.text);
+await runEngines(page);
 
 /* ---- M8: ✕ hide propagation across EVERY surface (< 100 ms re-rank) ---- */
 const hideTargets = ['old library', '老地方见', '阿胖'];
@@ -419,6 +537,68 @@ if (!BASELINE) {
   await page.evaluate(() => { if (typeof closeAnalytics === 'function') closeAnalytics(); });
   summary.m14_lang_pill = leak;
   check('M14 the English pill filters Our words only; the shared list keeps Chinese', leak.sharedHasZh && !leak.pageHasZh && leak.pageRows > 0, JSON.stringify(leak));
+}
+
+/* ---- M3h (gated): with another of Mei Ling's chats kept on this device —
+   the same everyday phrases, with someone else — those phrases are her
+   language, not this chat's: at most one in the top 15 of Our words, and the
+   signatures stay (R4: "your other chats" as background, Monroe et al. 2008
+   between this chat and the others). The ✕ hides of M8 are undone first. ---- */
+if (!BASELINE) {
+  await page.evaluate(async targets => {
+    await changeCorrections(c => { for (const w of targets) delete c.words[w.toLowerCase()]; });
+  }, hideTargets);
+  const other = generateOtherChat();
+  await openText(page, other.text);
+  await runEngines(page);
+  const otherId = await page.evaluate(() => state.chatId);
+  const kept = await page.evaluate(async () => {
+    if (typeof _chatCountsKept !== 'function') return false;
+    for (let i = 0; i < 50 && !(await _chatCountsKept(state.chatId)); i++) await new Promise(r => setTimeout(r, 100));
+    return _chatCountsKept(state.chatId);
+  });
+  await openText(page, heldOut.text);
+  const resB = await runEngines(page);
+  const bgB = await page.evaluate(async () => (await memCore()).toMemWords().bg);
+  const topB = resB.recurring.slice(0, 15).map(x => x.text);
+  const whyB = resB.recurring.slice(0, 15).map(x => `${x.text}: ${x.why}`);
+  summary.m3h_with_other_chat = {
+    kept, bg: bgB,
+    genericInTop15: topB.filter(t => matchesAny(t, heldList)),
+    sigInTop15: topB.filter(t => matchesAny(t, gold.truth.sigZh) || matchesAny(t, gold.truth.sigEn)).length,
+    top15: whyB,
+  };
+  const m3h = summary.m3h_with_other_chat;
+  check('M3h the other kept chat is used as background (and Our words says so)', !!(bgB && bgB.used && bgB.chats >= 1), JSON.stringify(bgB));
+  check('M3h held-out everyday phrases ≤ 1 in top 15 with another kept chat as background', m3h.genericInTop15.length <= 1, JSON.stringify(m3h));
+  check('M3h signatures stay (≥ 12 of top 15) with another kept chat as background', m3h.sigInTop15 >= 12, JSON.stringify(m3h));
+  // What the manual promises: removing a chat from the list (✕) removes its
+  // counts with its text, and it is no longer anyone's background.
+  const gone = await page.evaluate(async id => {
+    await forgetChatText(id);
+    const rec = await _txRun('readonly', (st, done) => { st.get(id).onsuccess = e => done(e.target.result || null); }, 'counts');
+    const others = await otherChatCounts(state.chatId, _mcPeopleKey(), 300);
+    return { countsLeft: !!rec, stillBackground: others.some(r => r.chatId === id) };
+  }, otherId);
+  summary.m3h_forget = gone;
+  check('M3h ✕ on a kept chat removes its counts too (no longer a background)', !gone.countsLeft && !gone.stillBackground, JSON.stringify(gone));
+}
+
+/* ---- M18: chapters of 25 years (2026-12-12 review: "≤ 9 cuts" was reached by
+   raising the penalty until the optimal partition collapsed — 39 planted
+   topic shifts gave 1 cut, a first chapter of 24 years, and 645 ms). Now:
+   PELT once, then the best ≤ 10 chapters over PELT's cut points (segment
+   neighbourhood DP). At least 8 chapters, ≥ 80 % of the cuts within ±7 days
+   of a planted shift. ---- */
+if (!BASELINE) {
+  const long = generateLongGold();
+  await openText(page, long.text);
+  const lr = await runEngines(page);
+  const cuts = lr.chapters.slice(1).map(c => c.from);
+  const near = cuts.filter(f => long.bounds.some(b => dayDiff(b, f) <= 7));
+  const lt = await page.evaluate(() => (_mc.raw && _mc.raw.timings) || null);
+  summary.m18_long = { chapters: lr.chapters.length, cuts, near: near.length, timings: lt };
+  check('M18 25 years: ≥ 8 chapters, ≥ 80 % of cuts within ±7 days of a planted shift', lr.chapters.length >= 8 && near.length >= 0.8 * cuts.length, JSON.stringify(summary.m18_long));
 }
 
 summary.m10_net = net.length;

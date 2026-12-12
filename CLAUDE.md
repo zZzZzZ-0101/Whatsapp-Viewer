@@ -154,11 +154,14 @@ npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, on
                      #   findings (✕ without re-reading, long laughs, focus at a year's ends); X22 the
                      #   word model; X23 motion on (ghost, count-up, quiz kept, picture, theme circle)
                      #   and the year in the theme's own surfaces (≥ 4.5 : 1 light and dark) (~6 min)
-npm run test:memcore # MemCore gold-standard evaluation (M1–M14): ZH/EN signature phrases,
+npm run test:memcore # MemCore gold-standard evaluation (M1–M18): ZH/EN signature phrases,
                      #   zero junk, generic suppression, bilingual 70/30 balance, variant merging,
                      #   topic-aware chapters (±3d), determinism, <100 ms ✕ propagation; units and
                      #   numbers not words, a failed Worker's fallback, Chinese moments by meaning,
-                     #   the language pill on Our words only (--perf: 123k) (~1 min)
+                     #   the language pill on Our words only; typical moments (M15), topics on the
+                     #   engine's words (M16), "why" only what was measured (M17), everyday phrases
+                     #   the hand list lacks, with another kept chat (M3h), 25 years → ≥ 8 chapters
+                     #   (M18) (--perf: 123k) (~3 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)

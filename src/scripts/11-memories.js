@@ -1026,7 +1026,9 @@ function memPageWords() {
     return `<li><div class="mem-wrow"><div class="mem-wtop"><span class="mem-wmain"><button type="button" class="mem-phrase" data-mem-search="${_ME(it.text)}" title="${_ME(tip)}">${_ME(it.text)}</button></span>` +
       `<span class="mem-wstat mem-dim">${_ME(st(it))}</span>${it.text.length <= 60 ? memHideBtn('data-mem-hide-word', it.text, 'mem.words.hide') : ''}</div>${whyHtml}</div></li>`;
   };
-  const ratio = it => '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
+  // A multiple is a measurement only below 100× and with the word said
+  // elsewhere at all; past that, smoothing writes the number (R3).
+  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
   if (_mem.wordsTab === 'all') {
     /* The whole chat on one page (2026-12-04: one list felt thin): what
        keeps coming back, then who says what (each person against the rest,
@@ -1035,6 +1037,8 @@ function memPageWords() {
     const recur = it => t('mem.words.recurringStat', { n: it.count.toLocaleString(), m: it.months.toLocaleString() });
     h += `<div class="an-card mem-words"><h4>${_ME(t('mem.words.recurring'))}</h4>`;
     h += w.recurring.length ? '<ol class="mem-wl mem-wl-2">' + w.recurring.map(it => row(it, recur, true)).join('') + '</ol>' : `<div class="mem-empty">${_ME(t('mem.words.none'))}</div>`;
+    // What these phrases were compared with, said where they are (R4).
+    if (w.bg && w.bg.used) h += `<p class="mem-note mem-bg-note">${_ME(t('mem.words.bgOther', { n: w.bg.chats.toLocaleString(), m: w.bg.messages.toLocaleString() }))}</p>`;
     h += '</div>';
     const group = (kind, titleKey, max) => {
       const ps = w.parts.map((p, k) => ({ p, k })).filter(x => x.p.kind === kind);
