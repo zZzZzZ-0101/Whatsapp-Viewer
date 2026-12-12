@@ -1475,13 +1475,66 @@ language prior (so generic phrases crowded out personal signatures); had no bili
 chapters from weekly volume alone (missing 3/3 topic shifts); and ran sequentially on the main
 thread (~3.97 s, 201 ms worst frame at 123k).
 **Fix:** Unified **MemCore** (`src/scripts/45-mem-core.js`, replacing `43-word-model.js` and the
-duplicate engines) running L0–L5 once inside an inline `Blob` Web Worker with embedded MIT
-OpenSubtitles EN+ZH prior (`@memprior`, 52.5 KB deflated), Monroe log-odds salience, proportional
+duplicate engines) running L0–L5 once inside an inline `Blob` Web Worker with embedded
+OpenSubtitles EN+ZH prior (CC BY-SA 4.0 — see L-81) (`@memprior`, 52.5 KB deflated), Monroe log-odds salience, proportional
 bilingual quota balancing + `All / 中文 / English` pills, behavioural variant discovery, joint
 Volume + L3 Topic chapters (±14-day refinement), LexRank+MMR salient moments, and < 50 ms `✕`
 re-rank across every surface.
 **Test:** `npm run test:memcore` (14/14 checks; 16/16 with `--perf`: M1–M10 all green),
 `test:memedges` (178/178), `test:memories` (63/63), `test:story` (15/15).
+
+## L-81 MemCore's word-frequency prior was labelled MIT; the word lists are CC BY-SA 4.0 — **FIXED 2026-12-12**
+
+Post-merge review of PR #21 (Gemini). FrequencyWords' README says "MIT License for code.
+CC-by-sa-4.0 for content." — the embedded `@memprior` is built from its *content*
+(`en_50k`, `zh_cn_50k`, checked byte for byte against `tools/prior/*.txt`), yet the file,
+the tool, the code comment and five docs called it MIT.
+**Fix:** `docs/licences/CC-BY-SA-4.0-FrequencyWords.txt` (source, licence, URI, changes made,
+ShareAlike scope: the adapted prior only); the comment above `MEM_PRIOR_DATA` — which ships
+in `whatsapp_viewer.html` — now carries the attribution and licence URI; every "MIT" label on
+the data corrected. **For Lai:** keeping a CC BY-SA prior is fine with this attribution; if the
+project ever wants no ShareAlike data in the file, the prior has to be rebuilt from another
+source.
+
+## L-82 A failed MemCore Worker left every Memories page empty — **FIXED 2026-12-12**
+
+`_mcRunInWorker` transferred the input's typed arrays to the Worker; if the Worker then failed
+(its script fails to load, out of memory), the main-thread fallback ran on the emptied arrays
+(`M = 0`) and that empty result was cached for the session. **Fix:** the input is copied, not
+transferred (a few MB at 123k messages). **Test:** `test:memcore` M12 — a Worker that detaches
+the buffers and fails: before, no words; after, the chat's words.
+
+## L-83 Story and Today chose Chinese moments in arrival order — **FIXED 2026-12-12**
+
+`salientMoments` read a whole run of Han characters as one token, so Chinese messages had no
+vector and LexRank + MMR fell back to the order the candidates came in; `topics()` segmented
+the same text properly. **Fix:** one tokeniser for both (`msgToks`: the browser's segmenter for
+scripts without spaces), tokens mapped to their canonical word before the vector lookup.
+**Test:** `test:memcore` M13 — two study messages then five about hot pot: the first pick is
+hot pot (before: the first study message).
+
+## L-84 The English / 中文 pill on Our words changed what Today and Story read — **FIXED 2026-12-12**
+
+The pill replaced the shared `_mem.words` with a one-language view, so Today's "first time you
+said" lens drew from that language for the rest of the day. **Fix:** the shared list is always
+the whole chat's; `memWordsShown()` gives Our words its filtered view (cached per generation and
+language). **Test:** `test:memcore` M14.
+
+## L-85 Units after numbers and numbers as words were "what you say most" — **FIXED 2026-12-12**
+
+The README chat's Numbers board showed "min" and "two" in its top 15 once MemCore dropped the
+hand stop list. **Fix:** cardinal numbers join the closed class (grammar, finite); a unit is
+found by behaviour — ≥ 60 % of its ≥ 3 uses right after a number in the same clause — so
+"min", "pm", "kg" or any other unit is left out without a list. O(T). **Test:** `test:memcore`
+M11 (8 of 14 top words were units or numbers → 0).
+
+**Also from the review, left as they are (recorded, not fixed):** a ✕ while MemCore is still
+building restarts the build (wasted work, no stale data; the old promises never settle and
+hold nothing); emoji combos are not filtered by a hidden emoji (as before MemCore); results can
+differ in browsers without `Intl.Segmenter` (Firefox < 125); `similar`, `canonicalOf`,
+`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown;
+`_mem.wsRaw` exists only for `test:memedges`; Numbers' word cloud uses the old regex counts
+until MemCore is ready.
 
 ## Retracted — do not redo without new evidence
 

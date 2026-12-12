@@ -310,6 +310,117 @@ for (const [zhPct, enPct] of [[90, 10], [70, 30], [50, 50], [25, 75]]) {
   }
 }
 
+/* ---- M11: a unit after a number, and a number said as a word, are not words
+   of the chat (2026-12-12: the README chat's Numbers board showed "min" and
+   "two" in its top 15 after MemCore dropped the hand stop list). The unit is
+   found by behaviour — nearly always right after a number — not by a list. ---- */
+if (!BASELINE) {
+  const lines = [];
+  const units = ['min', 'mins', 'pm', 'km', 'kg'];
+  const nums = ['two', 'three', 'five', 'ten'];
+  for (let d = 0; d < 120; d++) {
+    const dt = new Date(Date.UTC(2025, 0, 1 + d, 9));
+    const ts = `[${dt.getUTCDate()}/${dt.getUTCMonth() + 1}/${dt.getUTCFullYear()}, 09:${String(d % 60).padStart(2, '0')}:00]`;
+    const u = units[d % units.length], n = nums[d % nums.length];
+    lines.push(`${ts} Ann: leaving in ${5 + (d % 20)} ${u}, ${n} stops before the bakery`);
+    lines.push(`${ts} Bo: ok the croissant queue is ${3 + (d % 9)} ${u} long`);
+  }
+  await openText(page, lines.join('\n') + '\n');
+  const ur = await runEngines(page);
+  const top = ur.wsWords.slice(0, 15).map(x => x.text.toLowerCase());
+  const leaked = top.filter(w => units.includes(w) || nums.includes(w));
+  summary.m11_units = { top, leaked };
+  check('M11 units after numbers and number words are not top words', leaked.length === 0 && top.includes('croissant'), JSON.stringify(summary.m11_units));
+}
+
+/* ---- M12: when the Worker fails after it was started (script error, out of
+   memory), the main-thread fallback still has the chat to work on (2026-12-12
+   review: the arrays had been transferred to the Worker, so the fallback ran
+   on empty data and every Memories page stayed empty for the session). ---- */
+if (!BASELINE) {
+  await page.evaluate(() => {
+    window.__realWorker = window.Worker;
+    window.Worker = class {
+      postMessage(data, xfer) {
+        // A real postMessage with a transfer list detaches those buffers here.
+        try { structuredClone(data, { transfer: xfer || [] }); } catch (_) { /* nothing to detach */ }
+        setTimeout(() => { if (this.onerror) this.onerror(new Event('error')); }, 0);
+      }
+      terminate() {}
+    };
+  });
+  const lines = [];
+  for (let d = 0; d < 60; d++) {
+    const dt = new Date(Date.UTC(2025, 2, 1 + d, 10));
+    const ts = `[${dt.getUTCDate()}/${dt.getUTCMonth() + 1}/${dt.getUTCFullYear()}, 10:00:00]`;
+    lines.push(`${ts} Ann: the lighthouse walk again tomorrow?`);
+    lines.push(`${ts} Bo: lighthouse walk yes, bring the thermos`);
+  }
+  await openText(page, lines.join('\n') + '\n');
+  const fr = await runEngines(page);
+  await page.evaluate(() => { window.Worker = window.__realWorker; });
+  const fw = fr.wsWords.map(x => x.text.toLowerCase());
+  summary.m12_fallback = { words: fw.slice(0, 8), recurring: fr.recurring.length };
+  check('M12 a failed Worker falls back to the whole chat, not an empty one', fw.includes('lighthouse') && fw.includes('thermos'), JSON.stringify(summary.m12_fallback));
+}
+
+/* ---- M13: Story and Today choose a day's central Chinese message by its
+   meaning, as they do for English (2026-12-12 review: salientMoments read a
+   whole run of Han characters as one token, found no vector for it, and fell
+   back to the order the messages came in). ---- */
+if (!BASELINE) {
+  const food = ['今晚去吃火锅吧', '火锅店排队好久', '想吃火锅了', '周末火锅约起来', '那家火锅很辣', '火锅配啤酒最好'];
+  const study = ['明天考试复习了吗', '复习资料发我一下', '考试太难了'];
+  const lines = [];
+  for (let d = 0; d < 120; d++) {
+    const dt = new Date(Date.UTC(2025, 0, 1 + d, 12));
+    const ts = `[${dt.getUTCDate()}/${dt.getUTCMonth() + 1}/${dt.getUTCFullYear()}, 12:00:00]`;
+    lines.push(`${ts} Ann: ${food[d % food.length]}`);
+    lines.push(`${ts} Bo: ${study[d % study.length]}`);
+    lines.push(`${ts} Ann: ${food[(d + 3) % food.length]}`);
+  }
+  await openText(page, lines.join('\n') + '\n');
+  const pick = await page.evaluate(async ({ food, study }) => {
+    const mc = await memCore();
+    const msgs = state.messages;
+    const idx = t => msgs.findIndex(m => m.text === t);
+    // Two study messages first, then five about hot pot: the centre is hot pot.
+    const cand = [idx(study[0]), idx(study[1]), ...food.slice(0, 5).map(idx)];
+    const got = mc.salientMoments(cand, 2).map(i => msgs[i].text);
+    return { got, dim: mc.vecDim || null };
+  }, { food, study });
+  summary.m13_zh_moments = pick;
+  // The first pick is the centre; the second is meant to differ (MMR keeps the
+  // day from being three of the same), so only the first is asserted.
+  check('M13 Chinese moments chosen by meaning (the centre, not the first in line)', pick.got.length === 2 && food.includes(pick.got[0]), JSON.stringify(pick));
+}
+
+/* ---- M14: the English / 中文 pill on Our words filters that page only
+   (2026-12-12 review: it replaced the shared word list, so Today's "first
+   time you said" lens drew only English phrases for the rest of the day). ---- */
+if (!BASELINE) {
+  const rg = generateRatioGold(70, 30);
+  await openText(page, rg.text);
+  await runEngines(page);
+  await page.evaluate(() => openAnalytics('words'));
+  const pill = page.locator('[data-mem-words-lang="en"]');
+  await pill.waitFor({ timeout: 30000 });
+  await pill.click();
+  await settle(page, 200);
+  const leak = await page.evaluate(() => {
+    const shared = memWordsReady();
+    const shown = [...document.querySelectorAll('#an-body .mem-wrow, #an-body .mem-wtop')].map(e => e.textContent).join(' ');
+    return {
+      sharedHasZh: !!(shared && shared.recurring.some(x => /\p{Script=Han}/u.test(x.text))),
+      pageHasZh: /\p{Script=Han}/u.test(shown),
+      pageRows: document.querySelectorAll('#an-body .mem-wrow').length,
+    };
+  });
+  await page.evaluate(() => { if (typeof closeAnalytics === 'function') closeAnalytics(); });
+  summary.m14_lang_pill = leak;
+  check('M14 the English pill filters Our words only; the shared list keeps Chinese', leak.sharedHasZh && !leak.pageHasZh && leak.pageRows > 0, JSON.stringify(leak));
+}
+
 summary.m10_net = net.length;
 summary.m10_errors = errors.length;
 if (!BASELINE) {

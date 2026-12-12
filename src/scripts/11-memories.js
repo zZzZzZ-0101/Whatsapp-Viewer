@@ -506,7 +506,21 @@ async function _memBuildWords(gen) {
   // Upgrade burst topic labels on the current model to unified MemCore topics
   const model = _mem.model;
   if (model && _mem.gen === gen) memLabelBursts(model);
-  return mc.toMemWords(_mem.wordsLang || 'all');
+  // The shared list is always the whole chat's; the language pill on Our
+  // words filters that page only (memWordsShown), never Today or Story (M14).
+  return mc.toMemWords('all');
+}
+/* What Our words shows: the shared list, or MemCore's view in one language
+   when a language pill is on (cached per data generation and language). */
+function memWordsShown() {
+  const w = memWordsReady();
+  const lang = _mem.wordsLang || 'all';
+  if (!w || lang === 'all') return w;
+  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
+  if (!mc) return w;
+  const gen = dataGen();
+  if (!_mem.wordsLangView || _mem.wordsLangView.gen !== gen || _mem.wordsLangView.lang !== lang) _mem.wordsLangView = { gen, lang, w: mc.toMemWords(lang) };
+  return _mem.wordsLangView.w;
 }
 
 /* ---- Memories UI ----
@@ -981,7 +995,7 @@ function memTogglePin(monthKey, idx) {
 /* ---------- Our words ---------- */
 function memPageWords() {
   let h = `<div class="mem-head"><h2>${_ME(t('mem.words.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.words.lead'))}</p>`;
-  const w = memWordsReady();
+  const w = memWordsShown();
   if (!w && _mem.wordsError === dataGen()) {
     return h + `<div class="mem-empty">${_ME(t('mem.words.failed'))} <button type="button" class="mem-link" data-mem-retry="1">${_ME(t('mem.words.retry'))}</button></div>`;
   }
@@ -1477,8 +1491,6 @@ function memGoTo(idx, day) {
     }
     if (d.memWordsLang !== undefined) {
       _mem.wordsLang = d.memWordsLang;
-      const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
-      if (mc) { _mem.words = mc.toMemWords(_mem.wordsLang); _mem.wordsGen = dataGen(); }
       const y = body.scrollTop; renderMemPage(); body.scrollTop = y;
       const card = body.querySelector('.an-card.mem-words');
       if (card && typeof motionEnter === 'function') motionEnter(card, 0);

@@ -114,10 +114,15 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
 - `docs/FOR_THE_NEXT_MODEL.md` — what is load-bearing vs replaceable, known
   weak spots, how to prove an overhaul is safe. Read before redesigning.
 - `docs/AI_BRIDGE.md` — the rules any outside (AI) connection must keep.
+- `docs/MEMCORE_PLAN.md` — MemCore (`src/scripts/45-mem-core.js`), the one
+  engine under all of Memories: its layers, baseline and measured results.
+- `docs/prompts/` — task prompts handed to other models (Gemini built MemCore
+  from `GEMINI_MEMORY_ENGINE.md`; Claude reviewed it).
 - `tests/` — static checks, fixture generator, real-browser suites, corpus,
   `coverage-report.mjs` (which functions no test runs).
 - `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
-  `screenshots.mjs` (README images from a synthetic chat).
+  `prior/` (EN + ZH word-frequency prior → MemCore's `@memprior`, `npm run
+  prior:embed`), `opencc/`, `screenshots.mjs` (README images from a synthetic chat).
 - `.claude/` — skills (`/handover`, `/phase-gate`, `/whatsapp-format-watch`),
   the `reviewer` agent, hooks (session orientation, static check after edits).
 
@@ -149,9 +154,11 @@ npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, on
                      #   findings (✕ without re-reading, long laughs, focus at a year's ends); X22 the
                      #   word model; X23 motion on (ghost, count-up, quiz kept, picture, theme circle)
                      #   and the year in the theme's own surfaces (≥ 4.5 : 1 light and dark) (~6 min)
-npm run test:memcore # MemCore gold-standard evaluation (M1–M10): ZH/EN signature phrases,
+npm run test:memcore # MemCore gold-standard evaluation (M1–M14): ZH/EN signature phrases,
                      #   zero junk, generic suppression, bilingual 70/30 balance, variant merging,
-                     #   topic-aware chapters (±3d), determinism, <100 ms ✕ propagation (--perf: 123k) (~20 s)
+                     #   topic-aware chapters (±3d), determinism, <100 ms ✕ propagation; units and
+                     #   numbers not words, a failed Worker's fallback, Chinese moments by meaning,
+                     #   the language pill on Our words only (--perf: 123k) (~1 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)

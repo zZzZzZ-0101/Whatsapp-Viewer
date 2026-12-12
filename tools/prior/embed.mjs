@@ -4,7 +4,8 @@
    for MemCore L4 (salience vs. everyday language).
 
    Source: Hermit Dave FrequencyWords (OpenSubtitles 2018 spoken/dialogue
-   corpus, MIT licence — see docs/licences/MIT-FrequencyWords.txt):
+   corpus; the word lists are CC BY-SA 4.0 (the repository's code is MIT) —
+   see docs/licences/CC-BY-SA-4.0-FrequencyWords.txt):
      - tools/prior/en_top6k.txt  → top 5,000 English unigrams
      - tools/prior/zh_top8k.txt  → top 5,000 Simplified Chinese unigrams
        (Traditional entries folded via tools/opencc/TSCharacters.txt)
