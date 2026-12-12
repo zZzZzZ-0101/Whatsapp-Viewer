@@ -59,7 +59,7 @@
                                              dbq), Manglish (walau / wah lau,
                                              tapau / dabao), mixed lines read
                                              "我们 makan 先" and found by a tap
-                                         X22 the word model (43-word-model.js):
+                                         X22 the word model (now MemCore, 45-mem-core.js):
                                              a coined name (阿胖) and a pet
                                              name (胖胖) are words, never
                                              grammar; set expressions (事情

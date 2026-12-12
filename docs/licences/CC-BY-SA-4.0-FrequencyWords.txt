@@ -1,0 +1,26 @@
+Word-frequency prior used by MemCore (`@memprior` in whatsapp_viewer.html,
+built by tools/prior/embed.mjs from tools/prior/en_top6k.txt and
+tools/prior/zh_top8k.txt)
+
+Source:   FrequencyWords by Hermit Dave
+          https://github.com/hermitdave/FrequencyWords
+          (word frequencies from the OpenSubtitles 2018 corpus, opus.nlpl.eu)
+Licence:  the word lists ("content") are licensed under the Creative Commons
+          Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0),
+          https://creativecommons.org/licenses/by-sa/4.0/
+          (The repository's code is MIT; no code from it is used here.)
+
+Changes made: the English (en_50k) and Chinese (zh_cn_50k) lists were cut to
+their most frequent entries (6,000 and 8,000 in tools/prior/, 5,000 of each
+embedded), Traditional entries folded to Simplified, counts turned into
+quantised log probabilities and compressed. A short list of everyday phrases
+written for this project is embedded beside them.
+
+ShareAlike: this adapted prior (tools/prior/*.txt and the `@memprior` data
+in whatsapp_viewer.html) is shared under the same licence, CC BY-SA 4.0.
+This applies to the prior only, not to the rest of the program.
+
+No warranties are given (CC BY-SA 4.0, Section 5).
+
+Earlier copies (2026-12-04 to 2026-12-12) labelled this data "MIT" by
+mistake; the content licence was always CC BY-SA 4.0.

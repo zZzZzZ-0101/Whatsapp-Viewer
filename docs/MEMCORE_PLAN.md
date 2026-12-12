@@ -58,7 +58,7 @@ Measured with `node tests/e2e/memcore.mjs --perf` on the deterministic synthetic
 
 ### L4 · "Yours" vs. "The Language"
 - **Embedded background prior (`tools/prior/embed.mjs`)**:
-  - Source: Hermit Dave FrequencyWords (OpenSubtitles 2018 spoken dialogue corpus, **MIT**, licence in `docs/licences/MIT-FrequencyWords.txt`).
+  - Source: Hermit Dave FrequencyWords (OpenSubtitles 2018 spoken dialogue corpus; word lists **CC BY-SA 4.0** — corrected 2026-12-12, first labelled MIT by mistake; licence in `docs/licences/CC-BY-SA-4.0-FrequencyWords.txt`).
   - Contents: 5,000 EN words + 5,000 Simplified ZH words (OpenCC-folded) + 293 everyday conversational phrases (EN + ZH).
   - Encoding: 1-byte quantized $\log_{10} p$ bucketed lines, `deflate-raw` level 9 + base64 = **52.5 KB** (`53,736 B`).
 - **Universal little words (both EN & ZH)**: Gerlach, Shi & Amaral (2019) temporal information $I(w) = (H_{\text{rand}}(w) - H(w)) / H_{\text{rand}}(w)$ + standalone ratio + clause-end ratio applied equally to **both** Han and Latin tokens, paired with a single finite closed-class grammar prior (~110 EN grammar words + ~100 ZH/Cantonese closed-class chars).

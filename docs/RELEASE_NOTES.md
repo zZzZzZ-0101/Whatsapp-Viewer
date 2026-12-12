@@ -1,21 +1,49 @@
 # Release notes
 
-## Unreleased — MemCore (Unified Offline Memory Engine)
+## v2.4.0 — December 2026
 
-One offline, deterministic memory engine (**MemCore**, `45-mem-core.js`) now powers every Memories surface — Our words, Numbers, Chapters, Story, Today, Burst topics, and Year in review.
+One engine under all of Memories, and Memories laid out again.
 
-**One engine, off the main thread**
-- Runs once per chat inside a `Blob` Web Worker (100% offline, unchanged CSP, transparent main-thread fallback). On 123k messages: builds in ~1.2 s with zero main-thread long tasks (down from ~4.0 s / 201 ms freeze); 500k messages completes cleanly at ~212 MB heap.
-- Every Memories view agrees on words, phrases, spelling merges, and hidden items: clicking **✕** re-ranks every surface in < 50 ms without re-reading the chat.
+**One engine, and every page agrees**
+- Our words, Numbers, Chapters, Story, Today and Year in review now read the
+  same words from one engine (MemCore), worked out once per chat in the
+  background. The same chat no longer gives two different answers on two
+  pages, and ✕ on a word takes it off every page at once.
+- On 123,000 messages it is ready in about 1.2 s and the window never freezes
+  while it works (before: about 4 s with a 0.2 s freeze). Still nothing leaves
+  your device.
 
-**Your own words, not everyday small talk**
-- Ranks recurring phrases against a compact embedded EN + ZH spoken-dialogue prior (MIT OpenSubtitles, 52.5 KB deflated) via Monroe weighted log-odds so your nicknames and signature phrases rise above generic filler, with plain-language captions explaining why each item is listed.
-- **Bilingual balance:** proportional quota balancing ensures English and Chinese are both represented in mixed chats, with **All / 中文 / English** filter pills on Our words and Numbers.
-- **Behavioural spelling & variant discovery:** merges chat abbreviations, typos, and phonetic variants (`tmr / tmrw / tomorrow`, `tapau / dabao`, `walau / wah lau`, `謝謝 / 谢谢`) via on-device distributional vectors (Shifted PPMI + deterministic Randomized SVD, `d = 64`), with **≠ Not the same word** to split any pair.
+**Your words, not everybody's**
+- Words and phrases are compared with how people usually talk (a small list of
+  everyday English and Chinese words built into the file), so your nicknames
+  and the things only you two say come before "what do you mean" and "see you".
+  Each one says why it is there.
+- **English and Chinese both show.** In a chat in both languages, the lists
+  keep a fair share of each, and **All / 中文 / English** picks one.
+- **One word, however it's spelt:** tmr / tmrw / tomorrow, 謝謝 / 谢谢 and the
+  like are counted together, learnt from how your chat uses them. **≠ Not the
+  same word** splits a pair that should stay apart.
+- Units after a number ("5 min", "7 pm") and numbers said as words are no
+  longer counted as things you talk about.
 
-**Topic-aware chapters & salient moments**
-- Chapters combine weekly volume with daily topic-vector shifts and ±14-day boundary refinement, detecting life-era shifts even when message volume stays constant.
-- Story and Today pick central, diverse real messages via LexRank + MMR while keeping same-day stability and least-recently-seen rotation.
+**Chapters and moments**
+- Chapters notice when what you talk about changes, not only how much.
+- Story and Today choose messages that stand for their day or month, and not
+  three of the same.
+
+**Memories, laid out again**
+- Every page in one calm reading column, the Today card in front, the same
+  controls on Our words and Numbers, cards that line up, and small motions
+  when pages and cards change (none if your device asks for reduced motion).
+
+**Fixed**
+- If the background worker failed, Memories stayed empty until the chat was
+  opened again; it now carries on in the window.
+- Story and Today chose Chinese messages in the order they came, not by what
+  they say.
+- Picking English or 中文 on Our words no longer changes what Today shows.
+- The everyday word list is credited under its real licence (CC BY-SA 4.0),
+  not MIT.
 
 ---
 
@@ -263,22 +291,41 @@ nothing leaves the device.
 
 ---
 
-## 未发布 — MemCore（统一离线回忆引擎）
+## v2.4.0 — 2026 年 12 月
 
-一套 100% 离线、确定性的统一回忆引擎（**MemCore**，`45-mem-core.js`）现已驱动所有回忆界面——我们的话、数据、章节、故事、今天、重要日主题与年度回顾。
+回忆下面只有一个引擎了，回忆的页面也重新排过。
 
-**一套引擎，后台运行不卡顿**
-- 在内联 `Blob` Web Worker 中对每个聊天只构建一次（零网络请求、CSP 不变，支持无 Worker 透明降级）。12.3 万条消息约 1.2 秒完成，主线程零长任务（此前约 4.0 秒、最长卡顿 201 毫秒）；50 万条消息稳定完成，堆内存约 212 MB。
-- 所有回忆视图共享同一套分词、变体归并与隐藏状态：点击 **✕** 无需重读聊天，50 毫秒内从全部界面同步移除。
+**一个引擎，每一页说法一致**
+- 我们的话、数据、章节、故事、今天和年度回顾，现在都从同一个引擎（MemCore）读词，
+  每个聊天只在后台算一次。同一个聊天不会再在两页给出两种答案；在一个词上点 ✕，
+  所有页面一起拿掉。
+- 12.3 万条消息约 1.2 秒算好，算的时候窗口不会卡（以前约 4 秒，中间卡 0.2 秒）。
+  一切仍然只在你的设备上。
 
-**真正属于你们的话，不再被日常客套话淹没**
-- 内置轻量级中英文日常对话频率先验（MIT OpenSubtitles，压缩后 52.5 KB），通过 Monroe 加权对数几率把你们的昵称与口头禅排在日常高频词之上，并附上通俗说明解释上榜原因。
-- **双语均衡：** 中英混聊按比例配额均衡呈现，并在“我们的话”与“数据”中提供 **全部 / 中文 / English** 筛选胶囊。
-- **基于使用行为的变体发现：** 借助设备端分布向量（Shifted PPMI + 确定性随机化 SVD，`d = 64`）自动归并聊天缩写、拼写与音近变体（`tmr / tmrw / tomorrow`、`tapau / dabao`、`walau / wah lau`、`謝謝 / 谢谢`），随时可通过 **≠ 不是同一个词** 拆开。
+**你们的话，不是大家都说的话**
+- 词和短语会跟“一般人怎么说话”比一比（文件里内置了一份中英文日常用词表），
+  所以你们的昵称和只有你们俩会说的话，会排在“什么意思”“see you”之前，
+  每一条都说明为什么上榜。
+- **中文和英文都会出现。** 中英混着聊的话，榜单会给两种语言各留合理的位置，
+  也可以用 **全部 / 中文 / English** 只看一种。
+- **同一个词，怎么拼都算一个：** tmr / tmrw / tomorrow、謝謝 / 谢谢 这类会合在一起数，
+  是从你们聊天里的用法学出来的。**≠ 不是同一个词** 可以把不该合并的拆开。
+- 数字后面的单位（“5 min”“7 pm”）和用英文写的数字，不再被当成你们常聊的东西。
 
-**能感知话题变化的章节与更具代表性的瞬间**
-- 章节联合考量每周消息量与每日话题向量变化，并做 ±14 天日级边界精修，即使聊天频率没变也能发现生活阶段的切换。
-- 故事与今天通过 LexRank + MMR 挑选有代表性且不重复的真实消息，同时保持当天稳定与最少见过优先轮换。
+**章节和瞬间**
+- 章节不只看聊得多不多，也看聊的内容有没有变。
+- 故事和今天挑的消息更能代表那一天、那个月，也不会挑三条差不多的。
+
+**回忆，重新排版**
+- 每一页都在一列安静的阅读栏里，“今天”的卡片放在最前面，“我们的话”和“数据”
+  用同一套控件，卡片对齐，换页和换卡片时有轻轻的动效
+  （设备要求减少动态效果时就完全不动）。
+
+**修复**
+- 后台计算出错时，回忆会一直空白，要重新打开聊天才恢复；现在会改在窗口里接着算完。
+- 故事和今天挑中文消息时，只按消息出现的先后，而不是看内容。
+- 在“我们的话”里选 English 或中文，不会再影响“今天”显示的内容。
+- 内置的日常用词表按它真正的许可证（CC BY-SA 4.0）署名，而不是 MIT。
 
 ---
 
