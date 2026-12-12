@@ -6,6 +6,51 @@ years from now with a different model.
 
 ---
 
+## 2026-12-12 · Review of MemCore after merge, clean-up, v2.4.0
+
+**Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` from `main` (`1decd56`).
+Lai: "clean up the whole repository and update everything". Gemini's PRs #21 (MemCore) and #22
+(Memories UI + motion), built from `docs/prompts/GEMINI_MEMORY_ENGINE.md`, had been merged without
+the review the prompt asked for; this session did that review (the `reviewer` agent + reproduction).
+
+**Found and fixed (each with a check that failed first):**
+- **L-81 licence:** the embedded word prior (`@memprior`) is FrequencyWords *content* —
+  CC BY-SA 4.0, not MIT (upstream README; lists checked byte for byte against `en_50k` /
+  `zh_cn_50k`). New `docs/licences/CC-BY-SA-4.0-FrequencyWords.txt`; attribution + licence URI in
+  the comment that ships in the built file; every "MIT" label on the data corrected.
+- **L-82** a Worker that fails after starting left every Memories page empty (its input had been
+  transferred away): input copied now — `test:memcore` M12.
+- **L-83** Story / Today picked Chinese moments in arrival order (Han runs were one token, no
+  vector): one tokeniser `msgToks` for `topics()` and `salientMoments()` — M13.
+- **L-84** the English / 中文 pill on Our words changed the shared list Today reads:
+  `memWordsShown()` filters that page only — M14.
+- **L-85** "min" / "two" in the top words after the stop list went: numbers are grammar, units
+  found by behaviour (≥ 60 % right after a number) — M11.
+- Recorded, not fixed (LEGACY L-85 note): ✕ during a build restarts it; emoji combos ignore a
+  hidden emoji (as before); no `Intl.Segmenter` → different results (Firefox < 125); some MemCore
+  outputs computed but not shown yet; `_mem.wsRaw` test shim.
+
+**Clean-up / updates:** v2.4.0 (package, lockfile, ⓘ and the book's version line); release notes
+rewritten in plain words (EN + ZH) with a Fixed list; README alt text + one line on English and
+Chinese in Our words; README images regenerated (the UI changed); CLAUDE.md map (MEMCORE_PLAN,
+docs/prompts, tools/prior) and the test:memcore line; two unused strings removed
+(`mem.why.similar`, `mem.why.even`); a stale comment in memedges. DECISIONS: build → review →
+merge, copy-not-transfer, units by behaviour.
+
+**Branches:** `feat/search-voice-lightbox-polish`, `release/v2.1.1`,
+`gemini/memories-ui-motion-2026-12-04` and `gemini/memcore-2026-12-04` are all in main (the last
+one's extra commit has the same tree as a8119b0). The proxy refuses branch deletion from a cloud
+session — **Lai deletes them on GitHub**.
+
+**Measured:** check + lint clean; memcore 18/18, memedges 178/178, memories 63/63, story 15/15,
+injection 7/7, truth 23/23, smoke 43/43. Bench 123k: load 1,470 ms, heap 47 MB, words 55 ms,
+Memories heap 66.7 MB (54.2 before — partly the copied Worker input). i18n 1,206 keys each.
+
+**For Lai:** the licence question in L-81 (keep the CC BY-SA prior with credit — done — or rebuild
+it from another source); the repository itself still has no licence; delete the four branches.
+
+---
+
 ## 2026-12-04 · MemCore: one offline, deterministic memory engine under all of Memories
 
 **Who / where:** Gemini (cloud devbox), branch `gemini/memcore-2026-12-04` from `main` (`f13bee0`). Spec: `GEMINI_MEMORY_ENGINE.md`; plan & final metrics: `docs/MEMCORE_PLAN.md`.
