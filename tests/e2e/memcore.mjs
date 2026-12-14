@@ -7,7 +7,8 @@
      M1  Planted signature phrases in top 15 of "Our words" (precision@15, ZH & EN ≥ 0.85)
      M2  Junk in Words / Phrases (laughs, cries, filler, single letters, repeats = 0)
      M3  Generic language phrases ranked above planted signature phrases (≤ 1 in top 15)
-     M4  English share of top 30 when English is 30% of word tokens (20%–40%; also reports 90/10, 50/50, 25/75)
+     M4  Our words: English share of top 15 when English is 30% of word tokens (20%–40%);
+         Numbers → words: in count order at 90/10, 70/30, 50/50, 25/75 (2026-12-14: no quota)
      M5  Spelling variants merged (≥ 90%)
      M6  Planted chapter boundaries found within ±3 days (≥ 80%)
      M7  Determinism: same input → identical output (100%)
@@ -22,6 +23,11 @@
      M3h Ten everyday phrases outside the hand list: alone (reported), and
          with another of the reader's chats kept on the device (gated)
      M18 Twenty-five years: ≥ 8 chapters, cuts near the planted shifts
+     M19 What you say most (2026-12-14): one list, Chinese and English together,
+         in count order (messages), 3–4-character words whole, no pieces, no
+         grammar words / single characters / laughs / numbers, English forms as
+         one word, the pills only filter, per person; M19g on the gold chat:
+         no verb + 了, no pieces of planted words
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -31,7 +37,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, GOLD_TRUTH, HELD_OUT } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -184,6 +190,13 @@ const junkFound = allWordsAndPhrases.filter(x => isJunkText(x.text));
 summary.m2_junk = { count: junkFound.length, items: junkFound.slice(0, 10) };
 if (!BASELINE) {
   check('M2 zero junk in Words / Phrases', junkFound.length === 0, JSON.stringify(summary.m2_junk));
+  // M19g (2026-12-14): a verb with 了 is not a word (查了 = 查 + 了), and a
+  // planted word is never shown in pieces (马拉 / 拉松, 红糖 / 姜茶, 胖胖)
+  const VERB_LE = ['聊了', '看了', '查了', '记了', '问了', '去了', '买了', '吃了', '换了', '找了', '带了', '忘了', '洗了'];
+  const PIECES = ['马拉', '拉松', '红糖', '姜茶', '糖姜', '红糖姜', '糖姜茶', '晚安胖', '安胖', '胖胖', '新干', '干线', '面店', '凌晨改', '楼下猫'];
+  const w60 = res1.wsWords.slice(0, 60).map(x => x.text);
+  summary.m19g_gold = { verbLe: w60.filter(w => VERB_LE.includes(w)), pieces: w60.filter(w => PIECES.includes(w)), ordered: res1.wsWords.every((x, i) => i === 0 || x.n <= res1.wsWords[i - 1].n), top: res1.wsWords.slice(0, 20).map(x => `${x.text} ${x.n}`) };
+  check('M19g gold chat: no verb + 了 and no pieces of words in the top 60, in count order', !summary.m19g_gold.verbLe.length && !summary.m19g_gold.pieces.length && summary.m19g_gold.ordered, JSON.stringify(summary.m19g_gold));
 }
 
 /* ---- M3: Generic language phrases ranked above planted signature phrases (≤ 1 in top 15) ---- */
@@ -414,7 +427,10 @@ for (const [zhPct, enPct] of [[90, 10], [70, 30], [50, 50], [25, 75]]) {
   const top15Rec = rr.recurring.slice(0, 15).map(x => x.text);
   const enInRec15 = top15Rec.filter(isEn).length;
   const enShareRec15 = top15Rec.length ? enInRec15 / top15Rec.length : 0;
+  const ordered = rr.wsWords.every((x, i) => i === 0 || x.n <= rr.wsWords[i - 1].n);
+  if (!BASELINE) check(`M4 words in count order at ${zhPct}/${enPct} (whatever the language)`, ordered && top30Words.length >= 20, JSON.stringify(rr.wsWords.slice(0, 12).map(x => `${x.text} ${x.n}`)));
   summary.m4_ratios[`${zhPct}/${enPct}`] = {
+    ordered,
     wordsTop30Count: top30Words.length,
     enInWords30,
     enShareWords30: +enShareWords30.toFixed(3),
@@ -423,7 +439,6 @@ for (const [zhPct, enPct] of [[90, 10], [70, 30], [50, 50], [25, 75]]) {
     enShareRec15: +enShareRec15.toFixed(3),
   };
   if (!BASELINE && zhPct === 70 && enPct === 30) {
-    check('M4 English share in top 30 words at 70/30 is 20%–40%', enShareWords30 >= 0.20 && enShareWords30 <= 0.40, JSON.stringify(summary.m4_ratios['70/30']));
     check('M4 English share in top 15 Our words at 70/30 is 20%–40%', enShareRec15 >= 0.20 && enShareRec15 <= 0.40, JSON.stringify(summary.m4_ratios['70/30']));
   }
 }
@@ -599,6 +614,66 @@ if (!BASELINE) {
   const lt = await page.evaluate(() => (_mc.raw && _mc.raw.timings) || null);
   summary.m18_long = { chapters: lr.chapters.length, cuts, near: near.length, timings: lt };
   check('M18 25 years: ≥ 8 chapters, ≥ 80 % of cuts within ±7 days of a planted shift', lr.chapters.length >= 8 && near.length >= 0.8 * cuts.length, JSON.stringify(summary.m18_long));
+}
+
+/* ---- M19: "What you say most" (2026-12-14, Lai: one list, Chinese and English
+   together, strictly by how many messages say each word; 3- and 4-character
+   words whole; no pieces of words, no grammar words, no single characters;
+   English forms as one word). A chat put together from known pieces, so the
+   right list is exactly known (tests/gen-memory-gold.mjs generateWordTruth). ---- */
+if (!BASELINE) {
+  const wt = generateWordTruth();
+  await openText(page, wt.text);
+  const got = await page.evaluate(async people => {
+    const mc = await memCore();
+    const ws = await wordStats();
+    const row = w => ({ w: w.head, n: w.count, lang: w.lang });
+    const gi = people.map(p => mc.shownNames.indexOf(p));
+    return {
+      all: mc.words({ k: 60 }).map(row),
+      zh: mc.words({ lang: 'zh', k: 60 }).map(row),
+      en: mc.words({ lang: 'en', k: 60 }).map(row),
+      board: ws.all.words.map(x => ({ w: x[0], n: x[1] })),
+      by: gi.map(g => (g >= 0 ? mc.words({ person: g, k: 15 }).map(row) : [])),
+    };
+  }, wt.people);
+  const T = wt.truth;
+  const famOf = w => Object.entries(T.families).find(([, f]) => f.forms.includes(String(w).toLowerCase()));
+  const keyOf = w => { const f = famOf(w); return f ? f[0] : w; };
+  const truthN = new Map(T.all.map(x => [x.key, x.n]));
+  const nonIncreasing = arr => arr.every((x, i) => i === 0 || x.n <= arr[i - 1].n);
+  const G = WORD_TRUTH_GRAMMAR;
+  const junkSet = new Set([...G.zh, ...G.en, ...G.chars, ...G.laughs, ...G.numbers.flatMap(s => s.split(' ')), '点', 'km']);
+  const top20 = got.all.slice(0, 20).map(x => keyOf(x.w));
+  const truth20 = T.all.slice(0, 20).map(x => x.key);
+  const p20 = top20.filter(k => truth20.includes(k)).length / 20;
+  const countErr = got.all.slice(0, 40).filter(x => truthN.has(keyOf(x.w))).map(x => ({ w: x.w, got: x.n, truth: truthN.get(keyOf(x.w)) }))
+    .filter(x => Math.abs(x.got - x.truth) > Math.max(2, 0.03 * x.truth));
+  const frags = got.all.filter(x => T.fragments.includes(x.w)).map(x => x.w);
+  const junk = got.all.filter(x => junkSet.has(String(x.w).toLowerCase()) || [...String(x.w)].length < 2).map(x => x.w);
+  const famRows = Object.entries(T.families).map(([k, f]) => ({ k, rows: got.all.filter(x => keyOf(x.w) === k).map(x => x.w), display: f.display }));
+  const famOk = famRows.every(f => f.rows.length === 1 && f.rows[0].toLowerCase() === f.display);
+  const zhOnly = got.all.filter(x => /\p{Script=Han}/u.test(x.w)).map(x => x.w);
+  const enOnly = got.all.filter(x => !/\p{Script=Han}/u.test(x.w)).map(x => x.w);
+  const pillOk = JSON.stringify(got.zh.map(x => x.w).slice(0, zhOnly.length)) === JSON.stringify(zhOnly.slice(0, got.zh.length))
+    && JSON.stringify(got.en.map(x => x.w).slice(0, enOnly.length)) === JSON.stringify(enOnly.slice(0, got.en.length));
+  const perPerson = wt.people.map((p, i) => {
+    const tr = T.by[p].slice(0, 10).map(x => x.key);
+    const g10 = (got.by[i] || []).slice(0, 10).map(x => keyOf(x.w));
+    return { p, prec10: g10.filter(k => tr.includes(k)).length / 10, ordered: nonIncreasing(got.by[i] || []), top: (got.by[i] || []).slice(0, 6).map(x => `${x.w} ${x.n}`) };
+  });
+  summary.m19_most_said = {
+    top: got.all.slice(0, 24).map(x => `${x.w} ${x.n}`), truth: T.all.slice(0, 24).map(x => `${x.word} ${x.n}`),
+    p20, countErr, frags, junk, famRows, pillOk, perPerson,
+  };
+  check('M19 most said: the list is in count order (engine and Numbers board)', nonIncreasing(got.all) && nonIncreasing(got.board) && got.all.length >= 30, JSON.stringify(summary.m19_most_said.top));
+  check('M19 most said: Chinese and English in one list, the right top 20 (≥ 90 %)', p20 >= 0.9 && zhOnly.length >= 8 && enOnly.length >= 8, JSON.stringify({ p20, top: summary.m19_most_said.top, truth: summary.m19_most_said.truth }));
+  check('M19 most said: each count is the number of messages (±3 %)', countErr.length === 0, JSON.stringify(countErr));
+  check('M19 most said: 3- and 4-character words whole, no pieces of them', frags.length === 0 && ['马拉松', '红糖姜茶', '晚安胖胖', '小土豆'].every(w => got.all.some(x => x.w === w)), JSON.stringify(frags));
+  check('M19 most said: no grammar words, single characters, laughs or numbers', junk.length === 0, JSON.stringify(junk));
+  check('M19 most said: English forms are one word, shown as said most', famOk, JSON.stringify(famRows));
+  check('M19 most said: the 中文 / English pills only filter the same list', pillOk, JSON.stringify({ zh: got.zh.slice(0, 8).map(x => x.w), en: got.en.slice(0, 8).map(x => x.w) }));
+  check('M19 most said: each person\'s list is theirs, in count order (≥ 90 % of the top 10)', perPerson.every(p => p.ordered && p.prec10 >= 0.9), JSON.stringify(perPerson));
 }
 
 summary.m10_net = net.length;

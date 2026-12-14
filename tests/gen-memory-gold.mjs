@@ -411,6 +411,132 @@ export function generateLongGold(copies = 10, seed = 20261204) {
   return { name: 'gold-25-years', text: out.join('\n') + '\n', messageCount: out.length, bounds };
 }
 
+/* ---- "What you say most" with a known answer (2026-12-14) ----
+   Lai: one list, Chinese and English together, strictly by how many messages
+   say each word, like the app Lai used before. Every message is put together
+   from known pieces, so the right list is exactly known: content words of
+   2–4 characters (with coinages no dictionary holds: 阿胖, 夜跑, 配速, 小土豆,
+   晚安胖胖), English words in several forms (finished / finish / finishing),
+   grammar words, single characters and particles, laughs and numbers in
+   between. The truth is each content word's number of messages (all, and per
+   person); English forms count as one word shown in its most common form. */
+export const WORD_TRUTH_VOCAB = [
+  // order = intended rank; weights fall off like a Zipf law, languages mixed
+  '吃饭', 'dinner', '周末', 'coffee', '马拉松', '#finish', '红糖姜茶', '#cat', '下班', 'movie',
+  '晚安胖胖', '#meeting', '阿胖', 'weekend', '拉面店', '#cook', '电影', 'train', '好久不见', 'office',
+  '咖啡', 'ramen', '新干线', 'tired', '外卖', 'lunch', '不好意思', '夜跑', '加班', 'umbrella',
+  '逛街', 'bakery', '宝宝', 'laptop', '地铁', '火锅', '奶茶店', '小土豆', '配速', '睡觉',
+];
+const WORD_TRUTH_FAMILIES = {
+  '#finish': [['finished', 0.5], ['finish', 0.3], ['finishing', 0.2]],
+  '#cat': [['cat', 0.6], ['cats', 0.4]],
+  '#meeting': [['meeting', 0.7], ['meetings', 0.3]],
+  '#cook': [['cooking', 0.45], ['cooked', 0.35], ['cook', 0.2]],
+};
+export const WORD_TRUTH_GRAMMAR = {
+  zh: ['我们', '你们', '这个', '那个', '什么', '自己', '但是', '而且', '一个', '可以', '因为', '所以', '就是', '还是'],
+  en: ['the', 'and', 'you', 'we', 'it', 'is', 'to', 'that', 'this', 'was', 'are', 'have', 'will', 'can', 'just', 'so', 'of', 'for', 'with'],
+  chars: ['去', '看', '吃', '想', '说', '了', '的', '吗', '呢', '吧', '啊'],
+  laughs: ['哈哈哈', '哈哈', 'haha', 'hahaha', 'lol'],
+  numbers: ['3点', '10 km', '2024'],
+};
+export function generateWordTruth(seed = 4242, total = 3000) {
+  const rnd = mulberry32(seed);
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const A = 'Mei Ling', B = 'Alex Tan';
+  const isHan = s => /\p{Script=Han}/u.test(s);
+  const V = WORD_TRUTH_VOCAB;
+  const wts = V.map((_, i) => 1 / Math.pow(i + 3, 0.9));
+  const wSum = wts.reduce((s, x) => s + x, 0);
+  const draw = () => {
+    let u = rnd() * wSum;
+    for (let i = 0; i < V.length; i++) { u -= wts[i]; if (u <= 0) return V[i]; }
+    return V[V.length - 1];
+  };
+  const surface = key => {
+    const fam = WORD_TRUTH_FAMILIES[key];
+    if (!fam) return key;
+    let u = rnd();
+    for (const [f, p] of fam) { u -= p; if (u <= 0) return f; }
+    return fam[fam.length - 1][0];
+  };
+  const G = WORD_TRUTH_GRAMMAR;
+  const VERB = ['去', '看', '吃', '想', '说'];
+  const END = ['了', '的', '吗', '呢', '吧', '啊'];
+  const rows = [];
+  const startDay = dayNoOf(2024, 1, 1);
+  for (let i = 0; i < total; i++) {
+    const dn = startDay + Math.floor(i * 700 / total);
+    const dt = new Date(dn * 86400000);
+    const d = new Date(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 8 + (i % 14), (i * 7) % 60, i % 60);
+    // 阿胖 is mostly Alex's word, 宝宝 mostly Mei Ling's: per-person lists differ
+    const keys = [draw()];
+    if (rnd() < 0.5) { const k2 = draw(); if (k2 !== keys[0]) keys.push(k2); }
+    let who = rnd() < 0.5 ? A : B;
+    if (keys.includes('阿胖')) who = rnd() < 0.85 ? B : A;
+    if (keys.includes('宝宝')) who = rnd() < 0.85 ? A : B;
+    const zhFrame = isHan(keys[0]) || (keys[0][0] !== '#' && rnd() < 0.15);
+    const parts = [];   // [text, isHan]
+    for (let j = 0; j < keys.length; j++) {
+      const s = surface(keys[j]);
+      if (zhFrame) {
+        if (rnd() < 0.55) parts.push([pick(G.zh), true]);
+        if (rnd() < 0.45) parts.push([pick(VERB), true]);
+        parts.push([s, isHan(s)]);
+        if (rnd() < 0.4) parts.push([pick(END), true]);
+      } else {
+        if (rnd() < 0.7) parts.push([pick(G.en), false]);
+        parts.push([s, isHan(s)]);
+        if (rnd() < 0.6) parts.push([pick(G.en), false]);
+      }
+    }
+    if (rnd() < 0.08) parts.push([pick(G.laughs), isHan(G.laughs[0])]);
+    if (rnd() < 0.05) parts.push([pick(G.numbers), false]);
+    // Han next to Han is written together; anything Latin gets spaces
+    let text = '';
+    for (let j = 0; j < parts.length; j++) {
+      const [p, h] = parts[j];
+      if (j > 0 && !(h && parts[j - 1][1])) text += ' ';
+      text += p;
+    }
+    rows.push({ d, who, text, keys });
+  }
+  // the truth: messages per content word (a family counts once per message)
+  const all = {}, by = { [A]: {}, [B]: {} }, formN = {};
+  for (const r of rows) {
+    for (const k of new Set(r.keys)) {
+      all[k] = (all[k] || 0) + 1;
+      by[r.who][k] = (by[r.who][k] || 0) + 1;
+    }
+  }
+  for (const r of rows) for (const m of r.text.toLowerCase().match(/[a-z]+/g) || []) formN[m] = (formN[m] || 0) + 1;
+  const families = {};
+  for (const [key, fam] of Object.entries(WORD_TRUTH_FAMILIES)) {
+    const forms = fam.map(f => f[0]);
+    const display = forms.slice().sort((x, y) => (formN[y] || 0) - (formN[x] || 0))[0];
+    families[key] = { forms, display };
+  }
+  const shown = k => (families[k] ? families[k].display : k);
+  const rank = obj => Object.entries(obj).map(([k, n]) => ({ key: k, word: shown(k), n })).sort((x, y) => y.n - x.n);
+  // fragments: every 2–3-character piece of a Chinese content word that is not itself one
+  const fragments = new Set();
+  for (const w of V) {
+    if (!isHan(w)) continue;
+    for (let a = 0; a < w.length; a++) for (let b = a + 2; b <= w.length; b++) {
+      const s = w.slice(a, b);
+      if (s !== w && !V.includes(s)) fragments.add(s);
+    }
+  }
+  rows.sort((x, y) => x.d - y.d);
+  return {
+    name: 'word-truth',
+    text: rows.map(r => fmtLine(r.d, r.who, r.text)).join('\n') + '\n',
+    messageCount: rows.length,
+    people: [A, B],
+    truth: { all: rank(all), by: { [A]: rank(by[A]), [B]: rank(by[B]) }, families, fragments: [...fragments] },
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);

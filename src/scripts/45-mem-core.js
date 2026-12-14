@@ -2492,7 +2492,7 @@ function _memCoreRun(input, onProgress) {
       id, key: w, head, lang: lg,
       df: [dfAll[id], dfBy3[0][id], dfBy3[1][id], dfBy3[2][id]],
       months: monthsSeen[id], firstMsg: firstMsg[id],
-      even: ev, rankScore: dfAll[id] * Math.sqrt(Math.max(0.05, ev)),
+      even: ev, rankScore: dfAll[id],
       z, lift, rare, coined: coinedSet.has(w), wordIn: !!wordIn[id],
       topWho, topWhoPct: dfAll[id] > 0 ? Math.round((topWhoN / dfAll[id]) * 100) : 0,
       vars: sh ? sh.vars : null, apart: sh ? sh.apart : null,
@@ -3184,6 +3184,11 @@ function _mcBuildView(raw, hidden) {
   const why = item => _mcFormatWhy(item, raw.shownNames);
 
   // Query: words({ person: -1..2, year, lang: 'all'|'zh'|'en', k })
+  // What is said most (2026-12-14, Lai): one list, Chinese and English
+  // together, strictly by the number of messages that say each word — no
+  // language quota, no evenness discount; the 中文 / English pills only
+  // filter that same list. O(P log P) for the P pooled words.
+  const inLang = (it, lang) => lang === 'zh' ? (it.lang === 1 || it.lang === 4) : lang === 'en' ? it.lang === 2 : true;
   const wordsFn = (opts = {}) => {
     const { person = -1, year = null, lang = 'all', k = 80 } = opts;
     if (year != null) {
@@ -3191,22 +3196,17 @@ function _mcBuildView(raw, hidden) {
         return wordsFn({ lang, k }).map(w => ({ key: w.key, text: w.head, lang: w.lang, n: w.count }));
       }
       const yList = (raw.yearWords && raw.yearWords[String(year)]) || [];
-      const clean = yList.filter(it => !isHiddenItem(it));
-      return _mcBalanceByLang(clean, raw.langTokens, k, lang);
+      return yList.filter(it => !isHiddenItem(it) && inLang(it, lang)).slice(0, k);
     }
     const gi = person >= 0 && person < 3 ? person + 1 : 0;
     const minC = gi ? 2 : 3;
     const cands = [];
     for (const w of raw.wordPool) {
-      if (w.wordIn || w.df[gi] < minC || isHiddenItem(w)) continue;
-      cands.push(Object.assign({}, w, {
-        count: w.df[gi],
-        rankScore: w.df[gi] * Math.sqrt(Math.max(0.05, w.even)),
-        why: why(w),
-      }));
+      if (w.wordIn || w.df[gi] < minC || isHiddenItem(w) || !inLang(w, lang)) continue;
+      cands.push(Object.assign({}, w, { count: w.df[gi], rankScore: w.df[gi], why: why(w) }));
     }
-    cands.sort((a, b) => b.rankScore - a.rankScore || (a.head < b.head ? -1 : 1));
-    return _mcBalanceByLang(cands, raw.langTokens, k, lang);
+    cands.sort((a, b) => b.count - a.count || (a.head < b.head ? -1 : 1));
+    return cands.slice(0, k);
   };
 
   // Query: phrases({ mode: 'salient'|'frequent', person, lang, k })
@@ -3282,8 +3282,10 @@ function _mcBuildView(raw, hidden) {
       picked.push(x);
       items.push(x);
     }
-    items.sort((a, b) => b.wScore - a.wScore);
-    return _mcBalanceByLang(items, raw.langTokens, k, lang);
+    // What is said most is in count order, both languages in one list; the
+    // pills only filter it (2026-12-14). wScore still chooses which phrases
+    // and families are worth showing above; it no longer orders them.
+    return items.filter(it => inLang(it, lang)).sort((a, b) => b.count - a.count || b.wScore - a.wScore).slice(0, k);
   };
 
   // Query: topics(range = [fromDay, toDay], k, modelArg) — what a stretch of
