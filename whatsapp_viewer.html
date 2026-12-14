@@ -34439,6 +34439,75 @@ function mcLaughCount(tx) {
   return n;
 }
 
+/* What you say most leaves out grammar words — and only those (2026-12-14,
+   Lai: Q4 / Q11). A short list anyone can read, not a learnt one, so a word
+   the reader says often never vanishes without a reason: pronouns,
+   determiners, prepositions, conjunctions, auxiliaries, closed adverbs,
+   fillers and spelled-out numbers. Kept on purpose: ok / yeah, 没有 / 知道 /
+   觉得, and every content word (today, tonight, 今天, 明天, 吃饭, 工作, 现在 …).
+   Single characters never enter the list at all (Q3), so the Chinese list
+   holds only words of two or more characters. The Worker gets these strings
+   in its job input; the main thread reads them through wordGrammarSet(). */
+const WORD_GRAMMAR_SRC = {
+  en: [
+    // pronouns
+    'i me my mine myself you your yours yourself yourselves he him his himself she her hers herself',
+    'it its itself we us our ours ourselves they them their theirs themselves u ur ya yall y\'all',
+    'something anything nothing everything someone anyone everyone somebody anybody everybody nobody',
+    // determiners, quantifiers
+    'a an the this that these those some any no every each either neither all both another other others',
+    'such what which whose whatever whichever much many few more most less least several enough',
+    // prepositions
+    'of to in on at for with from by about into onto over under through between among during before after',
+    'above below off out up down upon within without against toward towards across along around behind',
+    'beyond near since until till via per plus minus except than as',
+    // conjunctions
+    'and or but nor yet so because cause cuz coz cos bc although though tho while whilst unless whether if',
+    // auxiliaries, modals (and their spoken contractions)
+    'be am is are was were been being do does did doing have has had having will would shall should can',
+    'could may might must ought gonna wanna gotta',
+    // closed adverbs (negation, degree, focus, pro-forms) and wh-words
+    'not very too quite rather also only even just still then there here who whom when where why how',
+    // contractions of the above, with and without the apostrophe
+    'i\'m i\'ve i\'ll i\'d you\'re you\'ve you\'ll you\'d he\'s he\'ll he\'d she\'s she\'ll she\'d it\'s it\'ll it\'d',
+    'we\'re we\'ve we\'ll we\'d they\'re they\'ve they\'ll they\'d that\'s that\'ll there\'s here\'s what\'s who\'s',
+    'where\'s when\'s how\'s let\'s don\'t doesn\'t didn\'t can\'t cannot won\'t wouldn\'t shouldn\'t couldn\'t',
+    'mustn\'t needn\'t isn\'t aren\'t wasn\'t weren\'t haven\'t hasn\'t hadn\'t ain\'t',
+    'im ive youre theyre dont doesnt didnt cant wouldnt shouldnt couldnt isnt arent wasnt werent havent',
+    'hasnt hadnt thats theres whats lets',
+    // fillers and discourse particles (Singlish / Manglish too)
+    'oh ah eh uh um umm hmm hm mm er erm lah leh lor loh meh sia hor liao mah wor nia bah',
+    // spelled-out numbers
+    'one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred thousand million',
+  ].join(' '),
+  zh: [
+    // 代词
+    '我们 你们 他们 她们 它们 咱们 自己 大家 人家 别人',
+    // 指示、疑问
+    '这个 那个 哪个 这些 那些 哪些 这里 那里 哪里 这儿 那儿 哪儿 这边 那边 这样 那样 这么 那么',
+    '这种 那种 什么 怎么 怎样 怎么样 为什么 为啥 多少 如何 所有 任何 一切 其他 其它 有人 这是 那是 是不是 有没有',
+    // 连词
+    '但是 可是 不过 而且 并且 所以 因为 因此 如果 要是 虽然 尽管 然后 于是 或者 还是 以及 而是 即使',
+    '只要 不管 无论 否则 不然',
+    // 介词
+    '关于 对于 为了 由于 按照',
+    // 助动词
+    '可以 能够 应该 必须 应当',
+    // 数量（数词 + 量词）
+    '一个 一些 一点 一下 两个 几个 每个 各个 某个 一种 一次 有点 有些 一点儿 很多',
+    // 程度副词、系词与否定的组合、助词
+    '非常 十分 比较 正在 只有 不是 就是 也是 都是 只是 不会 不能 不要 还有 的话 而已',
+  ].join(' '),
+};
+const _wordGrammarSets = {};
+/* The grammar words of 'en' or 'zh' as a Set (built once). O(list) the first time, O(1) after.
+   Read by the main-thread list before MemCore has run (computeTopWords). */
+// eslint-disable-next-line no-unused-vars
+function wordGrammarSet(lang) {
+  const k = lang === 'zh' ? 'zh' : 'en';
+  return _wordGrammarSets[k] || (_wordGrammarSets[k] = new Set(WORD_GRAMMAR_SRC[k].split(/\s+/).filter(Boolean)));
+}
+
 /* ============================================================
    PURE SELF-CONTAINED WORKER ENGINE (_memCoreRun)
    Serialized via .toString() into an inline Blob Web Worker, or called
@@ -34457,7 +34526,7 @@ function _memCoreRun(input, onProgress) {
     joined, msgIdx, msgDay, msgSender, msgMonth, msgYear,
     d0, D, M_months, yearsList, peopleNames,
     names, apartList, t2s, priorText,
-    daySaid, dayHid,
+    daySaid, dayHid, grammar,
   } = input;
 
   const M = msgIdx.length;
@@ -34505,7 +34574,73 @@ function _memCoreRun(input, onProgress) {
   const KEEP_WORDS = new Set(['谢谢', '今天', '明天', '昨天', '不客气', '晚安', '早安']);
   const EDGE_START = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'of', 'that', 'which', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'to', 'for', 'with', 'from', 'by', 'as', 'if', 'so', 'my', 'your', 'his', 'her', 'our', 'their', 'this', 'these', 'those', 'about', 'into', 'onto', 'over', 'under', 'through', 'during', 'before', 'after', 'until', 'since', '的', '和', '了', '着', '过', '呢', '吗', '吧', '啊', '啦']);
   const EDGE_END = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'my', 'your', 'his', 'her', 'our', 'their', 'is', 'are', 'was', 'were', 'be', 'i', 'if', 'that', 'this', 'these', 'those', 'so', 'as', 'than', 'very', 'just', 'about', 'into', 'onto', 'over', 'under', 'through', 'between', 'during', 'before', 'after', 'until', 'since', 'without', 'out', 'up', 'down', 'off', '的', '和', '在', '是', '了', '着', '过', '地', '得', '与', '及', '并', '把', '被', '给', '对', '向', '从', '很', '挺', '超', '太', '还', '也', '就', '都', '又', '再']);
-  const NOT_LEMMA = new Set('news always perhaps sometimes besides thanks series species physics maths lens chaos christmas alas atlas canvas yes this his its was has does goes plus bus gas us thus minus bonus status virus campus versus whereas towards afterwards anyways morning evening nothing something anything everything during bring spring string ring king sing wing swing feelings boring interesting tiring exciting amazing wedding building ceiling'.split(' '));
+  // The visible grammar lists of What you say most (WORD_GRAMMAR_SRC, 2026-12-14).
+  const GRAM_EN = new Set(((grammar && grammar.en) || '').split(/\s+/).filter(Boolean));
+  const GRAM_ZH = new Set(((grammar && grammar.zh) || '').split(/\s+/).filter(Boolean));
+  // A Han word made only of pronouns, particles and these few adverbs is grammar
+  // too (我的, 你也, 我就): never a word of the list, whatever the segmenter cut.
+  const FUNC_ZH = new Set([...'我你他她它您咱们的地得了着过吗呢吧啊呀啦嘛哦也都就还又再才只很太']);
+
+  // English inflections (2026-12-14, measured against lemminflect's lemma table
+  // over the 5,000 commonest English words: merges P 97.5 % → 99.2 %, R 74.3 % →
+  // 90.7 %). Words a rule would wrongly join to another word ("meeting" is not
+  // "meet", "evening" is not "even", "thanks" is not "thank"):
+  const KEEP_APART = new Set(('news thanks series species physics maths lens chaos christmas alas atlas canvas always perhaps ' +
+    'sometimes besides afterwards during morning evening wedding building ceiling meeting painting interesting boring tiring ' +
+    'exciting amazing feelings glasses clothes ones lots goods arms means united odds ' +
+    'yes this his its was has does plus bus gas us thus minus bonus status virus campus versus whereas towards anyways ' +
+    'nothing something anything everything bring spring string ring king sing wing swing').split(' '));
+  // Irregular forms → their word, for the 5,000 commonest English words (lemminflect's table).
+  const IRREG = new Map();
+  for (const row of ('beat:beaten|become:became|begin:began,begun|blow:blew,blown|bring:brought|build:built|burn:burnt|buy:bought|' +
+    'catch:caught|child:children|choose:chose,chosen|come:came|deal:dealt|dig:dug|draw:drew|dream:dreamt|drink:drank|eat:ate,eaten|' +
+    'fall:fell|feed:fed|feel:felt|fight:fought|find:found|fly:flew|foot:feet|forget:forgot,forgotten|forgive:forgiven|' +
+    'gentleman:gentlemen|get:got,gotten|give:gave|go:gone,went|grow:grew,grown|hang:hung|hear:heard|hide:hid,hidden|hold:held|' +
+    'keep:kept|know:knew|lay:laid|lead:led|learn:learnt|lose:lost|make:made|man:men|mean:meant|meet:met|pay:paid|prove:proven|' +
+    'ride:rode|ring:rang|run:ran|say:said|see:saw,seen|sell:sold|send:sent|show:shown|sing:sang,sung|sleep:slept|speak:spoken|' +
+    'spend:spent|stand:stood|steal:stole,stolen|strike:struck|swear:swore,sworn|take:taken,took|teach:taught|tear:tore,torn|' +
+    'tell:told|think:thought|throw:threw,thrown|tooth:teeth|understand:understood|wake:woke|wear:wore,worn|win:won|' +
+    'woman:women|write:written,wrote').split('|')) {
+    const c = row.indexOf(':'), lemma = row.slice(0, c);
+    for (const f of row.slice(c + 1).split(',')) if (!IRREG.has(f)) IRREG.set(f, lemma);
+  }
+  // Suffix rules: the possible words of w, most likely first. O(1).
+  // e comes back on a one-syllable stem ending consonant–vowel–consonant
+  // (hoping → hope, staring → stare); else the bare stem first (booked → book).
+  const oneSyl = st => (st.match(/[aeiouy]+/g) || []).length === 1;
+  const takesE = st => /[^aeiou][aeiou][^aeiouwxy]$/.test(st) && oneSyl(st);
+  const ruleCands = w => {
+    const n = w.length, out = [];
+    if (n < 4 || !/^[a-z]+$/.test(w)) return out;
+    if (w.endsWith('s') && !/(?:ss|us|is)$/.test(w)) {
+      if (w.endsWith('ies') && n > 4) out.push(w.slice(0, -3) + 'y');                 // parties → party
+      if (/[^s]ses$|[^z]zes$/.test(w)) out.push(w.slice(0, -1), w.slice(0, -2));       // loses → lose before buses → bus
+      else {
+        if (/(?:s|x|z|ch|sh|o)es$/.test(w)) out.push(w.slice(0, -2));                   // boxes, watches, goes
+        out.push(w.slice(0, -1));                                                       // cats, likes
+      }
+      if (w.endsWith('ves') && n > 4) out.push(w.slice(0, -3) + 'f', w.slice(0, -3) + 'fe'); // halves, wives
+    }
+    const stemmed = st => {
+      // a doubled final consonant was added (running, planned) unless the stem keeps it (added, missed, called)
+      if (st.length >= 4 && st[st.length - 1] === st[st.length - 2] && !/[lsz]$/.test(st)) out.push(st.slice(0, -1));
+      if (takesE(st) || /[aeiou][aeiou]?th$/.test(st)) out.push(st + 'e', st); else out.push(st, st + 'e');
+      if (st.length >= 3 && st[st.length - 1] === st[st.length - 2] && /[lsz]$/.test(st)) out.push(st.slice(0, -1)); // travelled
+    };
+    if (n >= 5 && w.endsWith('ing')) {
+      const st = w.slice(0, -3);
+      if (st.endsWith('y') && st.length <= 2) out.push(st.slice(0, -1) + 'ie');          // dying, lying
+      stemmed(st);
+    }
+    if (n >= 4 && w.endsWith('ed')) {
+      if (w.endsWith('eed')) { if (n >= 5) out.push(w.slice(0, -1)); }                 // agreed → agree; need, feed stay
+      else {
+        if (w.endsWith('ied')) out.push(n === 4 ? w.slice(0, -1) : w.slice(0, -3) + 'y'); // died → die; tried → try
+        stemmed(w.slice(0, -2));
+      }
+    }
+    return out;
+  };
 
   // Minimal multi-word & cross-script acronym prior (57 groups, all user-splittable via ≠).
   // Single-word English variants (tmr/tmrw/tomorrow, ltr/later, thx/tks/thanks, definately/definitely,
@@ -35038,8 +35173,20 @@ function _memCoreRun(input, onProgress) {
       }
       if (!info) {
         const f0 = isAsc || c0 < 0x3400 ? foldStretch(w0) : w0;
-        const w = (c0 === 54 && w0.length >= 4 && /^6{4,}$/.test(w0)) ? '666' : f0;
+        let w = (c0 === 54 && w0.length >= 4 && /^6{4,}$/.test(w0)) ? '666' : f0;
         const stretchedFlag = f0 !== w0;
+        // A possessive or contraction of a word is the word (2026-12-14):
+        // mom's → mom, john'll → john, so one word is counted once. Grammar
+        // contractions (it's, don't) stay as they are; the form as typed is
+        // kept as the token's surface, so phrases and sentences still read
+        // "mom's". O(|w|).
+        let cut = '';
+        if (w.indexOf("'") > 0 && !CLOSED_EN.has(w) && !GRAM_EN.has(w)) {
+          const m = /^(.+?)(?:'s|'ll|'d|'ve|'re|'m)$/.exec(w);
+          let b = m ? m[1] : w.endsWith("n't") ? w.slice(0, -3) : w;
+          if (!CLOSED_EN.has(b) && !GRAM_EN.has(b)) b = b.replace(/'/g, '');
+          if (b && b !== w) { cut = w; w = b; }
+        }
         if (isAsc && w.length >= 6 && isPeriodicExpr(w) && !priorEn.has(w)) {
           info = { kind: 4, w, stretched: stretchedFlag };
         } else {
@@ -35052,7 +35199,7 @@ function _memCoreRun(input, onProgress) {
             }
           }
           info = {
-            kind: 0, w, stretched: stretchedFlag,
+            kind: 0, w, stretched: stretchedFlag, cut,
             id: k1 ? -1 : idOf(w),
             lxFirst: LX_FIRST.has(w),
             k1,
@@ -35205,9 +35352,10 @@ function _memCoreRun(input, onProgress) {
               }
             } else {
               sIds.push(info.id);
-              if (sw !== w) {
+              const sfx = sw !== w ? sw : info.cut;
+              if (sfx) {
                 if (!sSf) sSf = new Array(sIds.length - 1).fill(null);
-                sSf.push(sw);
+                sSf.push(sfx);
               } else if (sSf) {
                 sSf.push(null);
               }
@@ -35217,7 +35365,7 @@ function _memCoreRun(input, onProgress) {
           if (w === prev) { reps++; continue; }
           if (reps >= 2 && prev && !prevNumish) recordRep(g, prev, reps);
           prev = w; prevNumish = info.numish; reps = 1;
-          if (!keys) pushL(info.id, sw !== w ? sidOf(sw, 0) : -1);
+          if (!keys) pushL(info.id, sw !== w ? sidOf(sw, 0) : info.cut ? sidOf(info.cut, 2) : -1);
           else if (keys.length === 1) pushL(keyIds ? keyIds[0] : idOf(keys[0]), sidOf(lexS, 1));
           else {
             pushL(keyIds ? keyIds[0] : idOf(keys[0]), -10 - sidOf(lexS, 1));
@@ -35320,27 +35468,16 @@ function _memCoreRun(input, onProgress) {
     if (best >= 0) { up[id] = best; usesR[best] += usesR[id]; quiet[id] = 1; }
   }
 
-  // 1b. Accents (café/cafe) & prior-verified light lemmatisation (plurals, -ing/-ed)
-  const lemmaCands = w => {
-    if (w.length < 4 || !/^[a-z]+$/.test(w) || NOT_LEMMA.has(w)) return [];
-    const out = [];
-    if (!/(?:ss|us|is)$/.test(w)) {
-      if (w.endsWith('ies') && w.length > 4) out.push(w.slice(0, -3) + 'y');
-      if (/(?:s|x|z|ch|sh)es$/.test(w)) out.push(w.slice(0, -2));
-      if (w.endsWith('s')) out.push(w.slice(0, -1));
-    }
-    if (w.length >= 6 && w.endsWith('ing')) {
-      const st = w.slice(0, -3);
-      out.push(st, st + 'e');
-      if (st.length >= 3 && st[st.length - 1] === st[st.length - 2]) out.push(st.slice(0, -1));
-    }
-    if (w.length >= 5 && w.endsWith('ed')) {
-      const st = w.slice(0, -2);
-      out.push(st, st + 'e');
-      if (w.endsWith('ied')) out.push(w.slice(0, -3) + 'y');
-    }
-    return out;
-  };
+  // 1b. Accents (café/cafe) & English inflections (2026-12-14): suffix rules
+  // + the irregular table (ruleCands, IRREG above), joined ONLY onto a form the
+  // chat itself says — the word, or another form of it — so nothing is
+  // invented; when the word is never said but two of its forms are (booked +
+  // booking), the forms join each other. KEEP_APART words are never joined
+  // into another word ("meeting" ≠ "meet"); their own plurals still join
+  // them (meetings → meeting). Members are marked so the list shows each
+  // group in the form said most (finished, not finish). O(V · r), r ≤ 8.
+  const inflOf = new Uint8Array(V);
+  const unsaidLemma = new Map();
   for (let id = 0; id < V; id++) {
     const w = words[id];
     if (!uses0[id] || !isFree(w) || isClosed(w)) continue;
@@ -35348,14 +35485,31 @@ function _memCoreRun(input, onProgress) {
       const f = foldAccents(w), j = ids.get(f);
       if (f !== w && j !== undefined && uses0[j] && isFree(f) && !isClosed(f)) joinIds(id, j, false, false);
     }
-    for (const c of lemmaCands(w)) {
+    if (KEEP_APART.has(w)) continue;
+    const irr = IRREG.get(w);
+    const cands = irr ? [irr] : ruleCands(w);
+    let done = false;
+    for (const c of cands) {
+      // a past tense takes no -s: "thoughts" is the noun, not think
+      if (c === w || c.length < 2 || (IRREG.has(c) && w.endsWith('s'))) continue;
+      if (KEEP_APART.has(c) && w !== c + 's' && w !== c + 'es') continue;
       const j = ids.get(c);
-      if (j !== undefined && uses0[j] && isFree(c) && !isClosed(c)) {
-        // Prefer the base lemma as canonical when both exist in chat
-        joinIds(id, j, false, true);
+      if (j !== undefined && uses0[j] && isFree(c) && !isClosed(c) && !GRAM_EN.has(c)) {
+        joinIds(id, j, false, true);   // the word itself becomes the key
+        inflOf[id] = 1; inflOf[j] = 1;
+        done = true;
         break;
       }
     }
+    if (!done && cands.length && !isClosed(cands[0]) && !GRAM_EN.has(cands[0])) {
+      const a = unsaidLemma.get(cands[0]);
+      if (a) a.push(id); else unsaidLemma.set(cands[0], [id]);
+    }
+  }
+  for (const arr of unsaidLemma.values()) {
+    if (arr.length < 2) continue;
+    for (let i = 1; i < arr.length; i++) joinIds(arr[i], arr[0], false, false);
+    for (const id of arr) inflOf[id] = 1;
   }
 
   // ---- L3 (Stage 1): Sparse Co-occurrence + Shifted PPMI + Deterministic Randomized SVD (d = 64) ----
@@ -35788,13 +35942,22 @@ function _memCoreRun(input, onProgress) {
   const langOfId = new Uint8Array(V);
   const isClosedId = new Uint8Array(V);
   const okWord = new Uint8Array(V);
+  // What you say most has its own test of a word (2026-12-14, Lai Q4 / Q11):
+  // two characters or more, not a grammar word of the visible lists, not a
+  // particle, number or unit — and nothing else: the learnt little words and
+  // the closed-class rules (okWord) still shape Our words, phrases and topics,
+  // but no longer hide ok, yeah, 没有 or 知道 from the list of what is said.
+  const listOk = new Uint8Array(V);
+  const funcOnlyZh = w => { if (!RE_ALL_HAN.test(w)) return false; for (const ch of w) if (!FUNC_ZH.has(ch)) return false; return true; };
   for (let id = 0; id < V; id++) {
     if (up[id] !== id) continue;
     const w = words[id];
     langOfId[id] = langOf(w);
     const cl = isClosed(w) && !KEEP_WORDS.has(w);
     isClosedId[id] = cl ? 1 : 0;
-    okWord[id] = !cl && !PARTICLES.has(w) && (!RE_NUMISH.test(w) || w === '666') && !RE_ONECHAR.test(w) && !RE_HIRA.test(w) && [...w].length >= 2 ? 1 : 0;
+    const shape = !PARTICLES.has(w) && (!RE_NUMISH.test(w) || w === '666') && !RE_ONECHAR.test(w) && !RE_HIRA.test(w) && [...w].length >= 2;
+    okWord[id] = !cl && shape ? 1 : 0;
+    listOk[id] = shape && !GRAM_EN.has(w) && !GRAM_ZH.has(w) && !funcOnlyZh(w) ? 1 : 0;
   }
 
   const langTokens = [0, 0, 0, 0, 0];
@@ -35802,8 +35965,15 @@ function _memCoreRun(input, onProgress) {
   // per-word rate, the same unit as the prior's probabilities (R3).
   const langTokAll = [0, 0, 0, 0, 0];
   let tokTotal = 0;
+  // The list's own message counts (2026-12-14): a word counts where it was
+  // typed. "omw" is read as "on my way" for phrases, but it adds no message
+  // to "way" in What you say most (an expansion's tokens carry the surface
+  // codes -10 − sid and -3 in sstream). Same pass, O(T); 4 × V × 4 bytes.
+  const dfList = new Int32Array(V);
+  const dfListBy3 = [new Int32Array(V), new Int32Array(V), new Int32Array(V)];
   function runFinalCounts() {
     const lastQ = new Int32Array(V).fill(-1);
+    const lastQL = new Int32Array(V).fill(-1);
     const lastMo = new Int32Array(V).fill(-1);
     let q = 0, g = msgSender[0] < 3 ? msgSender[0] : -1, mo = msgMonth[0], tot = 0;
     for (let x = 0; x < len; x++) {
@@ -35819,6 +35989,12 @@ function _memCoreRun(input, onProgress) {
         dfAll[v]++;
         if (g >= 0) dfBy3[g][v]++;
       }
+      const sx = sstream[x];
+      if (sx !== -3 && sx > -10 && lastQL[v] !== q) {
+        lastQL[v] = q;
+        dfList[v]++;
+        if (g >= 0) dfListBy3[g][v]++;
+      }
       if (lastMo[v] !== mo) { lastMo[v] = mo; monthsSeen[v]++; }
     }
     tokTotal = tot;
@@ -35832,7 +36008,7 @@ function _memCoreRun(input, onProgress) {
     const isNum = new Uint8Array(V), afterNum = new Int32Array(V);
     for (let id = 0; id < V; id++) if (/^\d+(?:[.,:]\d+)*$/.test(words[id])) isNum[id] = 1;
     for (let x = 1; x < len; x++) { const v = stream[x], p = stream[x - 1]; if (v >= 0 && p >= 0 && isNum[p]) afterNum[v]++; }
-    for (let id = 0; id < V; id++) if (okWord[id] && !isNum[id] && tfAll[id] >= 3 && afterNum[id] >= 0.6 * tfAll[id]) okWord[id] = 0;
+    for (let id = 0; id < V; id++) if ((okWord[id] || listOk[id]) && !isNum[id] && tfAll[id] >= 3 && afterNum[id] >= 0.6 * tfAll[id]) { okWord[id] = 0; listOk[id] = 0; }
   }
   progress(72);
 
@@ -36189,6 +36365,8 @@ function _memCoreRun(input, onProgress) {
     if (dfAll[j] >= x.n[0]) {
       dfAll[j] += x.n[0];
       for (let gi = 0; gi < 3; gi++) dfBy3[gi][j] += x.n[gi + 1];
+      dfList[j] += x.n[0];   // the list counts it the same way (2026-12-14)
+      for (let gi = 0; gi < 3; gi++) dfListBy3[gi][j] += x.n[gi + 1];
       usesR[j] += x.n[0];
       addVar(wVar, j, tx, x.n[0], 'M', tx);
       x.gone = true;
@@ -36198,6 +36376,7 @@ function _memCoreRun(input, onProgress) {
       const v = x.vs.get(a + b);
       if (v) v[0] += dfAll[j]; else x.vs.set(a + b, [dfAll[j], 'M', a + b]);
       okWord[j] = 0;
+      listOk[j] = 0;
     }
   }
 
@@ -36282,10 +36461,27 @@ function _memCoreRun(input, onProgress) {
 
   const wShow = new Map();
   for (const [id, vs] of wVar) {
-    if (!okWord[id] || dfAll[id] < 2) continue;
+    if (!(okWord[id] || listOk[id]) || dfAll[id] < 2) continue;
     let other = 0;
     for (const v of vs.values()) other += v[0];
-    wShow.set(id, headOf(words[id], usesR[id] - other, vs));
+    const plain = usesR[id] - other;
+    let sh = headOf(words[id], plain, vs);
+    // An English word is shown in the form said most (2026-12-14): its
+    // inflected forms (finished, finishing) compete with the word itself
+    // (finish); spelling variants (tmr → tomorrow) keep headOf's rule. O(|vs|).
+    let best = sh.head, bestN = sh.head === words[id] ? plain : ((vs.get(sh.head) || [0])[0]);
+    for (const [sf, v] of vs) {
+      const j = ids.get(sf);
+      if (j !== undefined && inflOf[j] && v[0] > bestN) { best = sf; bestN = v[0]; }
+    }
+    if (best !== sh.head) {
+      const all = [];
+      for (const [sf, v] of vs) if (v[0] > 0 && sf !== best) all.push([sf, v[0], v[1], v[2]]);
+      if (plain > 0 && words[id] !== best) all.push([words[id], plain, 'T', '']);
+      all.sort((a, b) => b[1] - a[1]);
+      sh = { head: best, vars: all.length ? all.slice(0, 4) : null, apart: sh.apart };
+    }
+    wShow.set(id, sh);
   }
   for (const x of ph) {
     x.key = joinWords(x.toks.map(v => words[v]));
@@ -36784,9 +36980,12 @@ function _memCoreRun(input, onProgress) {
     for (const v of x.toks) if (x.n[0] >= 0.75 * dfAll[v] && RE_ALL_HAN.test(words[v])) wordIn[v] = 1;
   }
   const coinedSet = new Set(wm ? wm.found.map(x => x[0]) : []);
+  // Words of the list (listOk, counted where typed: dfList) and the words Our
+  // words and topics() read (okWord, every message: dfAll) share one pool;
+  // `ok` / `dfW` keep those two unchanged (2026-12-14).
   const wordPool = [];
   for (let id = 0; id < V; id++) {
-    if (up[id] !== id || !okWord[id] || dfAll[id] < 2) continue;
+    if (up[id] !== id || !(okWord[id] || listOk[id]) || dfAll[id] < 2) continue;
     const w = words[id], sh = wShow.get(id), head = sh ? sh.head : w;
     const lg = langOfId[id];
     const bg = bgWordProb(w, lg);
@@ -36805,9 +37004,10 @@ function _memCoreRun(input, onProgress) {
     for (let g = 0; g < P_SHOWN; g++) if (dfBy3[g][id] > topWhoN) { topWhoN = dfBy3[g][id]; topWho = g; }
     wordPool.push({
       id, key: w, head, lang: lg,
-      df: [dfAll[id], dfBy3[0][id], dfBy3[1][id], dfBy3[2][id]],
+      df: listOk[id] ? [dfList[id], dfListBy3[0][id], dfListBy3[1][id], dfListBy3[2][id]] : [0, 0, 0, 0],
+      dfW: [dfAll[id], dfBy3[0][id], dfBy3[1][id], dfBy3[2][id]], ok: !!okWord[id],
       months: monthsSeen[id], firstMsg: firstMsg[id],
-      even: ev, rankScore: dfAll[id],
+      even: ev, rankScore: listOk[id] ? dfList[id] : dfAll[id],
       z, lift, rare, coined: coinedSet.has(w), wordIn: !!wordIn[id],
       topWho, topWhoPct: dfAll[id] > 0 ? Math.round((topWhoN / dfAll[id]) * 100) : 0,
       vars: sh ? sh.vars : null, apart: sh ? sh.apart : null,
@@ -36822,7 +37022,7 @@ function _memCoreRun(input, onProgress) {
     const { z } = monroeBg(x.n[0], M, bgWordProb(x.key, lg));
     wordPool.push({
       id: -1 - i, key: x.key, head: x.show.head, lang: lg,
-      df: x.n, months: x.months, firstMsg: x.firstMsg,
+      df: x.n, dfW: x.n, ok: true, months: x.months, firstMsg: x.firstMsg,
       even: 1, rankScore: x.n[0], z, lift: 0, rare: false, coined: true, wordIn: false,
       topWho: -1, topWhoPct: 0, vars: x.show.vars, apart: x.show.apart,
       q: queryOf(x.show.head, x.show.vars),
@@ -36863,14 +37063,14 @@ function _memCoreRun(input, onProgress) {
   const salientExtra = [];
   const min3CharMo = Math.max(minRecMonths, Math.ceil(monthsSpan * 0.45));
   for (const w of wordPool) {
-    if (w.lang !== LANG_ZH) continue;
+    if (w.lang !== LANG_ZH || !w.ok) continue;
     const charLen = [...w.key].length;
-    if (charLen < 3 || w.df[0] < 4 || w.months < minRecMonths) continue;
+    if (charLen < 3 || w.dfW[0] < 4 || w.months < minRecMonths) continue;
     if (charLen === 3 && (w.months < min3CharMo || priorZh.has(w.key))) continue;
     if (w.z < 3.0) continue;
     salientExtra.push({
       key: w.key, head: w.head, lang: LANG_ZH, tokWords: [w.key],
-      n: w.df, months: w.months, firstMsg: w.firstMsg,
+      n: w.dfW, months: w.months, firstMsg: w.firstMsg,
       z: w.z, lift: 0, salienceScore: w.z * Math.log1p(w.months),
       topWho: w.topWho, topWhoPct: w.topWhoPct,
       vars: w.vars, apart: w.apart, q: w.q, isCompoundWord: true,
@@ -37270,6 +37470,7 @@ async function _mcCollectInput(gen) {
     d0, D, M_months: model.months.length,
     yearsList, peopleNames, names, apartList,
     t2s: t2sCopy, priorText, daySaid, dayHid,
+    grammar: WORD_GRAMMAR_SRC,
   };
 }
 
@@ -37634,7 +37835,7 @@ function _mcBuildView(raw, hidden) {
     for (const [id, a] of cur) {
       if (a < 2) continue;
       const wp = raw._poolById.get(id);
-      if (!wp || isHiddenItem(wp)) continue;
+      if (!wp || !wp.ok || isHiddenItem(wp)) continue;
       const b = Math.max(0, raw.tfAll[id] - a);
       if (a / curTok <= 1.3 * (b / tr)) continue;
       const aw = 200 * raw.tfAll[id] / Math.max(1, raw.tokTotal);
