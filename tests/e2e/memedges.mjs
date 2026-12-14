@@ -558,7 +558,8 @@ console.log('\nX21  Chinese and English, with extra care');
   check('X21 the chat\'s own word 阿胖 (no dictionary has it) is a word (18), not a phrase', has(r.words, '阿胖', 18) && !row(r.phrases, '阿胖'), JSON.stringify([row(r.words, '阿胖'), r.phrases.map(x => x[0])]));
   check('X21 冇问题 is 没问题 (10); dbq is 对不起 (8); 謝謝 is 谢谢 (10)', has(r.words, '没问题', 10, ['冇问题']) && has(r.words, '对不起', 8, ['dbq']) && has(r.words, '谢谢', 10, ['謝謝']), JSON.stringify([row(r.words, '没问题'), row(r.words, '对不起'), row(r.words, '谢谢')]));
   check('X21 laughs: 哈哈 6, ｈａｈａ 4, 噗 4, 嘿嘿 6 = 20; 555, 呜呜 and huhu are crying, not laughs', r.laughs.n === 20 && !r.laughs.top.some(x => /555|呜|huhu/.test(x[0])), `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
-  check('X21 full-width ｏｋ is ok (a little word, not listed); "busy" is found inside Chinese (14)', !r.words.some(x => /ｏｋ|^ok$/.test(x[0])) && has(r.words, 'busy', 14), JSON.stringify(r.words.slice(0, 12)));
+  // 2026-12-14 (Lai, Q4): only grammar words leave What you say most, so ok is listed now
+  check('X21 full-width ｏｋ is ok (6, listed: not grammar); "busy" is found inside Chinese (14)', !r.words.some(x => /ｏｋ/.test(x[0])) && has(r.words, 'ok', 6) && has(r.words, 'busy', 14), JSON.stringify(r.words.slice(0, 12)));
   check('X21 666 and 66666 are one word, 666 (8), and never "stretched"', has(r.words, '666', 8) && !r.stretched.some(x => /6/.test(x[0])), JSON.stringify([row(r.words, '666'), r.stretched]));
   check('X21 yyds is a word; 3点 and 50块 are not', has(r.words, 'yyds', 6) && !r.words.some(x => /^(?:3|50|点|块)$/.test(x[0])), JSON.stringify(r.words.map(x => x[0])));
   check('X21 Manglish: walau / wah lau one word (12), tapau / dabao one (10); gtg is "got to go" (10)', has(r.words, 'walau', 12, ['wah lau']) && has(r.words, 'tapau', 10, ['dabao']) && has(r.sent, 'got to go', 10, ['gtg']), JSON.stringify([row(r.words, 'walau'), row(r.words, 'tapau'), row(r.sent, 'got to go')]));
