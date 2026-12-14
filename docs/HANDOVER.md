@@ -6,6 +6,60 @@ years from now with a different model.
 
 ---
 
+## 2026-12-14 · What you say most: count order, Chinese + English in one list, a measured word engine
+
+**Who / where:** Claude Code (cloud session) with five agents (two measuring forks, three
+porting forks in their own worktrees, merged here; then the `reviewer` agent), branch
+`claude/zen-cray-zfj320` (after `a766540`). Lai showed an Android stats app Lai had used before:
+its "commonly used words" were one list, Chinese and English mixed, by count — "你做的没有它好".
+A grill-me round settled the design (Q1 one list by count · Q2 count = messages · Q3 no single
+Chinese characters · Q4/Q11 a visible grammar list only · Q6 Our words unchanged · Q9 3–4-character
+words in the same list); then "查找最优的方法", "全部按照你最推荐的方法来做 然后使用agents",
+"全面升级所有的engine", "运行 3/4 个agents".
+
+**Done (LEGACY L-91 … L-93, DECISIONS three 2026-12-14 rows, MEMCORE_PLAN §7):**
+- **Count order everywhere (L-91):** words, frequent phrases, a person's and a year's words by
+  the number of messages that say them; one list; the 中文 / English pills only filter. Our
+  words keeps its language balance (it ranks what is distinctive, not counts).
+- **Chinese (L-92), chosen by measurement:** six methods on People's Daily (gold segmentation),
+  15k real reviews (vs jieba) and the gold chat. Lai's 1–4-character n-gram idea, made rigorous
+  (cohesion + freedom + keep longest), looked right on a top-60 list but scored F1 0.572 against
+  L0's 0.740; TopWORDS 0.547. Shipped: L0 + single-character merges + particle split (`hanCut`):
+  F1 0.754, verb + 了 in the gold top 60 7 → 0, coinages 10/10, no pieces.
+- **English (L-93):** visible grammar list `WORD_GRAMMAR_SRC` (315 EN / 113 ZH words, passed to
+  the Worker; `wordGrammarSet` on the main thread); `listOk` + `dfList` are the list's own words
+  and counts, so Our words / phrases / topics keep their inputs; inflection rules + 95 irregular
+  forms (P 99.2 %, R 90.7 % vs lemminflect), shown in the form said most (finished, cooking);
+  mom's → mom; "omw" adds no message to "way".
+- **Fallback** `computeTopWords` (only if the engine fails): same rules, same grammar list.
+- **Review (reviewer agent), fixed:** ≠ on a possessive, stems ≥ 3 letters (fred ≠ fr), unsaid-word
+  grouping only for verb forms (tires ≠ tired), everyday merges not called "your chat's own",
+  a year's words in the list's unit, the word pool kept as two sets (M15 had drifted 46.8 → 50.7;
+  now 46.6), 不得了 / 活着 / 来着.
+- **Tests:** `tests/gen-memory-gold.mjs` `generateWordTruth` (a chat with a known answer);
+  `test:memcore` M19 (8 checks) + M19g, M4 reshaped to count order; memedges X21 expects "ok".
+
+**Measured (all on the final build):** check + lint clean (i18n 1,216 each, no new strings).
+memcore 41/41 (--perf: 123k build ≤ 584 ms, longest frame 19 ms, heap 70.9 MB), memedges 178,
+memories 63, story 15, upgrades 19, injection 7, truth 23, extremes 35, review 24, library 20,
+search 7, river 27, smoke 43, zip 57, scrub 42, parser 35, corpus 102 (--strict), chars 7,
+props 9, torture 18, personas 13, features 22, walk 36, newer 23, cache 11, combine 44,
+fidelity 38, archive 9, spacing 53, phone 36, a11y 3 — all pass. Bench 123k: load 999 ms
+(1,087), heap 47.6 MB, words 51 ms (59), Memories heap 59.1 MB (59.5); fixture without media.
+
+**Not verified / for Lai:**
+- Real chats: every chat here is synthetic or public text. Lai should open one real chat next
+  to the old app and compare the top 30.
+- "ok", "yeah", "没有", "知道" now appear (they are not grammar words — Q4). If "ok" at the top
+  is unwanted, it is one word added to `WORD_GRAMMAR_SRC`.
+- 问问 is still cut 再问|问; a browser without `Intl.Segmenter` keeps L0's own discovery.
+- Not run: glitch, steady, copies, media, app, firefox/webkit, stress (no word code on their paths).
+
+**Next:** Lai's side-by-side on a real chat; then, if wanted, the same "known answer" test for
+Our words.
+
+---
+
 ## 2026-12-12 · MemCore refined: honest "why", other chats as background, PELT chapters, typical moments
 
 **Who / where:** Claude Code (cloud session), branch `claude/zen-cray-zfj320` from `main`
