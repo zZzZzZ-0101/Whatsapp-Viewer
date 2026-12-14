@@ -187,7 +187,6 @@ const WORD_GRAMMAR_SRC = {
 const _wordGrammarSets = {};
 /* The grammar words of 'en' or 'zh' as a Set (built once). O(list) the first time, O(1) after.
    Read by the main-thread list before MemCore has run (computeTopWords). */
-// eslint-disable-next-line no-unused-vars
 function wordGrammarSet(lang) {
   const k = lang === 'zh' ? 'zh' : 'en';
   return _wordGrammarSets[k] || (_wordGrammarSets[k] = new Set(WORD_GRAMMAR_SRC[k].split(/\s+/).filter(Boolean)));

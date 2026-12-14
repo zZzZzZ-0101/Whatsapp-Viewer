@@ -628,9 +628,9 @@ function anWordCloud(topWords) {
 /* Top-N words across the chat: MemCore's list when it is ready; before it
    (and if its Worker failed) a plain count by the same rules (2026-12-14).
    Returns [[word, count], …] in count order. */
-/* Compact multilingual stopword list: still the grammar list of that plain
-   count until MemCore's own visible list (wordGrammarSet) is loaded, and the
-   stop words of the burst labels' fallback (memLabelBursts, 11-memories.js). */
+/* Compact multilingual stopword list: the stop words of the burst labels'
+   fallback (memLabelBursts, 11-memories.js). The most-said lists use
+   MemCore's visible grammar list (wordGrammarSet) instead. */
 const WORD_STOP = new Set([
   // English
   'the','a','an','and','or','but','if','of','at','by','for','with','to','in','on','is','are','was','were','be','been','being','do','does','did','have','has','had','i','you','he','she','it','we','they','me','him','her','us','them','my','your','his','its','our','their','this','that','these','those','what','which','who','whom','where','when','why','how','all','any','both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','can','will','just','dont','don','should','now','am','ok','okay','yes','no','yeah','yep','nope','hi','hey','hello','bye','lol','haha','hahaha','lmao','omg','wtf','idk','tho','tbh','imo','rn','smh','also','then','as','from','up','down','out','off','about','into','over','after','before','again','really','very','well','one','two','three','four','five','six','seven','eight','nine','ten','say','said','says','get','got','getting','go','goes','went','going','come','came','coming','see','saw','seeing','know','knows','knew','think','thought','want','wanted','take','took','make','made','use','used','find','found','give','gave','tell','told','need','needed','let','lets','still','even','way','thing','things',
@@ -655,10 +655,8 @@ function computeTopWords(n, who) {
   // single letters left out; Chinese words of two or more characters cut by
   // the browser's Intl.Segmenter (overlapping pairs only where it is
   // missing — those pairs are pieces of words, 性价 / 价比). O(text).
-  // MemCore's visible grammar list (a top-level function of 45-mem-core.js)
-  // once it is in the file, the older WORD_STOP until then.
-  const gram = typeof window.wordGrammarSet === 'function' ? window.wordGrammarSet : null;
-  const STOP = gram ? new Set([...gram('en'), ...gram('zh')]) : new Set(WORD_STOP);
+  // MemCore's visible grammar list (WORD_GRAMMAR_SRC, 45-mem-core.js).
+  const STOP = new Set([...wordGrammarSet('en'), ...wordGrammarSet('zh')]);
   const freq = new Map();
   const LATIN_RE = /[a-z][a-z0-9'\u2019]{1,24}/g;
   const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]{2,}/g;
