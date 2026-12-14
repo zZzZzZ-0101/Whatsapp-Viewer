@@ -681,9 +681,17 @@ anywhere else on the card goes to the message.
   **What you say most** shares the same offline engine (**MemCore**) as Our
   words, Chapters, Story, Today, and Year in review — for the whole chat or
   each of the three people who wrote most, with **All / 中文 / English** filter
-  pills when a chat uses both languages:
-  - **Words** — without the little words learnt from the chat itself (both
-    English and Chinese); spellings and abbreviations the chat uses
+  pills when a chat uses both languages. Every list here is in **count
+  order** — the number of messages that say it (said five times in one
+  message, it counts once) — with Chinese and English together in one list,
+  the way you said them; the **中文 / English** pills only leave the other
+  language out:
+  - **Words** — without grammar words (the, and, you, 我们, 这个, 但是 … — a
+    short list written out in the engine, not guessed), laughs, numbers,
+    single letters or single Chinese characters; words of three and four
+    characters stay whole (马拉松, 红糖姜茶), and the forms of an English word
+    are one word, shown the way you said it most ("finished" for finished ·
+    finish · finishing); spellings and abbreviations the chat uses
     interchangeably ("tmr / tmrw / tomorrow", "soooo / so", "tapau / dabao",
     "謝謝 / 谢谢") are merged into one entry with **≠ Not the same word** to
     split any pair back apart.

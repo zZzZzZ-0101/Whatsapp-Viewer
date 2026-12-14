@@ -113,7 +113,8 @@ function memYearMore(d) {
   const x = { night: n ? night / n : 0, morning: n ? morning / n : 0, perDay: d.talked ? n / d.talked : 0, replyMs: med(replies), chars: n ? chars / n : 0, emojiPer: n ? emoN / n : 0, dayShare: d.days ? d.talked / d.days : 0 };
   const clubs = n >= 30 ? _YR_CLUBS.map(([k, e, f]) => ({ k, e, s: f(x) })).sort((p, q) => q.s - p.s) : [];
   // Year's top words and words of each month come directly from MemCore
-  // (respects ✕ hidden words and bilingual balance without rescanning).
+  // (respects ✕ hidden words without rescanning). The year's words are what
+  // it said most, in count order, both languages in one list (2026-12-14).
   const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
   const words = mc ? mc.words({ year: y, k: 10 }).filter(it => it.n >= 3).slice(0, 5).map(it => ({ text: it.text, n: it.n })) : [];
   const months = mc ? mc.monthWords(y, model) : [];

@@ -1,8 +1,9 @@
 /* ============================================================
    NUMBERS — "WHAT YOU SAY MOST" UI (backed by MemCore, 45-mem-core.js).
 
-   All tokenisation, variant merging, phrase discovery, bilingual balancing,
-   expression counting, and instant ✕ hide propagation live in MemCore
+   All tokenisation, variant merging, phrase discovery, the count order
+   (one list, both languages; the 中文 / English pills only filter it,
+   2026-12-14), expression counting, and instant ✕ hide propagation live in MemCore
    (45-mem-core.js). This file provides the compatibility wrappers
    (wordStats, wordStatsReady) and renders the Numbers card
    with compact bilingual filter pills, ≠ split-spelling affordance, and
