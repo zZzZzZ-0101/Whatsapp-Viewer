@@ -1589,6 +1589,34 @@ greedy selection (Lin & Bilmes 2011, within 1 − 1/e of the best set, no λ). *
 `test:memcore` M15: mean percentile of picks 2–5, 61.7 → 46.8. **Also removed (R7):** the emoji
 emotion probe and `similar()` — computed on every build, shown nowhere.
 
+## L-91 What you say most was not in count order — **FIXED 2026-12-14**
+
+Lai (comparing an Android stats app used before): "它没有分开英文和中文，但是完美地识别了最
+commonly used word". Ours interleaved Chinese and English by their share of the chat and
+discounted unevenly used words: 明天 501 · check 350 · 刚才 436 · 今天 406 · finished 255 …
+**Fix:** words, frequent phrases, a person's and a year's words in plain count order (messages
+that say them), one list; the 中文 / English pills only filter. Our words keeps its balance
+(DECISIONS). **Test:** `test:memcore` M19 (a chat with a known answer: top 20 = truth, counts
+exact, pills, per person) and M4 (count order at four language mixes).
+
+## L-92 Chinese most-said words: 查了 / 问了 as words, everyday words in pieces — **FIXED 2026-12-14**
+
+The gold chat's top 60 held 查了 问了 看了 洗了 买了 去了 换了; single characters L0 left (这|周,
+记|下) were never counted as the word. **Fix:** L0 + single-character merge + particle split,
+chosen by measurement over six methods (MEMCORE_PLAN §7: PD F1 0.740 → 0.754; pure n-gram
+discovery 0.572, TopWORDS 0.547). **Test:** M19g (verb + 了 7 → 0, no pieces, count order),
+M19 (马拉松 / 红糖姜茶 / 晚安胖胖 / 小土豆 whole). **Left:** 问问 (cut 再问|问).
+
+## L-93 English forms counted apart or shown in a form nobody typed — **FIXED 2026-12-14**
+
+"check 350" for a chat that says "checked" 323 times; "mom's" apart from "mom"; "omw" adding to
+"way"; ok / 没有 / 知道 hidden as "little words" the engine learnt. **Fix:** a visible grammar
+list (`WORD_GRAMMAR_SRC`), inflection rules + irregulars joined only onto forms the chat says
+(P 99.2 %, R 90.7 %), the form said most shown, possessives to the word (≠ keeps one apart),
+expansions not counted in the list. **Test:** M19 (finished / cooking shown, no grammar words),
+memedges X21 ("ok" listed). **Review findings fixed the same day:** fred ≠ fr, tires ≠ tired,
+≠ on a possessive, a year's words in the list's unit, Our words' word pool kept apart (M15).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

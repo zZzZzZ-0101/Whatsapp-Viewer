@@ -273,7 +273,7 @@ function _memCoreRun(input, onProgress) {
     'sometimes besides afterwards during morning evening wedding building ceiling meeting painting interesting boring tiring ' +
     'exciting amazing feelings glasses clothes ones lots goods arms means united odds ' +
     'yes this his its was has does plus bus gas us thus minus bonus status virus campus versus whereas towards anyways ' +
-    'nothing something anything everything bring spring string ring king sing wing swing').split(' '));
+    'nothing something anything everything spring string').split(' '));
   // Irregular forms → their word, for the 5,000 commonest English words (lemminflect's table).
   const IRREG = new Map();
   for (const row of ('beat:beaten|become:became|begin:began,begun|blow:blew,blown|bring:brought|build:built|burn:burnt|buy:bought|' +
@@ -494,7 +494,7 @@ function _memCoreRun(input, onProgress) {
   const HAN_PARTICLE = new Set([...'了过着的地得吗呢吧啊呀嘛啦哦么哈']);
   const HAN_LEXICAL = new Set(['为了', '除了', '算了', '罢了', '对了', '好了', '完了', '极了', '得了', '不过', '经过', '通过', '超过',
     '难过', '错过', '路过', '度过', '过来', '睡着', '接着', '随着', '跟着', '沿着', '向着', '朝着', '本着', '有着', '意味着', '只不过',
-    '似的', '目的', '有的', '是的', '别的', '真的', '好的', '对的', '挺好的']);
+    '似的', '目的', '有的', '是的', '别的', '真的', '好的', '对的', '挺好的', '不得了', '活着', '来着']);
   const HAN_LEAD_DE = new Set(['的确', '的话', '的士']);
   const isSingleTok = w => w.length === 1 || (w.length === 2 && w.codePointAt(0) > 0xffff);
   // where a particle comes off w: 1 = a leading 的, -1 = a trailing particle, 0 = none
@@ -889,7 +889,9 @@ function _memCoreRun(input, onProgress) {
         if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c) merge.set(g, c);
       }
       const inFound = new Set(found.map(x => x[0]));
-      for (const [g, c] of merge) if (!dict.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
+      // only words everyday Chinese does not know are the chat's own (这周,
+      // 记下, 显卡 are everyday words the segmenter cut apart — R3, review)
+      for (const [g, c] of merge) if (!dict.has(g) && !priorZh.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
     }
     found.sort((a, b) => b[1] - a[1]);
     return { logp, maxLen, unk, found, chars: C, merge };
@@ -1037,7 +1039,7 @@ function _memCoreRun(input, onProgress) {
         // kept as the token's surface, so phrases and sentences still read
         // "mom's". O(|w|).
         let cut = '';
-        if (w.indexOf("'") > 0 && !CLOSED_EN.has(w) && !GRAM_EN.has(w)) {
+        if (w.indexOf("'") > 0 && !CLOSED_EN.has(w) && !GRAM_EN.has(w) && !apart.has(w)) {
           const m = /^(.+?)(?:'s|'ll|'d|'ve|'re|'m)$/.exec(w);
           let b = m ? m[1] : w.endsWith("n't") ? w.slice(0, -3) : w;
           if (!CLOSED_EN.has(b) && !GRAM_EN.has(b)) b = b.replace(/'/g, '');
@@ -1346,8 +1348,10 @@ function _memCoreRun(input, onProgress) {
     const cands = irr ? [irr] : ruleCands(w);
     let done = false;
     for (const c of cands) {
-      // a past tense takes no -s: "thoughts" is the noun, not think
-      if (c === w || c.length < 2 || (IRREG.has(c) && w.endsWith('s'))) continue;
+      // a past tense takes no -s: "thoughts" is the noun, not think. A word
+      // of two letters is never the stem (fred ≠ fr, iced ≠ ic "I see",
+      // shed ≠ sh): ≥ 3 letters, or go (goes, went) — review 2026-12-14.
+      if (c === w || (c.length < 3 && c !== 'go') || (IRREG.has(c) && w.endsWith('s'))) continue;
       if (KEEP_APART.has(c) && w !== c + 's' && w !== c + 'es') continue;
       const j = ids.get(c);
       if (j !== undefined && uses0[j] && isFree(c) && !isClosed(c) && !GRAM_EN.has(c)) {
@@ -1357,9 +1361,13 @@ function _memCoreRun(input, onProgress) {
         break;
       }
     }
-    if (!done && cands.length && !isClosed(cands[0]) && !GRAM_EN.has(cands[0])) {
-      const a = unsaidLemma.get(cands[0]);
-      if (a) a.push(id); else unsaidLemma.set(cands[0], [id]);
+    // Two forms join without their word only as forms of a verb (-ed / -ing:
+    // booked + booking): an -s form may be a noun of its own (tires ≠ tired,
+    // lines ≠ lining, boxes ≠ boxing — review 2026-12-14).
+    const key = !done && /(?:ed|ing)$/.test(w) ? cands.find(c => c.length >= 3 && !isClosed(c) && !GRAM_EN.has(c)) : undefined;
+    if (key) {
+      const a = unsaidLemma.get(key);
+      if (a) a.push(id); else unsaidLemma.set(key, [id]);
     }
   }
   for (const arr of unsaidLemma.values()) {
@@ -2384,6 +2392,15 @@ function _memCoreRun(input, onProgress) {
   const monthCnt = new Map();
   const monthTok = new Float64Array(Math.max(1, M_months));
   const hasPh4 = ph4Slot.size > 0;
+  // A year's words in What you say most (Year in review): the list's own words
+  // and unit — messages that typed them that year (2026-12-14; review: they
+  // were Our words' words counted in occurrences, so a one-year chat and a
+  // longer one listed different kinds of words). O(T) in the same pass;
+  // L × Y × 4 bytes for the L list words said ≥ 3 times.
+  const yl = [], ylSlot = new Int32Array(V).fill(-1);
+  for (let id = 0; id < V; id++) if (up[id] === id && listOk[id] && dfList[id] >= 3) { ylSlot[id] = yl.length; yl.push(id); }
+  const yearListCnt = new Int32Array(Math.max(1, yl.length * Y_N));
+  const ylLastQ = new Int32Array(Math.max(1, yl.length)).fill(-1);
   function runPartPass() {
     let q = 0, yp = msgYear[0], pp = msgSender[0] < P_N ? Y_N + msgSender[0] : -1, mo = msgMonth[0], cs = 0;
     for (let x = 0; x < len; x++) {
@@ -2398,6 +2415,8 @@ function _memCoreRun(input, onProgress) {
       if (yp >= 0) partTok[yp]++;
       if (pp >= 0) partTok[pp]++;
       if (mo >= 0 && mo < M_months) monthTok[mo]++;
+      const ys = ylSlot[v];
+      if (ys >= 0 && yp >= 0 && ylLastQ[ys] !== q && sstream[x] !== -3 && sstream[x] > -10) { ylLastQ[ys] = q; yearListCnt[ys * Y_N + yp]++; }
       const su = uSlot[v];
       if (su >= 0) {
         const base = su * PART_N;
@@ -3097,14 +3116,14 @@ function _memCoreRun(input, onProgress) {
     return { keys, df: Int32Array.from(keys, k => best.get(k)) };
   })();
 
-  // Compact per-year word counts (direct from partCnt — eliminates memYearMore regex rescan!)
+  // A year's most-said words (yearListCnt: the list's words, messages that year)
   const yearWords = {};
   for (let yi = 0; yi < Y_N; yi++) {
     const arr = [];
-    for (let su = 0; su < activeU.length; su++) {
-      const c = partCnt[su * PART_N + yi];
+    for (let s = 0; s < yl.length; s++) {
+      const c = yearListCnt[s * Y_N + yi];
       if (c < 3) continue;
-      const id = activeU[su];
+      const id = yl[s];
       if (wordIn[id]) continue;
       const sh = wShow.get(id);
       arr.push({ key: words[id], text: sh ? sh.head : words[id], lang: langOfId[id], n: c });
@@ -3114,8 +3133,14 @@ function _memCoreRun(input, onProgress) {
   }
 
   // Trim wordPool & phrasePool to bounded sizes while keeping rich depth for ✕ fallback
-  wordPool.sort((a, b) => b.rankScore - a.rankScore);
-  const topWordPool = wordPool.slice(0, 1200);
+  // Two bounded sets, each as it was chosen alone (review 2026-12-14): the
+  // most-said list's words by message count, and Our words' / topics() words
+  // by the old score (messages × √evenness), so listing ok / 没有 takes no
+  // slot from them. O(P log P).
+  const oldScore = w => (w.id < 0 ? w.rankScore : w.dfW[0] * Math.sqrt(Math.max(0.05, w.even)));
+  const keepW = new Set(wordPool.filter(w => w.df[0] > 0).sort((a, b) => b.df[0] - a.df[0]).slice(0, 1200));
+  for (const w of wordPool.filter(w => w.ok || w.id < 0).sort((a, b) => oldScore(b) - oldScore(a)).slice(0, 1200)) keepW.add(w);
+  const topWordPool = wordPool.filter(w => keepW.has(w)).sort((a, b) => b.rankScore - a.rankScore);
   phrasePool.sort((a, b) => Math.max(b.salienceScore, b.freqScore) - Math.max(a.salienceScore, a.freqScore));
   const topPhrasePool = phrasePool.slice(0, 800);
 
@@ -3922,7 +3947,7 @@ function _mcBuildView(raw, hidden) {
       const hitP = raw.phrasePool.find(p => p.head === phrase || p.key === low);
       if (hitP) return { idx: hitP.firstMsg, since: Math.max(0, hitP.n[0] - 1) };
       const hitW = raw.wordPool.find(w => w.head === phrase || w.key === low);
-      if (hitW) return { idx: hitW.firstMsg, since: Math.max(0, hitW.df[0] - 1) };
+      if (hitW) return { idx: hitW.firstMsg, since: Math.max(0, (hitW.dfW || hitW.df)[0] - 1) };
       return null;
     },
   });

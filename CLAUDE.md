@@ -161,7 +161,9 @@ npm run test:memcore # MemCore gold-standard evaluation (M1–M18): ZH/EN signat
                      #   the language pill on Our words only; typical moments (M15), topics on the
                      #   engine's words (M16), "why" only what was measured (M17), everyday phrases
                      #   the hand list lacks, with another kept chat (M3h), 25 years → ≥ 8 chapters
-                     #   (M18) (--perf: 123k) (~3 min)
+                     #   (M18); what you say most on a chat with a known answer: count order, ZH + EN
+                     #   in one list, whole 3–4-character words, no 查了, forms as said most (M19)
+                     #   (--perf: 123k) (~4 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)

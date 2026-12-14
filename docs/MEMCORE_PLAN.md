@@ -39,8 +39,8 @@ Measured with `node tests/e2e/memcore.mjs --perf` on the deterministic synthetic
 
 ### L0 · Normalise, Script-Tag & Tokenise
 - **Algorithm**: Per-token script tagging (`ZH / EN / OTHER`). Full-width → ASCII, smart apostrophes, URL/domain/email/`@mention` stripping, grapheme emoji extraction (skipping `©®™`).
-- **Han segmentation**: 1-to-1 OpenCC T→S folding (preserving original surface slice for display), Apriori candidates ($n=2..4$), NPMI cohesion ($\ge 0.25$) + bidirectional branching entropy, Bloomfield free/bound DP cut, and **Kudo (2018) Unigram LM with soft Forward–Backward EM + pruning**, using `Intl.Segmenter('zh')` only as a weak prior ($\alpha = 0.5$).
-- **Latin normalisation**: Case folding, elongation folding (`sooo` → `so`, stretched form recorded as style signal), accent folding (when chat writes both), prior-verified light inflectional lemmatisation (`-s/-es/-ies`, `-ing/-ed` only when base exists in chat or EN prior).
+- **Han segmentation**: 1-to-1 OpenCC T→S folding (preserving original surface slice for display), Apriori candidates ($n=2..4$), NPMI cohesion ($\ge 0.25$) + bidirectional branching entropy, Bloomfield free/bound DP cut, and **Kudo (2018) Unigram LM with soft Forward–Backward EM + pruning**, using `Intl.Segmenter('zh')` only as a weak prior ($\alpha = 0.5$). Since 2026-12-14 (§7) two steps after the Viterbi cut (`hanCut`): runs of 2–4 single characters the cut left behind become one word when the chat shows it is one (PMI ≥ 3, neighbour entropy ≥ 1, not two free parts, not mostly inside a longer run: 这周, 记下, 显卡), and a particle comes off a word (查了 → 查 了, 最好的 → 最好 的; 为了, 算了, 不过, 真的 … stay). A string the dictionary can spell is a phrase only if one part is a grammar character or a word said on its own (stricter Bloomfield rule).
+- **Latin normalisation**: Case folding, elongation folding (`sooo` → `so`, stretched form recorded as style signal), accent folding (when chat writes both), inflections (since 2026-12-14, §7): suffix rules + a 95-form irregular table (went → go, bought → buy), joined only onto a form the chat itself says (stems ≥ 3 letters), two verb forms of an unsaid word join each other (booked + booking), `KEEP_APART` nouns never join a verb (meeting ≠ meet); the list shows each group in the form said most (finished, not finish). A possessive or contraction of a word is the word (mom's → mom) unless split with ≠.
 - **Structural expressions**: Periodic 1–3 unit repeats (`呜呜呜呜`, `hahaha`, `5555`, `blablabla`, `呃呃`), keyboard walks (`asdfghjkl`), adjacent token repeats (`t t`, `bye bye`, `没事 没事`), and minimal non-periodic laugh/cry anchors (`lol`, `lmao`, `qaq`, `tt`, `笑死`, `笑哭`) routed exclusively to `expressions`, never Words/Phrases.
 - **Big-O**: $O(C + C_{\text{Han}} \cdot L_{\max} \cdot R_{\text{EM}})$ ($C_{\text{Han}} \le 4\text{M}, L_{\max}=4, R_{\text{EM}}=2$).
 
@@ -121,3 +121,57 @@ Sources: Killick, Fearnhead & Eckley 2012 (arXiv 1101.1438); Haynes, Eckley & Fe
 arXiv 1409.1842); Lin & Bilmes 2011 (ACL P11-1052); Arora, Liang & Ma 2017 (SIF, ICLR);
 Erkan & Radev 2004 (LexRank, arXiv 1109.2128); Monroe, Colaresi & Quinn 2008 (Political
 Analysis 16:372).
+
+## 7. What you say most (2026-12-14, Claude Code with four agents)
+
+Lai compared Numbers → What you say most with an Android stats app Lai had used before: one
+list, Chinese and English together, by count, "完美地识别了最 commonly used word". Ours
+interleaved the languages by their share of the chat and discounted uneven words, cut
+查了 / 问了 as words and showed "check" for a chat that says "checked". Decisions (grill-me with
+Lai, then "全部按照你最推荐的方法来做", "全面升级所有的engine"): one list in count order
+(messages that say the word), pills only filter; no single Chinese characters; grammar words
+removed by a short visible list (`WORD_GRAMMAR_SRC`), not by learnt little words; English forms
+one word shown as said most. A chat with a known answer (`generateWordTruth`) is the test (M19).
+
+**Chinese — measured, not assumed.** Six methods on three corpora (People's Daily with its gold
+segmentation, 15k real colloquial reviews against jieba, the gold chat), scratch only:
+
+| Method | PD seg F1 | reviews P@60 vs jieba | gold: coinages / pieces / verb+了 |
+|---|---|---|---|
+| L0 as it was | 0.740 | 0.83 | 10 / 0 / 9 |
+| **L0 + single-character merge + particle split (shipped)** | **0.754** | **0.83** | **10 / 0 / 0** |
+| `Intl.Segmenter` alone | 0.751 | 0.82 | 2 / 马拉 拉面 干线 红糖 / 8 |
+| n-gram discovery 1–4 (cohesion + freedom + keep longest; Lai's idea, Matrix67 2012) | 0.572 | 0.80 | 10 / 0 / 0 |
+| TopWORDS-style EM + likelihood-ratio pruning (Deng et al. 2016) | 0.547 | 0.60 | 10 / 末去爬山 / 0 |
+| TopWORDS + ICU boundary prior (TopWORDS-Seg-like) | 0.635 | 0.73 | 10 / 去爬山 / 0 |
+
+Pure discovery looked best on a top-60 list and lost on whole-sentence segmentation; L0 already
+is discovery with the dictionary as a weak prior. Cost of the two steps: L0 +10–25 % at worst,
+123k build 539–584 ms (M9 ≤ 1,500).
+
+**English.** Inflection merges against lemminflect's table over the 5,000 commonest words:
+P 97.5 % → 99.2 %, R 74.3 % → 90.7 %; gold chat 100 % / 40 % → 100 % / 100 %. Comparatives
+(-er / -est) stay off: +0.9 recall for letter → let, summer → sum, better → bet.
+
+**Results (`test:memcore`).** M19 on the word-truth chat: top 20 = the truth (p20 1.0), every
+count exact, 马拉松 / 红糖姜茶 / 晚安胖胖 / 小土豆 whole, no pieces, no grammar words, finished /
+cooking shown as said most, the pills filter the same list, each person's list in count order
+(0.9 / 1.0). M19g on the gold chat: verb + 了 in the top 60, 7 → 0; in count order. M4 in count
+order at 90/10 … 25/75; Our words keeps its balance (33 %). Every earlier check unchanged
+(M15 46.6 after keeping Our words' pool separate — review finding 3).
+
+**Review (reviewer agent) — fixed:** ≠ on a possessive now keeps it; a year's words use the
+list's words and unit; the word pool keeps the list's words and Our words' words as two sets
+(M15 had drifted to 50.7); stems ≥ 3 letters (fred ≠ fr); two forms of an unsaid word join
+only as verb forms (tires ≠ tired); an everyday word put back together is not "your chat's own"
+(R3); 不得了 / 活着 / 来着 keep their particle.
+
+**Left as found:** 问问 is cut 再问|问 (not a run of single characters); a chat with no
+`Intl.Segmenter` keeps L0's own discovery (the shipped steps on bare characters score 0.40);
+"ok", "yeah", "没有", "知道" now appear in the list (Q4: they are not grammar words); "到了"
+inside a clause now ends on 了, so such phrases count only as whole clauses.
+
+Sources: Matrix67, "互联网时代的社会语言学：基于SNS的文本数据挖掘" (2012); Deng, Bol, Li & Liu,
+PNAS 113:2016 (TopWORDS); Pan, Sun & Deng, ACL 2022 (TopWORDS-Seg); Magistry & Sagot 2012
+(nVBE); Kudo 2018 (Unigram LM); jieba 0.42.1 dictionary and snownlp 0.12.3 corpora (measurement
+only, never in the repo).
