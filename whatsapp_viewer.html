@@ -34811,6 +34811,60 @@ function _memCoreRun(input, onProgress) {
   let vBestBuf = new Float64Array(256);
   let vFromBuf = new Int32Array(256);
   const hanSegCache = new Map();
+
+  // ---- After the Viterbi cut (2026-12-14): unknown words from single characters, particles off ----
+  // Lai: "查了 / 问了 are not words"; the measurement (scratchpad seg2: People's Daily gold
+  // segmentation, 15k real reviews, the gold chat) chose L0 + these two steps over pure discovery,
+  // TopWORDS-style EM and ICU alone: PD F1 0.740 → 0.754, the chat's own words 10/10, no
+  // fragments, verb + 了 in the top 60: 9 → 0.
+  //  1. Where the model fell back to single characters (这|周, 记|下, 显|卡), a run of 2–4 of them
+  //     the chat shows to be one word is joined, longest first (learnt at the end of
+  //     learnHanModel: wm.merge). A particle is never joined.
+  //  2. A particle comes off a word: X了 / X过 / X着 (one character + particle), 的X, and a word of
+  //     three or more characters ending in 的 / 了 / 过 / 着 (最好的 → 最好 的), unless the whole is a
+  //     word of its own (为了, 算了, 不过, 意味着, 真的 …) or a "can't" form (受不了).
+  // O(k) per run of k tokens; cut runs of ≤ 24 characters are cached like viterbiCut's.
+  const HAN_PARTICLE = new Set([...'了过着的地得吗呢吧啊呀嘛啦哦么哈']);
+  const HAN_LEXICAL = new Set(['为了', '除了', '算了', '罢了', '对了', '好了', '完了', '极了', '得了', '不过', '经过', '通过', '超过',
+    '难过', '错过', '路过', '度过', '过来', '睡着', '接着', '随着', '跟着', '沿着', '向着', '朝着', '本着', '有着', '意味着', '只不过',
+    '似的', '目的', '有的', '是的', '别的', '真的', '好的', '对的', '挺好的']);
+  const HAN_LEAD_DE = new Set(['的确', '的话', '的士']);
+  const isSingleTok = w => w.length === 1 || (w.length === 2 && w.codePointAt(0) > 0xffff);
+  // where a particle comes off w: 1 = a leading 的, -1 = a trailing particle, 0 = none
+  const particleCut = w => {
+    const a = Array.from(w), n = a.length, last = a[n - 1];
+    if (n === 2 && a[0] === '的' && !HAN_LEAD_DE.has(w)) return 1;
+    if (n >= 2 && '了过着的'.includes(last) && !HAN_LEXICAL.has(w) && !(n > 2 && last === '了' && a[n - 2] === '不')) return -1;
+    return 0;
+  };
+  const hanPostCache = new Map();
+  function hanCut(s, model) {
+    const L = s.length;
+    if (L <= 24) {
+      const hit = hanPostCache.get(s);
+      if (hit !== undefined) return hit;
+    }
+    const raw = viterbiCut(s, model.logp, model.maxLen, model.unk);
+    const mg = model.merge;
+    const out = [];
+    for (let i = 0; i < raw.length;) {
+      let n = 1, w = raw[i];
+      if (mg && mg.size && isSingleTok(w)) {
+        for (let k = Math.min(4, raw.length - i); k > 1; k--) {
+          let g = '', ok = true;
+          for (let j = i; j < i + k; j++) { if (!isSingleTok(raw[j])) { ok = false; break; } g += raw[j]; }
+          if (ok && mg.has(g)) { n = k; w = g; break; }
+        }
+      }
+      const pc = particleCut(w);
+      if (pc === 1) out.push(w.slice(0, 1), w.slice(1));
+      else if (pc === -1) { const a = Array.from(w); out.push(a.slice(0, -1).join(''), a[a.length - 1]); }
+      else out.push(w);
+      i += n;
+    }
+    if (L <= 24 && hanPostCache.size < 16384) hanPostCache.set(s, out);
+    return out;
+  }
   function viterbiCut(s, logp, maxLen, unk) {
     const L = s.length;
     if (L <= 1) return L ? [s] : [];
@@ -34846,10 +34900,11 @@ function _memCoreRun(input, onProgress) {
 
   function learnHanModel() {
     const runs = [];
-    let C = 0;
+    let C = 0, nRead = 0;
     const MAX_TRAIN_CHARS = 300000;
     const step = M > 25000 ? Math.max(1, Math.floor(M / 25000)) : 1;
     for (let i = 0; i < M && C < MAX_TRAIN_CHARS; i += step) {
+      nRead++;
       const raw = texts[i];
       if (!raw || !RE_SEGSCRIPT.test(raw)) continue;
       let s = raw.normalize('NFC');
@@ -34924,7 +34979,7 @@ function _memCoreRun(input, onProgress) {
     const lp = w => Math.log((cnt.get(w) || 0.5) / C);
     const learnt = new Map();
     for (const [w, f] of cnt) {
-      if (w.length < 2 || f < WM_MINF) continue;
+      if (w.length < 2 || f < WM_MINF || particleCut(w)) continue;   // 查了 is 查 + 了 (2026-12-14)
       const lw = lp(w);
       let coh = Infinity;
       for (let k = 1; k < w.length; k++) coh = Math.min(coh, (lw - lp(w.slice(0, k)) - lp(w.slice(k))) / -lw);
@@ -34950,7 +35005,12 @@ function _memCoreRun(input, onProgress) {
         }
       }
     }
-    // Bloomfield free/bound DP cut (phrases stay split for L2, bound coinages stay words)
+    // Bloomfield free/bound DP cut (phrases stay split for L2, bound coinages stay words).
+    // A string the dictionary can spell is a phrase when one of its parts is a grammar
+    // character (阿胖 + 到, 我 + 也 + 是) or a word this chat also says on its own (晚安 + 胖胖
+    // where 胖胖在吗 is said). 2026-12-14 (Lai: "不管三个字还是四个字的词，它都能分好"): a
+    // compound none of whose parts the chat says apart stays one word — 晚安胖胖, 好久不见 in a
+    // chat that never says 晚安 or 好久 alone — so Numbers → words shows it whole.
     const phrases = new Set();
     const isUnit = x => x.length === 1 || dict.has(x) || learnt.has(x) || phrases.has(x);
     const freeOut = (x, f) => (cnt.get(x) || dict.get(x) || 0) - f >= Math.max(WM_MINF, 0.3 * f);
@@ -34966,17 +35026,23 @@ function _memCoreRun(input, onProgress) {
         }
       }
       if (!ok[L]) {
-        const kn = new Uint8Array(L + 1);
+        // kn: spelt by grammar characters and known words; sp: on the way, a grammar
+        // character or a part said on its own (OR over the ways). O(L²) per string.
+        const kn = new Uint8Array(L + 1), sp = new Uint8Array(L + 1);
         kn[0] = 1;
         for (let i = 0; i < L; i++) {
           if (!kn[i]) continue;
           for (let j = i + 1; j <= L; j++) {
             if (j - i === L) continue;
             const x = w.slice(i, j);
-            if (x.length === 1 ? isClosedZh(x) : dict.has(x) || learnt.has(x)) kn[j] = 1;
+            const gram1 = x.length === 1 && isClosedZh(x);
+            if (gram1 || (x.length > 1 && (dict.has(x) || learnt.has(x)))) {
+              kn[j] = 1;
+              if (sp[i] || gram1 || freeOut(x, f)) sp[j] = 1;
+            }
           }
         }
-        if (kn[L]) ok[L] = 1;
+        if (kn[L] && sp[L]) ok[L] = 1;
       }
       if (ok[L]) { learnt.delete(w); phrases.add(w); }
     }
@@ -35052,8 +35118,114 @@ function _memCoreRun(input, onProgress) {
     }
     const found = [];
     for (const [w, f] of vocab) if (w.length >= 2 && !dict.has(w) && f >= WM_MINF) found.push([w, Math.round(f)]);
+
+    // ---- Words from single characters (2026-12-14; see hanCut above) ----
+    // Cut every training run once with the final model. In the runs of ≥ 2 single-character,
+    // non-particle tokens, count every run of 2–6 of them (Apriori: a longer run only when both
+    // shorter ones reached the floor). A run of 2–4 becomes a word when
+    //   cohesion  min over its split points of PMI(left, right) ≥ 3      (sticks together)
+    //   freedom   min(left, right neighbour entropy) ≥ 1                  (used in many places)
+    //   not compositional: of a pair, the first character must not combine freely to its right
+    //             AND the second freely to its left (both entropies ≥ 2: 太|差, 很|近, 让|人)
+    //   not a fragment: no longer run holds ≥ 80 % of its occurrences.
+    // The floor scales with the messages read (≥ 5, one per 3,000), as measured.
+    // O(S·K) per level for S single-character tokens in runs, K ≤ 6 levels; O(Q·K²) for the Q
+    // runs above the floor; neighbours O(T) over the training tokens. Runs are the distinct
+    // training runs with their multiplicity, so the counts equal counting every occurrence.
+    const merge = new Map();
+    {
+      const MAXW = 4, MAXRUN = 6, KEEP = 0.8;
+      const cuts = uniqRuns.map(([s, mult]) => [viterbiCut(s, logp, maxLen, unk), mult]);
+      const chr = new Map(), sRuns = [];
+      let nTok = 0;
+      const add = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+      for (const [r, mult] of cuts) {
+        nTok += r.length * mult;
+        for (const w of r) for (const ch of w) add(chr, ch, mult);
+        let start = -1;
+        for (let i = 0; i <= r.length; i++) {
+          const single = i < r.length && isSingleTok(r[i]);
+          const inRun = single && !HAN_PARTICLE.has(r[i]);
+          if (inRun && start < 0) start = i;
+          if (!inRun && start >= 0) { if (i - start >= 2) sRuns.push(r, start, i, mult); start = -1; }
+        }
+      }
+      const minC = Math.max(5, Math.round(nRead / 3000)), floor = Math.ceil(KEEP * minC);
+      const gram = new Map();
+      for (let n = 2; n <= MAXRUN; n++) {
+        let any = false;
+        for (let x = 0; x < sRuns.length; x += 4) {
+          const r = sRuns[x], a = sRuns[x + 1], b = sRuns[x + 2], mult = sRuns[x + 3];
+          for (let i = a; i + n <= b; i++) {
+            let g = '';
+            for (let j = i; j < i + n; j++) g += r[j];
+            if (n > 2) {
+              const pre = g.slice(0, g.length - r[i + n - 1].length), suf = g.slice(r[i].length);
+              if ((gram.get(pre) || 0) < floor || (gram.get(suf) || 0) < floor) continue;
+            }
+            add(gram, g, mult); any = true;
+          }
+        }
+        if (!any) break;
+      }
+      // neighbours of the candidates (2–4 tokens, ≥ minC); a run's edge is a distinct neighbour
+      const gL = new Map(), gR = new Map(), gLe = new Map(), gRe = new Map();
+      for (let x = 0; x < sRuns.length; x += 4) {
+        const r = sRuns[x], a = sRuns[x + 1], b = sRuns[x + 2], mult = sRuns[x + 3];
+        for (let i = a; i < b; i++) {
+          let g = r[i];
+          for (let j = i + 1; j < b && j - i < MAXW; j++) {
+            g += r[j];
+            if ((gram.get(g) || 0) < minC) break;
+            if (i > 0) { let m = gL.get(g); if (!m) gL.set(g, (m = new Map())); add(m, r[i - 1], mult); } else add(gLe, g, mult);
+            if (j + 1 < r.length) { let m = gR.get(g); if (!m) gR.set(g, (m = new Map())); add(m, r[j + 1], mult); } else add(gRe, g, mult);
+          }
+        }
+      }
+      // a character's probability counts it wherever it is, inside known words too: 就 in
+      // 就去 / 就吃 keeps 就|想 from looking sticky only because the dictionary took the rest
+      // (re-measured: PD F1 0.754, reviews P@60 0.83, coinages 10/10 — unchanged)
+      const P = x => (Array.from(x).length === 1 ? (chr.get(x) || 0) : (gram.get(x) || 0)) / nTok;
+      const sup = new Map();
+      for (const [g, c] of gram) {
+        if (c < floor) continue;
+        const a = Array.from(g);
+        for (let i = 0; i < a.length; i++) for (let j = i + 2; j <= a.length; j++) {
+          if (i === 0 && j === a.length) continue;
+          const x = a.slice(i, j).join('');
+          if ((sup.get(x) || 0) < c) sup.set(x, c);
+        }
+      }
+      // right / left neighbours of the characters that open / close a two-character candidate
+      const needR = new Set(), needL = new Set();
+      for (const [g, c] of gram) {
+        if (c < minC) continue;
+        const a = Array.from(g);
+        if (a.length === 2) { needR.add(a[0]); needL.add(a[1]); }
+      }
+      const rightOf = new Map(), leftOf = new Map();
+      for (const [r, mult] of cuts) for (let i = 0; i < r.length; i++) {
+        const w = r[i];
+        if (i + 1 < r.length && needR.has(w)) { let m = rightOf.get(w); if (!m) rightOf.set(w, (m = new Map())); add(m, r[i + 1], mult); }
+        if (i > 0 && needL.has(w)) { let m = leftOf.get(w); if (!m) leftOf.set(w, (m = new Map())); add(m, r[i - 1], mult); }
+      }
+      const hR = new Map(), hL = new Map();
+      const innerR = w => { if (!hR.has(w)) hR.set(w, ent(rightOf.get(w), 0)); return hR.get(w); };
+      const innerL = w => { if (!hL.has(w)) hL.set(w, ent(leftOf.get(w), 0)); return hL.get(w); };
+      for (const [g, c] of gram) {
+        const a = Array.from(g);
+        if (a.length > MAXW || c < minC) continue;
+        let coh = Infinity;
+        for (let k = 1; k < a.length; k++) coh = Math.min(coh, Math.log(P(g) / (P(a.slice(0, k).join('')) * P(a.slice(k).join('')))));
+        const inner = a.length === 2 ? Math.min(innerR(a[0]), innerL(a[1])) : 0;
+        const free = Math.min(ent(gL.get(g), gLe.get(g) || 0), ent(gR.get(g), gRe.get(g) || 0));
+        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c) merge.set(g, c);
+      }
+      const inFound = new Set(found.map(x => x[0]));
+      for (const [g, c] of merge) if (!dict.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
+    }
     found.sort((a, b) => b[1] - a[1]);
-    return { logp, maxLen, unk, found, chars: C };
+    return { logp, maxLen, unk, found, chars: C, merge };
   }
 
   const RE_NEED_NFC = /[\u0300-\u036f\u1100-\u11ff\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f\uf900-\ufaff]/;
@@ -35116,7 +35288,7 @@ function _memCoreRun(input, onProgress) {
       while ((m = RE_HANRUN.exec(pt))) {
         rest(last, m.index);
         let at = m.index;
-        const cut = viterbiCut(m[0], wm.logp, wm.maxLen, wm.unk);
+        const cut = hanCut(m[0], wm);
         for (let k = 0; k < cut.length; k++) {
           const w = cut[k];
           tk.push(w);
@@ -35399,7 +35571,7 @@ function _memCoreRun(input, onProgress) {
     tokCache.clear();
   }
   runL1Tok();
-  hanSegCache.clear();
+  hanSegCache.clear(); hanPostCache.clear();
   const V = words.length;
   mark('L1_tok');
   progress(48);
