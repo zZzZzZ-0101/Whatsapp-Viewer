@@ -3381,7 +3381,21 @@ function _memCoreRun(input, onProgress) {
       if (x.tokWords.length > 1) return true;
       const w = x.tokWords[0];
       let a = x.count, b = x.rest;
-      for (const m of multi) if (m.tokWords.includes(w)) { a -= m.count; b -= m.rest; }
+      // Only the shortest listed phrases that hold the word are taken away (2026-12-16,
+      // reviewer V3): every message saying "good morning babe" also says "good morning",
+      // so taking both away counted those messages twice and dropped "morning" said
+      // apart as well (130 − 90 − 60 < 4; truly 130 − 90 = 40). A phrase that holds a
+      // shorter listed one (as a run of its words) is already inside that one's count.
+      // O(h² · L) for the h ≤ 40 listed phrases that hold the word.
+      const hold = multi.filter(m => m.tokWords.includes(w));
+      const runIn = (sm, bg) => {
+        for (let i = 0; i + sm.length <= bg.length; i++) { let ok = true; for (let j = 0; j < sm.length && ok; j++) ok = bg[i + j] === sm[j]; if (ok) return true; }
+        return false;
+      };
+      for (const m of hold) {
+        if (hold.some(o => o !== m && o.tokWords.length < m.tokWords.length && runIn(o.tokWords, m.tokWords))) continue;
+        a -= m.count; b -= m.rest;
+      }
       if (a === x.count) return true;
       a = Math.max(0, a); b = Math.max(0, b);
       if (a < 4 || (a / tp) / ((b + 0.5) / tr) < 1.5 || a / tp <= b / tr) return false;
@@ -3900,6 +3914,39 @@ function _mcApplyOther(raw, bg) {
   for (const p of raw.phrasePool) apply(p, x => x.z * Math.log1p(x.months) * (0.5 + x.coh));
   for (const ex of raw.salientExtra || []) apply(ex, x => x.z * Math.log1p(x.months));
 }
+/* Distinct messages whose words hold `toks` in a row, as [all, person 1, 2, 3]
+   (2026-12-16, reviewer V3: a phrase frame without a phrase of its own). One pass
+   over the engine's own per-message word ids (msgTok, CSR rows): O(T · |toks|) in
+   the worst case, usually O(T) — each row is left at its first match. Cached per
+   raw build, so ✕ re-ranking never pays it twice. */
+function _mcFrameMsgs(raw, toks) {
+  const key = toks.join(',');
+  if (!raw._frameN) raw._frameN = new Map();
+  const hit = raw._frameN.get(key);
+  if (hit) return hit;
+  const out = [0, 0, 0, 0];
+  const off = raw.msgTokOff, tok = raw.msgTok, L = toks.length, M = raw.msgIdx ? raw.msgIdx.length : 0;
+  if (!raw._qSlot) {
+    const slot = new Int8Array(M).fill(-1), names = (raw.peopleNames || raw.shownNames || []).slice(0, 3);
+    for (let q = 0; q < M; q++) { const m = state.messages[raw.msgIdx[q]]; const g = m ? names.indexOf(m.sender || '') : -1; slot[q] = g; }
+    raw._qSlot = slot;
+  }
+  if (off && tok && L) {
+    for (let q = 0; q < M; q++) {
+      const end = off[q + 1] - L;
+      let found = false;
+      for (let x = off[q]; x <= end && !found; x++) {
+        if (tok[x] !== toks[0]) continue;
+        let ok = true;
+        for (let j = 1; j < L && ok; j++) ok = tok[x + j] === toks[j];
+        found = ok;
+      }
+      if (found) { out[0]++; if (raw._qSlot[q] >= 0) out[raw._qSlot[q] + 1]++; }
+    }
+  }
+  raw._frameN.set(key, out);
+  return out;
+}
 function _mcBuildView(raw, hidden) {
   // Build fast lookup maps once per raw build
   if (!raw._idsMap) {
@@ -4041,12 +4088,10 @@ function _mcBuildView(raw, hidden) {
     // A frame counts every message that says it (2026-12-15, verifier V1: "still thinking
     // about …" read 334 — the sum of its members in the top 120 — for 427 messages, beside
     // "still thinking 427"): the frame's own phrase from the whole pool when it exists, else
-    // all its members in the pool (a frame ending in "about" is no phrase of its own). O(pool).
-    const poolByKey = new Map(), memberSum = new Map();
-    for (const p of raw.phrasePool) {
-      poolByKey.set(p.toks.join(','), p);
-      if (p.toks.length >= 3 && !isHiddenItem(p)) { const pk = p.toks.slice(0, -1).join(','); memberSum.set(pk, (memberSum.get(pk) || 0) + p.n[gi]); }
-    }
+    // the messages that say its words in a row (a frame ending in "about" is no phrase of
+    // its own; 2026-12-16: no longer the members' sum, which counted a message twice). O(pool).
+    const poolByKey = new Map();
+    for (const p of raw.phrasePool) poolByKey.set(p.toks.join(','), p);
     for (const [pk, members] of fams) {
       if (members.length < 2) continue;
       const hp = byKey.get(pk) || poolByKey.get(pk);
@@ -4056,8 +4101,14 @@ function _mcBuildView(raw, hidden) {
       if (!hp && _MC_HAN_TEST.test(preText)) continue;
       members.forEach(m => inFam.add(m));
       if (hp) inFam.add(hp);
-      const sum = Math.max(members.reduce((s, m) => s + m.count, 0), memberSum.get(pk) || 0);
-      const n = Math.max(sum, hp ? (hp.count !== undefined ? hp.count : hp.n[gi]) : 0);
+      // The count is of messages (2026-12-16, reviewer V3): a message that says two members
+      // ("still thinking about dinner and still thinking about tokyo") is one message. The
+      // members' sum read 500 for 300 messages and then hid "still thinking" (427) as a
+      // piece of a longer phrase. The frame's own phrase counts each message once; without
+      // one, the distinct messages whose words hold the frame's run (_mcFrameMsgs, cached
+      // per raw build: one O(T) pass per such frame, ~ms at 123k).
+      const n = hp ? Math.max(hp.count !== undefined ? hp.count : hp.n[gi], ...members.map(m => m.count))
+        : _mcFrameMsgs(raw, pk.split(',').map(Number))[gi];
       const fam = members.slice(0, 5).map(m => [
         m.head.startsWith(preText) && m.head.length > preText.length ? m.head.slice(preText.length).trim() : m.tokWords[m.tokWords.length - 1],
         m.count, m.q, m.head,
