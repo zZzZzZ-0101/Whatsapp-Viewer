@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import path from 'node:path';
 
 const file = process.argv.find(a => a.endsWith('.html')) || 'whatsapp_viewer.html';
@@ -187,6 +188,28 @@ for (const lang of ['en', 'zh']) {
         info.memPrior = { en: enN, zh: zhN, phrases: phN, b64Bytes: pm[1].length };
       }
     } catch (e) { errors.push('embedded @memprior does not inflate: ' + e.message); }
+  }
+}
+
+// ---- 3f. Embedded MemCore Chinese dictionary (@memzhdict, 2026-12-15) --------
+// A truncated or altered string only logs a warning at runtime and the engine quietly
+// falls back to cutting Chinese without it, so check it here (independent review, 2026-12-16).
+// The hash is of the decoded text that tools/zhdict/embed.mjs writes (it prints it);
+// update ZHDICT_TEXT_SHA256 only together with a re-run of `npm run zhdict:embed`.
+{
+  const ZHDICT_TEXT_SHA256 = 'fb54023de917c9eca24bee7b986c6ff02344c1ade01057609d356b4781a0c8e7';
+  const dm = src.match(/\/\* @memzhdict:begin \*\/'([A-Za-z0-9+/=]*)'\/\* @memzhdict:end \*\//);
+  if (!dm || !dm[1]) errors.push('MemCore Chinese dictionary not embedded (run: npm run zhdict:embed)');
+  else {
+    try {
+      const raw = zlib.inflateRawSync(Buffer.from(dm[1], 'base64')).toString('utf8');
+      let words = 0;
+      for (const l of raw.split('\n')) { const c = l.indexOf(':'); if (c > 0) words += l.slice(c + 1).split(' ').filter(Boolean).length; }
+      const sha = crypto.createHash('sha256').update(raw).digest('hex');
+      if (words < 340000) errors.push(`embedded @memzhdict too small (${words} words)`);
+      if (sha !== ZHDICT_TEXT_SHA256) errors.push(`embedded @memzhdict changed (SHA-256 ${sha.slice(0, 12)}…; re-run npm run zhdict:embed and update the hash)`);
+      info.memZhDict = { words, b64Bytes: dm[1].length };
+    } catch (e) { errors.push('embedded @memzhdict does not inflate: ' + e.message); }
   }
 }
 

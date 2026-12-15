@@ -626,6 +626,22 @@ const MEMBER_ACTION_BARE_RE = /^(?:left|created)(?: this group)?$/i;
 function looksLikeMemberAction(body) { return !!body && MEMBER_ACTION_END_RE.test(body); }
 // "Cy Ong left" names its actor; a bare "left" takes the sender's name in front.
 function memberActionNamesActor(body) { return MEMBER_ACTION_END_RE.test(body) && !MEMBER_ACTION_BARE_RE.test(body); }
+/* Unmarked, a member event reads "<Name> left": one to four name words (a capital
+   letter, or letters of another script) or a phone number, then "left" / "created".
+   Only this shape counts in the sweep that takes a rare "sender" for the group's name;
+   "sorry guys I just left", "turn left", "I left" are a person's words (B7b, 2026-12-16,
+   independent review: a one-message speaker lost the message and the name). O(words). */
+const MEMBER_ACTION_WHO_RE = /^(.+?) (?:left|created)(?: this group)?$/;
+const NOT_A_NAME = new Set(['i', 'we', 'you', 'he', 'she', 'they', 'it', 'everyone', 'everybody', 'someone', 'somebody', 'nobody', 'who', 'that', 'this']);
+function memberActionByName(body) {
+  const m = MEMBER_ACTION_WHO_RE.exec(body || '');
+  if (!m) return false;
+  const who = m[1].trim();
+  if (/^\+?\d[\d \-().]{5,}$/.test(who)) return true;             // a phone number
+  const toks = who.split(/\s+/);
+  return toks.length <= 4 && toks.every(t => !NOT_A_NAME.has(t.toLowerCase()) &&
+    (/^\p{Lu}/u.test(t) || (/^\p{L}/u.test(t) && !/^\p{Script=Latin}/u.test(t))));
+}
 
 function looksLikeGroupActionLine(sender, body) {
   if (!body) return false;

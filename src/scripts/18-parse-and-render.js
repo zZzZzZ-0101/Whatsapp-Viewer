@@ -187,7 +187,7 @@ async function parseChatText(text) {
     if (idxs.length > 2) {
       const allEvents = idxs.every(i => {
         const m = messages[i], b = (m.text || '').trim();
-        return !m.attachment && !m.attachmentMissing && !!b && looksLikeMemberAction(b);
+        return !m.attachment && !m.attachmentMissing && !!b && memberActionByName(b);
       });
       if (!allEvents) continue;                   // active sender — leave alone
     }
@@ -199,7 +199,7 @@ async function parseChatText(text) {
       // An empty body with NO attachment is suspicious. Combined with the
       // ≤2 message bar, this catches the actual "class comm matters only"
       // pattern where the leak appears as zero-body or system-shape body.
-      return !body || looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body) || looksLikeMemberAction(body);
+      return !body || looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body) || memberActionByName(body);
     });
     if (!allLookSystem) continue;
     // Demote
@@ -207,7 +207,7 @@ async function parseChatText(text) {
       const m = messages[i];
       m._wasSender = sender;
       const body = (m.text || '').trim();
-      m.text = body ? (memberActionNamesActor(body) ? body : `${sender} ${body}`) : sender;
+      m.text = body ? (memberActionByName(body) ? body : `${sender} ${body}`) : sender;
       m.sender = null;
       m.isSystem = true;
       m.kind = 'system';

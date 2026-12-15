@@ -35,6 +35,7 @@
    ============================================================ */
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,6 +49,16 @@ const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] 
 const AGID_URL = 'https://sourceforge.net/projects/wordlist/files/AGID/2016.01.19/agid-2016.01.19.tar.gz/download';
 const FREQ_URL = 'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt';
 const MAX_LEVEL = 1.5, VOCAB = 50000;
+/* The exact files the shipped veto list was measured on (2026-12-15). FrequencyWords is
+   read from its default branch, so a change there must fail here, not silently change
+   the list (independent review, 2026-12-16). */
+const AGID_SHA256 = '15d2d792d309d2dc838bf75d8abcd3feb36708c219dc5158d4fff70b89e601d1';
+const FREQ_SHA256 = '5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458';
+function pinned(buf, want, what) {
+  const sha = crypto.createHash('sha256').update(buf).digest('hex');
+  if (sha !== want) throw new Error(`${what}: SHA-256 ${sha} ≠ the pinned ${want} — the source changed; re-measure before updating the pin`);
+  return buf;
+}
 
 async function fetchBuf(url) {
   const res = await fetch(url, { redirect: 'follow' });
@@ -70,8 +81,8 @@ function inflFromTar(gz) {
 
 async function loadInfl() {
   const p = opt('--agid');
-  if (p) { const b = fs.readFileSync(p); return p.endsWith('.txt') ? b.toString('latin1') : inflFromTar(b); }
-  return inflFromTar(await fetchBuf(AGID_URL));
+  if (p) { const b = fs.readFileSync(p); return p.endsWith('.txt') ? b.toString('latin1') : inflFromTar(pinned(b, AGID_SHA256, p)); }
+  return inflFromTar(pinned(await fetchBuf(AGID_URL), AGID_SHA256, 'AGID 2016.01.19'));
 }
 
 /* AGID → { forms: form → Set(word), bases: word → Set(part of speech) } */
@@ -101,7 +112,7 @@ function parseAgid(txt) {
 
 async function loadVocab() {
   const p = opt('--freq');
-  const txt = p ? fs.readFileSync(p, 'utf8') : (await fetchBuf(FREQ_URL)).toString('utf8');
+  const txt = pinned(p ? fs.readFileSync(p) : await fetchBuf(FREQ_URL), FREQ_SHA256, p || 'FrequencyWords en_50k').toString('utf8');
   const out = new Set();
   for (const line of txt.split('\n')) {
     const sp = line.lastIndexOf(' ');

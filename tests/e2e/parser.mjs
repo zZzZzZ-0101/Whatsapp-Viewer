@@ -534,6 +534,36 @@ console.log('\nB7  a message that ends in "left" is still speech');
     JSON.stringify({ events, senders: r.senders }));
 }
 
+/* 2026-12-16 (independent review V3): the sweep that takes a "sender" with one or two
+   lines for the group's name also read any body ending in "left" as a member event, so
+   a person who wrote little ("sorry guys I just left") lost the message and the name.
+   Only "<Name> left" (names, a phone number) is the group's line there. */
+console.log('\nB7b a person with one or two messages ending in "left" is still a person');
+{
+  clock = 0;
+  const L = [
+    at('Ann Lee', 'hi all'), at('Jo Tan', 'hey'),
+    at('Bob Wu', 'sorry guys I just left'),
+    at('Cat Ng', 'turn left'), at('Cat Ng', 'she left'),
+    at('Dan Ho', 'I left'),
+    at('Ann Lee', 'ok'), at('Jo Tan', 'see you'),
+    at('Book Club', 'Fay Wu left'),                     // unmarked group name, one line: an event
+  ];
+  await dropChat(L);
+  const r = await page.evaluate(() => ({
+    rows: state.messages.map(m => [m.sender, m.text, m.kind]),
+    senders: state.senders.slice().sort(),
+  }));
+  const want = [['Bob Wu', 'sorry guys I just left'], ['Cat Ng', 'turn left'], ['Cat Ng', 'she left'], ['Dan Ho', 'I left']];
+  const kept = want.filter(([w, t]) => r.rows.some(([s, x, k]) => s === w && x === t && k === 'text'));
+  const events = r.rows.filter(([s, , k]) => !s && k === 'system').map(([, x]) => x);
+  check('B7b one- and two-message speakers keep "…left" as their own words, and stay participants',
+    kept.length === want.length && JSON.stringify(r.senders) === '["Ann Lee","Bob Wu","Cat Ng","Dan Ho","Jo Tan"]',
+    JSON.stringify({ kept, senders: r.senders }));
+  check('B7b a group name\'s one unmarked line "Fay Wu left" is still an event reading "Fay Wu left"',
+    JSON.stringify(events) === '["Fay Wu left"]', JSON.stringify(events));
+}
+
 check('zero network requests', net.length === 0, net.join(', '));
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();
