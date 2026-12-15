@@ -537,6 +537,260 @@ export function generateWordTruth(seed = 4242, total = 3000) {
   };
 }
 
+/* ---- The 31-sentence chat Lai was shown (2026-12-15) ----
+   Lai: "谢谢 is said together, so however complex the sentence, it is the word
+   said most — 谢谢了 is 谢谢 + 了, 谢谢你们 is 谢谢 + 你们." The same chat of
+   31 everyday sentences, put together one to three at a time, that the plain
+   count (every 2–4-character run) and the engine were compared on: the plain
+   count lists 谢你 539 / 马拉 366 / 拉松 366; the engine of 2026-12-14 hid 27
+   real words (觉得, 咖啡, 下班, 晚安 …) because they were mostly said inside the
+   same sentence. Byte for byte the scratch demo (same seed, Park–Miller LCG,
+   names, a message every 47 minutes from 1 Jan 2024 08:00).
+   truth.words: each word's number of messages, exactly (every one of these
+   words is written the same way in every message that has it, so a substring
+   count is the message count); truth.mustNot: pieces (谢你, 马拉, 好久 …),
+   pronoun + verb (我知道, 你要 …) and particle forms (谢谢了) that are not words;
+   truth.whole: words that must stay whole; truth.eitherOk: runs the chat only
+   ever says as one (早点睡觉, 记得喝水) — whole or in parts, both are right. */
+export const TEMPLATE_CHAT_SENTENCES = [
+  '谢谢', '谢谢你', '谢谢你们', '谢谢了', '谢谢大家', '好的谢谢', '太好了谢谢你帮我查一下',
+  '胖胖今天吃饭了吗', '晚安胖胖', '胖胖你在干嘛', '明天再说吧', '我们周末去跑马拉松', '马拉松报名了吗',
+  '好久不见啊', '今天下班好累', '我刚才在开会', '你吃饭了没有', '我觉得这个可以', '那我们明天见',
+  '不好意思我刚看到', '哈哈哈哈', 'ok 我知道了', '我在路上了', '等一下我马上到', '你们几点到',
+  '今天天气很好', '我去买咖啡你要吗', '记得喝水', '到家了吗', '早点睡觉', '红糖姜茶煮好了',
+];
+export function generateTemplateChat() {
+  const S = TEMPLATE_CHAT_SENTENCES;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const lines = [], msgs = [];
+  for (let i = 0; i < 3000; i++) {
+    const n = 1 + Math.floor(rnd() * 3), parts = [];
+    for (let j = 0; j < n; j++) parts.push(S[Math.floor(rnd() * S.length)]);
+    const d = new Date(2024, 0, 1, 8, 0, 0); d.setMinutes(d.getMinutes() + i * 47);
+    const ts = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
+    const body = parts.join('，');
+    lines.push(`[${ts}] ${i % 2 ? 'Alex Tan' : 'Mei Lin'}: ${body}`);
+    msgs.push(body);
+  }
+  const WORDS = ['谢谢', '胖胖', '马拉松', '今天', '明天', '吃饭', '觉得', '天气', '咖啡', '不好意思', '下班',
+    '周末', '开会', '晚安', '刚才', '路上', '马上', '几点', '报名', '到家', '好久不见', '红糖姜茶', '知道',
+    '看到', '没有', '再说', 'ok'];
+  const words = WORDS.map(w => ({ key: w, n: msgs.filter(m => m.includes(w)).length })).sort((a, b) => b.n - a.n);
+  return {
+    name: 'template-31',
+    text: lines.join('\n'),
+    messageCount: lines.length,
+    people: ['Mei Lin', 'Alex Tan'],
+    truth: {
+      words,
+      mustNot: ['我知道', '我去', '你要', '你在', '我在', '我刚', '我觉得', '谢谢你', '谢谢了', '谢你', '马拉', '拉松',
+        '了吗', '饭了', '吃饭了', '好久', '不见', '红糖', '姜茶', '糖姜'],
+      whole: ['好久不见', '红糖姜茶', '不好意思', '马拉松'],
+      eitherOk: ['早点睡觉', '早点', '睡觉', '记得喝水', '记得', '喝水', '谢谢大家', '好的', '好累', '很好', '太好',
+        '等一下', '煮好', '干嘛'],
+    },
+  };
+}
+
+/* ---- What you say most on a chat that reads like a real one (2026-12-15) ----
+   Two people, ~2 years, Chinese and English in one chat, every word in many
+   different sentences (slot grammars, not fixed lines), with the cases a real
+   chat brings: a pet phrase (晚安胖胖, though 晚安 is also said alone, so it
+   is 晚安 + 胖胖 and both are counted in full), pronoun + verb (我知道, 你要,
+   他说 → 我 + 知道 …), set words (好久不见, 不好意思, 没关系, 差不多),
+   reduplications (问问, 看看, 想想, 试试, 宝宝, 胖胖), particles after words,
+   the chat's own words (阿胖; 红糖姜茶, whose parts are never said apart),
+   English inside a Chinese sentence (今天去 gym 了, 开 meeting, deadline 到了,
+   好 tired), English forms (finished / finish / finishing), contractions
+   (don't / dont — grammar), Coffee / coffee, emoji right after a word (谢谢🙏,
+   ok👍), @mentions, links, numbers with units (5km, 3点) and laughs.
+   Each clause carries the words it holds, so the truth is exact: a word's
+   number of messages (a family once per message). Every non-grammar word the
+   text holds is a word of the truth, except @mention names and link parts. */
+export function generateNaturalWordChat(seed = 5150, total = 4000) {
+  const rnd = mulberry32(seed);
+  const wpick = list => {
+    let s = 0;
+    for (const x of list) s += x[1];
+    let u = rnd() * s;
+    for (const x of list) { u -= x[1]; if (u <= 0) return x[0]; }
+    return list[list.length - 1][0];
+  };
+  const A = 'Mei Ling', B = 'Alex Tan';
+  const TIME = [['今天', 6], ['明天', 5], ['周末', 3], ['晚上', 3], ['昨天', 2], ['早上', 2], ['下午', 2]];
+  const VERB = [['吃饭', 6], ['下班', 5], ['加班', 3], ['开会', 3], ['睡觉', 3], ['出门', 2], ['洗澡', 1.5]];
+  const NOUN = [['咖啡', 4], ['火锅', 3], ['奶茶', 3], ['电影', 3], ['外卖', 2], ['蛋糕', 1.5]];
+  const PLACE = [['公司', 4], ['地铁', 3], ['超市', 2], ['医院', 1], ['楼下', 1.5]];
+  const WHO = [['阿胖', 4], ['妈妈', 3], ['老板', 2]];
+  const FIN = { finished: ['I just finished work', 'finished the report'], finish: ['will finish the report', 'can finish work'], finishing: ['still finishing the report', 'finishing work'] };
+  const finWords = { 'I just finished work': ['work'], 'finished the report': ['report'], 'will finish the report': ['report'], 'can finish work': ['work'], 'still finishing the report': ['report'], 'finishing work': ['work'] };
+  // a clause: () => [text, keys, isLatinInside]
+  const T = () => wpick(TIME), V = () => wpick(VERB), N = () => wpick(NOUN), P = () => wpick(PLACE), W = () => wpick(WHO);
+  const C = [
+    // plain Chinese, words in many sentences
+    [4, () => { const t = T(), v = V(); return [`${t}${v}了吗`, [t, v]]; }],
+    [3, () => { const t = T(), v = V(); return [`我${t}要${v}`, [t, v]]; }],
+    [2.5, () => { const t = T(), p = P(); return [`${t}去${p}`, [t, p]]; }],
+    [2, () => { const v = V(); return [`在${v}呢`, [v]]; }],
+    [1.5, () => { const v = V(); return [`${v}吧`, [v]]; }],
+    [1.5, () => { const n = N(); return [`吃过${n}吗`, [n]]; }],
+    [1.5, () => { const t = T(), n = N(); return [`${t}想喝${n}`, [t, n]]; }],
+    // pronoun + verb: 我 + 去, 你 + 在, 我 + 知道 …
+    [2, () => { const p = P(); return [`我去${p}了`, [p]]; }],
+    [1.5, () => { if (rnd() < 0.5) return ['你在哪', []]; const p = P(); return [`你在${p}吗`, [p]]; }],
+    [1.5, () => { const p = P(); return [`我在${p}`, [p]]; }],
+    [2.5, () => ['我知道了', ['知道']]],
+    [1.5, () => { const t = T(), v = V(); return [`你知道吗 ${t}${v}`, ['知道', t, v]]; }],
+    [1, () => { const p = P(); return [`他知道${p}在哪`, ['知道', p]]; }],
+    [2.5, () => { const n = N(); return [`我觉得${n}不错`, ['觉得', n, '不错']]; }],
+    [1.5, () => ['你觉得呢', ['觉得']]],
+    [1.5, () => { const t = T(); return [`他说${t}来`, [t]]; }],
+    [2, () => { const n = N(); return [`你要${n}吗`, [n]]; }],
+    // the pet phrase and its parts
+    [5, () => ['晚安胖胖', ['晚安', '胖胖']]],
+    [1.5, () => ['晚安', ['晚安']]],
+    [1, () => ['晚安啦', ['晚安']]],
+    [0.8, () => ['那我先睡了 晚安', ['晚安']]],
+    [1.5, () => { const v = V(); return [`胖胖${v}了吗`, ['胖胖', v]]; }],
+    [1, () => ['胖胖你在哪', ['胖胖']]],
+    // set words
+    [1.2, () => ['好久不见', ['好久不见']]],
+    [0.8, () => ['真的好久不见了', ['好久不见']]],
+    [0.8, () => { const t = T(); return [`好久不见啊 ${t}见`, ['好久不见', t]]; }],
+    [1.2, () => ['不好意思啊', ['不好意思']]],
+    [1, () => ['不好意思我迟到了', ['不好意思', '迟到']]],
+    [0.8, () => { const t = T(), v = V(); return [`不好意思 ${t}要${v}`, ['不好意思', t, v]]; }],
+    [1.2, () => ['没关系', ['没关系']]],
+    [1, () => ['没关系的', ['没关系']]],
+    [0.6, () => ['没关系啦', ['没关系']]],
+    [1, () => ['差不多了', ['差不多']]],
+    [1, () => { const t = T(); return [`${t}差不多3点到`, [t, '差不多']]; }],
+    [0.6, () => { const n = N(); return [`${n}差不多`, [n, '差不多']]; }],
+    // reduplications
+    [2, () => { const w = W(); return [`我问问${w}`, ['问问', w]]; }],
+    [1.5, () => { const n = N(); return [`看看${n}`, ['看看', n]]; }],
+    [1.2, () => ['你看看这个', ['看看']]],
+    [1, () => ['让我想想', ['想想']]],
+    [1, () => ['我再想想', ['想想']]],
+    [1, () => { const n = N(); return [`你试试${n}`, ['试试', n]]; }],
+    [0.8, () => ['你试试这个', ['试试']]],
+    [2, () => { const v = V(); return [`宝宝${v}了吗`, ['宝宝', v]]; }],
+    [0.8, () => ['宝宝晚安', ['宝宝', '晚安']]],
+    // the chat's own words
+    [2, () => { const t = T(); return [`阿胖${t}来`, ['阿胖', t]]; }],
+    [1.2, () => { const n = N(); return [`阿胖说${n}不错`, ['阿胖', n, '不错']]; }],
+    [1.5, () => { const w = W(); return [`等着${w}`, [w]]; }],
+    [1.2, () => { const t = T(); return [`${t}喝红糖姜茶`, [t, '红糖姜茶']]; }],
+    [1, () => ['红糖姜茶好喝', ['红糖姜茶', '好喝']]],
+    [0.8, () => ['要喝红糖姜茶吗', ['红糖姜茶']]],
+    [0.8, () => ['给你煮红糖姜茶', ['红糖姜茶']]],
+    // 谢谢, with whatever follows it
+    [3, () => ['谢谢', ['谢谢']]],
+    [2, () => ['谢谢你', ['谢谢']]],
+    [1.5, () => ['谢谢了', ['谢谢']]],
+    [1, () => ['谢谢啦', ['谢谢']]],
+    [1.5, () => ['收到 谢谢', ['收到', '谢谢']]],
+    [1.5, () => ['谢谢🙏', ['谢谢']]],
+    [1, () => { const t = T(); return [`${t}再说`, [t, '再说']]; }],
+    // English inside a Chinese sentence, and English sentences
+    [2, () => { const t = T(); return [`${t}去 gym 了`, [t, 'gym']]; }],
+    [1, () => ['gym tonight?', ['gym', 'tonight']]],
+    [0.8, () => ['at the gym', ['gym']]],
+    [2, () => { const t = T(); return [`${t}要开 meeting`, [t, '#meeting']]; }],
+    [1, () => ['开完 meeting 再说', ['#meeting', '再说']]],
+    [1, () => ['too many meetings', ['#meeting']]],
+    [0.8, () => ['meeting is over', ['#meeting']]],
+    [1.5, () => ['deadline 到了', ['deadline']]],
+    [1, () => { const t = T(); return [`the deadline is ${t}`, ['deadline', t]]; }],
+    [1.5, () => ['好 tired', ['tired']]],
+    [1, () => ['so tired', ['tired']]],
+    [0.8, () => ['tired 了', ['tired']]],
+    [2.5, () => { const f = rnd() < 0.5 ? 'finished' : rnd() < 0.6 ? 'finish' : 'finishing'; const s = FIN[f][rnd() < 0.5 ? 0 : 1]; return [s, ['#finish', ...finWords[s]]]; }],
+    [1.5, () => [`${rnd() < 0.4 ? 'Coffee' : 'coffee'} after lunch`, ['coffee', 'lunch']]],
+    [1.2, () => [`${rnd() < 0.4 ? 'Coffee' : 'coffee'} or 奶茶`, ['coffee', '奶茶']]],
+    [0.8, () => ['lunch?', ['lunch']]],
+    [1.2, () => ['dinner tonight?', ['dinner', 'tonight']]],
+    [0.8, () => ['dinner at 7', ['dinner']]],
+    [1.2, () => ['movie tonight?', ['movie', 'tonight']]],
+    [0.8, () => ['看 movie 吗', ['movie']]],
+    [1, () => [`${rnd() < 0.5 ? "don't" : 'dont'} forget the umbrella`, ['forget', 'umbrella']]],
+    [0.6, () => [`${rnd() < 0.5 ? "don't" : 'dont'} forget`, ['forget']]],
+    [1.5, () => ['ok👍', ['ok']]],
+    [1.2, () => ['ok 我知道了', ['ok', '知道']]],
+    [1, () => ['ok see you', ['ok', 'see']]],
+    [1, () => { const t = T(); return [`see you ${t}`, ['see', t]]; }],
+    [0.8, () => ['see you this weekend', ['see', 'weekend']]],
+    [0.8, () => ['this weekend?', ['weekend']]],
+    [1, () => ['train is late', ['train', 'late']]],
+    [0.8, () => ['on the train', ['train']]],
+  ];
+  const clause = () => {
+    let s = 0;
+    for (const c of C) s += c[0];
+    let u = rnd() * s;
+    for (const c of C) { u -= c[0]; if (u <= 0) return c[1](); }
+    return C[C.length - 1][1]();
+  };
+  const LAUGH = ['哈哈哈', '哈哈', 'haha', 'lol'];
+  const rows = [];
+  const startDay = dayNoOf(2023, 3, 1);
+  for (let i = 0; i < total; i++) {
+    const dn = startDay + Math.floor(i * 730 / total);
+    const dt = new Date(dn * 86400000);
+    const d = new Date(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 8 + (i % 14), (i * 7) % 60, i % 60);
+    const k = rnd() < 0.6 ? 1 : 2;
+    let text = '';
+    const keys = new Set();
+    for (let j = 0; j < k; j++) {
+      const [t, ks] = clause();
+      if (j) text += rnd() < 0.5 ? '，' : ' ';
+      text += t;
+      for (const x of ks) keys.add(x);
+    }
+    const r = rnd();
+    if (r < 0.03) text += ' 跑了5km';
+    else if (r < 0.06) text += ' 3点见';
+    else if (r < 0.075) text += ' https://maps.example.org/place?id=88';
+    else if (r < 0.09) text = (rnd() < 0.5 ? '@Alex Tan ' : '@Mei Ling ') + text;
+    if (rnd() < 0.08) text += ' ' + LAUGH[Math.floor(rnd() * LAUGH.length)];
+    let who = rnd() < 0.5 ? A : B;
+    if (keys.has('阿胖')) who = rnd() < 0.85 ? B : A;
+    if (keys.has('宝宝')) who = rnd() < 0.85 ? A : B;
+    rows.push({ d, who, text, keys: [...keys] });
+  }
+  const all = {}, by = { [A]: {}, [B]: {} }, formN = {};
+  for (const r of rows) {
+    for (const k of r.keys) {
+      all[k] = (all[k] || 0) + 1;
+      by[r.who][k] = (by[r.who][k] || 0) + 1;
+    }
+    for (const m of r.text.toLowerCase().match(/[a-z]+/g) || []) formN[m] = (formN[m] || 0) + 1;
+  }
+  const FAM = { '#finish': ['finished', 'finish', 'finishing'], '#meeting': ['meeting', 'meetings'] };
+  const families = {};
+  for (const [key, forms] of Object.entries(FAM)) {
+    families[key] = { forms, display: forms.slice().sort((x, y) => (formN[y] || 0) - (formN[x] || 0))[0] };
+  }
+  const shown = k => (families[k] ? families[k].display : k);
+  const rank = obj => Object.entries(obj).map(([k, n]) => ({ key: k, word: shown(k), n })).sort((x, y) => y.n - x.n || (x.key < y.key ? -1 : 1));
+  rows.sort((x, y) => x.d - y.d);
+  return {
+    name: 'natural-words',
+    text: rows.map(r => fmtLine(r.d, r.who, r.text)).join('\n') + '\n',
+    messageCount: rows.length,
+    people: [A, B],
+    truth: {
+      all: rank(all), by: { [A]: rank(by[A]), [B]: rank(by[B]) }, families,
+      mustNot: ['我知道', '你知道', '他知道', '我觉得', '你觉得', '你要', '我去', '你在', '我在', '他说', '我问问', '你看看',
+        '你试试', '谢谢你', '谢谢了', '晚安胖胖', '好久', '不见', '不好', '意思', '关系', '差不', '不多', '红糖', '姜茶',
+        '糖姜', '阿胖说', '胖胖你', 'https', 'example', 'org', 'maps', '5km', 'km', '3点', 'don', 'dont', "don't"],
+      whole: ['好久不见', '不好意思', '没关系', '差不多', '问问', '看看', '想想', '试试', '宝宝', '胖胖', '红糖姜茶', '阿胖'],
+      pet: { phrase: '晚安胖胖', parts: ['晚安', '胖胖'] },
+    },
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);
