@@ -28,6 +28,14 @@
          grammar words / single characters / laughs / numbers, English forms as
          one word, the pills only filter, per person; M19g on the gold chat:
          no verb + 了, no pieces of planted words
+     M20 The 31-sentence chat Lai was shown (2026-12-15): every word with its exact
+         number of messages, none hidden for living inside a longer sentence
+         (觉得, 咖啡, 晚安 …), no pieces (谢你, 马拉, 好久), no pronoun + verb
+         (我知道, 你要), 好久不见 and 红糖姜茶 whole
+     M21 A chat that reads like a real one, with a known answer: top 30 right
+         (≥ 90 %), counts ±3 %, no pieces / pronoun + verb / link parts / units,
+         set words and reduplications whole, a pet phrase's parts counted in
+         full, both languages in the top 20
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -37,7 +45,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -674,6 +682,73 @@ if (!BASELINE) {
   check('M19 most said: English forms are one word, shown as said most', famOk, JSON.stringify(famRows));
   check('M19 most said: the 中文 / English pills only filter the same list', pillOk, JSON.stringify({ zh: got.zh.slice(0, 8).map(x => x.w), en: got.en.slice(0, 8).map(x => x.w) }));
   check('M19 most said: each person\'s list is theirs, in count order (≥ 90 % of the top 10)', perPerson.every(p => p.ordered && p.prec10 >= 0.9), JSON.stringify(perPerson));
+}
+
+/* ---- M20: the 31-sentence chat Lai was shown (2026-12-15). Lai: "谢谢 is said
+   together, so it is a word however complex the sentence; 谢谢了 is 谢谢 + 了".
+   The plain count of every 2–4-character run lists 谢你 / 马拉 / 拉松; the engine of
+   2026-12-14 hid 27 real words because they mostly lived inside one sentence.
+   Every word here must be listed with its exact number of messages. ---- */
+if (!BASELINE) {
+  const tc = generateTemplateChat();
+  await openText(page, tc.text);
+  const got = await page.evaluate(async () => {
+    const mc = await memCore();
+    return mc.words({ k: 200 }).map(w => ({ w: w.head, n: w.count }));
+  });
+  const T = tc.truth;
+  const at = new Map(got.map(x => [x.w.toLowerCase(), x.n]));
+  const nonIncreasing = arr => arr.every((x, i) => i === 0 || x.n <= arr[i - 1].n);
+  const wrong = T.words.filter(x => at.get(x.key) !== x.n).map(x => ({ w: x.key, got: at.has(x.key) ? at.get(x.key) : 'missing', truth: x.n }));
+  const bad = got.filter(x => T.mustNot.includes(x.w)).map(x => `${x.w} ${x.n}`);
+  const wholeOk = ['好久不见', '红糖姜茶'].every(w => at.get(w) === T.words.find(x => x.key === w).n);
+  summary.m20_template = { top: got.slice(0, 40).map(x => `${x.w} ${x.n}`), wrong, bad };
+  check('M20 the 31-sentence chat: every word listed with its exact number of messages (觉得, 咖啡, 晚安 … not hidden)', wrong.length === 0, JSON.stringify(wrong));
+  check('M20 the 31-sentence chat: no pieces (谢你, 马拉, 好久 …) and no pronoun + verb (我知道, 你要 …)', bad.length === 0, JSON.stringify(bad));
+  check('M20 the 31-sentence chat: 好久不见 and 红糖姜茶 whole, with their counts', wholeOk, JSON.stringify({ 好久不见: at.get('好久不见'), 红糖姜茶: at.get('红糖姜茶'), 好久: at.get('好久'), 红糖: at.get('红糖') }));
+  check('M20 the 31-sentence chat: in count order', nonIncreasing(got), JSON.stringify(summary.m20_template.top));
+}
+
+/* ---- M21: what you say most on a chat that reads like a real one (2026-12-15).
+   Every word in many sentences, with a pet phrase, pronoun + verb, set words,
+   reduplications, particles, the chat's own words, English inside Chinese,
+   English forms, contractions, Coffee / coffee, emoji after words, @mentions,
+   links, units and laughs; the answer is known exactly. ---- */
+if (!BASELINE) {
+  const nc = generateNaturalWordChat();
+  await openText(page, nc.text);
+  const got = await page.evaluate(async () => {
+    const mc = await memCore();
+    return mc.words({ k: 200 }).map(w => ({ w: w.head, n: w.count }));
+  });
+  const T = nc.truth;
+  const famOf = w => Object.entries(T.families).find(([, f]) => f.forms.includes(w));
+  const keyOf = w => { const l = String(w).toLowerCase(); const f = famOf(l); return f ? f[0] : l; };
+  const truthN = new Map(T.all.map(x => [x.key, x.n]));
+  const nonIncreasing = arr => arr.every((x, i) => i === 0 || x.n <= arr[i - 1].n);
+  const cut30 = T.all[29].n;   // ties at the 30th place count as right
+  const top30 = got.slice(0, 30);
+  const p30 = top30.filter(x => (truthN.get(keyOf(x.w)) || 0) >= cut30).length / 30;
+  const countErr = got.slice(0, 40).filter(x => truthN.has(keyOf(x.w))).map(x => ({ w: x.w, got: x.n, truth: truthN.get(keyOf(x.w)) }))
+    .filter(x => Math.abs(x.got - x.truth) > Math.max(2, 0.03 * x.truth));
+  const bad = got.filter(x => T.mustNot.includes(String(x.w).toLowerCase())).map(x => `${x.w} ${x.n}`);
+  const byKey = new Map(got.map(x => [keyOf(x.w), x.n]));
+  const near = (w) => byKey.has(w) && Math.abs(byKey.get(w) - truthN.get(w)) <= Math.max(2, 0.03 * truthN.get(w));
+  const wholeMiss = T.whole.filter(w => !near(w)).map(w => ({ w, got: byKey.has(w) ? byKey.get(w) : 'missing', truth: truthN.get(w) }));
+  const petMiss = T.pet.parts.filter(w => !near(w)).map(w => ({ w, got: byKey.has(w) ? byKey.get(w) : 'missing', truth: truthN.get(w) }));
+  const top20 = got.slice(0, 20);
+  const zh20 = top20.filter(x => isZh(x.w)).length, en20 = top20.filter(x => isEn(x.w)).length;
+  const missed30 = T.all.slice(0, 30).filter(x => !top30.some(g => keyOf(g.w) === x.key)).map(x => `${x.word} ${x.n}`);
+  summary.m21_natural = {
+    top: got.slice(0, 40).map(x => `${x.w} ${x.n}`), truth: T.all.slice(0, 40).map(x => `${x.word} ${x.n}`),
+    p30, missed30, countErr, bad, wholeMiss, petMiss, zh20, en20,
+  };
+  check('M21 a chat like a real one: the right top 30 (≥ 90 %)', p30 >= 0.9, JSON.stringify({ p30, missed30, top: summary.m21_natural.top.slice(0, 30) }));
+  check('M21 a chat like a real one: each count is the number of messages (±3 %, top 40)', countErr.length === 0, JSON.stringify(countErr));
+  check('M21 a chat like a real one: no pieces, pronoun + verb, link parts or units', bad.length === 0, JSON.stringify(bad));
+  check('M21 a chat like a real one: set words, reduplications and the chat\'s own words whole', wholeMiss.length === 0, JSON.stringify(wholeMiss));
+  check('M21 a chat like a real one: a pet phrase\'s parts (晚安, 胖胖) listed with their full counts', petMiss.length === 0, JSON.stringify(petMiss));
+  check('M21 a chat like a real one: Chinese and English both in the top 20, in count order', zh20 >= 3 && en20 >= 3 && nonIncreasing(got), JSON.stringify({ zh20, en20, top20: top20.map(x => `${x.w} ${x.n}`) }));
 }
 
 summary.m10_net = net.length;
