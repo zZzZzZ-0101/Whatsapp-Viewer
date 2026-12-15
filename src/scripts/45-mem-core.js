@@ -160,6 +160,10 @@ const WORD_GRAMMAR_SRC = {
     'mustn\'t needn\'t isn\'t aren\'t wasn\'t weren\'t haven\'t hasn\'t hadn\'t ain\'t',
     'im ive youre theyre dont doesnt didnt cant wouldnt shouldnt couldnt isnt arent wasnt werent havent',
     'hasnt hadnt thats theres whats lets',
+    // spoken contractions written without the apostrophe (2026-12-15, A2: each was listed as a
+    // word); ill and id stay out (ill, an ID card)
+    'hes shes wont aint couldve shouldve wouldve mightve mustve theyll theyve weve youve youll youd itll',
+    'thatll whos wheres hows ima imma i\'ma tryna kinda sorta',
     // fillers and discourse particles (Singlish / Manglish too)
     'oh ah eh uh um umm hmm hm mm er erm lah leh lor loh meh sia hor liao mah wor nia bah',
     // spelled-out numbers
@@ -247,7 +251,7 @@ function _memCoreRun(input, onProgress) {
     'this that these those what which who whom whose how when where why there here ' +
     'not no all any both each every few more most other some such own same than too very just also only still even as ' +
     'i\'m im i\'ve ive i\'ll i\'d you\'re youre you\'ve you\'ll it\'s its that\'s thats there\'s theres what\'s whats ' +
-    'don\'t dont doesn\'t doesnt didn\'t didnt can\'t cant won\'t wont isn\'t isnt aren\'t arent wasn\'t wasn\'t weren\'t haven\'t havent couldn\'t couldnt shouldn\'t shouldn\'t wouldn\'t wouldnt let\'s lets they\'re theyre we\'re ' +
+    'don\'t dont doesn\'t doesnt didn\'t didnt can\'t cant won\'t wont isn\'t isnt aren\'t arent wasn\'t wasnt weren\'t haven\'t havent couldn\'t couldnt shouldn\'t shouldnt wouldn\'t wouldnt let\'s lets they\'re theyre we\'re ' +
     'ok okay kk k okk okie oki okey oh ah eh uh um hmm hmmm mm yup yep yea yeah yeh yah nope u ur r ya yo gonna wanna gotta ' +
     // Cardinal numbers are a closed class too ("two stops" is about the stops).
     'one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred thousand').split(' '));
@@ -284,7 +288,20 @@ function _memCoreRun(input, onProgress) {
     'ride:rode|ring:rang|run:ran|say:said|see:saw,seen|sell:sold|send:sent|show:shown|sing:sang,sung|sleep:slept|speak:spoken|' +
     'spend:spent|stand:stood|steal:stole,stolen|strike:struck|swear:swore,sworn|take:taken,took|teach:taught|tear:tore,torn|' +
     'tell:told|think:thought|throw:threw,thrown|tooth:teeth|understand:understood|wake:woke|wear:wore,worn|win:won|' +
-    'woman:women|write:written,wrote').split('|')) {
+    'woman:women|write:written,wrote|' +
+    // 2026-12-15 (A2): 73 more forms from AGID for words in the top 20,000 of spoken English, only
+    // where the other sense is rare in chats. Kept out on purpose: people (≠ person), left, bit,
+    // shot, born, bound, ground, drunk, broke, stuck, lay, rose, wound, lit, bore, dice, dove,
+    // media, frozen, mistaken, forbidden, swollen ("a bit", "I'm broke", "I'm stuck").
+    'know:known|give:given|speak:spoke|drive:drove,driven|shake:shook,shaken|sit:sat|fall:fallen|draw:drawn|flee:fled|' +
+    'mouse:mice|seek:sought|sweep:swept|misunderstand:misunderstood|fly:flown|bite:bitten|lend:lent|sneak:snuck|' +
+    'grandchild:grandchildren|sink:sank,sunk|overhear:overheard|bleed:bled|freeze:froze|rise:risen|wake:woken|undo:undone|' +
+    'forgive:forgave|swim:swam,swum|goose:geese|swing:swung|ride:ridden|weep:wept|slide:slid|awake:awoke|shrink:shrank,shrunk|' +
+    'shine:shone|arise:arose|spill:spilt|creep:crept|stink:stank|spring:sprang,sprung|speed:sped|bend:bent|smell:smelt|' +
+    'spell:spelt|spoil:spoilt|withdraw:withdrew,withdrawn|overcome:overcame|rebuild:rebuilt|repay:repaid|withhold:withheld|' +
+    'sting:stung|spin:spun|weave:woven|forsake:forsaken|sew:sewn|mistake:mistook|policeman:policemen|fisherman:fishermen|' +
+    'businessman:businessmen|fireman:firemen|salesman:salesmen|phenomenon:phenomena|ring:rung|leap:leapt|kneel:knelt|' +
+    'dwell:dwelt').split('|')) {
     const c = row.indexOf(':'), lemma = row.slice(0, c);
     for (const f of row.slice(c + 1).split(',')) if (!IRREG.has(f)) IRREG.set(f, lemma);
   }
@@ -325,6 +342,24 @@ function _memCoreRun(input, onProgress) {
     }
     return out;
   };
+  // ---- The suffix rules checked by AGID (2026-12-15, measured by A2) ----
+  // A suffix rule can pick a real word that is not the stem: changed → chang (a name), teasing →
+  // teas → tea, earring → ear, shoes → sho. AGID (Kevin Atkinson's Automatically Generated
+  // Inflection Database, copyright 2000-2014 Kevin Atkinson, with WordNet 1.6 data — permission
+  // notices in docs/licences/AGID.txt) knows which of them are forms of which word. Only the words
+  // of the 50,000 commonest spoken ones whose rule candidates include another of them it does not
+  // vouch for are kept: "w" (w joins nothing) or "w:a,b" (only a or b) — built by
+  // tools/infl/embed.mjs, `npm run infl:embed`. Pairwise merges against lemminflect (precision /
+  // recall %): top 5k 99.1 / 95.0 → 99.1 / 96.7, top 20k 95.3 / 95.8 → 95.8 / 97.8, top 50k
+  // 91.3 / 95.7 → 92.1 / 97.2 (with the 73 irregular forms above) — the same as checking against
+  // the whole table (142 KB); the whole table as a source of merges was worse in a chat (people →
+  // person, a bit → bite, left → leave). O(1) per word.
+  const INFL_VETO = new Map();
+  for (const row of (/* @meminfl:begin */'abed aced:ace ached:ache aches:ache aching:ache aged:age aging:age aided:aid aiding:aid alias allied:ally allies:ally arises:arise arising:arise ashes:ash assessed:assess assessing:assess attached:attach attaching:attach awed:awe baked:bake baking:bake balled:ball balling:ball bared:bare baring:bare barred:bar barring:bar based:base bases:base basing:base beating:beat bended betting:bet biceps biding:bide birdies:birdie biting:bite blamed:blame blaming:blame bodies:body boned:bone boning:bone boobies:booby bossed:boss bosses:boss bossing:boss bragged:brag bragging:brag breathed:breathe breathing:breathe bred breed bring browning:brown browsing:browse budding:bud bullfighting butted:butt butting:butt caged:cage called:call calling:call candied:candy canned:can canning:can caped:cape capped:cap cared:care caressed:caress caressing:caress caring:care caroling:carol carried:carry carries:carry carted:cart carting:cart cased:case cases:case casing:case casting:cast caves:cave,cafe changed:change changing:change chased:chase chases:chase chasing:chase chilled:chill chilling:chill clauses:clause cleansed:cleanse cleansing:cleanse cling clothed:clothe clothing:clothe coded:code coding:code coed collins coming:come condoning:condone cooked:cook cooking:cook coped:cope coping:cope corpses:corpse cosmos creed crises crowing:crow cured:cure curing:cure cussing:cuss dammed:dam dared:dare daring:dare darling dated:date dating:date dazed:daze dented:dent diced:dice died:die,die dined:dine dining:dine discussed:discuss discussing:discuss dogged:dog dogging:dog doing:do dolled:doll dosed:dose doses:dose doting:dote dunning:dun dyed:dye dying:die earring enveloped:envelop erased:erase erases:erase erasing:erase eyed:eye faded:fade fading:fade famed:fame fared:fare faring:fare fated:fate filed:file filing:file filled:fill filling:fill fined:fine fired:fire firing:fire flagged:flag flaked:flake flaming:flame fling foes:foe formed:form forming:form fried:fry frigging:frig frying:fry gaming:game gaping:gape gated:gate gazed:gaze gazes:gaze gazing:gaze gillies:gillie girlies:girly gored:gore goring:gore graded:grade grading:grade grassed:grass graves:grave grilled:grill grilling:grill griping:gripe grossed:gross grossing:gross grueling gruelling gunned:gun gunning:gun haired hated:hate hating:hate having:have hawking:hawk herring hiding:hide hissing:hiss hoes:hoe hogging:hog holed:hole homing:home honed:hone honing:hone honored:honor honoring:honor hooked:hook hooking:hook hoped:hope hoping:hope horned:horn horses:horse horsing:horse hosed:hose hoses:hose iced:ice icing:ice improved:improve improving:improve incoming inning jakes jazzed:jazz kidding:kid laced:lace lapsed:lapse lapses:lapse lasses:lass lemming lied:lie,lie liked:like liking:like lined:line lining:line lived:live lives:live,life living:live loathed:loathe loathing:loathe locked:lock locking:lock loosed:loose loosing:loose loses:lose losing:lose loved:love loving:love lowing:low lunged:lunge lying:lie making:make manned:man manning:man marred:mar massing:mass mated:mate mating:mate messed:mess messing:mess milling:mill mined:mine mining:mine mired:mire missed:miss missing:miss moored:moor mooring:moor moped:mope moping:mope muses:muse naked named:name naming:name noses:nose nosing:nose noted:note noting:note nuanced owed:owe owing:owe paced:pace pacing:pace pained:pain paining:pain passed:pass passing:pass pasted:paste pasting:paste patties:patty penned:pen piled:pile piling:pile pinched:pinch pinching:pinch pining:pine piped:pipe piping:pipe pitied:pity pitted:pit pitting:pit pleased:please pleases:please pleasing:please pled pointed:point pointing:point poked:poke poking:poke polling:poll pooled:pool pooling:pool posed:pose poses:pose posing:pose possessed:possess possessing:possess premed pressed:press pressing:press primed:prime probed:probe probing:probe pudding quoted:quote quoting:quote raged:rage raging:rage rained:rain raining:rain ranged:range ranging:range raped:rape raping:rape rated:rate rating:rate raves:rave reading:read riches:rich riding:ride robbed:rob robbing:rob roomies:roomy roses:rose rowed:row rowing:row rugged saluted:salute saluting:salute sated:sate saved:save saving:save scared:scare scaring:scare scraped:scrape scraping:scrape secreted:secrete severed:sever severing:sever shaded:shade shading:shade shamed:shame shaming:shame shed shelled:shell shelling:shell shes:she shilling:shill shined:shine shining:shine shoes:shoe sided:side siding:side signed:sign signing:sign singed:singe singing:sing sired:sire slaved:slave slaving:slave sled sliding:slide sling sloping:slope sniping:snipe spared:spare sparing:spare spiced:spice staged:stage staging:stage stared:stare staring:stare starred:star starring:star stated:state stating:state stepped:step stepping:step sting stowed:stow striped:stripe stubbed:stub sued:sue suing:sue suited:suit suiting:suit sweeties:sweetie taking:take talkies:talkie tamed:tame taming:tame taped:tape taping:tape tarred:tar teased:tease teases:tease teasing:tease teething:teethe telling:tell tensed:tense themed:theme thing tied:tie,tie timed:time timing:time toes:toe tolling:toll toned:tone toting:tote touched:touch touches:touch touching:touch trans trapped:trap trapping:trap tried:try tripped:trip tripping:trip tubing:tube tuned:tune tuning:tune tying:tie uglies uniting:unite used:use using:use vetted:vet vetting:vet viking waded:wade wading:wade waged:wage waging:wage walled:wall walling:wall waning:wane waring:ware wasted:waste wasting:waste webbed:web webbing:web welling:well whiting:white willed:will willing:will wining:wine winning:win wired:wire wiring:wire woes:woe wolves:wolf wretched wring writing:write'/* @meminfl:end */).split(' ')) {
+    if (!row) continue;
+    const c = row.indexOf(':');
+    INFL_VETO.set(c < 0 ? row : row.slice(0, c), c < 0 ? [] : row.slice(c + 1).split(','));
+  }
 
   // Minimal multi-word & cross-script acronym prior (57 groups, all user-splittable via ≠).
   // Single-word English variants (tmr/tmrw/tomorrow, ltr/later, thx/tks/thanks, definately/definitely,
@@ -1207,7 +1242,10 @@ function _memCoreRun(input, onProgress) {
           const w = info.w;
           if (info.stretched) { wordStretched.add(w); addCtr(stretched, g, w0); }
           const sfCur = sfBuf[ti];
-          const sw = sfCur === w0 ? w : foldStretch(sfCur);
+          // A stretched word keeps the spelling typed as its surface (2026-12-15, V2): "yesss" was
+          // shown as "yess" and "sooo tired" as "soo tired", spellings nobody typed; the head is
+          // then the form typed most (headOf). Not for 66666 → 666 or a cut possessive. O(1).
+          const sw = sfCur === w0 ? (info.stretched && w === foldStretch(w0) ? w0 : w) : sfCur;
 
           // Compact multi-word / cross-script acronym prior (user-splittable via `apart`)
           let keys = null, keyIds = null, lexS = '';
@@ -1333,11 +1371,22 @@ function _memCoreRun(input, onProgress) {
   const isFree = w => !apart.has(w);
 
   // 1a. Stretched spellings ("sooo" → "so", "pleasee" → "please")
-  for (const w of wordStretched) {
+  // 2026-12-15 (A2, real browser): a word of the embedded prior (top 5,000 spoken English words) is
+  // a word, never a stretch of a shorter one — "goood" folds to "good", which then joined "god"
+  // (good 8 + goood 3 + god 4 showed god 15; soon → son, sweet → swet). A plain double at the end
+  // that is no prior word (pleasee, sorryy, okk, noo) joins its single when that single is a prior
+  // word; a double inside a word stays (latte ≠ late, peer ≠ per, lilly ≠ lily). O(V).
+  const stretch1a = new Set(wordStretched);
+  for (const w of words) {
+    if (w.length >= 3 && w.charCodeAt(w.length - 1) === w.charCodeAt(w.length - 2) && /^[a-z]+$/.test(w) && !priorEn.has(w)) stretch1a.add(w);
+  }
+  for (const w of stretch1a) {
     const id = ids.get(w);
-    if (id === undefined || !isFree(w)) continue;
+    if (id === undefined || !isFree(w) || priorEn.has(w)) continue;
+    const plain = !wordStretched.has(w);
     let best = -1, bn = 0;
-    for (const c of singlesOf(w)) {
+    for (const c of plain ? [w.slice(0, -1)] : singlesOf(w)) {
+      if (plain && !priorEn.has(c)) continue;
       const j = ids.get(c);
       if (j !== undefined && uses0[j] > bn) { bn = uses0[j]; best = j; }
     }
@@ -1363,7 +1412,9 @@ function _memCoreRun(input, onProgress) {
     }
     if (KEEP_APART.has(w)) continue;
     const irr = IRREG.get(w);
-    const cands = irr ? [irr] : ruleCands(w);
+    // AGID check (INFL_VETO above): a word it knows keeps only the candidates it allows
+    const vt = irr ? undefined : INFL_VETO.get(w);
+    const cands = irr ? [irr] : vt ? ruleCands(w).filter(c => vt.includes(c)) : ruleCands(w);
     let done = false;
     for (const c of cands) {
       // a past tense takes no -s: "thoughts" is the noun, not think. A word
@@ -1382,7 +1433,8 @@ function _memCoreRun(input, onProgress) {
     // Two forms join without their word only as forms of a verb (-ed / -ing:
     // booked + booking): an -s form may be a noun of its own (tires ≠ tired,
     // lines ≠ lining, boxes ≠ boxing — review 2026-12-14).
-    const key = !done && /(?:ed|ing)$/.test(w) ? cands.find(c => c.length >= 3 && !isClosed(c) && !GRAM_EN.has(c)) : undefined;
+    // A word AGID vouches for may be a grammar word (caused + causing → cause).
+    const key = !done && /(?:ed|ing)$/.test(w) ? cands.find(c => c.length >= 3 && (vt || (!isClosed(c) && !GRAM_EN.has(c)))) : undefined;
     if (key) {
       const a = unsaidLemma.get(key);
       if (a) a.push(id); else unsaidLemma.set(key, [id]);

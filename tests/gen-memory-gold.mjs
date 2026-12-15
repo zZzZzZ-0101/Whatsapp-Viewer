@@ -975,6 +975,138 @@ export function addPlantedConcert(pairText) {
   return L.join('\n');
 }
 
+/* ---- English words as said (2026-12-15, A2's measurement) ----
+   A chat with a known answer for the English side of What you say most:
+   a stretched spelling of a word stays that word (goood → good, never god;
+   sooon → soon, never son), a plain double at the end folds onto its word
+   (pleasee, sorryy, okk) but a double inside a word does not (latte ≠ late);
+   irregular forms join their word (give / gave / given, sit / sat); a suffix
+   rule joins only what the AGID inflection table allows (teasing ≠ tea;
+   earrings → earring, not ear; shoes → shoe, not sho); changed → change; words that only look like forms stay apart (people ≠ person, bit ≠
+   bite, left ≠ leave, tires ≠ tired, news ≠ new, glasses ≠ glass); spoken
+   contractions are grammar (ima, hes, wont, couldve, tryna, kinda …).
+   One planted word per message, each in sentences of its own, so every
+   count is exact. ---- */
+export const EN_AS_SAID_PLAN = [
+  // [form, times, frames]  — {} is where the form goes
+  ['good', 8, ['that was so {}', '{} night', '{} morning!', 'looks {}', '{} idea', 'sounds {}', 'really {} food']],
+  ['goood', 3, ['{} night', '{} one', 'so {}']],
+  ['god', 4, ['oh my {}', 'thank {}', '{} knows', '{} bless']],
+  ['soon', 8, ['see you {}', 'coming {}', 'home {}', '{}!']],
+  ['sooon', 3, ['see you {}', '{}!!']],
+  ['son', 4, ['your {} called', 'the {} of a friend', 'her {} is cute']],
+  ['sweet', 8, ['so {}', '{} dreams', 'that is {}', 'how {} of you']],
+  ['sweeet', 3, ['{}', '{} dreams']],
+  ['swet', 2, ['{} dreams']],
+  ['give', 5, ['{} me a sec', '{} it to me', 'dont {} up']],
+  ['gave', 3, ['she {} me this', '{} it back']],
+  ['given', 3, ['i have {} up', 'they have {} us a day']],
+  ['sit', 5, ['{} down', 'lets {} outside', '{} with me']],
+  ['sat', 4, ['we {} there', '{} next to him']],
+  ['change', 5, ['{} of plan', 'need to {}', '{} clothes']],
+  ['changed', 4, ['i {} my mind', '{} the time']],
+  ['tea', 6, ['{} time', 'milk {}', 'green {}', 'bubble {}']],
+  ['teas', 2, ['two {}', 'the {} here']],
+  ['teasing', 4, ['stop {} me', 'just {}', '{} you']],
+  ['ear', 4, ['my {} hurts', '{} infection']],
+  ['earrings', 4, ['cute {}', 'lost my {}']],
+  ['earring', 2, ['lost an {}', 'one {}']],
+  ['sho', 4, ['{} bro', 'ya {}']],
+  ['shoes', 5, ['my {}', 'those {}', 'running {}']],
+  ['shoe', 2, ['one {}', '{} shop']],
+  ['people', 6, ['so many {}', '{} are weird', 'the {} there']],
+  ['person', 4, ['nice {}', 'in {}', 'a {}']],
+  ['bit', 5, ['wait a {}', 'a {} cold', '{} busy']],
+  ['bite', 4, ['a {}', '{} me', 'mosquito {}']],
+  // never a message ending in "left": the parser takes "Jo Tan: just left" for a member
+  // leaving (a parser finding of 2026-12-15, reported separately)
+  ['left', 5, ['{} already', 'i {} it there', '{} early']],
+  ['leave', 4, ['{} now', 'when do you {}', '{} it']],
+  ['tired', 5, ['sooo {}', 'sooo {} today', 'im sooo {}']],
+  ['tires', 4, ['car {}', 'flat {}', 'the {}']],
+  ['news', 5, ['any {}', 'the {}', 'big {}']],
+  ['new', 4, ['{} phone', '{} place', 'something {}']],
+  ['glasses', 4, ['my {}', 'lost {}', 'wine {}']],
+  ['glass', 4, ['a {} of water', '{} door']],
+  ['please', 6, ['{} call', 'yes {}', '{} hurry']],
+  ['pleasee', 3, ['{}', '{} hurry']],
+  ['sorry', 5, ['so {}', '{} about that', '{}!']],
+  ['sorryy', 3, ['{}', '{} my bad']],
+  ['ok', 5, ['{}', '{} sure', '{} see u']],
+  ['okk', 3, ['{}', '{} noted']],
+  ['yesss', 5, ['{}', '{}!!']],
+  ['finish', 5, ["I'll {} later", "I'll {} later", "I'll {} it later"]],
+  // a stretched word inside a phrase, typed most in its stretched form (V2, 2026-12-15)
+  ['partyyy', 4, ['pizza {}', 'pizza {}!!']], ['party', 1, ['pizza {}']],
+  ['latte', 4, ['iced {}', 'one {}', '{}?']],
+  ['late', 4, ['running {}', 'too {}', '{} again']],
+  ['ima', 4, ['{} go', '{} sleep']], ['hes', 4, ['{} here', '{} coming']], ['shes', 4, ['{} here', '{} coming']],
+  ['wont', 4, ['i {}', 'it {} work']], ['aint', 4, ['it {} it', 'that {} it']],
+  ['couldve', 4, ['you {} said', 'we {} gone']], ['shouldve', 4, ['{} known', 'i {} asked']],
+  ['wouldve', 4, ['{} been nice', 'it {} worked']], ['theyll', 4, ['{} come', '{} see']],
+  ['weve', 4, ['{} arrived', '{} got time']], ['youve', 4, ['{} got mail', '{} grown']],
+  ['tryna', 4, ['{} sleep', 'just {} help']], ['kinda', 4, ['{} hungry', '{} cold']], ['sorta', 4, ['{} works', '{} cold']],
+];
+const EN_AS_SAID_FILLER = ['where are you', 'on my way', 'lunch?', 'call me', 'what time', 'at home', 'haha',
+  'dinner tonight?', 'ya', 'brb', 'meeting at 3', 'traffic jam', 'parking now', 'downstairs', 'nvm'];
+export function generateEnglishAsSaid(seed = 2215) {
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const planted = new Set(EN_AS_SAID_PLAN.map(r => r[0]));
+  const bodies = [];
+  for (const [form, times, frames] of EN_AS_SAID_PLAN) {
+    for (let i = 0; i < times; i++) {
+      const body = frames[i % frames.length].replace('{}', form);
+      // one planted form per message, so the count of every row is exact
+      const others = body.toLowerCase().split(/[^a-z]+/).filter(w => w && w !== form && planted.has(w));
+      if (others.length) throw new Error(`EN_AS_SAID frame "${body}" holds another planted form: ${others}`);
+      bodies.push(body);
+    }
+  }
+  for (let i = 0; i < 160; i++) bodies.push(EN_AS_SAID_FILLER[Math.floor(rnd() * EN_AS_SAID_FILLER.length)]);
+  for (let i = bodies.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bodies[i], bodies[j]] = [bodies[j], bodies[i]]; }
+  const lines = bodies.map((b, i) => {
+    const d = new Date(2024, 2, 1, 9, 0, 0); d.setMinutes(d.getMinutes() + i * 173);
+    return `[${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}:00] ${i % 2 ? 'Sam Lee' : 'Jo Tan'}: ${b}`;
+  });
+  const n = f => EN_AS_SAID_PLAN.find(r => r[0] === f)[1];
+  return {
+    name: 'en-as-said',
+    text: lines.join('\n'),
+    messageCount: lines.length,
+    people: ['Jo Tan', 'Sam Lee'],
+    truth: {
+      // the row shown (the form said most) and its number of messages
+      rows: [
+        { head: 'good', n: n('good') + n('goood') }, { head: 'god', n: n('god') },
+        { head: 'soon', n: n('soon') + n('sooon') }, { head: 'son', n: n('son') },
+        { head: 'give', n: n('give') + n('gave') + n('given') }, { head: 'sit', n: n('sit') + n('sat') },
+        { head: 'change', n: n('change') + n('changed') },
+        { head: 'tea', n: n('tea') + n('teas') }, { head: 'teasing', n: n('teasing') },
+        { head: 'ear', n: n('ear') }, { head: 'earrings', n: n('earrings') + n('earring') },
+        { head: 'sho', n: n('sho') }, { head: 'shoes', n: n('shoes') + n('shoe') },
+        { head: 'people', n: n('people') }, { head: 'person', n: n('person') },
+        { head: 'bit', n: n('bit') }, { head: 'bite', n: n('bite') },
+        { head: 'left', n: n('left') }, { head: 'leave', n: n('leave') },
+        { head: 'tired', n: n('tired') }, { head: 'tires', n: n('tires') },
+        { head: 'news', n: n('news') }, { head: 'new', n: n('new') },
+        { head: 'glasses', n: n('glasses') }, { head: 'glass', n: n('glass') },
+        { head: 'please', n: n('please') + n('pleasee') }, { head: 'sorry', n: n('sorry') + n('sorryy') },
+        { head: 'ok', n: n('ok') + n('okk') },
+        { head: 'latte', n: n('latte') }, { head: 'late', n: n('late') }, { head: 'finish', n: n('finish') },
+      ],
+      // sweet ×8 + sweeet ×3 is one row; the typo swet ×2 may join it
+      sweet: { head: 'sweet', min: n('sweet') + n('sweeet'), max: n('sweet') + n('sweeet') + n('swet') },
+      // shown as typed (V2, 2026-12-15): the stretched word as typed most (yesss, never yess), a
+      // phrase keeps its stretch (pizza partyyy); no head is a doubled spelling nobody typed
+      // (yess, soo tired). Case is not kept yet (I'll → i'll): text is lower-cased before tokens.
+      shown: { word: 'yesss', notWord: 'yess', phrase: 'pizza partyyy' },
+      neverListed: ['goood', 'sooon', 'sweeet', 'gave', 'given', 'sat', 'changed', 'pleasee', 'sorryy', 'okk',
+        'ima', 'hes', 'shes', 'wont', 'aint', 'couldve', 'shouldve', 'wouldve', 'theyll', 'weve', 'youve', 'tryna', 'kinda', 'sorta'],
+    },
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);

@@ -36,6 +36,11 @@
          (≥ 90 %), counts ±3 %, no pieces / pronoun + verb / link parts / units,
          set words and reduplications whole, a pet phrase's parts counted in
          full, both languages in the top 20
+     M22 English words as said (2026-12-15): a stretched word stays its word
+         (goood → good ≠ god), plain end doubles fold (pleasee, okk) but not inner
+         ones (latte ≠ late), irregular forms join (given, sat), the AGID table
+         checks the suffix rules (teasing ≠ tea, earrings ≠ ear, shoes ≠ sho),
+         look-alikes apart (people, bit, left, tires), contractions never listed
      M23 The planted chat (2026-12-15, verifier V1): who says what without pieces or
          chance items, chapter words in one unit, important days (no steps, no lone
          busy days), no pronoun + 今天 phrases, burst titles, both halves of a year,
@@ -49,7 +54,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -763,6 +768,51 @@ if (!BASELINE) {
   check('M21 a chat like a real one: set words, reduplications and the chat\'s own words whole', wholeMiss.length === 0, JSON.stringify(wholeMiss));
   check('M21 a chat like a real one: a pet phrase\'s parts (晚安, 胖胖) listed with their full counts', petMiss.length === 0, JSON.stringify(petMiss));
   check('M21 a chat like a real one: Chinese and English both in the top 20, in count order', zh20 >= 3 && en20 >= 3 && nonIncreasing(got), JSON.stringify({ zh20, en20, top20: top20.map(x => `${x.w} ${x.n}`) }));
+}
+
+/* ---- M22: English words as said (2026-12-15, A2's measurement). A stretched
+   word stays its word (good 8 + goood 3 + god 4 was "god 15"; soon → son;
+   sweet → swet); a plain double at the end folds (pleasee, sorryy, okk), one
+   inside a word does not (latte ≠ late); give / gave / given and sit / sat
+   are one word; changed → change; the AGID inflection table checks the
+   suffix rules (teasing ≠ tea; earrings → earring, not ear; shoes → shoe,
+   not sho); people ≠ person, bit ≠ bite, left ≠ leave, tires ≠ tired,
+   news ≠ new, glasses ≠ glass; spoken contractions (ima, hes, wont, couldve,
+   tryna, kinda …) are grammar, never listed. Every count is exact. A head is
+   a spelling the chat typed, the one typed most (yesss, pizza partyyy;
+   never yess or soo tired). ---- */
+if (!BASELINE) {
+  const es = generateEnglishAsSaid();
+  await openText(page, es.text);
+  const got = await page.evaluate(async () => {
+    const mc = await memCore();
+    return mc.words({ k: 300 }).map(w => ({ w: String(w.head).toLowerCase(), n: w.count }));
+  });
+  const T = es.truth;
+  const at = new Map(got.map(x => [x.w, x.n]));
+  const rowWrong = T.rows.filter(r => at.get(r.head) !== r.n).map(r => ({ w: r.head, got: at.has(r.head) ? at.get(r.head) : 'missing', truth: r.n }));
+  const sw = at.get(T.sweet.head);
+  const sweetOk = sw >= T.sweet.min && sw <= T.sweet.max && !(at.get('swet') >= T.sweet.min);
+  const listed = got.filter(x => T.neverListed.includes(x.w)).map(x => `${x.w} ${x.n}`);
+  summary.m22_en_as_said = { top: got.slice(0, 50).map(x => `${x.w} ${x.n}`), rowWrong, sweet: { sweet: sw, swet: at.get('swet') }, listed };
+  check('M22 English as said: stretched words stay their word (good ≠ god, soon ≠ son, sweet), plain end doubles fold (pleasee, sorryy, okk), latte ≠ late', !rowWrong.some(r => ['good', 'god', 'soon', 'son', 'please', 'sorry', 'ok', 'latte', 'late'].includes(r.w)) && sweetOk, JSON.stringify({ rowWrong, sweet: summary.m22_en_as_said.sweet }));
+  check('M22 English as said: irregular forms and the AGID-checked suffix rules (give/gave/given, sit/sat, changed → change, teasing ≠ tea, earrings ≠ ear, shoes ≠ sho)', !rowWrong.some(r => ['give', 'sit', 'change', 'tea', 'teasing', 'ear', 'earrings', 'sho', 'shoes'].includes(r.w)), JSON.stringify(rowWrong));
+  check('M22 English as said: look-alikes stay apart (people, bit, left, tires, news, glasses)', !rowWrong.some(r => ['people', 'person', 'bit', 'bite', 'left', 'leave', 'tired', 'tires', 'news', 'new', 'glasses', 'glass'].includes(r.w)), JSON.stringify(rowWrong));
+  check('M22 English as said: no stretched or irregular form and no spoken contraction is a row of its own (ima, hes, wont, couldve, tryna, kinda …)', listed.length === 0, JSON.stringify(listed));
+  // Shown as typed (V2, 2026-12-15): a head is a spelling the chat typed, the one typed most —
+  // yesss (never "yess"), "pizza partyyy"; no word or phrase head holds a doubled spelling
+  // nobody typed ("soo tired"). Case is compared lower-cased (not kept by the engine yet).
+  const heads = await page.evaluate(async () => {
+    const mc = await memCore();
+    const ph = [...mc.phrases({ mode: 'frequent', k: 300 }), ...mc.phrases({ mode: 'salient', k: 300 })];
+    return { words: mc.words({ k: 300 }).map(w => String(w.head)), phrases: ph.map(p => String(p.head)) };
+  });
+  const typed = new Set(es.text.split('\n').map(l => l.replace(/^\[[^\]]*\] [^:]*: /, '')).join(' ').toLowerCase().match(/[a-z']+/g));
+  const untyped = [...heads.words, ...heads.phrases].filter(h => h.toLowerCase().split(/\s+/).some(t => /([a-z])\1/.test(t) && !typed.has(t)));
+  const wl = heads.words.map(h => h.toLowerCase()), pl = heads.phrases.map(h => h.toLowerCase());
+  const shownOk = wl.includes(T.shown.word) && !wl.includes(T.shown.notWord) && pl.includes(T.shown.phrase) && !untyped.length;
+  summary.m22_en_as_said.shown = { yes: wl.filter(h => /^ye/.test(h)), pizza: pl.filter(h => h.includes('pizza')), untyped: [...new Set(untyped)] };
+  check('M22 English as said: shown as typed — yesss (not yess), "pizza partyyy", no head with a doubled spelling nobody typed', shownOk, JSON.stringify(summary.m22_en_as_said.shown));
 }
 
 /* ---- M23: the planted chat (2026-12-15, verifier V1: "memories的engine是最重要的东西").
