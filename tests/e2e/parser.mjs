@@ -502,6 +502,38 @@ console.log('\nB6  Android document caption repeats the file name');
   check('B6 document attached, caption not repeated, edited marker stripped, bold rendered', r.att === 'Week 3 Practice (Statistics).pdf' && r.cap === '' && r.has && r.edited && r.txt === 'ok' && r.bold && r.notice === 'encryption-notice', JSON.stringify(r));
 }
 
+/* ----------------------------------------------------------------- B7 */
+/* 2026-12-15 (found by the English port agent): every body ENDING in "left" or
+   "created" was taken for a member event — "Ann: just left", "Jo: turn left",
+   "Ann: she left" became grey system lines and lost their sender, so they left
+   every statistic. WhatsApp's own lines still are events: iOS marks the body
+   (U+200E) under the group's name, Android writes no "Name:" at all, and a
+   "sender" whose every line is an event is the group's name. */
+console.log('\nB7  a message that ends in "left" is still speech');
+{
+  clock = 0;
+  const L = [
+    at('Ann Lee', 'hi'), at('Jo Tan', 'hey'), at('Ann Lee', 'just left'), at('Jo Tan', 'turn left'),
+    at('Ann Lee', 'she left'), at('Jo Tan', 'which way?'), at('Ann Lee', 'left'), at('Jo Tan', 'I created'),
+    at('Ann Lee', 'ok bye'),
+    at('Trip', '‎Cy Ong left'),                        // iOS: the group's name as sender, body marked
+    sys('Dee Lim left'),                               // Android: no "Name:"
+    at('Hiking', 'Cy Ong left'), at('Hiking', 'Dee Lim left'), at('Hiking', 'Eve Ng left'),  // unmarked, every line an event
+  ];
+  await dropChat(L);
+  const r = await page.evaluate(() => ({
+    rows: state.messages.map(m => [m.sender, m.text, m.kind]),
+    senders: state.senders.slice().sort(),
+  }));
+  const speech = ['just left', 'turn left', 'she left', 'left', 'I created'];
+  const kept = speech.filter(t => r.rows.some(([s, x, k]) => s && x === t && k === 'text'));
+  const events = r.rows.filter(([s, , k]) => !s && k === 'system').map(([, x]) => x);
+  check('B7 "just left", "turn left", "she left", "left", "I created" stay their sender\'s messages', kept.length === speech.length, JSON.stringify({ kept, rows: r.rows.slice(0, 9) }));
+  check('B7 WhatsApp\'s own "X left" lines (iOS marked, Android, a group name\'s lines) are events reading "X left"; the group is no participant',
+    JSON.stringify(events) === JSON.stringify(['Cy Ong left', 'Dee Lim left', 'Cy Ong left', 'Dee Lim left', 'Eve Ng left']) && JSON.stringify(r.senders) === '["Ann Lee","Jo Tan"]',
+    JSON.stringify({ events, senders: r.senders }));
+}
+
 check('zero network requests', net.length === 0, net.join(', '));
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

@@ -576,7 +576,6 @@ const SYSTEM_PATTERNS = [
   /joined using this group's invite link/i,
   /You're now an admin/i,
   /(added|removed) .{0,40} (to|from) (this )?group/i,
-  /(left|created)( this group)?$/i,
   /\u8fd9\u4f4d\u7528\u6237.{0,10}\u91cd\u65b0\u52a0\u5165/, // user rejoined-style
   /You blocked this contact/i,
   // ----- Extended group-action coverage (added during parser hardening) -----
@@ -606,7 +605,6 @@ const GROUP_ACTION_BODY_RE = new RegExp([
   '(?:group |the |this |your )',                                       // determiner
   '(?:name|subject|description|icon|photo)',                           // noun
   '|^joined using this group',                                          // joins
-  '|^left$',                                                            // bare "left"
   '|^You are no longer an admin',
   "|^You're now an admin",
   '|^turned (?:on|off) disappearing messages',
@@ -615,6 +613,19 @@ const GROUP_ACTION_BODY_RE = new RegExp([
   '|\u5c06\u7fa4\u540d',
   '|\u9000\u51fa\u4e86\u7fa4',
 ].join(''), 'i');
+
+/* A body that ENDS in "left" / "created" ("Cy Ong left", "left", "X created this
+   group") is WhatsApp's own line only when WhatsApp marked it — iOS writes U+200E
+   before the body — or when its "sender" never writes anything else (the group's
+   name: the sweep in parseChatText). Unmarked under a person's name it is what people
+   type: "just left", "turn left", "she left". 2026-12-15: both rules used to fire on
+   any body, so those messages became grey lines without a sender and left every
+   statistic (tests/e2e/parser.mjs B7). */
+const MEMBER_ACTION_END_RE = /(?:^|\s)(?:left|created)(?: this group)?$/i;
+const MEMBER_ACTION_BARE_RE = /^(?:left|created)(?: this group)?$/i;
+function looksLikeMemberAction(body) { return !!body && MEMBER_ACTION_END_RE.test(body); }
+// "Cy Ong left" names its actor; a bare "left" takes the sender's name in front.
+function memberActionNamesActor(body) { return MEMBER_ACTION_END_RE.test(body) && !MEMBER_ACTION_BARE_RE.test(body); }
 
 function looksLikeGroupActionLine(sender, body) {
   if (!body) return false;
