@@ -1617,6 +1617,44 @@ expansions not counted in the list. **Test:** M19 (finished / cooking shown, no 
 memedges X21 ("ok" listed). **Review findings fixed the same day:** fred ≠ fr, tires ≠ tired,
 ≠ on a possessive, a year's words in the list's unit, Our words' word pool kept apart (M15).
 
+## L-94 What you say most hid most words; pronoun + verb listed as words — **FIXED 2026-12-15**
+
+Lai's 31-sentence chat (shown 2026-12-15): only 12 words listed; 觉得, 咖啡, 下班, 周末, 晚安 and
+22 more were counted but hidden because they were said mostly inside one recurring phrase
+(`wordIn`); 我知道 / 你要 / 我去 / 你在 listed as words. **Fix:** the list no longer applies
+`wordIn`; `hanCut` cuts a personal pronoun off the front of a token unless the whole is a word.
+**Test:** `test:memcore` M20 (that chat byte for byte: every word with its exact count), M21.
+
+## L-95 Chinese whole words broken: 好久不见, 红糖姜茶, 你在干嘛 — **FIXED 2026-12-15**
+
+Small chats cut 红糖姜茶 as 红糖 | 姜茶 and, after the pronoun split, 你在干嘛 as 你在干. **Fix:**
+jieba's dictionary embedded as the prior (DECISIONS 2026-12-15; F1 Weibo .723 → .824, MSR
+.805 → .874); file 4.58 → 6.59 MB. **Test:** M24 (6 checks, 6/6 failed before), M20, M21.
+**Note:** a chat this small now shows 爱你 rather than 我爱你 (memedges X20, the approved split).
+
+## L-96 English forms merged wrongly: good → god, soon → son — **FIXED 2026-12-15**
+
+**Fix:** AGID-checked inflections, 73 irregular forms, stretch rules (DECISIONS). **Test:** M22
+(13 wrong rows → 0; 17 contractions listed → 0; yesss / sooo tired shown as typed).
+**Left:** a head is shown in lower case ("i'll", "coffee") — capitals are not kept.
+
+## L-97 Memories engine: chance "own" phrases, 今天 as a chapter word, burst artefacts — **FIXED 2026-12-15**
+
+An agent (V1) planted known answers in a pair chat, a group and a concert chat and found
+11 problems; 9 fixed (DECISIONS "Who says what"), 2 were right as they were. **Test:** M23
+(9 checks, 9/9 failed before). **Left:** a frame's count can be ≤ 3 % low (417 for 427): members
+below the pool minimum are not counted.
+
+## L-98 Memories pages: "1 messages", 8时, a link as a month's moment — **FIXED 2026-12-15**
+
+An agent (V2) walked every Memories page in both languages: a count of one in the plural,
+hours as 8时 (now 晚上8点), 一月一月 (now 逐月看), a link or file name as a month's moment, a
+photo shown by its file name, a chip repeating its phrase, months said twice. **Test:** memedges X24.
+
+## L-99 "just left" / "turn left" became grey event lines — **FIXED 2026-12-15**
+
+**Fix:** see DECISIONS 2026-12-15 (parser). **Test:** `test:parser` B7 (0 of 5 kept before).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

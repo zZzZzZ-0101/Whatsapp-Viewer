@@ -122,7 +122,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   `coverage-report.mjs` (which functions no test runs).
 - `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
   `prior/` (EN + ZH word-frequency prior → MemCore's `@memprior`, `npm run
-  prior:embed`), `opencc/`, `screenshots.mjs` (README images from a synthetic chat).
+  prior:embed`), `zhdict/` (jieba's Chinese dictionary → `46-mem-zhdict.js`, `npm run
+  zhdict:embed`), `infl/` (AGID inflection veto → `@meminfl`, `npm run infl:embed`),
+  `opencc/`, `screenshots.mjs` (README images from a synthetic chat).
 - `.claude/` — skills (`/handover`, `/phase-gate`, `/whatsapp-format-watch`),
   the `reviewer` agent, hooks (session orientation, static check after edits).
 
@@ -154,7 +156,7 @@ npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, on
                      #   findings (✕ without re-reading, long laughs, focus at a year's ends); X22 the
                      #   word model; X23 motion on (ghost, count-up, quiz kept, picture, theme circle)
                      #   and the year in the theme's own surfaces (≥ 4.5 : 1 light and dark) (~6 min)
-npm run test:memcore # MemCore gold-standard evaluation (M1–M18): ZH/EN signature phrases,
+npm run test:memcore # MemCore gold-standard evaluation (M1–M24): ZH/EN signature phrases,
                      #   zero junk, generic suppression, bilingual 70/30 balance, variant merging,
                      #   topic-aware chapters (±3d), determinism, <100 ms ✕ propagation; units and
                      #   numbers not words, a failed Worker's fallback, Chinese moments by meaning,
@@ -162,8 +164,11 @@ npm run test:memcore # MemCore gold-standard evaluation (M1–M18): ZH/EN signat
                      #   engine's words (M16), "why" only what was measured (M17), everyday phrases
                      #   the hand list lacks, with another kept chat (M3h), 25 years → ≥ 8 chapters
                      #   (M18); what you say most on a chat with a known answer: count order, ZH + EN
-                     #   in one list, whole 3–4-character words, no 查了, forms as said most (M19)
-                     #   (--perf: 123k) (~4 min)
+                     #   in one list, whole 3–4-character words, no 查了, forms as said most (M19);
+                     #   Lai's 31-sentence chat, every word with its exact count (M20); a natural
+                     #   ZH + EN chat with a known answer (M21); English as typed, good ≠ god (M22);
+                     #   planted who-says-what / chapters / bursts / topics (M23); whole words with
+                     #   the embedded dictionary, 你在干嘛 / 红糖姜茶 (M24) (--perf: 123k) (~5 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)
@@ -230,7 +235,7 @@ npm run test:injection # text that looks like HTML stays text on every surface (
                      #   Copy for AI…): nothing runs, nothing becomes an element (~1 min)
 npm run test:firefox / test:webkit # a core set in Firefox and WebKit (CI: cross-engine)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
-                     #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
+                     #   ZWJ / skin tones / flags, text untouched, file ≤ 8 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)
 npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)

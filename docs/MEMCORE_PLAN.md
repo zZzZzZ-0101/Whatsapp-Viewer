@@ -175,3 +175,51 @@ Sources: Matrix67, "互联网时代的社会语言学：基于SNS的文本数据
 PNAS 113:2016 (TopWORDS); Pan, Sun & Deng, ACL 2022 (TopWORDS-Seg); Magistry & Sagot 2012
 (nVBE); Kudo 2018 (Unigram LM); jieba 0.42.1 dictionary and snownlp 0.12.3 corpora (measurement
 only, never in the repo).
+
+## 8. Every word with its count; a dictionary for Chinese; planted-truth audits (2026-12-15)
+
+Lai asked why counting the most-said words is hard ("谢谢" is 谢谢 however long the sentence).
+A demo on a 31-sentence chat showed both sides: plain 2–4-character counting gives 谢你 539 and
+马拉 / 拉松 366 beside the words (so a cut is needed), and the engine counted 40 words right but
+listed 12 — the `wordIn` rule hid the rest. Lai approved three steps: (1) the list without
+`wordIn`, (2) a pronoun is a word of its own (我知道 → 我 + 知道), (3) whole words stay whole
+(好久不见, 红糖姜茶); then "尽你的全力 … 哪怕这个是 20 MB … 科学地使用多个agents" and three
+agents to verify, "因为memories的engine是最重要的东西".
+
+**Step 3 measured (agent A1, MemCore's own code in Node; F1 of word segmentation):**
+
+| Prior | Weibo | MSR | PD | gold chats | size |
+|---|---|---|---|---|---|
+| none (before) | .723 | .805 | .749 | 红糖姜茶 / 你在干嘛 broken | — |
+| jieba ≤ 4 characters, f ≥ 4 | .812 | .863 | .877 | loses 好久不见 (f = 3) | 0.93 MB |
+| **jieba ≤ 4 characters (shipped)** | **.824** | **.874** | **.867** | **pass** | **2.16 MB** |
+
+PD is not independent (jieba was built partly from it). The dictionary (MIT, `tools/zhdict`,
+`src/scripts/46-mem-zhdict.js`) is inflated once on the main thread, passed to the Worker, and
+trimmed to the words this chat's characters can spell; mixed with the chat's own words
+(λ 0.3), rare entries (f < 10) need the chat's support, compounds the chat only says together
+stay whole (K2). Chats under 200 characters are cut by the dictionary too. Without
+`DecompressionStream` the engine runs exactly as before (re-measured equal).
+
+**English (agent A2):** AGID as a veto on the suffix rules (472 stems, 5.6 KB, `tools/infl`),
+73 more irregular forms, stretch rules (good ≠ god, soon ≠ son, yesss shown as typed). Pairwise
+merges vs lemminflect, P / R %: top 5k 99.1 / 95.0 → 99.1 / 96.7; 50k 91.3 / 95.7 → 92.1 / 97.2.
+
+**Planted-truth audit (agent V1)** on a pair, a group and a concert chat with known answers:
+9 of 11 findings fixed (who says what by a Benjamini–Hochberg cut; chapter words in one unit;
+bursts against the higher one-sided baseline: 7 → 1 on the pair chat, the true one; a pronoun
++ time word no phrase; topics α0 1000; a year's own words; "mostly X" over everyone; a phrase
+frame counts its members). **Walk-through (agent V2)** of every page in both languages: 8 visible
+problems, all fixed (memedges X24). **Parser:** "just left" is speech (parser B7).
+
+**Tests:** `test:memcore` M20 (the 31-sentence chat, byte for byte), M21 (a natural two-year
+chat with a known answer), M22 (English as said), M23 (V1's findings), M24 (whole words, the
+dictionary); all failed before their fix.
+
+**Cost (123k messages, 3 runs):** MemCore build 584 → 697 ms (longest frame 19 → 31 ms);
+load 1012–1161 ms (was 1165–1334); Memories heap 59.5 → 71.2 MB; file 4.58 → 6.59 MB
+(`test:emoji` E3 ≤ 8 MB).
+
+**Left as found:** heads are lower case ("i'll", "coffee"); "chang" (a surname) can join
+"change"; a phrase frame can be ≤ 3 % low (417 for 427); a 123k all-Chinese chat takes about
+11–12 s in the Worker (it did before; +8 %); every chat here is synthetic or public text.
