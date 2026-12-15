@@ -935,9 +935,15 @@ if (!BASELINE) {
   const b = judge(await listOf(), od.truth);
   const lg = generateLongGold();
   await openText(page, lg.text);
+  // Every Memories surface that shows phrases (Our words, its parts, frequent and salient
+  // phrases) and the word list. 2026-12-15: after V1 #1 (who says what without chance items)
+  // 你在干嘛 — said as often by both people — is rightly no longer one person's own phrase,
+  // so the check reads every surface: 你在干嘛 whole where it shows, 你在干 nowhere, 干嘛 a word.
   const ours = await page.evaluate(async () => {
-    const flat = JSON.stringify(await memWords());
-    return [...new Set((flat.match(/"text":"[^"]*你在[^"]*"/g) || []).map(x => x.slice(8, -1)))];
+    const mc = await memCore();
+    const flat = JSON.stringify([await memWords(), mc.phrases({ mode: 'frequent', k: 120 }), mc.phrases({ mode: 'salient', k: 60 })]);
+    const shown = [...new Set((flat.match(/"(?:text|head)":"[^"]*你在[^"]*"/g) || []).map(x => x.replace(/^"[a-z]+":"/, '').slice(0, -1)))];
+    return { shown, ganma: mc.words({ k: 400 }).some(w => w.head === '干嘛') };
   });
   summary.m24_dictionary = { wrong: a.wrong, bad: a.bad, oneDay: b, ours };
   check('M24 dictionary: 演唱会 / 音乐会 / 运动会 whole with their exact counts (not 演唱)', pick(['演唱会', '音乐会', '运动会']).length === 0 && !a.bad.some(x => /^(演唱|音乐|运动) /.test(x)), JSON.stringify({ wrong: pick(['演唱会', '音乐会', '运动会']), bad: a.bad }));
@@ -945,7 +951,7 @@ if (!BASELINE) {
   check('M24 dictionary: names whole (思思, 王小明)', pick(['思思', '王小明']).length === 0 && !a.bad.some(x => /^(王小|小明) /.test(x)), JSON.stringify({ wrong: pick(['思思', '王小明']), bad: a.bad }));
   check('M24 dictionary: 太好笑 is 太 + 好笑 (no 太好); 等下要开 meeting is 等下 + 要 + 开', pick(['好笑', '等下']).length === 0 && !a.bad.some(x => /^(太好|等下要开|下要|要开) /.test(x)), JSON.stringify({ wrong: pick(['好笑', '等下']), bad: a.bad }));
   check('M24 dictionary: a one-day chat (dictionary alone) keeps 红糖姜茶 whole — no 红糖 / 姜茶 / 茶煮', b.wrong.length === 0 && b.bad.length === 0, JSON.stringify(b));
-  check('M24 dictionary: 你在干嘛 whole on Our words of the 25-year chat (never 你在干)', ours.includes('你在干嘛') && !ours.includes('你在干'), JSON.stringify(ours));
+  check('M24 dictionary: 你在干嘛 whole on the 25-year chat\'s Memories (never 你在干; 干嘛 a word)', ours.shown.includes('你在干嘛') && !ours.shown.includes('你在干') && ours.ganma, JSON.stringify(ours));
 }
 
 summary.m10_net = net.length;

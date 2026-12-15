@@ -784,7 +784,7 @@ export function generateNaturalWordChat(seed = 5150, total = 4000) {
       all: rank(all), by: { [A]: rank(by[A]), [B]: rank(by[B]) }, families,
       mustNot: ['我知道', '你知道', '他知道', '我觉得', '你觉得', '你要', '我去', '你在', '我在', '他说', '我问问', '你看看',
         '你试试', '谢谢你', '谢谢了', '晚安胖胖', '好久', '不见', '不好', '意思', '关系', '差不', '不多', '红糖', '姜茶',
-        '糖姜', '阿胖说', '胖胖你', 'https', 'example', 'org', 'maps', '5km', 'km', '3点', 'don', 'dont', "don't"],
+        '糖姜', '阿胖说', '胖胖你', 'https', 'example', 'org', 'maps', '5km', 'km', '3点', '点见', 'don', 'dont', "don't"],
       whole: ['好久不见', '不好意思', '没关系', '差不多', '问问', '看看', '想想', '试试', '宝宝', '胖胖', '红糖姜茶', '阿胖'],
       pet: { phrase: '晚安胖胖', parts: ['晚安', '胖胖'] },
     },
