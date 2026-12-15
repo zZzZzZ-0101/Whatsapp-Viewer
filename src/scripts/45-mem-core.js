@@ -504,6 +504,22 @@ function _memCoreRun(input, onProgress) {
     if (n >= 2 && '了过着的'.includes(last) && !HAN_LEXICAL.has(w) && !(n > 2 && last === '了' && a[n - 2] === '不')) return -1;
     return 0;
   };
+  // ---- Pronouns are words of their own (2026-12-15, Lai: "谢谢你们 → 谢谢 + 你们") ----
+  // A token that opens with a personal pronoun is cut after it — 我知道 → 我 + 知道, 你要 → 你 + 要,
+  // 我们知道 → 我们 + 知道 — unless the whole is a word of its own (你好, 我们, 他人, 我靠, 我行我素 …).
+  // Discovery never learns such a token and single characters never merge into one (learnHanModel).
+  // O(1) per token (≤ 19 prefixes of ≤ 2 characters).
+  const HAN_PRON = ['我们', '你们', '他们', '她们', '它们', '咱们', '您们', '我俩', '你俩', '他俩', '她俩', '咱俩',
+    '我', '你', '他', '她', '它', '您', '咱'];
+  const HAN_PRON_WORD = new Set(['我们', '你们', '他们', '她们', '它们', '咱们', '您们', '我俩', '你俩', '他俩', '她俩', '咱俩',
+    '你好', '您好', '他人', '我国', '我方', '你方', '他方', '他乡', '他妈', '我靠', '我擦', '你丫',
+    '我行我素', '你死我活', '你追我赶', '你争我夺', '你来我往', '你情我愿']);
+  // the length of the pronoun w opens with (0 = none, or w is a word of its own)
+  const pronCut = w => {
+    if (w.length < 2 || HAN_PRON_WORD.has(w)) return 0;
+    for (const p of HAN_PRON) if (w.length > p.length && w.startsWith(p)) return p.length;
+    return 0;
+  };
   const hanPostCache = new Map();
   function hanCut(s, model) {
     const L = s.length;
@@ -523,7 +539,9 @@ function _memCoreRun(input, onProgress) {
           if (ok && mg.has(g)) { n = k; w = g; break; }
         }
       }
-      const pc = particleCut(w);
+      const pl = pronCut(w);
+      if (pl) { out.push(w.slice(0, pl)); w = w.slice(pl); }
+      const pc = w.length > 1 ? particleCut(w) : 0;
       if (pc === 1) out.push(w.slice(0, 1), w.slice(1));
       else if (pc === -1) { const a = Array.from(w); out.push(a.slice(0, -1).join(''), a[a.length - 1]); }
       else out.push(w);
@@ -646,7 +664,7 @@ function _memCoreRun(input, onProgress) {
     const lp = w => Math.log((cnt.get(w) || 0.5) / C);
     const learnt = new Map();
     for (const [w, f] of cnt) {
-      if (w.length < 2 || f < WM_MINF || particleCut(w)) continue;   // 查了 is 查 + 了 (2026-12-14)
+      if (w.length < 2 || f < WM_MINF || particleCut(w) || pronCut(w)) continue;   // 查了 is 查 + 了 (2026-12-14), 我知道 is 我 + 知道 (2026-12-15)
       const lw = lp(w);
       let coh = Infinity;
       for (let k = 1; k < w.length; k++) coh = Math.min(coh, (lw - lp(w.slice(0, k)) - lp(w.slice(k))) / -lw);
@@ -784,7 +802,7 @@ function _memCoreRun(input, onProgress) {
       unk = rebuildLogp();
     }
     const found = [];
-    for (const [w, f] of vocab) if (w.length >= 2 && !dict.has(w) && f >= WM_MINF) found.push([w, Math.round(f)]);
+    for (const [w, f] of vocab) if (w.length >= 2 && !dict.has(w) && f >= WM_MINF && !pronCut(w)) found.push([w, Math.round(f)]);
 
     // ---- Words from single characters (2026-12-14; see hanCut above) ----
     // Cut every training run once with the final model. In the runs of ≥ 2 single-character,
@@ -886,7 +904,7 @@ function _memCoreRun(input, onProgress) {
         for (let k = 1; k < a.length; k++) coh = Math.min(coh, Math.log(P(g) / (P(a.slice(0, k).join('')) * P(a.slice(k).join('')))));
         const inner = a.length === 2 ? Math.min(innerR(a[0]), innerL(a[1])) : 0;
         const free = Math.min(ent(gL.get(g), gLe.get(g) || 0), ent(gR.get(g), gRe.get(g) || 0));
-        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c) merge.set(g, c);
+        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c && !pronCut(g)) merge.set(g, c);
       }
       const inFound = new Set(found.map(x => x[0]));
       // only words everyday Chinese does not know are the chat's own (这周,
@@ -2848,6 +2866,10 @@ function _memCoreRun(input, onProgress) {
 
   // ---- Pack compact candidate pools for < 10 ms ✕ re-ranking on the main thread ----
   // 1. Words pool (top 600 per scope + all zw 2-char coinages)
+  // wordIn: a Chinese word said mostly (≥ 75 %) inside one recurring phrase. It only keeps such a
+  // word out of a year's / a person's distinctive parts (the phrase speaks for it there). What you
+  // say most no longer hides it (2026-12-15, Lai): 晚安 is listed with every message that says it,
+  // even when most of them say 晚安胖胖 — before, 27 of 40 real words of a test chat were hidden.
   const wordIn = new Uint8Array(V);
   for (let i = 0; i < ph.length; i++) {
     const x = ph[i];
@@ -2883,7 +2905,7 @@ function _memCoreRun(input, onProgress) {
       dfW: [dfAll[id], dfBy3[0][id], dfBy3[1][id], dfBy3[2][id]], ok: !!okWord[id],
       months: monthsSeen[id], firstMsg: firstMsg[id],
       even: ev, rankScore: listOk[id] ? dfList[id] : dfAll[id],
-      z, lift, rare, coined: coinedSet.has(w), wordIn: !!wordIn[id],
+      z, lift, rare, coined: coinedSet.has(w),
       topWho, topWhoPct: dfAll[id] > 0 ? Math.round((topWhoN / dfAll[id]) * 100) : 0,
       vars: sh ? sh.vars : null, apart: sh ? sh.apart : null,
       q: queryOf(head, sh && sh.vars),
@@ -2898,7 +2920,7 @@ function _memCoreRun(input, onProgress) {
     wordPool.push({
       id: -1 - i, key: x.key, head: x.show.head, lang: lg,
       df: x.n, dfW: x.n, ok: true, months: x.months, firstMsg: x.firstMsg,
-      even: 1, rankScore: x.n[0], z, lift: 0, rare: false, coined: true, wordIn: false,
+      even: 1, rankScore: x.n[0], z, lift: 0, rare: false, coined: true,
       topWho: -1, topWhoPct: 0, vars: x.show.vars, apart: x.show.apart,
       q: queryOf(x.show.head, x.show.vars),
     });
@@ -3124,7 +3146,6 @@ function _memCoreRun(input, onProgress) {
       const c = yearListCnt[s * Y_N + yi];
       if (c < 3) continue;
       const id = yl[s];
-      if (wordIn[id]) continue;
       const sh = wShow.get(id);
       arr.push({ key: words[id], text: sh ? sh.head : words[id], lang: langOfId[id], n: c });
     }
@@ -3599,7 +3620,7 @@ function _mcBuildView(raw, hidden) {
     const minC = gi ? 2 : 3;
     const cands = [];
     for (const w of raw.wordPool) {
-      if (w.wordIn || w.df[gi] < minC || isHiddenItem(w) || !inLang(w, lang)) continue;
+      if (w.df[gi] < minC || isHiddenItem(w) || !inLang(w, lang)) continue;
       cands.push(Object.assign({}, w, { count: w.df[gi], rankScore: w.df[gi], why: why(w) }));
     }
     cands.sort((a, b) => b.count - a.count || (a.head < b.head ? -1 : 1));
