@@ -60,8 +60,12 @@ check('E2 letters, digits, #, © and Chinese are drawn by the text font', Math.a
 
 console.log('\nE3  one file, a sensible size, the licence kept');
 const mb = Buffer.byteLength(html) / 1048576;
-check(`E3 the viewer is one file of ${mb.toFixed(1)} MB (≤ 4.5 MB)`, mb <= 4.5, String(mb));
+// ≤ 8 MB since 2026-12-15 (was 4.5): the Chinese word dictionary (jieba, MIT, 2.16 MB) is
+// embedded for Memories — Lai: "哪怕这个是 20 MB，对我来说也是可以接受的". Still one file; the
+// bound keeps a sensible size checked.
+check(`E3 the viewer is one file of ${mb.toFixed(1)} MB (≤ 8 MB)`, mb <= 8, String(mb));
 check('E3 the font\'s licence (SIL OFL 1.1) is in the repository', /SIL Open Font License/.test(fs.readFileSync('docs/licences/OFL-Noto-Color-Emoji.txt', 'utf8')), '');
+check('E3 the Chinese dictionary\'s licence (jieba, MIT) is in the repository', /MIT License/.test(fs.readFileSync('docs/licences/MIT-jieba.txt', 'utf8')), '');
 
 check('E4 zero network requests', net.length === 0, net.join(', '));
 check('E4 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

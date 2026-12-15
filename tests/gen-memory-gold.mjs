@@ -791,6 +791,81 @@ export function generateNaturalWordChat(seed = 5150, total = 4000) {
   };
 }
 
+/* ---- Chinese with the dictionary (2026-12-15, M24) ----
+   The words a plain chat statistic gets wrong and an everyday dictionary knows,
+   each in several different sentences, with an exact answer:
+     演唱会 / 音乐会 / 运动会 — 会 is also a grammar character (V1 #6: 演唱会 → 演唱);
+     问问 / 想想 / 试试 / 看看 — reduplications (再问问他 was 再问 + 问);
+     思思 / 王小明 — names;
+     好笑 inside 太好笑了 — never 太好 (V2 #3);
+     等下 before an English word (等下要开 meeting) — never 等下要开 (V2 #2).
+   No target is a part of another sentence's words, so a word's number of
+   messages is the number of messages whose text holds it. */
+export function generateDictProbeChat(seed = 2412, total = 3000) {
+  const rnd = mulberry32(seed);
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const HUI_W = ['演唱会', '音乐会', '运动会'];
+  const HUI_PRE = ['明天去', '我们一起去', '昨天的', '你想去', '下周有', '那个', '今晚', '', '周末'];
+  const HUI_POST = ['吗', '门票买了', '在哪里', '几点开始', '取消了', '太好玩了', '', '要不要一起'];
+  const REDUP = {
+    问问: ['再问问他', '我去问问', '问问老师', '你问问妈妈'],
+    想想: ['让我想想', '你再想想', '想想办法', '我想想吧'],
+    试试: ['我试试', '试试这个', '你试试新的', '试试那家店'],
+    看看: ['我看看', '去看看', '给我看看', '看看照片'],
+  };
+  const NAMES = ['思思', '王小明'];
+  const N_PRE = ['', '我跟', '今天', '刚才', '叫', '告诉'];
+  const N_POST = ['说明天去吃饭', '在加班', '来了吗', '下班了', '请客', '去看电影', '在路上', '还没回'];
+  const LAUGH = ['这个太好笑了', '太好笑了吧', '真的太好笑', '他说的太好笑'];
+  const DENG = ['等下要开 meeting', '我等下打给你', '等下再说', '等下见', '等下去超市'];
+  const FILL = ['今天好累', '明天见', '吃饭了吗', '好的', 'ok', 'see you later', '周末去爬山', '早点睡'];
+  const clause = () => {
+    const r = rnd();
+    if (r < 0.2) return pick(HUI_PRE) + HUI_W[Math.floor(Math.pow(rnd(), 1.3) * HUI_W.length)] + pick(HUI_POST);
+    if (r < 0.42) { const k = pick(Object.keys(REDUP)); return pick(REDUP[k]); }
+    if (r < 0.56) return pick(N_PRE) + pick(NAMES) + pick(N_POST);
+    if (r < 0.66) return pick(LAUGH);
+    if (r < 0.76) return pick(DENG);
+    return pick(FILL);
+  };
+  const lines = [], msgs = [];
+  const t0 = Date.UTC(2023, 2, 1, 8, 0, 0);
+  for (let i = 0; i < total; i++) {
+    const parts = [clause()];
+    if (rnd() < 0.35) parts.push(clause());
+    const body = parts.join('，');
+    const d = new Date(t0 + i * 4 * 3600e3 + Math.floor(rnd() * 3600e3));
+    const ts = `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}, ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:00`;
+    lines.push(`[${ts}] ${i % 2 ? 'Alex Tan' : 'Mei Lin'}: ${body}`);
+    msgs.push(body);
+  }
+  const WORDS = [...HUI_W, ...Object.keys(REDUP), ...NAMES, '好笑', '等下'];
+  const words = WORDS.map(w => ({ key: w, n: msgs.filter(m => m.includes(w)).length })).sort((a, b) => b.n - a.n);
+  return {
+    name: 'dict-probe',
+    text: lines.join('\n'),
+    messageCount: lines.length,
+    people: ['Mei Lin', 'Alex Tan'],
+    truth: { words, mustNot: ['演唱', '音乐', '运动', '再问', '太好', '等下要开', '下要', '要开', '王小', '小明'] },
+  };
+}
+
+/* ---- A chat of one day (V2's "day" chat, 2026-12-15): 40 messages, too few Chinese
+   characters for the chat's own model, so the dictionary alone cuts it. 红糖姜茶煮好了
+   (said 4 times) must give 红糖姜茶 whole, not 红糖 · 姜茶 · 茶煮. ---- */
+export function generateOneDayChat() {
+  const S = ['早安胖胖', 'good morning', '今天去 gym 了', 'finished my work', '谢谢你🙏', '晚安胖胖', 'coffee later?', '不好意思我迟到了', 'ok', '红糖姜茶煮好了'];
+  const lines = [];
+  for (let k = 0; k < 40; k++) lines.push(`[14/2/2025, ${pad2(8 + Math.floor(k / 3))}:${pad2((k * 7) % 60)}:00] ${k % 2 ? 'Alex Tan' : 'Mei Lin'}: ${S[k % S.length]}`);
+  return {
+    name: 'one-day',
+    text: lines.join('\n') + '\n',
+    messageCount: lines.length,
+    people: ['Mei Lin', 'Alex Tan'],
+    truth: { words: [{ key: '红糖姜茶', n: 4 }, { key: '胖胖', n: 8 }, { key: '不好意思', n: 4 }], mustNot: ['红糖', '姜茶', '茶煮', '糖姜', '煮好'] },
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);
