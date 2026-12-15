@@ -153,9 +153,9 @@ function statsCorner(ctx) {
   if (!d.total) return '';
   const solo = d.people.length < 2;
   let h = `<div class="mem-head"><h2>${_ME(t('st.title'))}</h2></div><p class="mem-lead">${_ME(t('st.lead'))}</p><div class="st-facts">`;
-  h += _stTile(d.total.toLocaleString(), t('st.messages', { days: d.talked.toLocaleString(), rate: (d.total / Math.max(1, d.talked)).toFixed(1) }));
+  h += _stTile(d.total.toLocaleString(), d.total === 1 ? t('st.message1') : d.talked === 1 ? t('st.messagesDay1') : t('st.messages', { days: d.talked.toLocaleString(), rate: (d.total / Math.max(1, d.talked)).toFixed(1) }));
   if (d.streak > 1) h += _stTile(t('st.nDays', { n: d.streak.toLocaleString() }), t('st.streak', { range: t('mem.range', { from: memDayLabel(d.streakFrom), to: memDayLabel(d.streakTo) }) }), `data-mem-day="${d.streakFrom}"`);
-  if (d.busy >= 0) h += _stTile(memDayLabel(d.busy), t('st.busiest', { n: d.busyN.toLocaleString() }), `data-mem-day="${d.busy}"`);
+  if (d.busy >= 0) h += _stTile(memDayLabel(d.busy), (d.busyN === 1 ? t('st.busiest1') : t('st.busiest', { n: d.busyN.toLocaleString() })), `data-mem-day="${d.busy}"`);
   if (d.hour >= 0) {
     const part = d.hour >= 5 && d.hour < 12 ? 'st.morning' : d.hour >= 12 && d.hour < 17 ? 'st.afternoon' : d.hour >= 17 && d.hour < 22 ? 'st.evening' : 'st.night';
     const dows = [t('analytics.dowSun'), t('analytics.dowMon'), t('analytics.dowTue'), t('analytics.dowWed'), t('analytics.dowThu'), t('analytics.dowFri'), t('analytics.dowSat')];
@@ -183,7 +183,7 @@ function statsCorner(ctx) {
   if (d.photos + d.voice + d.stickers + d.videos) {
     // "33 photos · voice messages 1 · videos 2" — the rest only when there are any.
     const more = [['st.row.voice', d.voice], ['st.row.stickers', d.stickers], ['st.row.videos', d.videos]].filter(x => x[1]).map(([k, n]) => `${t(k)} ${n.toLocaleString()}`);
-    h += _stTile(d.photos.toLocaleString(), [t('st.photos')].concat(more).join(' · '), 'data-mem-page="collections"');
+    h += _stTile(d.photos.toLocaleString(), [t(d.photos === 1 ? 'st.photo1' : 'st.photos')].concat(more).join(' · '), 'data-mem-page="collections"');
   }
   h += '</div>';
   // What is said most: words, phrases, whole messages, emoji, laughs (41-word-stats.js).

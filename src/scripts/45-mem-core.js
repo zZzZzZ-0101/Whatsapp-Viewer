@@ -4003,7 +4003,9 @@ function _mcBuildView(raw, hidden) {
   const toMemWords = (lang = 'all') => {
     const recurring = phrasesFn({ mode: 'salient', lang, k: 15 }).map(p => ({
       text: p.text, count: p.count, months: p.months, firstMsg: p.firstMsg,
-      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.peopleNames || raw.shownNames, true) || p.why, q: p.q,
+      // The row's own line already says "N times · M months": the why never says the months again
+      // (2026-12-15; before, an empty why fell back to "said in M months").
+      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.peopleNames || raw.shownNames, true), q: p.q,
     }));
     const parts = raw.parts.map(pt => {
       const clean = pt.items.filter(it => !isHiddenItem(it));
