@@ -45,6 +45,7 @@ function memMediaType(m) {
   return null;
 }
 const _MEM_LINK = /https?:\/\/[^\s]+/i;
+const _MEM_LINKS = /(?:https?:\/\/|www\.)[^\s]+/gi;
 /* Days the user asked not to be shown as a memory (they still count). */
 function memMutedDays() {
   const c = corrStore(false);
@@ -182,10 +183,15 @@ function memModel() {
   // moment: every quotable line of the month's five busiest days
   // (quotePool) and every photo (photoPool). Days per month ≤ 31, so the
   // sort is O(1) per month; the whole pass stays O(n).
+  // A moment is something said: a line that is only a link or only a file's name is not one
+  // (2026-12-15: two months of a Story quoted "https://example.com/335"). Of what is left once
+  // links are taken out, at least 4 letters (any script). O(length) per line.
   const quotable = i => {
     const m = msgs[i];
     if (!_memSaid(m) || m.isDeleted || !m.text || (m.kind && m.kind !== 'text') || (hidFp.size && hidFp.has(state.fps[i]))) return false;
-    return m.text.length >= 12 && m.text.length <= 600;
+    if (m.text.length < 12 || m.text.length > 600 || !memOwnText(m)) return false;
+    const rest = m.text.replace(_MEM_LINKS, ' ').match(/\p{L}/gu);
+    return !!rest && rest.length >= 4;
   };
   model.quotable = quotable;
   for (const mon of months) {
@@ -549,7 +555,13 @@ function memSnippet(m, max) {
   // A poll, place or contact reads as WhatsApp shows it, not as the raw line.
   const k = m.kind !== 'text' ? kindPreview(m) : null;
   if (k) return truncateText(k, max);
-  if (m.text) return truncateText(m.text, max);
+  const own = memOwnText(m);
+  if (own) return truncateText(own, max);
+  // A photo, video, voice message or sticker reads as WhatsApp's own preview does ("📷 Photo"),
+  // never as its file's name (2026-12-15); a document keeps its name, which says what it is.
+  const mt = m.attachment ? memMediaType(m) : null;
+  const ps = { photo: ['📷', 'ps.photo'], video: ['🎥', 'ps.video'], audio: ['🎤', 'ps.voice'], sticker: ['', 'ps.sticker'] }[mt];
+  if (ps) return (ps[0] ? ps[0] + ' ' : '') + t(ps[1]);
   if (m.attachment) return '📎 ' + displayFileName(m.attachment);
   return '';
 }
@@ -825,7 +837,7 @@ function memPageStory() {
   const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
-      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div>` +
+      `<div class="mem-dim">${_ME(memNMsgs(y.said) + ' · ' + (y.photos === 1 ? t('day.photo1') : t('day.photos', { n: y.photos.toLocaleString() })))}</div>` +
       (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
     for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
@@ -1293,10 +1305,11 @@ function memPagePeople() {
     const pct = model.total ? (p.n / model.total * 100).toFixed(1) : '0';
     const first = state.messages[p.first];
     h += `<div class="an-card mem-person"><div class="mem-person-h"><div class="mem-avatar" style="background:${_ME(c.bg)}">${avatar ? `<img src="${safeImageSrc(avatar)}" alt="">` : _ME(initial)}</div>` +
-      `<div><b>${_ME(name)}</b><div class="mem-dim">${_ME(t('mem.people.stat', { n: p.n.toLocaleString(), pct }))}</div></div></div>`;
+      `<div><b>${_ME(name)}</b><div class="mem-dim">${_ME(p.n === 1 ? t('mem.people.stat1', { pct }) : t('mem.people.stat', { n: p.n.toLocaleString(), pct }))}</div></div></div>`;
     // A first message the reader hid (or one that was deleted) shows only its date (S4).
     const firstHidden = first.isDeleted || (model.hidFp.size && model.hidFp.has(state.fps[p.first]));
-    h += `<button type="button" class="mem-person-first" data-mem-go="${p.first}"><span class="mem-dim">${_ME(t('mem.people.first', { date: memDayLabel(model.msgDay[p.first]) }))}</span>${firstHidden ? '' : `<span>“${_ME(memSnippet(first, 90))}”</span>`}</button>`;
+    const said1 = memOwnText(first) || (first.kind !== 'text' && kindPreview(first)) ? `“${memSnippet(first, 90)}”` : memSnippet(first, 90);
+    h += `<button type="button" class="mem-person-first" data-mem-go="${p.first}"><span class="mem-dim">${_ME(t('mem.people.first', { date: memDayLabel(model.msgDay[p.first]) }))}</span>${firstHidden || !said1 ? '' : `<span>${_ME(said1)}</span>`}</button>`;
     const facts = [];
     if (topYear != null) facts.push(t('mem.people.topYear', { y: topYear }));
     if (p.photos) facts.push('\u0001camera ' + p.photos.toLocaleString());
@@ -1304,10 +1317,27 @@ function memPagePeople() {
     if (replies) facts.push(t('mem.people.replies', { name: getResolvedDisplayName(replies) || replies }));
     h += `<div class="mem-person-facts">${facts.map(f => f[0] === '\u0001' ? icon(f.slice(1, f.indexOf(' '))) + _ME(f.slice(f.indexOf(' '))) : _ME(f)).join('<span class="mem-sep">·</span>')}</div>`;
     const part = w && w.parts.find(x => x.kind === 'person' && x.label === p.name);
-    if (part) h += '<div class="mem-chips">' + part.items.slice(0, 6).map(it => `<button type="button" class="mem-chip" data-mem-search="${_ME(it.text)}">${_ME(it.text)}</button>`).join('') + '</div>';
+    if (part) h += '<div class="mem-chips">' + memNotInside(part.items).slice(0, 6).map(it => `<button type="button" class="mem-chip" data-mem-search="${_ME(it.text)}">${_ME(it.text)}</button>`).join('') + '</div>';
     h += '</div>';
   }
   return h + '</div>';
+}
+
+/* A word is not shown beside the phrases that hold it when they say it nearly as
+   often (morning · good morning; check · check this one · check this out): the
+   phrases say it. Whole words only (case ignored); "nearly" = the word's count
+   ≤ 1.25 × the counts of the phrases holding it, together. O(k²) for the k ≤ 10
+   items of a person. 2026-12-15, from the walk-through. */
+function memNotInside(items) {
+  const low = items.map(it => ' ' + String(it.text).toLowerCase() + ' ');
+  const isHan = s => /\p{Script=Han}/u.test(s);
+  return items.filter((it, a) => {
+    let held = 0;
+    items.forEach((o, b) => {
+      if (b !== a && o.text !== it.text && (isHan(it.text) ? String(o.text).includes(it.text) : low[b].includes(low[a]))) held += o.count || 0;
+    });
+    return !(held > 0 && (it.count || 0) <= 1.25 * held);
+  });
 }
 
 /* ---------- Keepsake ----------

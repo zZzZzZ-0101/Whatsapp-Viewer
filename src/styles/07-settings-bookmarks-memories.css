@@ -1458,7 +1458,8 @@
   .mem-mcal-l, .mem-mcal-f { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
   .mem-mcal-d.mem-l0 .mem-mcal-l { color: var(--text-dim); }
   .mem-mcal-l1 { font-weight: 600; }
-  .mem-mcal-f { font-weight: 700; }
+  /* A festival's (short) name may take two lines rather than end in "…" (2026-12-15: "Mid-A…"). */
+  .mem-mcal-f { font-weight: 700; white-space: normal; text-align: center; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .mem-mcal-m { display: flex; gap: 2px; font-size: 9.5px; font-style: normal; min-height: 11px; }
   .mem-mcal-m i { font-style: normal; }
   .mem-mk-k { color: #e11d48; }

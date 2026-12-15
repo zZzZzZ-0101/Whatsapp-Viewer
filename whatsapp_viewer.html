@@ -3566,7 +3566,8 @@
   .mem-mcal-l, .mem-mcal-f { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
   .mem-mcal-d.mem-l0 .mem-mcal-l { color: var(--text-dim); }
   .mem-mcal-l1 { font-weight: 600; }
-  .mem-mcal-f { font-weight: 700; }
+  /* A festival's (short) name may take two lines rather than end in "…" (2026-12-15: "Mid-A…"). */
+  .mem-mcal-f { font-weight: 700; white-space: normal; text-align: center; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .mem-mcal-m { display: flex; gap: 2px; font-size: 9.5px; font-style: normal; min-height: 11px; }
   .mem-mcal-m i { font-style: normal; }
   .mem-mk-k { color: #e11d48; }
@@ -9438,6 +9439,14 @@ const STRINGS = {
     'mem.fest.qixi': "Qixi",
     'mem.fest.midautumn': "Mid-Autumn",
     'mem.fest.double9': "The Double Ninth",
+    // In a day's square of the calendar (2026-12-15: "Mid-A…" was cut at 1280 px).
+    'mem.festS.spring': "New Year",
+    'mem.festS.eve': "NY Eve",
+    'mem.festS.lantern': "Lantern",
+    'mem.festS.dragon': "Dragon Boat",
+    'mem.festS.qixi': "Qixi",
+    'mem.festS.midautumn': "Mid-Autumn",
+    'mem.festS.double9': "Double 9th",
     'mem.ch.title': "Your chat in chapters",
     'mem.ch.lead': "Where the rhythm of your chat changed for good — found from the messages of every week.",
     'mem.ch.daily': "Every day",
@@ -9446,6 +9455,7 @@ const STRINGS = {
     'mem.ch.some': "Now and then",
     'mem.ch.quiet': "Quiet",
     'mem.ch.rate': "about {n} messages on a day you talked",
+    'mem.ch.rate1': "about 1 message on a day you talked",
     'mem.ch.gap': "with a silence of {n} days",
     'mem.ch.open': "Its first day",
     'mem.words.who': "Who says what",
@@ -9468,9 +9478,12 @@ const STRINGS = {
     'st.title': "The chat in numbers",
     'st.lead': "What the chat-stats apps count, counted here on your device — tap a number to go to its moment.",
     'st.messages': "messages, on {days} days (about {rate} a day)",
+    'st.messagesDay1': "messages, on 1 day",
+    'st.message1': "message, on 1 day",
     'st.nDays': "{n} days",
     'st.streak': "in a row, the longest run: {range}",
     'st.busiest': "the busiest day: {n} messages",
+    'st.busiest1': "the busiest day: 1 message",
     'st.hour': "your favourite hour — {part}; {dow} most",
     'st.morning': "mornings",
     'st.afternoon': "afternoons",
@@ -9539,11 +9552,20 @@ const STRINGS = {
     'yr.go': "Tap to begin",
     'yr.sent': "This year you sent",
     'yr.msgs': "messages",
+    'yr.msg1': "message",
     'yr.dots': "You talked on {talked} of its {days} days.",
     'yr.clockEye': "When you talk",
     'yr.clockH': "{h} was your hour",
     'yr.clockSub': "Your busiest weekday: {day}",
     'yr.monthEye': "Month by month",
+    // The hour of the day, as a reader says it (2026-12-15: 中文 read "8时"; English as before).
+    'yr.hr.midnight': "12 AM",
+    'yr.hr.dawn': "{h} AM",
+    'yr.hr.morning': "{h} AM",
+    'yr.hr.am': "{h} AM",
+    'yr.hr.noon': "12 PM",
+    'yr.hr.pm': "{h} PM",
+    'yr.hr.eve': "{h} PM",
     'yr.daysInRow': "days in a row",
     'yr.quizEye': "A guess",
     'yr.quizQ': "Which word did you say most in {y}?",
@@ -9556,6 +9578,7 @@ const STRINGS = {
     'yr.emojiEye': "In emoji",
     'yr.emojiH': "{e} was your emoji",
     'yr.emojiSub': "used {n} times",
+    'yr.emojiSub1': "used once",
     'yr.clubEye': "The way you talk",
     'yr.clubAlso': "A little of: {list}",
     'yr.club.owl': "Night owls",
@@ -9584,6 +9607,7 @@ const STRINGS = {
     'yr.vsLess': "{p}% fewer messages",
     'yr.vsSame': "about as many messages",
     'yr.vsDays': "Talked on {n} days ({d})",
+    'yr.vsDays1': "Talked on 1 day ({d})",
     'yr.sumEye': "Your {y} on one page",
     'yr.sumMsgs': "Messages",
     'yr.sumDays': "Days talked",
@@ -9600,6 +9624,7 @@ const STRINGS = {
     'st.call1': "call",
     'st.callTime1': "call · {time} on the phone together",
     'st.photos': "photos",
+    'st.photo1': "photo",
     'st.row.videos': "Videos",
     'mem.otd.title': 'On this day · {date}',
     'mem.otd.titleOther': 'On {date}',
@@ -9629,7 +9654,6 @@ const STRINGS = {
     'mem.ms.years': '{n} years of this chat',
     'mem.story.title': 'Story',
     'mem.story.lead': 'The chat as chapters. Each month: how much you talked, a word of its own, and one real moment — a different one each day. 📌 keeps a line for its month.',
-    'mem.story.yearSub': '{n} messages · {p} photos',
     'mem.story.word': 'word:',
     'mem.words.title': 'Our words',
     'mem.words.lead': 'Not the most common words — the ones that are yours: phrases that keep coming back, and what each year and each person said more than the rest of the chat.',
@@ -9692,6 +9716,7 @@ const STRINGS = {
     'mem.people.title': 'People',
     'mem.people.lead': 'Everyone in this group, with their first message, their busiest year and their own words.',
     'mem.people.stat': '{n} messages · {pct}% of the chat',
+    'mem.people.stat1': '1 message · {pct}% of the chat',
     'mem.people.first': 'First message · {date}',
     'mem.people.topYear': 'most active in {y}',
     'mem.people.replies': 'replies most to {name}',
@@ -9785,7 +9810,9 @@ const STRINGS = {
     'day.contactInfo': 'This chat',
     'day.groupInfo': 'This group',
     'day.days': '{n} days',
+    'day.day1': '1 day',
     'day.media': '{n} photos, videos and files',
+    'day.media1': '1 photo, video or file',
     'day.openContact': 'Contact info…',
     'day.openGroup': 'Group info…',
     'list.label': 'Chats',
@@ -10656,6 +10683,13 @@ const STRINGS = {
     'mem.fest.qixi': "七夕",
     'mem.fest.midautumn': "中秋节",
     'mem.fest.double9': "重阳节",
+    'mem.festS.spring': "春节",
+    'mem.festS.eve': "除夕",
+    'mem.festS.lantern': "元宵节",
+    'mem.festS.dragon': "端午节",
+    'mem.festS.qixi': "七夕",
+    'mem.festS.midautumn': "中秋节",
+    'mem.festS.double9': "重阳节",
     'mem.ch.title': "你们聊天的几个篇章",
     'mem.ch.lead': "聊天节奏真正改变的地方——从每一周的消息里算出来的。",
     'mem.ch.daily': "天天都聊",
@@ -10664,6 +10698,7 @@ const STRINGS = {
     'mem.ch.some': "偶尔聊聊",
     'mem.ch.quiet': "安静的日子",
     'mem.ch.rate': "聊天的日子平均 {n} 条",
+    'mem.ch.rate1': "聊天的日子平均 1 条",
     'mem.ch.gap': "中间有 {n} 天没说话",
     'mem.ch.open': "这一篇的第一天",
     'mem.words.who': "谁爱说什么",
@@ -10686,9 +10721,12 @@ const STRINGS = {
     'st.title': "聊天里的数字",
     'st.lead': "各种聊天统计应用会算的，这里都在你自己的设备上算好了——点一个数字，就回到那一刻。",
     'st.messages': "条消息，聊了 {days} 天（平均每天约 {rate} 条）",
+    'st.messagesDay1': "条消息，聊了 1 天",
+    'st.message1': "条消息，聊了 1 天",
     'st.nDays': "{n} 天",
     'st.streak': "连续聊天最长的一段：{range}",
     'st.busiest': "最热闹的一天：{n} 条消息",
+    'st.busiest1': "最热闹的一天：1 条消息",
     'st.hour': "最常聊天的时刻——{part}；{dow}最多",
     'st.morning': "早上",
     'st.afternoon': "下午",
@@ -10757,11 +10795,19 @@ const STRINGS = {
     'yr.go': "点一下，开始",
     'yr.sent': "这一年你们发了",
     'yr.msgs': "条消息",
+    'yr.msg1': "条消息",
     'yr.dots': "这一年的 {days} 天里，有 {talked} 天在聊。",
     'yr.clockEye': "什么时候聊",
     'yr.clockH': "{h}是你们的时间",
     'yr.clockSub': "最热闹的是{day}",
-    'yr.monthEye': "一月一月",
+    'yr.monthEye': "逐月看",
+    'yr.hr.midnight': "凌晨12点",
+    'yr.hr.dawn': "凌晨{h}点",
+    'yr.hr.morning': "早上{h}点",
+    'yr.hr.am': "上午{h}点",
+    'yr.hr.noon': "中午12点",
+    'yr.hr.pm': "下午{h}点",
+    'yr.hr.eve': "晚上{h}点",
     'yr.daysInRow': "天，一天不落",
     'yr.quizEye': "猜一猜",
     'yr.quizQ': "{y} 年你们说得最多的词是？",
@@ -10774,6 +10820,7 @@ const STRINGS = {
     'yr.emojiEye': "表情",
     'yr.emojiH': "{e} 是你们的表情",
     'yr.emojiSub': "用了 {n} 次",
+    'yr.emojiSub1': "用了 1 次",
     'yr.clubEye': "你们聊天的样子",
     'yr.clubAlso': "也有一点：{list}",
     'yr.club.owl': "夜猫子",
@@ -10802,6 +10849,7 @@ const STRINGS = {
     'yr.vsLess': "消息少了 {p}%",
     'yr.vsSame': "消息差不多",
     'yr.vsDays': "聊天的日子：{n} 天（{d}）",
+    'yr.vsDays1': "聊天的日子：1 天（{d}）",
     'yr.sumEye': "你们的 {y}，一页看完",
     'yr.sumMsgs': "消息",
     'yr.sumDays': "聊天的日子",
@@ -10818,6 +10866,7 @@ const STRINGS = {
     'st.call1': "次通话",
     'st.callTime1': "次通话 · 一共聊了 {time}",
     'st.photos': "张照片",
+    'st.photo1': "张照片",
     'st.row.videos': "视频",
     'mem.otd.title': '那年今日 · {date}',
     'mem.otd.titleOther': '{date} 这一天',
@@ -10847,7 +10896,6 @@ const STRINGS = {
     'mem.ms.years': '这个聊天 {n} 周年',
     'mem.story.title': '故事',
     'mem.story.lead': '把聊天分成一章一章。每个月：聊了多少、这个月自己的一个词、以及一个真实的瞬间——每天都不一样。📌 可以为这个月留住一句话。',
-    'mem.story.yearSub': '{n} 条消息 · {p} 张照片',
     'mem.story.word': '关键词：',
     'mem.words.title': '我们的话',
     'mem.words.lead': '不是最常见的词，而是属于你们的：反复出现的话，以及每一年、每个人比聊天里其他时候说得更多的词。',
@@ -10910,6 +10958,7 @@ const STRINGS = {
     'mem.people.title': '成员',
     'mem.people.lead': '群里的每一个人：第一条消息、最活跃的一年，以及他们自己的话。',
     'mem.people.stat': '{n} 条消息 · 占聊天的 {pct}%',
+    'mem.people.stat1': '1 条消息 · 占聊天的 {pct}%',
     'mem.people.first': '第一条消息 · {date}',
     'mem.people.topYear': '{y} 年最活跃',
     'mem.people.replies': '最常回复 {name}',
@@ -11003,7 +11052,9 @@ const STRINGS = {
     'day.contactInfo': '这个聊天',
     'day.groupInfo': '这个群组',
     'day.days': '{n} 天',
+    'day.day1': '1 天',
     'day.media': '{n} 个照片、视频和文件',
+    'day.media1': '1 个照片、视频或文件',
     'day.openContact': '联系人信息…',
     'day.openGroup': '群组信息…',
     'list.label': '聊天',
@@ -16842,6 +16893,7 @@ function memMediaType(m) {
   return null;
 }
 const _MEM_LINK = /https?:\/\/[^\s]+/i;
+const _MEM_LINKS = /(?:https?:\/\/|www\.)[^\s]+/gi;
 /* Days the user asked not to be shown as a memory (they still count). */
 function memMutedDays() {
   const c = corrStore(false);
@@ -16979,10 +17031,15 @@ function memModel() {
   // moment: every quotable line of the month's five busiest days
   // (quotePool) and every photo (photoPool). Days per month ≤ 31, so the
   // sort is O(1) per month; the whole pass stays O(n).
+  // A moment is something said: a line that is only a link or only a file's name is not one
+  // (2026-12-15: two months of a Story quoted "https://example.com/335"). Of what is left once
+  // links are taken out, at least 4 letters (any script). O(length) per line.
   const quotable = i => {
     const m = msgs[i];
     if (!_memSaid(m) || m.isDeleted || !m.text || (m.kind && m.kind !== 'text') || (hidFp.size && hidFp.has(state.fps[i]))) return false;
-    return m.text.length >= 12 && m.text.length <= 600;
+    if (m.text.length < 12 || m.text.length > 600 || !memOwnText(m)) return false;
+    const rest = m.text.replace(_MEM_LINKS, ' ').match(/\p{L}/gu);
+    return !!rest && rest.length >= 4;
   };
   model.quotable = quotable;
   for (const mon of months) {
@@ -17346,7 +17403,13 @@ function memSnippet(m, max) {
   // A poll, place or contact reads as WhatsApp shows it, not as the raw line.
   const k = m.kind !== 'text' ? kindPreview(m) : null;
   if (k) return truncateText(k, max);
-  if (m.text) return truncateText(m.text, max);
+  const own = memOwnText(m);
+  if (own) return truncateText(own, max);
+  // A photo, video, voice message or sticker reads as WhatsApp's own preview does ("📷 Photo"),
+  // never as its file's name (2026-12-15); a document keeps its name, which says what it is.
+  const mt = m.attachment ? memMediaType(m) : null;
+  const ps = { photo: ['📷', 'ps.photo'], video: ['🎥', 'ps.video'], audio: ['🎤', 'ps.voice'], sticker: ['', 'ps.sticker'] }[mt];
+  if (ps) return (ps[0] ? ps[0] + ' ' : '') + t(ps[1]);
   if (m.attachment) return '📎 ' + displayFileName(m.attachment);
   return '';
 }
@@ -17622,7 +17685,7 @@ function memPageStory() {
   const picks = memStoryPicks(model);
   for (const y of model.years) {
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
-      `<div class="mem-dim">${_ME(t('mem.story.yearSub', { n: y.said.toLocaleString(), p: y.photos.toLocaleString() }))}</div>` +
+      `<div class="mem-dim">${_ME(memNMsgs(y.said) + ' · ' + (y.photos === 1 ? t('day.photo1') : t('day.photos', { n: y.photos.toLocaleString() })))}</div>` +
       (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
     for (const mon of y.months) h += memMonthCard(model, mon, w, burstAt.get(mon.y * 12 + mon.mo), picks.get(mon.k));
     h += '</div></section>';
@@ -18090,10 +18153,11 @@ function memPagePeople() {
     const pct = model.total ? (p.n / model.total * 100).toFixed(1) : '0';
     const first = state.messages[p.first];
     h += `<div class="an-card mem-person"><div class="mem-person-h"><div class="mem-avatar" style="background:${_ME(c.bg)}">${avatar ? `<img src="${safeImageSrc(avatar)}" alt="">` : _ME(initial)}</div>` +
-      `<div><b>${_ME(name)}</b><div class="mem-dim">${_ME(t('mem.people.stat', { n: p.n.toLocaleString(), pct }))}</div></div></div>`;
+      `<div><b>${_ME(name)}</b><div class="mem-dim">${_ME(p.n === 1 ? t('mem.people.stat1', { pct }) : t('mem.people.stat', { n: p.n.toLocaleString(), pct }))}</div></div></div>`;
     // A first message the reader hid (or one that was deleted) shows only its date (S4).
     const firstHidden = first.isDeleted || (model.hidFp.size && model.hidFp.has(state.fps[p.first]));
-    h += `<button type="button" class="mem-person-first" data-mem-go="${p.first}"><span class="mem-dim">${_ME(t('mem.people.first', { date: memDayLabel(model.msgDay[p.first]) }))}</span>${firstHidden ? '' : `<span>“${_ME(memSnippet(first, 90))}”</span>`}</button>`;
+    const said1 = memOwnText(first) || (first.kind !== 'text' && kindPreview(first)) ? `“${memSnippet(first, 90)}”` : memSnippet(first, 90);
+    h += `<button type="button" class="mem-person-first" data-mem-go="${p.first}"><span class="mem-dim">${_ME(t('mem.people.first', { date: memDayLabel(model.msgDay[p.first]) }))}</span>${firstHidden || !said1 ? '' : `<span>${_ME(said1)}</span>`}</button>`;
     const facts = [];
     if (topYear != null) facts.push(t('mem.people.topYear', { y: topYear }));
     if (p.photos) facts.push('\u0001camera ' + p.photos.toLocaleString());
@@ -18101,10 +18165,27 @@ function memPagePeople() {
     if (replies) facts.push(t('mem.people.replies', { name: getResolvedDisplayName(replies) || replies }));
     h += `<div class="mem-person-facts">${facts.map(f => f[0] === '\u0001' ? icon(f.slice(1, f.indexOf(' '))) + _ME(f.slice(f.indexOf(' '))) : _ME(f)).join('<span class="mem-sep">·</span>')}</div>`;
     const part = w && w.parts.find(x => x.kind === 'person' && x.label === p.name);
-    if (part) h += '<div class="mem-chips">' + part.items.slice(0, 6).map(it => `<button type="button" class="mem-chip" data-mem-search="${_ME(it.text)}">${_ME(it.text)}</button>`).join('') + '</div>';
+    if (part) h += '<div class="mem-chips">' + memNotInside(part.items).slice(0, 6).map(it => `<button type="button" class="mem-chip" data-mem-search="${_ME(it.text)}">${_ME(it.text)}</button>`).join('') + '</div>';
     h += '</div>';
   }
   return h + '</div>';
+}
+
+/* A word is not shown beside the phrases that hold it when they say it nearly as
+   often (morning · good morning; check · check this one · check this out): the
+   phrases say it. Whole words only (case ignored); "nearly" = the word's count
+   ≤ 1.25 × the counts of the phrases holding it, together. O(k²) for the k ≤ 10
+   items of a person. 2026-12-15, from the walk-through. */
+function memNotInside(items) {
+  const low = items.map(it => ' ' + String(it.text).toLowerCase() + ' ');
+  const isHan = s => /\p{Script=Han}/u.test(s);
+  return items.filter((it, a) => {
+    let held = 0;
+    items.forEach((o, b) => {
+      if (b !== a && o.text !== it.text && (isHan(it.text) ? String(o.text).includes(it.text) : low[b].includes(low[a]))) held += o.count || 0;
+    });
+    return !(held > 0 && (it.count || 0) <= 1.25 * held);
+  });
 }
 
 /* ---------- Keepsake ----------
@@ -31664,7 +31745,7 @@ function dayRender(force) {
   // This chat: its numbers and Contact / Group info.
   const s = sec(t(isGroupChat() ? 'day.groupInfo' : 'day.contactInfo'));
   const days = new Set(); for (let j = 0; j < model.D; j++) if (model.said[j]) days.add(j);
-  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), t('day.days', { n: days.size.toLocaleString() }), t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
+  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), days.size === 1 ? t('day.day1') : t('day.days', { n: days.size.toLocaleString() }), state.mediaCount === 1 ? t('day.media1') : t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
   const info = E('button', 'pm-btn day-info-btn', t(isGroupChat() ? 'day.openGroup' : 'day.openContact'));
   info.type = 'button';
   info.addEventListener('click', () => openProfileModal());
@@ -32866,9 +32947,9 @@ function statsCorner(ctx) {
   if (!d.total) return '';
   const solo = d.people.length < 2;
   let h = `<div class="mem-head"><h2>${_ME(t('st.title'))}</h2></div><p class="mem-lead">${_ME(t('st.lead'))}</p><div class="st-facts">`;
-  h += _stTile(d.total.toLocaleString(), t('st.messages', { days: d.talked.toLocaleString(), rate: (d.total / Math.max(1, d.talked)).toFixed(1) }));
+  h += _stTile(d.total.toLocaleString(), d.total === 1 ? t('st.message1') : d.talked === 1 ? t('st.messagesDay1') : t('st.messages', { days: d.talked.toLocaleString(), rate: (d.total / Math.max(1, d.talked)).toFixed(1) }));
   if (d.streak > 1) h += _stTile(t('st.nDays', { n: d.streak.toLocaleString() }), t('st.streak', { range: t('mem.range', { from: memDayLabel(d.streakFrom), to: memDayLabel(d.streakTo) }) }), `data-mem-day="${d.streakFrom}"`);
-  if (d.busy >= 0) h += _stTile(memDayLabel(d.busy), t('st.busiest', { n: d.busyN.toLocaleString() }), `data-mem-day="${d.busy}"`);
+  if (d.busy >= 0) h += _stTile(memDayLabel(d.busy), (d.busyN === 1 ? t('st.busiest1') : t('st.busiest', { n: d.busyN.toLocaleString() })), `data-mem-day="${d.busy}"`);
   if (d.hour >= 0) {
     const part = d.hour >= 5 && d.hour < 12 ? 'st.morning' : d.hour >= 12 && d.hour < 17 ? 'st.afternoon' : d.hour >= 17 && d.hour < 22 ? 'st.evening' : 'st.night';
     const dows = [t('analytics.dowSun'), t('analytics.dowMon'), t('analytics.dowTue'), t('analytics.dowWed'), t('analytics.dowThu'), t('analytics.dowFri'), t('analytics.dowSat')];
@@ -32896,7 +32977,7 @@ function statsCorner(ctx) {
   if (d.photos + d.voice + d.stickers + d.videos) {
     // "33 photos · voice messages 1 · videos 2" — the rest only when there are any.
     const more = [['st.row.voice', d.voice], ['st.row.stickers', d.stickers], ['st.row.videos', d.videos]].filter(x => x[1]).map(([k, n]) => `${t(k)} ${n.toLocaleString()}`);
-    h += _stTile(d.photos.toLocaleString(), [t('st.photos')].concat(more).join(' · '), 'data-mem-page="collections"');
+    h += _stTile(d.photos.toLocaleString(), [t(d.photos === 1 ? 'st.photo1' : 'st.photos')].concat(more).join(' · '), 'data-mem-page="collections"');
   }
   h += '</div>';
   // What is said most: words, phrases, whole messages, emoji, laughs (41-word-stats.js).
@@ -33053,7 +33134,11 @@ function _yrEye(s) { return `<p class="yr-eye">${_ME(s)}</p>`; }
 function _yrNum(n) { return `<span class="yr-n" data-mo-n="${n}">${n.toLocaleString()}</span>`; }
 function _yrName(n) { return getResolvedDisplayName(n) || n; }
 function _yrWeekday(k) { return new Intl.DateTimeFormat(_memLocale(), { weekday: 'long' }).format(new Date(2024, 0, 7 + k)); }
-function _yrHour(h) { return new Intl.DateTimeFormat(_memLocale(), { hour: 'numeric' }).format(new Date(2024, 0, 1, h)); }
+/* The hour as a reader says it: 晚上8点 / 8 PM (2026-12-15: 中文 read "8时", the clock's own form). */
+function _yrHour(h) {
+  const k = h === 0 ? 'yr.hr.midnight' : h < 5 ? 'yr.hr.dawn' : h < 9 ? 'yr.hr.morning' : h < 12 ? 'yr.hr.am' : h === 12 ? 'yr.hr.noon' : h < 18 ? 'yr.hr.pm' : 'yr.hr.eve';
+  return t(k, { h: h > 12 ? h - 12 : h });
+}
 /* 24 bars round a dial, the busiest hour lit: SVG, O(24). */
 function _yrClock(hours) {
   const max = Math.max(1, ...hours), top = hours.indexOf(max), c = 110, r0 = 38, r1 = 100;
@@ -33092,9 +33177,9 @@ function memYearCards(d) {
   add('intro', pet(84) + _yrEye(names) + `<div class="yr-year">${[...String(y)].map((c, k) => `<span style="--mo-i:${k}">${c}</span>`).join('')}</div><h3 class="yr-h">${_ME(t('yr.title', { y }))}</h3><p class="yr-go">${_ME(t('yr.go'))} →</p>`);
   // 2. The count, and the year as dots.
   const media = [];
-  if (d.photos) media.push(`${d.photos.toLocaleString()} ${t('st.photos')}`);
+  if (d.photos) media.push(`${d.photos.toLocaleString()} ${t(d.photos === 1 ? 'st.photo1' : 'st.photos')}`);
   if (d.voice) media.push(`${t('st.row.voice')} ${d.voice.toLocaleString()}`);
-  add('count', _yrEye(t('yr.sent')) + `<div class="yr-bubble"><div class="yr-big">${_yrNum(d.total)}</div><div class="yr-sub">${_ME(t('yr.msgs'))}<span class="yr-ticks" aria-hidden="true">✓✓</span></div></div>` + _yrDots(d) +
+  add('count', _yrEye(t('yr.sent')) + `<div class="yr-bubble"><div class="yr-big">${_yrNum(d.total)}</div><div class="yr-sub">${_ME(t(d.total === 1 ? 'yr.msg1' : 'yr.msgs'))}<span class="yr-ticks" aria-hidden="true">✓✓</span></div></div>` + _yrDots(d) +
     `<div class="yr-sub">${_ME(t('yr.dots', { talked: d.talked.toLocaleString(), days: d.days }))}</div>` + (media.length ? `<div class="yr-sub">${_ME(media.join(' · '))}</div>` : ''));
   // 3. The first message.
   const first = memDayItems(model, d.firstDay, 1)[0];
@@ -33136,14 +33221,14 @@ function memYearCards(d) {
   // 8. Emoji.
   if (more.emoji.length) {
     const [e0, n0] = more.emoji[0];
-    add('emoji', _yrEye(t('yr.emojiEye')) + `<div class="yr-emo1">${_ME(e0)}</div>` + head(t('yr.emojiH', { e: e0 })) + `<div class="yr-sub">${_ME(t('yr.emojiSub', { n: n0.toLocaleString() }))}</div>` +
+    add('emoji', _yrEye(t('yr.emojiEye')) + `<div class="yr-emo1">${_ME(e0)}</div>` + head(t('yr.emojiH', { e: e0 })) + `<div class="yr-sub">${_ME(n0 === 1 ? t('yr.emojiSub1') : t('yr.emojiSub', { n: n0.toLocaleString() }))}</div>` +
       (more.emoji.length > 1 ? '<div class="yr-emos">' + more.emoji.slice(1).map(([e, c], k) => `<span style="--mo-i:${k}"><b>${_ME(e)}</b><small>${c.toLocaleString()}</small></span>`).join('') + '</div>' : ''));
   }
   // 9. The busiest day.
   if (d.busy >= 0) {
     const items = memDayItems(model, d.busy, 40);
     const start = items.length > 3 ? Math.floor(Math.random() * (items.length - 2)) : 0;
-    add('busy', _yrEye(t('yr.busiest')) + `<div class="yr-big">${_ME(memDayLabel(d.busy))}</div><div class="yr-sub">${_yrNum(d.busyN)} ${_ME(t('yr.msgs'))}</div>` +
+    add('busy', _yrEye(t('yr.busiest')) + `<div class="yr-big">${_ME(memDayLabel(d.busy))}</div><div class="yr-sub">${_yrNum(d.busyN)} ${_ME(t(d.busyN === 1 ? 'yr.msg1' : 'yr.msgs'))}</div>` +
       `<div class="mem-bubbles">${items.slice(start, start + 3).map(i => memBubble(i)).join('')}</div>` +
       `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.busy}">${_ME(t('mem.openDay'))} →</button></div>`);
   }
@@ -33192,7 +33277,7 @@ function memYearCards(d) {
     const pc = Math.round((d.total - more.prev.total) / more.prev.total * 100), dd = d.talked - more.prev.talked;
     add('vs', _yrEye(t('yr.vsEye', { y: y - 1 })) + `<div class="yr-big">${pc > 0 ? '+' : ''}${pc}%</div>` +
       head(t(Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess', { p: Math.abs(pc) })) +
-      `<div class="yr-sub">${_ME(t('yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`);
+      `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`);
   }
   // 16. The last message.
   const lastItems = memDayItems(model, d.lastDay, 1e6);
@@ -33852,9 +33937,11 @@ function memChaptersHTML() {
     `<p class="mem-lead">${_ME(t('mem.ch.lead'))}</p><ol class="mem-ch-list">`;
   ch.forEach((c, k) => {
     const range = t('mem.range', { from: memDayLabel(c.from), to: memDayLabel(c.to) });
-    const rate = c.perDay >= 1 ? Math.round(c.perDay).toLocaleString() : c.perDay.toFixed(1);
+    // A chapter with no day of talk (a long silence) has no rate to tell — not "about 0.0" (2026-12-15).
+    const rate = c.perDay >= 1 ? Math.round(c.perDay) : 0;
+    const rateTxt = rate ? (rate === 1 ? t('mem.ch.rate1') : t('mem.ch.rate', { n: rate.toLocaleString() })) : '';
     h += `<li class="an-card mem-chap" data-rhythm="${c.rhythm}"><div class="mem-ch-head"><div class="mem-ch-n" aria-hidden="true">${k + 1}</div>` +
-      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b><span class="mem-ch-rate mem-dim">${_ME(t('mem.ch.rate', { n: rate }))}</span></div></div>` +
+      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b>${rateTxt ? `<span class="mem-ch-rate mem-dim">${_ME(rateTxt)}</span>` : ''}</div></div>` +
       `<div class="mem-ch-body"><div class="mem-ch-range mem-dim">${_ME(range)}</div>` +
       (c.gap >= 7 ? `<div class="mem-ch-gap mem-dim">${_ME(t('mem.ch.gap', { n: c.gap.toLocaleString() }))}</div>` : '') +
       (c.words.length ? `<div class="mem-ch-w">${c.words.map(x => `<button type="button" class="mem-chip" data-mem-search="${_ME(x)}">${_ME(x)}</button>`).join('')}</div>` : '') +
@@ -33878,6 +33965,8 @@ function memLunar(n) {
   return M && D ? [M, D, leap] : null;
 }
 const _FEST_KEY = { spring: 'mem.fest.spring', eve: 'mem.fest.eve', lantern: 'mem.fest.lantern', dragon: 'mem.fest.dragon', qixi: 'mem.fest.qixi', midautumn: 'mem.fest.midautumn', double9: 'mem.fest.double9' };
+/* The same names, short enough for a day's square of the calendar. */
+const _FEST_SHORT = { spring: 'mem.festS.spring', eve: 'mem.festS.eve', lantern: 'mem.festS.lantern', dragon: 'mem.festS.dragon', qixi: 'mem.festS.qixi', midautumn: 'mem.festS.midautumn', double9: 'mem.festS.double9' };
 const _LUNAR_FEST = { '1/1': 'spring', '1/15': 'lantern', '5/5': 'dragon', '7/7': 'qixi', '8/15': 'midautumn', '9/9': 'double9' };
 /* The festival of a day number ('eve' for 除夕, the day before 春节), or ''. */
 function memFestival(n) {
@@ -34128,7 +34217,7 @@ function memMonthCal(model) {
     let sub = '';
     if (zh) {
       const l = memLunar(n), f = memFestival(n);
-      if (f) sub = `<span class="mem-mcal-f">${_ME(t(_FEST_KEY[f]))}</span>`;
+      if (f) sub = `<span class="mem-mcal-f">${_ME(t(_FEST_SHORT[f]))}</span>`;
       else if (l) sub = `<span class="mem-mcal-l${l[1] === 1 ? ' mem-mcal-l1' : ''}">${_ME(l[1] === 1 ? memLunarLabel(l, true).replace(/初一$/, '') : memLunarLabel(l, true).replace(/^.*月/, ''))}</span>`;
     }
     const a = memAnnivOn(n, ann);
@@ -38189,7 +38278,9 @@ function _mcBuildView(raw, hidden) {
   const toMemWords = (lang = 'all') => {
     const recurring = phrasesFn({ mode: 'salient', lang, k: 15 }).map(p => ({
       text: p.text, count: p.count, months: p.months, firstMsg: p.firstMsg,
-      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.shownNames, true) || p.why, q: p.q,
+      // The row's own line already says "N times · M months": the why never says the months again
+      // (2026-12-15; before, an empty why fell back to "said in M months").
+      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.shownNames, true), q: p.q,
     }));
     const parts = raw.parts.map(pt => {
       const clean = pt.items.filter(it => !isHiddenItem(it));
