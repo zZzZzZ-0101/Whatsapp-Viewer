@@ -219,8 +219,13 @@ function memModel() {
 
 /* Important days — Kleinberg's burst automaton (2002) over daily counts.
    States k = 0..2 with Poisson rates λ_k(t) = base(t)·3^k, where base(t) is
-   the mean of the 61 days around t (so a quiet year and a busy year each
-   have their own "usual"), floored at a quarter of the chat's mean. Cost of
+   the usual day you talked near t: the mean of the days with messages in
+   the 30 days before t and in the 30 days after, whichever is higher
+   (2026-12-15, verifier V1: the mean of all 61 days around t made the days
+   after a step up in rhythm — a new chapter — look like bursts, ×2.2, and a
+   sparse chapter's ordinary busy days ×2.7–3.8; a burst is above both sides
+   and above a usual day you talked, a step only above one side), floored at
+   a quarter of the chat's mean day with messages. Cost of
    a day = −log Poisson(x; λ) without the constant log x!, i.e. λ − x·ln λ;
    moving up a level costs γ·ln D per level (γ = 1), moving down is free.
    Viterbi finds the cheapest state sequence: O(D·K²) = O(D) time, O(D·K)
@@ -234,16 +239,17 @@ function memBursts(said, hid, mute, d0) {
   const pre = new Float64Array(D + 1), cnt = new Float64Array(D + 1);
   let tot = 0, vis = 0;
   for (let n = 0; n < D; n++) {
-    const v = hid[n] ? 0 : 1;
+    const v = hid[n] || !said[n] ? 0 : 1;
     pre[n + 1] = pre[n] + (v ? said[n] : 0); cnt[n + 1] = cnt[n] + v;
     tot += v ? said[n] : 0; vis += v;
   }
   if (!tot || !vis) return [];
   const mean = tot / vis, floor = Math.max(mean / 4, 0.05), W = 30;
   const base = new Float64Array(D);
+  const side = (a, b) => { const c = cnt[b] - cnt[a]; return c ? (pre[b] - pre[a]) / c : -1; };
   for (let n = 0; n < D; n++) {
-    const a = Math.max(0, n - W), b = Math.min(D, n + W + 1), c = cnt[b] - cnt[a];
-    base[n] = Math.max(floor, c ? (pre[b] - pre[a]) / c : mean);
+    const l = side(Math.max(0, n - W), n), r = side(n + 1, Math.min(D, n + W + 1));
+    base[n] = Math.max(floor, l < 0 && r < 0 ? mean : Math.max(l, r));
   }
   const up = Math.log(Math.max(2, D));
   const back = new Uint8Array(D * K);

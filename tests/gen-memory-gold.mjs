@@ -791,6 +791,190 @@ export function generateNaturalWordChat(seed = 5150, total = 4000) {
   };
 }
 
+/* ---- The planted chat (2026-12-15, verifier V1: "memories的engine是最重要的东西") ----
+   A Chinese + English pair chat over three years and a five-person group chat where
+   every planted item is known exactly: five chapters (four turning points), a Japan
+   trip, a 77-day silence, one burst day, four pair phrases, one phrase per person, a
+   one-week phrase, the first 我爱你 / love you, an anniversary and a birthday each year.
+   addPlantedConcert() adds a second burst with no repeated sentence frame. The same
+   construction as the verifier's generator, byte for byte (seeds 20221, 777, 99).
+   Template frames (明天一起, 真的不错, still thinking) are the generator's, not findings. */
+const plantedRng = seed => {
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return { rnd, pick: a => a[Math.floor(rnd() * a.length)] };
+};
+const P_DAY = 86400000;
+const pPad = n => String(n).padStart(2, '0');
+const pTs = d => `[${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${pPad(d.getHours())}:${pPad(d.getMinutes())}:${pPad(d.getSeconds())}]`;
+const pIso = d => `${d.getFullYear()}-${pPad(d.getMonth() + 1)}-${pPad(d.getDate())}`;
+const P_PRON = ['我', '你', '我们'];
+const P_PART = ['了', '吗', '吧', '呢', '啊', ''];
+const P_FILLER = ['好的', 'ok', '吃饭了吗', 'see you', '晚安', '到家了', '早上好', 'on my way', '好的好的', 'ok ok'];
+function pZhClause(R, words) {
+  const w = R.pick(words), p = R.pick(P_PRON), q = R.pick(P_PART);
+  const forms = [
+    () => [p, '今天', w, q], () => [w, '怎么样', '啊'], () => [p, '在', w], () => ['明天', '一起', w, '吧'],
+    () => ['刚才', p, '说', w], () => [w, '和', R.pick(words)], () => ['那个', w, '真的', '不错'], () => [p, '想', w, q],
+  ];
+  return R.pick(forms)();
+}
+function pEnClause(R, words) {
+  const w = R.pick(words);
+  const forms = [() => ['the', w, 'was', 'great'], () => ['about', 'the', w], () => [w, 'tomorrow?'], () => ['done', 'with', 'the', w],
+    () => ['so', 'much', w, 'today'], () => ['still', 'thinking', 'about', w]];
+  return R.pick(forms)();
+}
+export const PLANTED = {
+  A: 'Mei Lin', B: 'Alex Tan',
+  CH: [
+    { name: 'study', from: '2022-01-01', to: '2022-07-14', active: 0.35, rate: 6,
+      zh: ['考试', '图书馆', '作业', '复习', '老师'], en: ['exam', 'library', 'homework', 'lecture', 'professor'] },
+    { name: 'job', from: '2022-07-15', to: '2023-01-31', active: 0.95, rate: 15,
+      zh: ['面试', '老板', '同事', '加班', '工资'], en: ['offer', 'interview', 'boss', 'deadline', 'meeting'] },
+    { name: 'moving', from: '2023-02-01', to: '2023-09-14', active: 0.6, rate: 10,
+      zh: ['搬家', '房子', '装修', '家具', '邻居'], en: ['apartment', 'ikea', 'sofa', 'landlord', 'paint'] },
+    { name: 'health', from: '2023-09-15', to: '2024-03-31', active: 0.3, rate: 5,
+      zh: ['医院', '体检', '感冒', '吃药', '休息'], en: ['doctor', 'clinic', 'medicine', 'fever', 'checkup'] },
+    { name: 'cat', from: '2024-04-01', to: '2024-12-31', active: 0.95, rate: 20,
+      zh: ['猫粮', '喂猫', '猫砂', '铲屎', '疫苗'], en: ['vet', 'catnip', 'kitten', 'litter', 'scratcher'] },
+  ],
+  JAPAN: { from: '2023-04-10', to: '2023-04-30', zh: ['新干线', '拉面', '酒店', '京都', '寿司'], en: ['shinkansen', 'kyoto', 'ramen', 'hotel', 'sushi'] },
+  SILENCE: { from: '2023-11-01', to: '2024-01-15' },
+  BURST: { day: '2023-06-18', n: 80, zh: ['生日派对', '蛋糕', '气球'], en: ['cake', 'party', 'balloons'] },
+  PAIR_PHRASES: ['小企鹅晚安', '月亮船长', 'potato squad', 'wobbly penguin'],
+  PERSON_PHRASE: { 'Mei Lin': '布丁警报', 'Alex Tan': 'roger potato' },
+  WEEK_PHRASE: { text: '台风停电了', from: '2022-09-05', to: '2022-09-11', n: 30 },
+  FIRST_LOVE: { zh: { text: '我爱你', day: '2022-08-20', who: 'Alex Tan' }, en: { text: 'love you', day: '2022-08-21', who: 'Mei Lin' } },
+  ANNIV: { md: '03-14', zh: '周年快乐', en: 'happy anniversary' },
+  BDAY: { md: '10-02', text: '生日快乐', to: 'Mei Lin', by: 'Alex Tan' },
+  FIRST_PHOTO: '2022-02-14', FIRST_VOICE: '2022-03-01',
+  GROUP: ['Mei Lin', 'Alex Tan', 'Jun Wei', 'Priya Nair', 'Sam Ong'],
+  GROUP_PHRASE: { 'Mei Lin': '布丁警报', 'Alex Tan': 'roger potato', 'Jun Wei': '开黑走起', 'Priya Nair': "chai o'clock", 'Sam Ong': '稳如老狗' },
+  CONCERT: { day: '2024-08-08', zh: ['演唱会', '门票', '排队'], en: ['concert', 'tickets', 'encore'] },
+};
+export function generatePlantedPairChat() {
+  const R = plantedRng(20221), { rnd, pick } = R;
+  const { A, B, CH, JAPAN, SILENCE, BURST, PAIR_PHRASES, PERSON_PHRASE, WEEK_PHRASE, FIRST_LOVE, ANNIV, BDAY, FIRST_PHOTO, FIRST_VOICE } = PLANTED;
+  const inRange = (d, r) => pIso(d) >= r.from && pIso(d) <= r.to;
+  const chOf = d => CH.find(c => inRange(d, c));
+  const mixedClause = (zh, en) => { const p = pick(P_PRON); return rnd() < 0.5 ? [p, '今天', ' ' + pick(en) + ' ', pick(P_PART)] : [pick(zh), ' ' + pick(en)]; };
+  const lines = [];
+  const truth = {
+    people: [A, B], chapters: CH.map(c => ({ name: c.name, from: c.from })), turningPoints: CH.slice(1).map(c => c.from),
+    japan: JAPAN, silence: SILENCE, burst: BURST, pairPhrases: {}, personPhrase: {}, weekPhrase: WEEK_PHRASE,
+    firstLove: FIRST_LOVE, anniv: [], bday: [], firstPhoto: FIRST_PHOTO, firstVoice: FIRST_VOICE,
+    wordsByYear: {}, words: {}, emoji: {}, laughs: { [A]: 0, [B]: 0 }, filler: P_FILLER, msgs: 0,
+  };
+  const phraseMonths = {}, phraseN = {}, personMonths = {}, personN = {};
+  const addWord = (y, w) => { truth.words[w] = (truth.words[w] || 0) + 1; (truth.wordsByYear[y] ||= {}); truth.wordsByYear[y][w] = (truth.wordsByYear[y][w] || 0) + 1; };
+  const emit = (d, who, text, contentWords) => {
+    lines.push(`${pTs(d)} ${who}: ${text}`);
+    truth.msgs++;
+    const y = d.getFullYear();
+    for (const w of new Set(contentWords)) addWord(y, w);
+    for (const e of ['🐧', '😂', '❤️']) if (text.includes(e)) truth.emoji[e] = (truth.emoji[e] || 0) + 1;
+    if (/哈哈哈|lol/.test(text)) truth.laughs[who]++;
+  };
+  const start = new Date(2022, 0, 1), end = new Date(2024, 11, 31);
+  let loveSaid = false, loveEnSaid = false;
+  for (let t = start.getTime(); t <= end.getTime(); t += P_DAY) {
+    const day = new Date(t), dIso = pIso(day), md = dIso.slice(5);
+    if (inRange(day, SILENCE)) continue;
+    const ch = chOf(day);
+    const special = md === ANNIV.md || md === BDAY.md || dIso === BURST.day || dIso === FIRST_PHOTO || dIso === FIRST_VOICE ||
+      dIso === FIRST_LOVE.zh.day || dIso === FIRST_LOVE.en.day || (dIso >= WEEK_PHRASE.from && dIso <= WEEK_PHRASE.to);
+    if (!special && rnd() > ch.active) continue;
+    let n = Math.max(2, Math.round(ch.rate * (0.6 + rnd() * 0.8)));
+    const msgs = [];
+    const at = k => { const step = Math.floor((14 * 3600) / Math.max(1, n)); return new Date(t + 8 * 3600000 + (k * step + Math.floor(rnd() * Math.max(1, step - 1))) * 1000); };
+    for (let k = 0; k < n; k++) {
+      const who = rnd() < 0.5 ? A : B;
+      const r = rnd();
+      const vocabZh = inRange(day, JAPAN) && rnd() < 0.7 ? JAPAN.zh : ch.zh, vocabEn = inRange(day, JAPAN) && rnd() < 0.7 ? JAPAN.en : ch.en;
+      let toks;
+      if (r < 0.18) toks = [pick(P_FILLER)];
+      else if (r < 0.55) toks = pZhClause(R, vocabZh);
+      else if (r < 0.8) toks = pEnClause(R, vocabEn);
+      else toks = mixedClause(vocabZh, vocabEn);
+      let text = toks.join(toks.some(x => /^[a-z?]+$/.test(x)) && toks.every(x => !/\p{Script=Han}/u.test(x)) ? ' ' : '').replace(/\s+/g, ' ').trim();
+      const content = toks.map(x => x.trim()).filter(x => vocabZh.includes(x) || vocabEn.includes(x));
+      if (rnd() < 0.07) text += '🐧'; else if (rnd() < 0.04) text += ' 😂';
+      if (rnd() < 0.05) text += who === A ? ' 哈哈哈' : ' lol';
+      msgs.push({ who, text, content });
+    }
+    const mk = dIso.slice(0, 7);
+    for (const p of PAIR_PHRASES) {
+      if (rnd() < 0.16) { const who = rnd() < 0.5 ? A : B; const text = rnd() < 0.5 ? p : (/\p{Script=Han}/u.test(p) ? p + '！' : p + '!'); msgs.push({ who, text, content: [] }); (phraseMonths[p] ||= new Set()).add(mk); phraseN[p] = (phraseN[p] || 0) + 1; }
+    }
+    for (const who of [A, B]) {
+      if (rnd() < 0.1) { const p = PERSON_PHRASE[who]; msgs.push({ who, text: p, content: [] }); (personMonths[who] ||= new Set()).add(mk); personN[who] = (personN[who] || 0) + 1; }
+    }
+    if (dIso >= WEEK_PHRASE.from && dIso <= WEEK_PHRASE.to) {
+      const k = dIso === WEEK_PHRASE.to ? WEEK_PHRASE.n - 4 * 6 : 4;
+      for (let j = 0; j < k; j++) msgs.push({ who: j % 2 ? A : B, text: j % 3 ? WEEK_PHRASE.text : WEEK_PHRASE.text + '，好热', content: [] });
+    }
+    if (dIso === FIRST_LOVE.zh.day) msgs.push({ who: FIRST_LOVE.zh.who, text: FIRST_LOVE.zh.text, content: [] }), loveSaid = true;
+    if (dIso === FIRST_LOVE.en.day) msgs.push({ who: FIRST_LOVE.en.who, text: FIRST_LOVE.en.text, content: [] }), loveEnSaid = true;
+    if (loveSaid && dIso > FIRST_LOVE.zh.day && rnd() < 0.08) msgs.push({ who: B, text: FIRST_LOVE.zh.text, content: [] });
+    if (loveEnSaid && dIso > FIRST_LOVE.en.day && rnd() < 0.08) msgs.push({ who: A, text: FIRST_LOVE.en.text + ' too', content: [] });
+    if (md === ANNIV.md) { msgs.unshift({ who: B, text: ANNIV.zh + '🐧', content: [] }, { who: A, text: ANNIV.en, content: [] }); truth.anniv.push(dIso); }
+    if (md === BDAY.md) { msgs.unshift({ who: BDAY.by, text: BDAY.text + '！', content: [] }); truth.bday.push(dIso); }
+    if (dIso === BURST.day) {
+      for (let j = 0; j < BURST.n; j++) {
+        const zh = rnd() < 0.5, w = zh ? pick(BURST.zh) : pick(BURST.en);
+        msgs.push({ who: j % 2 ? A : B, text: zh ? `${pick(P_PRON)}准备${w}${pick(P_PART)}` : `the ${w} is ready`, content: [w] });
+      }
+    }
+    if (dIso === FIRST_PHOTO) msgs.push({ who: A, text: '‎<attached: 00000001-PHOTO-2022-02-14-20-01-02.jpg>', content: [] });
+    if (dIso === FIRST_VOICE) msgs.push({ who: B, text: '‎<attached: 00000002-AUDIO-2022-03-01-21-01-02.opus>', content: [] });
+    n = msgs.length;
+    msgs.forEach((m, k) => emit(at(k), m.who, m.text, m.content));
+  }
+  for (const p of PAIR_PHRASES) truth.pairPhrases[p] = { months: phraseMonths[p].size, n: phraseN[p] };
+  for (const who of [A, B]) truth.personPhrase[who] = { text: PERSON_PHRASE[who], months: personMonths[who].size, n: personN[who] };
+  return { name: 'planted-pair', text: lines.join('\n'), people: [A, B], truth };
+}
+export function generatePlantedGroupChat() {
+  const R = plantedRng(777), { rnd, pick } = R;
+  const G = PLANTED.GROUP, GP = PLANTED.GROUP_PHRASE;
+  const gl = [], gTruth = { people: G, personPhrase: {}, msgs: 0 }, gN = {};
+  for (let t = new Date(2023, 0, 1).getTime(); t <= new Date(2023, 11, 31).getTime(); t += P_DAY) {
+    if (rnd() > 0.8) continue;
+    const n = 6 + Math.floor(rnd() * 10);
+    for (let k = 0; k < n; k++) {
+      const who = G[Math.floor(rnd() * G.length)];
+      const d = new Date(t); d.setHours(9 + Math.floor((k / n) * 12), Math.floor(rnd() * 60), 0);
+      let text;
+      if (rnd() < 0.09) { text = GP[who]; gN[who] = (gN[who] || 0) + 1; }
+      else if (rnd() < 0.2) text = pick(P_FILLER);
+      else if (rnd() < 0.55) text = pZhClause(R, ['周末', '火锅', '电影', '爬山', '烧烤']).join('');
+      else text = pEnClause(R, ['movie', 'hotpot', 'hiking', 'bbq', 'weekend']).join(' ');
+      gl.push(`${pTs(d)} ${who}: ${text}`); gTruth.msgs++;
+    }
+  }
+  for (const p of G) gTruth.personPhrase[p] = { text: GP[p], n: gN[p] || 0 };
+  return { name: 'planted-group', text: gl.join('\n'), people: G, truth: gTruth };
+}
+// A second burst with no single carrier sentence: 2024-08-08, 100 varied messages about a
+// concert mixed with the cat chapter's own words. Its topic is 演唱会 / concert / 门票 / 排队.
+export function addPlantedConcert(pairText) {
+  const { rnd, pick } = plantedRng(99);
+  const L = pairText.split('\n');
+  const { zh, en } = PLANTED.CONCERT, cat = ['猫粮', '喂猫', '猫砂', 'vet', 'kitten'];
+  const zhF = [w => `${w}太好了`, w => `${w}好多人`, w => `今晚${w}`, w => `${w}结束了吗`, w => `终于${w}`, w => `${w}和${pick(cat)}`];
+  const enF = [w => `the ${w} was amazing`, w => `got the ${w}`, w => `${w} tonight`, w => `best ${w} ever`, w => `${w} and ${pick(cat)}`];
+  const add = [];
+  for (let j = 0; j < 100; j++) {
+    const s = 79200 + j * 40, hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    const t = rnd() < 0.5 ? pick(zhF)(pick(zh)) : pick(enF)(pick(en));
+    add.push(`[8/8/2024, ${pPad(hh)}:${pPad(mm)}:${pPad(ss)}] ${j % 2 ? 'Mei Lin' : 'Alex Tan'}: ${t}`);
+  }
+  const at = L.findIndex(l => l.startsWith('[9/8/2024')) >= 0 ? L.findIndex(l => l.startsWith('[9/8/2024')) : L.findIndex(l => /^\[\d+\/(9|1[0-2])\/2024/.test(l));
+  L.splice(at, 0, ...add);
+  return L.join('\n');
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);

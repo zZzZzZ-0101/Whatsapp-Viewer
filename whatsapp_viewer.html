@@ -17016,8 +17016,13 @@ function memModel() {
 
 /* Important days — Kleinberg's burst automaton (2002) over daily counts.
    States k = 0..2 with Poisson rates λ_k(t) = base(t)·3^k, where base(t) is
-   the mean of the 61 days around t (so a quiet year and a busy year each
-   have their own "usual"), floored at a quarter of the chat's mean. Cost of
+   the usual day you talked near t: the mean of the days with messages in
+   the 30 days before t and in the 30 days after, whichever is higher
+   (2026-12-15, verifier V1: the mean of all 61 days around t made the days
+   after a step up in rhythm — a new chapter — look like bursts, ×2.2, and a
+   sparse chapter's ordinary busy days ×2.7–3.8; a burst is above both sides
+   and above a usual day you talked, a step only above one side), floored at
+   a quarter of the chat's mean day with messages. Cost of
    a day = −log Poisson(x; λ) without the constant log x!, i.e. λ − x·ln λ;
    moving up a level costs γ·ln D per level (γ = 1), moving down is free.
    Viterbi finds the cheapest state sequence: O(D·K²) = O(D) time, O(D·K)
@@ -17031,16 +17036,17 @@ function memBursts(said, hid, mute, d0) {
   const pre = new Float64Array(D + 1), cnt = new Float64Array(D + 1);
   let tot = 0, vis = 0;
   for (let n = 0; n < D; n++) {
-    const v = hid[n] ? 0 : 1;
+    const v = hid[n] || !said[n] ? 0 : 1;
     pre[n + 1] = pre[n] + (v ? said[n] : 0); cnt[n + 1] = cnt[n] + v;
     tot += v ? said[n] : 0; vis += v;
   }
   if (!tot || !vis) return [];
   const mean = tot / vis, floor = Math.max(mean / 4, 0.05), W = 30;
   const base = new Float64Array(D);
+  const side = (a, b) => { const c = cnt[b] - cnt[a]; return c ? (pre[b] - pre[a]) / c : -1; };
   for (let n = 0; n < D; n++) {
-    const a = Math.max(0, n - W), b = Math.min(D, n + W + 1), c = cnt[b] - cnt[a];
-    base[n] = Math.max(floor, c ? (pre[b] - pre[a]) / c : mean);
+    const l = side(Math.max(0, n - W), n), r = side(n + 1, Math.min(D, n + W + 1));
+    base[n] = Math.max(floor, l < 0 && r < 0 ? mean : Math.max(l, r));
   }
   const up = Math.log(Math.max(2, D));
   const back = new Uint8Array(D * K);
@@ -36506,6 +36512,12 @@ function _memCoreRun(input, onProgress) {
       - xlx(k11 + k12) - xlx(k21 + k22) - xlx(k11 + k21) - xlx(k12 + k22));
   };
 
+  // A phrase needs one word that says what: a pronoun + an everyday time word is grammar
+  // (2026-12-15, verifier V1: 我们今天 515, 你今天 482, 我今天 482 took 3 of the 15 "keeps
+  // coming back" slots and the top 3 of Numbers → phrases). 今天 stays a word of its own
+  // (KEEP_WORDS); only as a phrase's sole content does it not count. O(1) per token.
+  const PH_DEIXIS = new Set(['今天', '明天', '昨天', '后天', '前天', '今晚', '明晚', '昨晚', '现在', '刚才', '刚刚', '等下', '待会',
+    'today', 'tomorrow', 'tonight', 'yesterday', 'now']);
   const phraseOk = (toks, p) => {
     const first = words[toks[0]], last = words[toks[toks.length - 1]];
     // Structural repeat rejection (e.g. "t t", "wait wait")
@@ -36520,7 +36532,7 @@ function _memCoreRun(input, onProgress) {
     // while keeping complete content Han words (e.g. 秘密基地, 凌晨改代码).
     if ((last.length === 1 || CLOSED_ZH.has(last[0]) || isClosedId[z]) && RE_HAN.test(last) && tokN[z] >= 20 && endN[z] < 0.03 * tokN[z]) return false;
     if (first.length === 1 && RE_HAN.test(first) && tokN[a] >= 20 && startN[a] < 0.03 * tokN[a]) return false;
-    return toks.some(v => !isClosedId[v] && !isClosedZh(words[v]) && !PARTICLES.has(words[v]));
+    return toks.some(v => !isClosedId[v] && !isClosedZh(words[v]) && !PARTICLES.has(words[v]) && !PH_DEIXIS.has(words[v]));
   };
 
   const keepP = new Int32Array(P_ALL).fill(-1);
@@ -36721,10 +36733,12 @@ function _memCoreRun(input, onProgress) {
   const activePh = [];
   const phKeyToSlot = new Map();
   const ph4Slot = new Map();
+  const phSlot = new Int32Array(ph.length).fill(-1);
   for (let i = 0; i < ph.length; i++) {
     const x = ph[i];
     if (x.gone || x.zw || x.cut || !x.sig || x.n[0] < MIN) continue;
     const sl = activeU.length + activePh.length;
+    phSlot[i] = sl;
     activePh.push(i);
     const t = x.toks;
     if (t.length === 2) {
@@ -37146,8 +37160,15 @@ function _memCoreRun(input, onProgress) {
         const mp = chWordCnt[chI];
         mp.set(v, (mp.get(v) || 0) + 1);
       }
+      // One unit on both sides (2026-12-15, verifier V1): chTok counts the chapter's content
+      // tokens (okWord) only, so the rest of the chat is counted the same way — it was
+      // tokTotal − tp, every token, grammar included, which halved the outside rate and made a
+      // word said at the same rate everywhere (今天: 0.11–0.14 per message in every chapter) the
+      // top word of the two biggest chapters (z 16.0 / 21.6, above 加班 12.8 / 疫苗 15.2).
+      let okTot = 0;
+      for (let ci = 0; ci < merged.length; ci++) okTot += chTok[ci];
       for (let ci = 0; ci < merged.length; ci++) {
-        const tp = chTok[ci], tr = Math.max(1, tokTotal - tp);
+        const tp = chTok[ci], tr = Math.max(1, okTot - tp);
         const scored = [];
         for (const [id, a] of chWordCnt[ci]) {
           if (a < 4) continue;
@@ -37210,6 +37231,17 @@ function _memCoreRun(input, onProgress) {
     for (const v of x.toks) if (x.n[0] >= 0.75 * dfAll[v] && RE_ALL_HAN.test(words[v])) wordIn[v] = 1;
   }
   const coinedSet = new Set(wm ? wm.found.map(x => x[0]) : []);
+  // "Mostly X" over every person of a group (2026-12-15, verifier V1): the message counts by
+  // person (dfBy3, PH.n) hold the three people shown; in a group of five, 稳如老狗 said only
+  // by the fifth got no "mostly". Where a word or phrase has a part slot, its occurrences by
+  // each of the P_N people (partCnt, same pass) decide; a pair or trio keeps the message
+  // counts. topWho indexes peopleNames, whose first three are shownNames. O(P_N) per item.
+  const whoAll = (s, fb) => {
+    if (P_N <= P_SHOWN || s < 0) return fb;
+    let tot = 0, best = -1, bestN = 0;
+    for (let k = 0; k < P_N; k++) { const c = partCnt[s * PART_N + Y_N + k]; tot += c; if (c > bestN) { bestN = c; best = k; } }
+    return tot > 0 ? { topWho: best, topWhoPct: Math.round((bestN / tot) * 100) } : fb;
+  };
   // Words of the list (listOk, counted where typed: dfList) and the words Our
   // words and topics() read (okWord, every message: dfAll) share one pool;
   // `ok` / `dfW` keep those two unchanged (2026-12-14).
@@ -37232,6 +37264,7 @@ function _memCoreRun(input, onProgress) {
     // Top speaker share
     let topWho = -1, topWhoN = 0;
     for (let g = 0; g < P_SHOWN; g++) if (dfBy3[g][id] > topWhoN) { topWhoN = dfBy3[g][id]; topWho = g; }
+    const wWho = whoAll(uSlot[id], { topWho, topWhoPct: dfAll[id] > 0 ? Math.round((topWhoN / dfAll[id]) * 100) : 0 });
     wordPool.push({
       id, key: w, head, lang: lg,
       df: listOk[id] ? [dfList[id], dfListBy3[0][id], dfListBy3[1][id], dfListBy3[2][id]] : [0, 0, 0, 0],
@@ -37239,7 +37272,7 @@ function _memCoreRun(input, onProgress) {
       months: monthsSeen[id], firstMsg: firstMsg[id],
       even: ev, rankScore: listOk[id] ? dfList[id] : dfAll[id],
       z, lift, rare, coined: coinedSet.has(w),
-      topWho, topWhoPct: dfAll[id] > 0 ? Math.round((topWhoN / dfAll[id]) * 100) : 0,
+      topWho: wWho.topWho, topWhoPct: wWho.topWhoPct,
       vars: sh ? sh.vars : null, apart: sh ? sh.apart : null,
       q: queryOf(head, sh && sh.vars),
     });
@@ -37273,6 +37306,7 @@ function _memCoreRun(input, onProgress) {
     const { z } = monroeBg(x.n[0], M, pBg);
     let topWho = -1, topWhoN = 0;
     for (let g = 0; g < P_SHOWN; g++) if (x.n[g + 1] > topWhoN) { topWhoN = x.n[g + 1]; topWho = g; }
+    const pWho = whoAll(phSlot[i], { topWho, topWhoPct: x.n[0] > 0 ? Math.round((topWhoN / x.n[0]) * 100) : 0 });
     phrasePool.push({
       idx: i, toks: x.toks, tokWords: x.toks.map(v => words[v]),
       key: x.key, head: x.show.head, lang: x.lang,
@@ -37283,7 +37317,7 @@ function _memCoreRun(input, onProgress) {
       salienceScore: z * Math.log1p(x.months) * (0.5 + x.coh),
       // Frequent score for "Numbers → Phrases": DF × length bonus × cohesion
       freqScore: x.n[0] * (1 + 0.25 * (x.toks.length - 2)) * (0.35 + x.coh),
-      topWho, topWhoPct: x.n[0] > 0 ? Math.round((topWhoN / x.n[0]) * 100) : 0,
+      topWho: pWho.topWho, topWhoPct: pWho.topWhoPct,
       vars: x.show.vars, apart: x.show.apart,
       q: queryOf(x.show.head, x.show.vars),
     });
@@ -37310,10 +37344,21 @@ function _memCoreRun(input, onProgress) {
   // 3. Per-year and per-person distinctive parts (Monroe, Colaresi & Quinn 2008 against rest of chat)
   const FW_A0 = 1000;
   const parts = [];
+  // Monroe log-odds with the informative prior (α0 = FW_A0): z, its one-sided p and the lower
+  // 95 % bound of δ. erfc by Abramowitz & Stegun 7.1.26 (|error| < 1.5e-7).
+  const partScore = (a, b, totC, tp, tr) => {
+    const aw = FW_A0 * totC / Math.max(1, tokTotal);
+    const delta = Math.log((a + aw) / Math.max(1, tp + FW_A0 - a - aw)) - Math.log((b + aw) / Math.max(1, tr + FW_A0 - b - aw));
+    const sd = Math.sqrt(1 / (a + aw) + 1 / (b + aw));
+    const g = delta / sd, x = Math.abs(g) / Math.SQRT2, t1 = 1 / (1 + 0.3275911 * x);
+    const erfc = t1 * (0.254829592 + t1 * (-0.284496736 + t1 * (1.421413741 + t1 * (-1.453152027 + t1 * 1.061405429)))) * Math.exp(-x * x);
+    return { g, p: g >= 0 ? erfc / 2 : 1 - erfc / 2, lcb: delta - 1.96 * sd };
+  };
   const rankPart = (k, label, kind) => {
     const tp = partTok[k], tr = tokTotal - tp;
     if (tp < 40 || tr < 40) return;
     const list = [];
+    let tested = 0;
     for (let s = 0; s < S_TOT; s++) {
       const a = partCnt[s * PART_N + k];
       if (a < 3) continue;
@@ -37345,18 +37390,51 @@ function _memCoreRun(input, onProgress) {
         qStr = queryOf(head, vars);
       }
       const b = Math.max(0, totC - a);
+      tested++;
       if (a / tp <= b / tr) continue;
-      const aw = FW_A0 * totC / Math.max(1, tokTotal);
-      const delta = Math.log((a + aw) / Math.max(1, tp + FW_A0 - a - aw)) - Math.log((b + aw) / Math.max(1, tr + FW_A0 - b - aw));
-      const g = delta / Math.sqrt(1 / (a + aw) + 1 / (b + aw));
-      if (g < 1.96) continue;
+      const sc = partScore(a, b, totC, tp, tr);
+      if (sc.g < 1.96) continue;
       list.push({
-        key, text: head, tokWords, lang: lg, count: a, score: g, rest: b,
+        key, text: head, tokWords, lang: lg, count: a, score: sc.g, lcb: sc.lcb, p: sc.p, rest: b, totC,
         ratio: (a / tp) / ((b + 0.5) / tr), q: qStr, vars, apart: ap,
       });
     }
-    list.sort((x, y) => y.score - x.score);
-    if (list.length) parts.push({ kind, label, items: list.slice(0, 40) });
+    // Which differences are real (2026-12-15, verifier V1). Hundreds of words and phrases are
+    // tested per person or year; at g ≥ 1.96 each, about 1 in 40 passes by chance — in a pair
+    // chat whose two people say everything alike, "see you ×1.5" (107 vs 74), "party ×3.2"
+    // (11 vs 3) and 我们今天火锅 (8) were listed beside the planted phrases. Benjamini–Hochberg
+    // (1995) keeps the false share of what is listed at q = 0.05 over all m items tested, and
+    // a difference is shown only from 4 messages and × 1.5. Then a word that is a piece of a
+    // listed phrase is tested again without that phrase's uses — roger (79 = roger potato's
+    // 79) and potato (139 − 79 = 60 vs 55) go, a word said apart as well stays. Order:
+    // reciprocal rank fusion (Cormack, Clarke & Büttcher 2009, k = 60) of two rankings — z
+    // (how sure the difference is: favours what is said most) and the lower 95 % bound of the
+    // log-odds δ − 1.96σ (how large it surely is: favours what only this year says). Either
+    // alone showed half of 2022: z the job (加班 270 vs 39, z 16.9; 考试 54 vs 0 was #11), the
+    // bound the study (考试 2.83 … 加班 2.33, #11); fused, the first five hold both. A word said
+    // four times only here ranks low in both (σ ≈ 5). O(m log m) per part.
+    let cut = 0;
+    if (list.length) {
+      const ps = list.map(x => x.p).sort((x, y) => x - y);
+      for (let r = ps.length; r >= 1; r--) if (ps[r - 1] <= (r * 0.05) / Math.max(1, tested)) { cut = ps[r - 1]; break; }
+    }
+    let kept = list.filter(x => x.p <= cut && x.count >= 4 && x.ratio >= 1.5);
+    const multi = kept.filter(x => x.tokWords.length > 1);
+    kept = kept.filter(x => {
+      if (x.tokWords.length > 1) return true;
+      const w = x.tokWords[0];
+      let a = x.count, b = x.rest;
+      for (const m of multi) if (m.tokWords.includes(w)) { a -= m.count; b -= m.rest; }
+      if (a === x.count) return true;
+      a = Math.max(0, a); b = Math.max(0, b);
+      if (a < 4 || (a / tp) / ((b + 0.5) / tr) < 1.5 || a / tp <= b / tr) return false;
+      return partScore(a, b, a + b, tp, tr).p <= cut;
+    });
+    const rz = new Map(kept.slice().sort((x, y) => y.score - x.score).map((x, i) => [x, i]));
+    const rl = new Map(kept.slice().sort((x, y) => y.lcb - x.lcb || y.score - x.score).map((x, i) => [x, i]));
+    for (const x of kept) x.rrf = 1 / (60 + rz.get(x)) + 1 / (60 + rl.get(x));
+    kept.sort((x, y) => y.rrf - x.rrf || y.score - x.score);
+    if (kept.length) parts.push({ kind, label, items: kept.slice(0, 40) });
   };
   if (Y_N > 1) yearsList.forEach((y, k) => rankPart(k, String(y), 'year'));
   if (P_N > 1) peopleNames.slice(0, P_N).forEach((n, k) => rankPart(Y_N + k, n, 'person'));
@@ -37932,7 +38010,7 @@ function _mcBuildView(raw, hidden) {
     return null;
   };
 
-  const why = item => _mcFormatWhy(item, raw.shownNames);
+  const why = item => _mcFormatWhy(item, raw.peopleNames || raw.shownNames);
 
   // Query: words({ person: -1..2, year, lang: 'all'|'zh'|'en', k })
   // What is said most (2026-12-14, Lai): one list, Chinese and English
@@ -38002,22 +38080,32 @@ function _mcBuildView(raw, hidden) {
       fams.get(pk).push(x);
     }
     const inFam = new Set(), items = [];
+    // A frame counts every message that says it (2026-12-15, verifier V1: "still thinking
+    // about …" read 334 — the sum of its members in the top 120 — for 427 messages, beside
+    // "still thinking 427"): the frame's own phrase from the whole pool when it exists, else
+    // all its members in the pool (a frame ending in "about" is no phrase of its own). O(pool).
+    const poolByKey = new Map(), memberSum = new Map();
+    for (const p of raw.phrasePool) {
+      poolByKey.set(p.toks.join(','), p);
+      if (p.toks.length >= 3 && !isHiddenItem(p)) { const pk = p.toks.slice(0, -1).join(','); memberSum.set(pk, (memberSum.get(pk) || 0) + p.n[gi]); }
+    }
     for (const [pk, members] of fams) {
       if (members.length < 2) continue;
-      const hp = byKey.get(pk);
+      const hp = byKey.get(pk) || poolByKey.get(pk);
       const preWords = members[0].tokWords.slice(0, -1);
       const preText = preWords.reduce((s, w) => s + (s && !(_MC_SEGSCRIPT_RE.test(s[s.length - 1]) && _MC_SEGSCRIPT_RE.test(w[0])) ? ' ' : '') + w, '');
       if (isHiddenStr(preText)) continue;
       if (!hp && _MC_HAN_TEST.test(preText)) continue;
       members.forEach(m => inFam.add(m));
       if (hp) inFam.add(hp);
-      const sum = members.reduce((s, m) => s + m.count, 0);
-      const n = Math.max(sum, hp ? hp.count : 0);
+      const sum = Math.max(members.reduce((s, m) => s + m.count, 0), memberSum.get(pk) || 0);
+      const n = Math.max(sum, hp ? (hp.count !== undefined ? hp.count : hp.n[gi]) : 0);
       const fam = members.slice(0, 5).map(m => [
         m.head.startsWith(preText) && m.head.length > preText.length ? m.head.slice(preText.length).trim() : m.tokWords[m.tokWords.length - 1],
         m.count, m.q, m.head,
       ]);
       items.push({
+        toks: pk.split(',').map(Number),
         key: preText, head: preText, text: preText, count: n, lang: members[0].lang,
         wScore: members.reduce((s, m) => s + m.wScore, 0), fam, q: preText, hide: preText,
         why: t('mem.why.months', { m: Math.max(...members.map(m => m.months)).toLocaleString() }),
@@ -38033,10 +38121,18 @@ function _mcBuildView(raw, hidden) {
       picked.push(x);
       items.push(x);
     }
+    // A phrase said (≥ 80 %) only inside a longer one listed is that one's piece: "still
+    // thinking" 427 inside "still thinking about …" 427 (2026-12-15). O(n²·L) on ≤ 60 items.
+    const inside = (sm, bg) => {
+      if (sm.length >= bg.length) return false;
+      for (let i = 0; i + sm.length <= bg.length; i++) { let ok = true; for (let j = 0; j < sm.length && ok; j++) ok = bg[i + j] === sm[j]; if (ok) return true; }
+      return false;
+    };
+    const shown = items.filter(x => !items.some(y => y !== x && x.toks && y.toks && y.count >= 0.8 * x.count && inside(x.toks, y.toks)));
     // What is said most is in count order, both languages in one list; the
     // pills only filter it (2026-12-14). wScore still chooses which phrases
     // and families are worth showing above; it no longer orders them.
-    return items.filter(it => inLang(it, lang)).sort((a, b) => b.count - a.count || b.wScore - a.wScore).slice(0, k);
+    return shown.filter(it => inLang(it, lang)).sort((a, b) => b.count - a.count || b.wScore - a.wScore).slice(0, k);
   };
 
   // Query: topics(range = [fromDay, toDay], k, modelArg) — what a stretch of
@@ -38045,6 +38141,7 @@ function _mcBuildView(raw, hidden) {
   // own tokenisation (R2: 红糖姜茶 stays one word; before, a second segmenter cut
   // it and the range count was compared with a message count). O(tokens in
   // range + distinct words · log).
+  const TOPIC_A0 = 1000;
   const topics = (range, k = 3, modelArg) => {
     const model = modelArg || memModel();
     const [fromD, toD] = range;
@@ -38073,8 +38170,12 @@ function _mcBuildView(raw, hidden) {
       if (!wp || !wp.ok || isHiddenItem(wp)) continue;
       const b = Math.max(0, raw.tfAll[id] - a);
       if (a / curTok <= 1.3 * (b / tr)) continue;
-      const aw = 200 * raw.tfAll[id] / Math.max(1, raw.tokTotal);
-      const delta = Math.log((a + aw) / Math.max(1, curTok + 200 - a - aw)) - Math.log((b + aw) / Math.max(1, tr + 200 - b - aw));
+      // α0 = 1000, as the year / person parts use (2026-12-15, verifier V1): with 200 the prior
+      // of a word said only in the range (aw ≈ 0.04) made 1/(b + aw) the whole variance, so an
+      // exclusive word scored z ≈ 2 and the Japan trip was titled 装修 · sofa (the moving months'
+      // words, 6 there vs 134 elsewhere) above shinkansen (10, only there); 京都 / kyoto dropped.
+      const aw = TOPIC_A0 * raw.tfAll[id] / Math.max(1, raw.tokTotal);
+      const delta = Math.log((a + aw) / Math.max(1, curTok + TOPIC_A0 - a - aw)) - Math.log((b + aw) / Math.max(1, tr + TOPIC_A0 - b - aw));
       const z = delta / Math.sqrt(1 / (a + aw) + 1 / (b + aw));
       if (z >= 1.8) scored.push({ text: wp.head, z });
     }
@@ -38189,7 +38290,7 @@ function _mcBuildView(raw, hidden) {
   const toMemWords = (lang = 'all') => {
     const recurring = phrasesFn({ mode: 'salient', lang, k: 15 }).map(p => ({
       text: p.text, count: p.count, months: p.months, firstMsg: p.firstMsg,
-      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.shownNames, true) || p.why, q: p.q,
+      lang: p.lang, lift: p.lift, why: _mcFormatWhy(p, raw.peopleNames || raw.shownNames, true) || p.why, q: p.q,
     }));
     const parts = raw.parts.map(pt => {
       const clean = pt.items.filter(it => !isHiddenItem(it));

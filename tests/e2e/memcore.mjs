@@ -18,7 +18,7 @@
      M11–M14 (2026-12-12 review): units / numbers, a failed Worker, Chinese
              moments by meaning, the language pill on Our words only
      M15 Picks 2–5 of a month's moments are typical of it (percentile ≤ 50)
-     M16 topics() names a word the engine learnt (红糖姜茶)
+     M16 topics() names a word the engine learnt (红糖姜茶, after 2024's chapter words)
      M17 "Why" lines: no multiple above 100, no phrase "more than everyday"
      M3h Ten everyday phrases outside the hand list: alone (reported), and
          with another of the reader's chats kept on the device (gated)
@@ -36,6 +36,10 @@
          (≥ 90 %), counts ±3 %, no pieces / pronoun + verb / link parts / units,
          set words and reduplications whole, a pet phrase's parts counted in
          full, both languages in the top 20
+     M23 The planted chat (2026-12-15, verifier V1): who says what without pieces or
+         chance items, chapter words in one unit, important days (no steps, no lone
+         busy days), no pronoun + 今天 phrases, burst titles, both halves of a year,
+         "mostly X" in groups, no phrase beside its own longer frame
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -45,7 +49,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -308,14 +312,24 @@ if (!BASELINE) {
    review: topics() and salientMoments() re-cut Chinese with the browser's
    segmenter, which splits 红糖姜茶 into 红糖|姜|茶, so a burst title or a
    moment's meaning could never use 24 of the engine's top 200 Chinese words).
-   2024 has extra 红糖姜茶 (planted): it is that year's topic. ---- */
+   2024 has extra 红糖姜茶 (planted). 2026-12-15 (verifier V1 #5): that 红糖姜茶 came FIRST
+   for 2024 was the weak prior (α0 = 200) at work — it crushed every word said only in the
+   range, and 2024 holds the apartment chapter (书架 137 messages there, 0 elsewhere, against
+   红糖姜茶 93 / 37). Every sound measure (α0 = 1000, α0 = the whole chat, G²) ranks the
+   chapter first, so the check now asks the true order: 2024's top 5 are planted chapter words,
+   and the first word that is no chapter's is 红糖姜茶, whole (no 红糖 / 姜茶 / 姜 / 茶 anywhere). ---- */
 const topics2024 = await page.evaluate(async () => {
   const mc = await memCore();
-  return mc.topics([_memDayNo(2024, 0, 1), _memDayNo(2024, 11, 31)], 5);
+  return mc.topics([_memDayNo(2024, 0, 1), _memDayNo(2024, 11, 31)], 12);
 });
 summary.m16_topics = topics2024;
 if (!BASELINE) {
-  check('M16 topics() names a word the engine learnt (红糖姜茶 in 2024)', topics2024.includes('红糖姜茶'), JSON.stringify(topics2024));
+  const chWords = new Set(GOLD_TRUTH.chapters.flatMap(c => [...c.zh, ...c.en]));
+  const top5 = topics2024.slice(0, 5), firstOther = topics2024.find(w => !chWords.has(w));
+  const pieces = topics2024.filter(w => ['红糖', '姜茶', '姜', '茶'].includes(w));
+  check('M16 topics() names a word the engine learnt (红糖姜茶 in 2024, after the year\'s chapter words)',
+    top5.length === 5 && top5.every(w => chWords.has(w)) && firstOther === '红糖姜茶' && pieces.length === 0,
+    JSON.stringify(topics2024));
 }
 
 /* ---- M17: the "why" lines say only what was measured (2026-12-12 review:
@@ -749,6 +763,94 @@ if (!BASELINE) {
   check('M21 a chat like a real one: set words, reduplications and the chat\'s own words whole', wholeMiss.length === 0, JSON.stringify(wholeMiss));
   check('M21 a chat like a real one: a pet phrase\'s parts (晚安, 胖胖) listed with their full counts', petMiss.length === 0, JSON.stringify(petMiss));
   check('M21 a chat like a real one: Chinese and English both in the top 20, in count order', zh20 >= 3 && en20 >= 3 && nonIncreasing(got), JSON.stringify({ zh20, en20, top20: top20.map(x => `${x.w} ${x.n}`) }));
+}
+
+/* ---- M23: the planted chat (2026-12-15, verifier V1: "memories的engine是最重要的东西").
+   A Chinese + English pair chat over three years and a five-person group with every
+   planted item known (tests/gen-memory-gold.mjs generatePlantedPairChat / GroupChat /
+   addPlantedConcert). One check per wrong output V1 found: who says what (pieces and
+   chance items), chapter words in one unit, important days (steps and lone busy days
+   are not bursts), pronoun + 今天 is not a phrase, burst titles name the stretch, a
+   year's own words show both halves of 2022, "mostly X" in groups, a phrase beside its
+   own longer frame. ---- */
+if (!BASELINE) {
+  const PL = PLANTED;
+  const pair = generatePlantedPairChat(), group = generatePlantedGroupChat();
+  const readPlanted = async text => {
+    await openText(page, text);
+    return page.evaluate(async () => {
+      const mc = await memCore(); const model = memModel();
+      const dn = s => { const [y, m, d] = s.split('-').map(Number); return _memDayNo(y, m - 1, d); };
+      const mw = mc.toMemWords('all');
+      memLabelBursts(model);
+      return {
+        parts: mw.parts.map(p => ({ kind: p.kind, label: p.label, items: p.items.map(it => ({ t: it.text, n: it.count })) })),
+        recurring: mw.recurring.map(x => ({ t: x.text, n: x.count, why: x.why })),
+        freq: mc.phrases({ mode: 'frequent', k: 15 }).map(p => ({ t: p.text || p.head, n: p.count })),
+        chapters: mc.chapters().map(c => ({ from: _memIso(c.from), words: c.words })),
+        bursts: model.bursts.map(b => ({ from: _memIso(b.from), to: _memIso(b.to), msgs: b.msgs, ratio: b.ratio })),
+        yearBurst: Object.fromEntries(model.years.map(y => { const d = memYearData(y.y); return [y.y, d && d.burst ? _memIso(d.burst.from) : null]; })),
+        japan: mc.topics([dn('2023-04-10'), dn('2023-04-30')], 5, model),
+        concert: mc.topics([dn('2024-08-08'), dn('2024-08-08')], 2, model),
+      };
+    });
+  };
+  const rp = await readPlanted(pair.text);
+  const rg = await readPlanted(group.text);
+  const rc = await readPlanted(addPlantedConcert(pair.text));
+  const toks = s => String(s).toLowerCase().split(/\s+/).filter(Boolean);
+  // #1 who says what
+  const allowed = {
+    [PL.A]: [PL.PERSON_PHRASE[PL.A], 'love you too', 'love you', 'happy anniversary', '哈哈哈'],
+    [PL.B]: [PL.PERSON_PHRASE[PL.B], '我爱你', '周年快乐', '生日快乐', 'lol'],
+  };
+  const CHANCE = ['see you', 'party', 'apartment', 'deadline', 'so much boss today', '铲屎', '我们今天火锅', '我在周末'];
+  const whoRows = [];
+  for (const [r, own] of [[rp, allowed], [rg, Object.fromEntries(PL.GROUP.map(p => [p, [PL.GROUP_PHRASE[p]]]))]]) {
+    for (const pt of r.parts.filter(p => p.kind === 'person')) {
+      const items = pt.items.map(x => x.t);
+      const pieces = items.filter(t => toks(t).length === 1 && items.some(o => o !== t && toks(o).length > 1 && toks(o).includes(t.toLowerCase())));
+      const outside = items.filter(t => !(own[pt.label] || []).includes(t));
+      whoRows.push({ who: pt.label, items, own: (own[pt.label] || [])[0], hasOwn: items.includes((own[pt.label] || [])[0]), pieces, chance: items.filter(t => CHANCE.includes(t)), outside });
+    }
+  }
+  // #2 chapter words
+  const vocabOf = name => { const c = PL.CH.find(x => x.name === name); return [...c.zh, ...c.en]; };
+  const chOf = from => rp.chapters.find(c => c.from === from) || rp.chapters.reduce((b, c) => (Math.abs(Date.parse(c.from) - Date.parse(from)) < Math.abs(Date.parse(b.from) - Date.parse(from)) ? c : b));
+  const jinTian = rp.chapters.filter(c => c.words.includes('今天')).map(c => c.from);
+  const chOwn = ['job', 'moving', 'cat'].map(n => { const c = chOf(PL.CH.find(x => x.name === n).from); return { n, words: c.words, own: c.words.filter(w => vocabOf(n).includes(w)).length }; });
+  // #3 important days
+  const inB = (b, d) => b.from <= d && d <= b.to;
+  const planted = rp.bursts.filter(b => inB(b, PL.BURST.day));
+  const otherB = rp.bursts.filter(b => !inB(b, PL.BURST.day));
+  const concertB = rc.bursts.filter(b => !inB(b, PL.BURST.day) && !inB(b, PL.CONCERT.day));
+  const yearOk = rp.yearBurst[2022] === null && rp.yearBurst[2024] === null && rp.yearBurst[2023] && rp.yearBurst[2023] <= PL.BURST.day;
+  // #4 pronoun + 今天
+  const PRON_DAY = ['我们今天', '你今天', '我今天'];
+  const pronDay = [...rp.recurring, ...rp.freq].filter(x => PRON_DAY.includes(x.t)).map(x => `${x.t} ${x.n}`);
+  // #5 burst titles
+  const jw = [...PL.JAPAN.zh, ...PL.JAPAN.en], cw = [...PL.CONCERT.zh, ...PL.CONCERT.en, '演唱'];
+  // #7 a year's own words: both halves of 2022
+  const y22 = (rp.parts.find(p => p.kind === 'year' && p.label === '2022') || { items: [] }).items.slice(0, 5).map(x => x.t);
+  const study = vocabOf('study'), job = vocabOf('job');
+  // #9 "mostly X" in a group
+  const mostly = PL.GROUP.map(p => { const it = rg.recurring.find(x => x.t === PL.GROUP_PHRASE[p]); return { p, phrase: PL.GROUP_PHRASE[p], shown: !!it, why: it ? it.why : null, ok: !it || String(it.why).includes(p) }; });
+  // #11 a phrase beside its own longer frame
+  const contains = (big, small) => { const B = toks(big), S = toks(small); if (S.length >= B.length) return false; for (let i = 0; i + S.length <= B.length; i++) if (S.every((w, j) => B[i + j] === w)) return true; return big.includes(small) && /\p{Script=Han}/u.test(small); };
+  const sideBySide = [];
+  for (const x of rp.freq) for (const y of rp.freq) if (x !== y && contains(y.t, x.t) && x.n <= 1.25 * y.n) sideBySide.push(`${x.t} ${x.n} ⊂ ${y.t} ${y.n}`);
+  const frame = rp.freq.find(x => x.t === 'still thinking about');
+  const frameTruth = pair.text.split('\n').filter(l => /still thinking about/.test(l)).length;
+  summary.m23_planted = { who: whoRows, jinTian, chOwn, bursts: rp.bursts.map(b => `${b.from}…${b.to} ${b.msgs} ×${b.ratio.toFixed(1)}`), concert: rc.bursts.map(b => `${b.from} ×${b.ratio.toFixed(1)}`), yearBurst: rp.yearBurst, pronDay, japan: rp.japan, concertTitle: rc.concert, y22, mostly, sideBySide, frame: frame ? frame.n : null, frameTruth };
+  check('M23 who says what: each person\'s own phrase, never in pieces (roger · potato · roger potato)', whoRows.every(r => r.hasOwn && r.pieces.length === 0), JSON.stringify(whoRows.map(r => ({ who: r.who, hasOwn: r.hasOwn, pieces: r.pieces }))));
+  check('M23 who says what: no chance items (see you ×1.5, party 11 vs 3, 我们今天火锅) — at most one item beyond what is planted', whoRows.every(r => r.chance.length === 0 && r.outside.length <= 1), JSON.stringify(whoRows.map(r => ({ who: r.who, outside: r.outside }))));
+  check('M23 chapters: a word said at the same rate everywhere (今天) is no chapter\'s word; each chapter shows its own', jinTian.length === 0 && chOwn.every(c => c.own >= 2), JSON.stringify({ jinTian, chOwn }));
+  check('M23 important days: the planted day (×5 or more) and no other — no step up in rhythm, no lone busy day', planted.length === 1 && planted[0].ratio >= 5 && otherB.length === 0 && concertB.length === 0 && rc.bursts.some(b => inB(b, PL.CONCERT.day)) && yearOk, JSON.stringify(summary.m23_planted.bursts.concat(['concert:'], summary.m23_planted.concert, [JSON.stringify(rp.yearBurst)])));
+  check('M23 phrases: a pronoun + 今天 (我们今天, 你今天, 我今天) is not a phrase', pronDay.length === 0, JSON.stringify(pronDay));
+  check('M23 burst titles: the Japan days are titled by Japan words (not 装修); the concert by the concert', rp.japan.length >= 3 && rp.japan.every(w => jw.includes(w)) && rc.concert.length > 0 && rc.concert.every(w => cw.includes(w)), JSON.stringify({ japan: rp.japan, concert: rc.concert }));
+  check('M23 a year\'s own words: 2022 shows its study half (考试 …) and its job half', y22.some(w => study.includes(w)) && y22.some(w => job.includes(w)), JSON.stringify(y22));
+  check('M23 groups: "mostly X" for a phrase only one person says, whoever they are (5 people)', mostly.filter(m => m.shown).length >= 4 && mostly.every(m => m.ok), JSON.stringify(mostly));
+  check('M23 Numbers → phrases: no phrase beside its own longer frame; a frame counts every message (±3 %)', sideBySide.length === 0 && (!frame || Math.abs(frame.n - frameTruth) <= Math.max(2, 0.03 * frameTruth)), JSON.stringify({ sideBySide, frame: frame ? frame.n : null, frameTruth }));
 }
 
 summary.m10_net = net.length;
