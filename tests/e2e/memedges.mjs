@@ -503,7 +503,10 @@ console.log('\nX20  hard text: spellings, laughs, families, not-words');
   check('X20 a forwarded text (60 × five words) counts once: none of its words is listed', !r.words.some(x => /covid|vaccine|booster|clinic/.test(x[0])), JSON.stringify(r.words.slice(0, 6)));
   check('X20 tmr, tmrw, tomorrow are one word (45), shown with its spellings', has(r.words, 'tomorrow', 45, ['tmr', 'tmrw']), JSON.stringify(row(r.words, 'tomorrow')));
   check('X20 thx, tks, tq are "thanks" (26); ty is "thank you"', has(r.words, 'thanks', 26, ['thx', 'tks', 'tq']) && has(r.sent, 'thank you', 14, ['ty']), JSON.stringify([row(r.words, 'thanks'), row(r.sent, 'thank you')]));
-  check('X20 謝謝 and 谢谢 are one word (20); 我愛你 / 我爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '我爱你', 15, ['我愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
+  // 我爱你 is 我 + 爱你 since 2026-12-15: a chat this small used to skip the word engine (the
+  // browser's cut kept 我爱你 whole); with the dictionary it is cut like every chat, and a pronoun
+  // is a word of its own (我知道 → 我 + 知道, Lai 2026-12-15). The folding is what is checked.
+  check('X20 謝謝 and 谢谢 are one word (20); 愛你 / 爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '爱你', 15, ['愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
   check('X20 cafe / café, cats / cat, definately / defo are one word each', has(r.words, 'café', 10, ['cafe']) && has(r.words, 'cat', 16, ['cats']) && has(r.words, 'definitely', 16, ['definately', 'defo']), JSON.stringify([row(r.words, 'café'), row(r.words, 'cat'), row(r.words, 'definitely')]));
   const apartPairs = await page.evaluate(() => { const R = _mem.wsRaw, k = w => R.up[R.ids.get(w)]; return [['cat', 'cut'], ['new', 'news'], ['bad', 'bed'], ['though', 'through'], ['you', 'your'], ['us', 'you']].map(([a, b]) => [a, b, R.ids.has(a) && R.ids.has(b) && k(a) !== k(b)]); });
   check('X20 never one word: cat / cut, new / news, bad / bed, though / through, you / your, us / you', apartPairs.every(x => x[2]), JSON.stringify(apartPairs));

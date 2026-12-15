@@ -100,6 +100,31 @@ function memPriorReady() {
   return _mcPriorPromise;
 }
 
+/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT): inflated once on the main thread
+   (≈ 30 ms, async) and handed to the Worker as text (a string is a cheap structured clone; the
+   Worker keeps only the words this chat's characters can spell). Without DecompressionStream, or
+   if it fails, MemCore cuts Chinese as before the dictionary (2026-12-14 engine). */
+let _mcZhDictText = null;
+let _mcZhDictPromise = null;
+function memZhDictReady() {
+  if (_mcZhDictText !== null) return Promise.resolve(_mcZhDictText);
+  if (_mcZhDictPromise) return _mcZhDictPromise;
+  _mcZhDictPromise = (async () => {
+    if (typeof MEM_ZHDICT_DATA !== 'string' || !MEM_ZHDICT_DATA || typeof DecompressionStream !== 'function') { _mcZhDictText = ''; return ''; }
+    try {
+      const b = atob(MEM_ZHDICT_DATA), bin = new Uint8Array(b.length);
+      for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
+      _mcZhDictText = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      return _mcZhDictText;
+    } catch (e) {
+      console.warn('[memcore] Chinese dictionary unavailable:', e);
+      _mcZhDictText = '';
+      return '';
+    }
+  })();
+  return _mcZhDictPromise;
+}
+
 /* ---- Lightweight shared L0 helpers (used on main thread for stats corner & live search) ---- */
 const _MC_FULLWIDTH_RE = /[\uFF01-\uFF5E\u3000]/g;
 const _mcHalfCh = c => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -214,7 +239,7 @@ function _memCoreRun(input, onProgress) {
     joined, msgIdx, msgDay, msgSender, msgMonth, msgYear,
     d0, D, M_months, yearsList, peopleNames,
     names, apartList, t2s, priorText,
-    daySaid, dayHid, grammar,
+    daySaid, dayHid, grammar, zhdict,
   } = input;
 
   const M = msgIdx.length;
@@ -506,6 +531,65 @@ function _memCoreRun(input, onProgress) {
     try { graph = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (_) { graph = null; }
   }
 
+  // ---- L0 dictionary (2026-12-15): jieba 0.42.1 (MIT) — 46-mem-zhdict.js, tools/zhdict ----
+  // Lai: "哪怕这个是 20 MB，对我来说也是可以接受的". Measured (scratchpad A1: MemCore's real run in
+  // Node, six candidates): F1 against independent gold segmentations Weibo (NLPCC-2016, social media)
+  // 0.723 → 0.822 and MSR 0.805 → 0.873 (People's Daily 0.749 → 0.864 — not independent, jieba's
+  // frequencies came partly from it); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
+  // whole); names 16/16; 演唱会-type words 7/7 (演唱 before); +2.16 MB; ≈ +8 % time on an all-Chinese
+  // 120k chat. Only the words this chat's characters can spell are kept (a word holding a character
+  // the chat never writes can never match), so the Map stays small for a mostly-English chat; the
+  // probabilities use the whole dictionary's total. O(T) over the chat's text + O(D) over the
+  // dictionary text (D = 342k words), once per run. Without it (no DecompressionStream, no Chinese)
+  // ZD is null and Chinese is cut as by the 2026-12-14 engine.
+  const ZD = (() => {
+    if (typeof zhdict !== 'string' || !zhdict) return null;
+    const seen = new Uint8Array(65536);
+    let anyHan = false;
+    for (let i = 0; i < joined.length; i++) {
+      const c = joined.charCodeAt(i);
+      if (c < 0x3400 || (c >= 0xD800 && c <= 0xDFFF)) continue;
+      seen[c] = 1; anyHan = true;
+      if (t2s) { const m = t2s[c]; if (m) seen[m] = 1; }
+    }
+    if (!anyHan) return null;
+    // q → frequency, exactly as tools/zhdict/embed.mjs quantised it
+    const FQ = new Float64Array(256);
+    for (let q = 1; q < 256; q++) FQ[q] = q < 10 ? q : Math.round(Math.exp((q - 10) / 18 + Math.log(10)));
+    const map = new Map();
+    let total = 0;
+    for (let a = 0; a < zhdict.length;) {
+      let e = zhdict.indexOf('\n', a);
+      if (e < 0) e = zhdict.length;
+      const c = zhdict.indexOf(':', a);
+      const k = +zhdict.slice(a, c), f = FQ[k >> 1];
+      for (let i = c + 1; i < e;) {
+        let j = i, ok = true;
+        for (; j < e; j++) {
+          const cc = zhdict.charCodeAt(j);
+          if (cc === 32) break;
+          if ((cc < 0xD800 || cc > 0xDFFF) && !seen[cc]) ok = false;
+        }
+        if (j > i) { total += f; if (ok) map.set(zhdict.slice(i, j), k); }
+        i = j + 1;
+      }
+      a = e + 1;
+    }
+    if (!total) return null;
+    const lt = Math.log(total), LQ = new Float64Array(256);
+    for (let q = 1; q < 256; q++) LQ[q] = Math.log(FQ[q]) - lt;
+    return {
+      freq: { has: w => map.has(w), get: w => { const k = map.get(w); return k === undefined ? undefined : FQ[k >> 1]; } },
+      logp: { get: w => { if (w.length > 4) return undefined; const k = map.get(w); return k === undefined ? undefined : LQ[k >> 1]; } },
+      nom: w => { const k = map.get(w); return k !== undefined && (k & 1) === 1; },   // jieba n…, z, j
+      unk: Math.log(0.5) - lt, maxLen: 4, size: map.size,
+    };
+  })();
+  mark('L0_dict');
+  // a word the dictionary holds (without it: one the browser's segmenter keeps whole)
+  const icuWhole = w => { if (!seg) return false; let n = 0; for (const _x of seg.segment(w)) { if (++n > 1) return false; } return n === 1; };
+  const dictKnows = w => (ZD ? ZD.freq.has(w) : icuWhole(w));
+
   // ---- L0: Unsupervised Han word discovery + Kudo (2018) Unigram Soft EM ----
   const WM_MAXLEN = 4, WM_MINF = 3, WM_COH = 0.25, WM_EM_ROUNDS = 2;
   const logSumExp = (a, b) => (a === -Infinity ? b : b === -Infinity ? a : (a > b ? a + Math.log1p(Math.exp(b - a)) : b + Math.log1p(Math.exp(a - b))));
@@ -543,18 +627,26 @@ function _memCoreRun(input, onProgress) {
   // A token that opens with a personal pronoun is cut after it — 我知道 → 我 + 知道, 你要 → 你 + 要,
   // 我们知道 → 我们 + 知道 — unless the whole is a word of its own (你好, 我们, 他人, 我靠, 我行我素 …).
   // Discovery never learns such a token and single characters never merge into one (learnHanModel).
-  // O(1) per token (≤ 19 prefixes of ≤ 2 characters).
-  const HAN_PRON = ['我们', '你们', '他们', '她们', '它们', '咱们', '您们', '我俩', '你俩', '他俩', '她俩', '咱俩',
-    '我', '你', '他', '她', '它', '您', '咱'];
-  const HAN_PRON_WORD = new Set(['我们', '你们', '他们', '她们', '它们', '咱们', '您们', '我俩', '你俩', '他俩', '她俩', '咱俩',
-    '你好', '您好', '他人', '我国', '我方', '你方', '他方', '他乡', '他妈', '我靠', '我擦', '你丫',
+  // A word of four or more characters the dictionary holds stays whole (你死我活). O(1) per token.
+  const PRON1 = new Set([...'我你他她它您咱']);
+  const PRON2 = new Set(['我们', '你们', '他们', '她们', '它们', '咱们', '您们', '我俩', '你俩', '他俩', '她俩', '咱俩']);
+  const PRON_EXC = new Set(['你好', '您好', '我们', '你们', '他们', '她们', '它们', '咱们', '您们', '我俩', '你俩', '他俩',
+    '她俩', '咱俩', '他人', '他妈', '你妈', '我国', '他国', '我方', '你方', '他方', '我靠', '我操', '我草', '我擦', '他日',
+    '他乡', '我辈', '我等', '你丫', '我军', '我省', '我市', '我校', '我县', '我区', '我院', '咱家',
     '我行我素', '你死我活', '你追我赶', '你争我夺', '你来我往', '你情我愿']);
-  // the length of the pronoun w opens with (0 = none, or w is a word of its own)
+  // the length of the pronoun w opens with and is cut after (0 = none)
   const pronCut = w => {
-    if (w.length < 2 || HAN_PRON_WORD.has(w)) return 0;
-    for (const p of HAN_PRON) if (w.length > p.length && w.startsWith(p)) return p.length;
-    return 0;
+    if (w.length < 2 || PRON_EXC.has(w)) return 0;
+    if (PRON2.has(w.slice(0, 2))) return w.length === 2 || (w.length >= 4 && dictKnows(w)) ? 0 : 2;
+    return PRON1.has(w[0]) && !(w.length >= 4 && dictKnows(w)) ? 1 : 0;
   };
+  const pronSplit = (w, out) => { const n = pronCut(w); if (n) out.push(w.slice(0, n), w.slice(n)); else out.push(w); };
+  // ---- Compounds (2026-12-15, with the dictionary): tokens the chat only ever says together join
+  // into one word of ≤ 4 characters — 红糖 + 姜 + 茶 → 红糖姜茶, 晚安 + 胖胖 → 晚安胖胖 where 晚安 is never
+  // said alone (Lai: "三四个字连在一起 … 它也可以作为最长词汇") — when every part of two or more
+  // characters is said ≥ 95 % of the time inside it, no part is a particle, a grammar word or opens
+  // with a pronoun or a grammar character, and every part is nominal in the dictionary, unknown to it,
+  // or a leading 小 / 阿 / 老. Learnt last (learnHanModel); the longest join (3, then 2) wins.
   const hanPostCache = new Map();
   function hanCut(s, model) {
     const L = s.length;
@@ -562,6 +654,25 @@ function _memCoreRun(input, onProgress) {
       const hit = hanPostCache.get(s);
       if (hit !== undefined) return hit;
     }
+    let out = hanCutCore(s, model);
+    const cp = model.compound;
+    if (cp && cp.size && out.length > 1) {
+      const o2 = [];
+      for (let i = 0; i < out.length;) {
+        let n = 1;
+        for (let k = Math.min(3, out.length - i); k > 1; k--) { const g = out.slice(i, i + k).join(''); if (cp.get(g) === k) { n = k; break; } }
+        o2.push(n > 1 ? out.slice(i, i + n).join('') : out[i]);
+        i += n;
+      }
+      out = o2;
+    }
+    // 65,536 (was 16,384): with the dictionary the cut costs 2–3 lookups per position, and an
+    // all-Chinese 120k chat took 16.0 s instead of 12.2 s with the smaller cache (A1)
+    if (L <= 24 && hanPostCache.size < 65536) hanPostCache.set(s, out);
+    return out;
+  }
+  // viterbi → single-character merges → particle off → pronoun off (no cache: hanCut caches)
+  function hanCutCore(s, model) {
     const raw = viterbiCut(s, model.logp, model.maxLen, model.unk);
     const mg = model.merge;
     const out = [];
@@ -574,16 +685,47 @@ function _memCoreRun(input, onProgress) {
           if (ok && mg.has(g)) { n = k; w = g; break; }
         }
       }
-      const pl = pronCut(w);
-      if (pl) { out.push(w.slice(0, pl)); w = w.slice(pl); }
-      const pc = w.length > 1 ? particleCut(w) : 0;
-      if (pc === 1) out.push(w.slice(0, 1), w.slice(1));
-      else if (pc === -1) { const a = Array.from(w); out.push(a.slice(0, -1).join(''), a[a.length - 1]); }
-      else out.push(w);
+      const pc = particleCut(w);
+      if (pc === 1) { out.push(w.slice(0, 1)); pronSplit(w.slice(1), out); }
+      else if (pc === -1) { const a = Array.from(w); pronSplit(a.slice(0, -1).join(''), out); out.push(a[a.length - 1]); }
+      else pronSplit(w, out);
       i += n;
     }
-    if (L <= 24 && hanPostCache.size < 16384) hanPostCache.set(s, out);
     return out;
+  }
+  // The compounds of a model (see above): cut every distinct training run, count tokens and runs of
+  // 2–3 tokens of ≤ 4 characters, keep those seen ≥ minC times that pass the test. O(T) over the
+  // training tokens.
+  function learnCompounds(m0, uniqRuns, minC) {
+    const tokCnt = new Map(), seqCnt = new Map();
+    for (const [s, mult] of uniqRuns) {
+      const t = hanCutCore(s, m0);
+      for (const w of t) tokCnt.set(w, (tokCnt.get(w) || 0) + mult);
+      for (let i = 0; i < t.length; i++) {
+        let L = t[i].length, g = t[i];
+        for (let j = i + 1; j < t.length && j - i < 3; j++) {
+          L += t[j].length;
+          if (L > 4) break;
+          g += '\u0002' + t[j];
+          seqCnt.set(g, (seqCnt.get(g) || 0) + mult);
+        }
+      }
+    }
+    const PREFIX = new Set(['小', '阿', '老']);
+    const compound = new Map();
+    for (const [g, c] of seqCnt) {
+      if (c < minC) continue;
+      const parts = g.split('\u0002');
+      let ok = true, anyMulti = false;
+      for (let k = 0; k < parts.length && ok; k++) {
+        const t = parts[k];
+        if (HAN_PARTICLE.has(t) || isClosedZh(t) || PRON1.has(t[0]) || (t.length >= 2 && CLOSED_ZH.has(t[0]))) ok = false;
+        else if (t.length >= 2) { anyMulti = true; if (c < 0.95 * (tokCnt.get(t) || 0)) ok = false; }
+        if (ok && !((t.length >= 2 && !ZD.freq.has(t)) || ZD.nom(t) || (k === 0 && PREFIX.has(t)))) ok = false;
+      }
+      if (ok && anyMulti) compound.set(parts.join(''), parts.length);
+    }
+    return compound;
   }
   function viterbiCut(s, logp, maxLen, unk) {
     const L = s.length;
@@ -637,7 +779,17 @@ function _memCoreRun(input, onProgress) {
         while ((m = RE_HANRUN.exec(part))) { runs.push(m[0]); C += m[0].length; }
       }
     }
-    if (C < 200) return null;
+    if (C < 200) {
+      if (!ZD) return null;
+      // Too little Chinese for a model of the chat's own (a day, a few messages): the dictionary
+      // alone cuts it, and parts said only together join as in a big chat, from 3 times on
+      // (红糖姜茶煮好了 ×4 → 红糖姜茶, not 红糖 · 姜茶 · 茶煮 — V2, 2026-12-15).
+      const rf = new Map();
+      for (const s of runs) rf.set(s, (rf.get(s) || 0) + 1);
+      const m0 = { logp: ZD.logp, maxLen: ZD.maxLen, unk: ZD.unk, merge: new Map(), found: [], chars: C };
+      m0.compound = learnCompounds(m0, [...rf.entries()], 3);
+      return m0;
+    }
     // Apriori substring counts (n = 1..4)
     const cnt = new Map();
     const inc = (k, n = 1) => cnt.set(k, (cnt.get(k) || 0) + n);
@@ -697,9 +849,45 @@ function _memCoreRun(input, onProgress) {
       return h;
     };
     const lp = w => Math.log((cnt.get(w) || 0.5) / C);
+    // With the dictionary (A1), a word only the chat knows never holds 了 / 过 / 着 inside nor ends
+    // on a sentence particle (发了照片, 来了吗). A1 also refused every one opening with a grammar
+    // character (会人好多 had cut 演唱会 to 演唱); that lost 么么哒 (么) and, in the EM vocabulary, 到家
+    // (到). 2026-12-15 (M24, memedges X21), for learnt and EM words alike: no pronoun inside (让我想想
+    // is 让 我 想想), and a grammar-character opening only where a dictionary word crosses its edge in
+    // at least half of its occurrences (zdCrosses: 太好 + 笑 where 好笑 is the word; 演唱 + 会人好多).
+    const zdNoPart = w => !(/[了过着我你他她它您咱]/.test(w.slice(1, -1)) || '吗呢吧啊呀嘛啦哦'.includes(w[w.length - 1]));
+    // zdCrosses(w): a dictionary word x (2–4 characters, jieba f ≥ 10, in this chat) starts inside w
+    // and runs past its end, or ends inside it and starts before — checked on the Apriori count of
+    // the joined string, cut to its ≤ 4 characters around the crossing (an upper bound of the
+    // count). Index O(|cnt|) once; O(|w|·k) per word for the k dictionary words sharing a character.
+    let zdIdx = null;
+    const zdCrosses = w => {
+      if (!zdIdx) {
+        zdIdx = { first: new Map(), last: new Map() };
+        const add = (m, c, x) => { let a = m.get(c); if (!a) m.set(c, (a = [])); a.push(x); };
+        for (const x of cnt.keys()) if (x.length >= 2 && (ZD.freq.get(x) || 0) >= 10) { add(zdIdx.first, x[0], x); add(zdIdx.last, x[x.length - 1], x); }
+      }
+      const half = 0.5 * (cnt.get(w) || 0);
+      for (let i = 1; i < w.length; i++) {
+        const tail = w.slice(i), head = w.slice(0, i);
+        for (const x of zdIdx.first.get(tail[0]) || []) {
+          if (x.length <= tail.length || !x.startsWith(tail)) continue;
+          const ext = x.slice(tail.length);
+          if ((cnt.get(w.slice(-(WM_MAXLEN - ext.length)) + ext) || 0) >= half) return true;
+        }
+        for (const x of zdIdx.last.get(head[head.length - 1]) || []) {
+          if (x.length <= head.length || !x.endsWith(head)) continue;
+          const pre = x.slice(0, x.length - head.length);
+          if ((cnt.get(pre + w.slice(0, WM_MAXLEN - pre.length)) || 0) >= half) return true;
+        }
+      }
+      return false;
+    };
+    const zdChatOk = w => ZD.freq.has(w) || (zdNoPart(w) && (!CLOSED_ZH.has(w[0]) || !zdCrosses(w)));
     const learnt = new Map();
     for (const [w, f] of cnt) {
       if (w.length < 2 || f < WM_MINF || particleCut(w) || pronCut(w)) continue;   // 查了 is 查 + 了 (2026-12-14), 我知道 is 我 + 知道 (2026-12-15)
+      if (ZD && !zdChatOk(w)) continue;
       const lw = lp(w);
       let coh = Infinity;
       for (let k = 1; k < w.length; k++) coh = Math.min(coh, (lw - lp(w.slice(0, k)) - lp(w.slice(k))) / -lw);
@@ -715,8 +903,15 @@ function _memCoreRun(input, onProgress) {
     for (let r = 0; r < runs.length; r++) runFreq.set(runs[r], (runFreq.get(runs[r]) || 0) + 1);
     const uniqRuns = [...runFreq.entries()];
 
-    // Weak dictionary prior from Intl.Segmenter
+    // Weak dictionary prior from Intl.Segmenter — and, first, from the embedded dictionary's own
+    // cut of every run (hanSegCache is keyed by the string alone, so it is emptied after)
     const dict = new Map();
+    if (ZD) {
+      for (const [s, mult] of uniqRuns) {
+        for (const w of viterbiCut(s, ZD.logp, ZD.maxLen, ZD.unk)) if (w.length <= WM_MAXLEN + 2) dict.set(w, (dict.get(w) || 0) + mult);
+      }
+      hanSegCache.clear();
+    }
     if (seg) {
       for (let r = 0; r < uniqRuns.length; r++) {
         const [s, mult] = uniqRuns[r];
@@ -837,7 +1032,55 @@ function _memCoreRun(input, onProgress) {
       unk = rebuildLogp();
     }
     const found = [];
-    for (const [w, f] of vocab) if (w.length >= 2 && !dict.has(w) && f >= WM_MINF && !pronCut(w)) found.push([w, Math.round(f)]);
+    for (const [w, f] of vocab) if (w.length >= 2 && !dict.has(w) && f >= WM_MINF && !pronCut(w) && (!ZD || zdChatOk(w))) found.push([w, Math.round(f)]);
+
+    // ---- With the dictionary (A1's WIN): the model is the dictionary + the chat's own words ----
+    // A chat word the dictionary lacks keeps its own probability (learnt: f / (C / 1.6); after EM:
+    // expected count / total). A dictionary word is mixed with how much this chat says it,
+    // ln(0.7·p_dict + 0.3·p_chat) — the chat's own frequent word wins an ambiguity (大白). A rare
+    // dictionary entry (f < 10, ≥ 3 characters — jieba's 今天天气, 谢谢你们, 吃吃饭, 咖啡吧) is used only
+    // where the chat does not say one of its parts on its own (the Bloomfield freeOut test above);
+    // 好久不见 (f = 3) stays where 好久 is not said alone. Memoised; O(L²) per rare word once.
+    if (ZD) {
+      const Ctok = C / 1.6, lam = 0.3, RARE = 10;
+      let totV = 0;
+      for (const v of vocab.values()) totV += v;
+      const chatLp = new Map();
+      for (const [w, f] of learnt) if (!ZD.freq.has(w)) chatLp.set(w, Math.log(f / Ctok));
+      for (const [w, f] of vocab) if (w.length >= 2 && !ZD.freq.has(w) && f >= WM_MINF && !chatLp.has(w) && zdChatOk(w)) chatLp.set(w, Math.log(f / totV));
+      const mix = new Map(), rareMemo = new Map();
+      const cntOf = x => cnt.get(x) || 0;
+      const freePart = w => {
+        let r = rareMemo.get(w);
+        if (r !== undefined) return r;
+        r = false;
+        const f = cntOf(w);
+        for (let i = 0; i < w.length && !r; i++) {
+          for (let j = i + 2; j <= w.length; j++) {
+            if (j - i === w.length) continue;
+            const x = w.slice(i, j);
+            if (((ZD.freq.get(x) || 0) >= RARE || learnt.has(x)) && cntOf(x) - f >= Math.max(WM_MINF, 0.3 * f)) { r = true; break; }
+          }
+        }
+        rareMemo.set(w, r);
+        return r;
+      };
+      const getLp = w => {
+        const v = chatLp.get(w);
+        if (v !== undefined) return v;
+        const d = ZD.logp.get(w);
+        if (d === undefined) return undefined;
+        if (w.length >= 3 && ZD.freq.get(w) < RARE && freePart(w)) return undefined;
+        let m = mix.get(w);
+        if (m === undefined) { m = Math.log((1 - lam) * Math.exp(d) + lam * ((vocab.get(w) || 0) / totV)); mix.set(w, m); }
+        return m;
+      };
+      logp = { get: getLp };
+      for (const w of chatLp.keys()) if (w.length > maxLen) maxLen = w.length;
+      maxLen = Math.max(maxLen, ZD.maxLen);
+      unk = ZD.unk;
+      hanSegCache.clear();
+    }
 
     // ---- Words from single characters (2026-12-14; see hanCut above) ----
     // Cut every training run once with the final model. In the runs of ≥ 2 single-character,
@@ -939,7 +1182,7 @@ function _memCoreRun(input, onProgress) {
         for (let k = 1; k < a.length; k++) coh = Math.min(coh, Math.log(P(g) / (P(a.slice(0, k).join('')) * P(a.slice(k).join('')))));
         const inner = a.length === 2 ? Math.min(innerR(a[0]), innerL(a[1])) : 0;
         const free = Math.min(ent(gL.get(g), gLe.get(g) || 0), ent(gR.get(g), gRe.get(g) || 0));
-        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c && !pronCut(g)) merge.set(g, c);
+        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c && !PRON1.has(g[0])) merge.set(g, c);
       }
       const inFound = new Set(found.map(x => x[0]));
       // only words everyday Chinese does not know are the chat's own (这周,
@@ -947,7 +1190,8 @@ function _memCoreRun(input, onProgress) {
       for (const [g, c] of merge) if (!dict.has(g) && !priorZh.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
     }
     found.sort((a, b) => b[1] - a[1]);
-    return { logp, maxLen, unk, found, chars: C, merge };
+    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(5, Math.round(nRead / 3000))) : null;
+    return { logp, maxLen, unk, found, chars: C, merge, compound };
   }
 
   const RE_NEED_NFC = /[\u0300-\u036f\u1100-\u11ff\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f\uf900-\ufaff]/;
@@ -3397,6 +3641,7 @@ function _mcBaseKey() {
 async function _mcCollectInput(gen) {
   if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) { /* ignore */ } }
   const priorText = await memPriorReady();
+  const zhdict = await memZhDictReady();
   if (gen !== dataGen()) return null;
   const nextFrame = () => new Promise(r => {
     if (typeof requestAnimationFrame === 'function' && (typeof document === 'undefined' || !document.hidden)) {
@@ -3496,7 +3741,7 @@ async function _mcCollectInput(gen) {
     d0, D, M_months: model.months.length,
     yearsList, peopleNames, names, apartList,
     t2s: t2sCopy, priorText, daySaid, dayHid,
-    grammar: WORD_GRAMMAR_SRC,
+    grammar: WORD_GRAMMAR_SRC, zhdict,
   };
 }
 

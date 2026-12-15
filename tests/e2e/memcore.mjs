@@ -45,6 +45,10 @@
          chance items, chapter words in one unit, important days (no steps, no lone
          busy days), no pronoun + 今天 phrases, burst titles, both halves of a year,
          "mostly X" in groups, no phrase beside its own longer frame
+     M24 Chinese with the embedded dictionary (2026-12-15): 演唱会 / 音乐会 /
+         运动会 whole, reduplications (问问 …) and names whole with exact counts,
+         太好笑 ≠ 太好, 等下要开 meeting = 等下 + 要 + 开, a one-day chat cut by
+         the dictionary alone (红糖姜茶 whole), 你在干嘛 whole in Our words
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -54,7 +58,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -901,6 +905,47 @@ if (!BASELINE) {
   check('M23 a year\'s own words: 2022 shows its study half (考试 …) and its job half', y22.some(w => study.includes(w)) && y22.some(w => job.includes(w)), JSON.stringify(y22));
   check('M23 groups: "mostly X" for a phrase only one person says, whoever they are (5 people)', mostly.filter(m => m.shown).length >= 4 && mostly.every(m => m.ok), JSON.stringify(mostly));
   check('M23 Numbers → phrases: no phrase beside its own longer frame; a frame counts every message (±3 %)', sideBySide.length === 0 && (!frame || Math.abs(frame.n - frameTruth) <= Math.max(2, 0.03 * frameTruth)), JSON.stringify({ sideBySide, frame: frame ? frame.n : null, frameTruth }));
+}
+
+/* ---- M24: Chinese with the dictionary (2026-12-15). The words a chat statistic
+   alone gets wrong and an everyday dictionary (jieba, MIT, embedded) knows:
+   演唱会 (会 is also a grammar character — V1 #6), reduplications (再问问他),
+   names, 太好笑 (never 太好 — V2 #3), 等下 before an English word (never
+   等下要开 — V2 #2); a one-day chat cut by the dictionary alone (红糖姜茶 whole,
+   no 茶煮 — V2 #4); and 你在干嘛 kept whole in the 25-year chat's Our words
+   (V2 #1: the pronoun split had left 你在干). ---- */
+if (!BASELINE) {
+  const listOf = async () => page.evaluate(async () => {
+    const mc = await memCore();
+    return mc.words({ k: 300 }).map(w => ({ w: w.head, n: w.count }));
+  });
+  const judge = (got, T) => {
+    const at = new Map(got.map(x => [x.w, x.n]));
+    return {
+      wrong: T.words.filter(x => at.get(x.key) !== x.n).map(x => ({ w: x.key, got: at.has(x.key) ? at.get(x.key) : 'missing', truth: x.n })),
+      bad: got.filter(x => T.mustNot.includes(x.w)).map(x => `${x.w} ${x.n}`),
+    };
+  };
+  const dp = generateDictProbeChat();
+  await openText(page, dp.text);
+  const a = judge(await listOf(), dp.truth);
+  const pick = ws => a.wrong.filter(x => ws.includes(x.w));
+  const od = generateOneDayChat();
+  await openText(page, od.text);
+  const b = judge(await listOf(), od.truth);
+  const lg = generateLongGold();
+  await openText(page, lg.text);
+  const ours = await page.evaluate(async () => {
+    const flat = JSON.stringify(await memWords());
+    return [...new Set((flat.match(/"text":"[^"]*你在[^"]*"/g) || []).map(x => x.slice(8, -1)))];
+  });
+  summary.m24_dictionary = { wrong: a.wrong, bad: a.bad, oneDay: b, ours };
+  check('M24 dictionary: 演唱会 / 音乐会 / 运动会 whole with their exact counts (not 演唱)', pick(['演唱会', '音乐会', '运动会']).length === 0 && !a.bad.some(x => /^(演唱|音乐|运动) /.test(x)), JSON.stringify({ wrong: pick(['演唱会', '音乐会', '运动会']), bad: a.bad }));
+  check('M24 dictionary: 问问 / 想想 / 试试 / 看看 whole with their exact counts (再问问他 is 再 + 问问 + 他)', pick(['问问', '想想', '试试', '看看']).length === 0 && !a.bad.some(x => /^再问 /.test(x)), JSON.stringify({ wrong: pick(['问问', '想想', '试试', '看看']), bad: a.bad }));
+  check('M24 dictionary: names whole (思思, 王小明)', pick(['思思', '王小明']).length === 0 && !a.bad.some(x => /^(王小|小明) /.test(x)), JSON.stringify({ wrong: pick(['思思', '王小明']), bad: a.bad }));
+  check('M24 dictionary: 太好笑 is 太 + 好笑 (no 太好); 等下要开 meeting is 等下 + 要 + 开', pick(['好笑', '等下']).length === 0 && !a.bad.some(x => /^(太好|等下要开|下要|要开) /.test(x)), JSON.stringify({ wrong: pick(['好笑', '等下']), bad: a.bad }));
+  check('M24 dictionary: a one-day chat (dictionary alone) keeps 红糖姜茶 whole — no 红糖 / 姜茶 / 茶煮', b.wrong.length === 0 && b.bad.length === 0, JSON.stringify(b));
+  check('M24 dictionary: 你在干嘛 whole on Our words of the 25-year chat (never 你在干)', ours.includes('你在干嘛') && !ours.includes('你在干'), JSON.stringify(ours));
 }
 
 summary.m10_net = net.length;

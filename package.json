@@ -66,6 +66,7 @@
     "opencc:embed": "node tools/opencc/embed.mjs",
     "prior:embed": "node tools/prior/embed.mjs",
     "infl:embed": "node tools/infl/embed.mjs",
+    "zhdict:embed": "node tools/zhdict/embed.mjs",
     "test:firefox": "WA_BROWSER=firefox npm run test:search && WA_BROWSER=firefox npm run test:zip && WA_BROWSER=firefox npm run test:smoke && WA_BROWSER=firefox npm run test:emoji && WA_BROWSER=firefox npm run test:upgrades",
     "test:webkit": "WA_BROWSER=webkit npm run test:search && WA_BROWSER=webkit npm run test:zip && WA_BROWSER=webkit npm run test:smoke && WA_BROWSER=webkit npm run test:upgrades"
   },
