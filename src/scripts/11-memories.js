@@ -72,8 +72,11 @@ function memModel() {
     const m = msgs[i];
     if (m.date !== prevDate) {
       prevDate = m.date;
-      const ts = parseDateMs(m.date);
-      prevDay = ts ? _memDayOfTs(ts) : -2147483648;
+      // The day as typed, not through a local Date: where a midnight never happened
+      // there (Pacific/Apia skipped 30 Dec 2011), new Date(y, m, d) is the next day
+      // (test:env E1, 2026-12-16). Same number as before everywhere else.
+      const p = m.date ? dateParts(m.date) : null;
+      prevDay = p && p[0] > 0 && p[1] >= 0 && p[2] > 0 ? _memDayNo(p[0], p[1], p[2]) : -2147483648;
     }
     msgDay[i] = prevDay;
     if (prevDay !== -2147483648) { if (prevDay < d0) d0 = prevDay; if (prevDay > d1) d1 = prevDay; }
