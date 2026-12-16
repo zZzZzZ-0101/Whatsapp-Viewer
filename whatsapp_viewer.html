@@ -34743,30 +34743,34 @@ function memPriorReady() {
   return _mcPriorPromise;
 }
 
-/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT): inflated once on the main thread
-   (≈ 30 ms, async) and handed to the Worker as text (a string is a cheap structured clone; the
-   Worker keeps only the words this chat's characters can spell). Without DecompressionStream, or
-   if it fails, MemCore cuts Chinese as before the dictionary (2026-12-14 engine). */
+/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT). Since 2026-12-16 (R1) the Worker
+   gets the embedded base64 (2.2 MB of one-byte text: a ≈ 2 ms copy) and inflates it itself, and only
+   for a chat with Chinese (_mcCollectInput). Before, the main thread inflated it for every chat:
+   atob + a byte loop as one task (10–17 ms; 40–70 ms at 4× CPU throttling, a phone) and then kept
+   the 1.32M-character text (≈ 2.6 MB) for the page's life. _mcInflateZhDict is pure: its source is
+   also the Worker's (_mcRunInWorker). Without DecompressionStream, or if it fails, MemCore cuts
+   Chinese as before the dictionary (2026-12-14 engine). */
+async function _mcInflateZhDict(b64) {
+  if (typeof b64 !== 'string' || !b64 || typeof DecompressionStream !== 'function') return '';
+  const b = atob(b64), bin = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
+  return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+/* Only for a run on this thread (no Worker, or it failed): inflated once and kept. */
 let _mcZhDictText = null;
 let _mcZhDictPromise = null;
 function memZhDictReady() {
   if (_mcZhDictText !== null) return Promise.resolve(_mcZhDictText);
   if (_mcZhDictPromise) return _mcZhDictPromise;
-  _mcZhDictPromise = (async () => {
-    if (typeof MEM_ZHDICT_DATA !== 'string' || !MEM_ZHDICT_DATA || typeof DecompressionStream !== 'function') { _mcZhDictText = ''; return ''; }
-    try {
-      const b = atob(MEM_ZHDICT_DATA), bin = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
-      _mcZhDictText = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-      return _mcZhDictText;
-    } catch (e) {
-      console.warn('[memcore] Chinese dictionary unavailable:', e);
-      _mcZhDictText = '';
-      return '';
-    }
-  })();
+  _mcZhDictPromise = _mcInflateZhDict(typeof MEM_ZHDICT_DATA === 'string' ? MEM_ZHDICT_DATA : '')
+    .catch(e => { console.warn('[memcore] Chinese dictionary unavailable:', e); return ''; })
+    .then(t => (_mcZhDictText = t));
   return _mcZhDictPromise;
 }
+/* Han as the dictionary knows it: U+3007, Ext A, the URO, compatibility ideographs, and Ext B+
+   (U+20000–U+323AF, high surrogates D840–D888). Not emoji selectors (U+FE0F), Hangul, kana,
+   full-width punctuation or private use (V3, 2026-12-16: `c >= 0x3400` had counted those). */
+const _MC_HAN_ANY_RE = /[\u3007\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]|[\uD840-\uD888][\uDC00-\uDFFF]/;
 
 /* ---- Lightweight shared L0 helpers (used on main thread for stats corner & live search) ---- */
 const _MC_FULLWIDTH_RE = /[\uFF01-\uFF5E\u3000]/g;
@@ -35178,9 +35182,10 @@ function _memCoreRun(input, onProgress) {
 
   // ---- L0 dictionary (2026-12-15): jieba 0.42.1 (MIT) — 46-mem-zhdict.js, tools/zhdict ----
   // Lai: "哪怕这个是 20 MB，对我来说也是可以接受的". Measured (scratchpad A1: MemCore's real run in
-  // Node, six candidates): F1 against independent gold segmentations Weibo (NLPCC-2016, social media)
-  // 0.723 → 0.822 and MSR 0.805 → 0.873 (People's Daily 0.749 → 0.864 — not independent, jieba's
-  // frequencies came partly from it); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
+  // Node, six candidates; the shipped engine as replicated by V3): F1 against independent gold
+  // segmentations Weibo (NLPCC-2016, social media) 0.723 → 0.824 and MSR 0.805 → 0.874 (People's
+  // Daily 0.749 → 0.867 — not independent, jieba's frequencies came partly from it; A1's candidate
+  // before the port measured 0.822 / 0.873 / 0.864); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
   // whole); names 16/16; 演唱会-type words 7/7 (演唱 before); +2.16 MB; ≈ +8 % time on an all-Chinese
   // 120k chat. Only the words this chat's characters can spell are kept (a word holding a character
   // the chat never writes can never match), so the Map stays small for a mostly-English chat; the
@@ -35189,11 +35194,21 @@ function _memCoreRun(input, onProgress) {
   // ZD is null and Chinese is cut as by the 2026-12-14 engine.
   const ZD = (() => {
     if (typeof zhdict !== 'string' || !zhdict) return null;
+    // Han only (the ranges of _MC_HAN_ANY_RE), as the cutter sees it: a compatibility ideograph
+    // (U+F900–FAFF) is marked as its NFC form, since cutting runs on NFC text (朗 U+F929 → U+6717
+    // keeps 朗读 — M26). Ext B+ counts as Chinese; the dictionary's own Ext B+ characters are
+    // never filtered (the loop below skips surrogates).
     const seen = new Uint8Array(65536);
     let anyHan = false;
     for (let i = 0; i < joined.length; i++) {
-      const c = joined.charCodeAt(i);
-      if (c < 0x3400 || (c >= 0xD800 && c <= 0xDFFF)) continue;
+      let c = joined.charCodeAt(i);
+      if (c >= 0xD840 && c <= 0xD888) {
+        const d = joined.charCodeAt(i + 1);
+        if (d >= 0xDC00 && d <= 0xDFFF) { anyHan = true; i++; }
+        continue;
+      }
+      if (c < 0x3400 ? c !== 0x3007 : !(c <= 0x4DBF || (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF))) continue;
+      if (c >= 0xF900) c = String.fromCharCode(c).normalize('NFC').charCodeAt(0);
       seen[c] = 1; anyHan = true;
       if (t2s) { const m = t2s[c]; if (m) seen[m] = 1; }
     }
@@ -36226,6 +36241,7 @@ function _memCoreRun(input, onProgress) {
       chapters: [],
       msgIdx, msgTokOff: new Int32Array(M + 1), msgTok: new Int32Array(0), tfAll: new Int32Array(0), vecIds: new Int32Array(0),
       sketch: { keys: [], df: new Int32Array(0) },
+      zd: { dict: !!ZD, words: ZD ? ZD.size : 0, model: !!wm },
       timings,
     };
   }
@@ -38243,15 +38259,22 @@ function _memCoreRun(input, onProgress) {
     msgIdx, msgTokOff, msgTok, tfAll,
     vecIds: Int32Array.from(vecCand),
     sketch,
+    // the dictionary this run used (M26): built at all, its words for this chat, a Chinese model
+    zd: { dict: !!ZD, words: ZD ? ZD.size : 0, model: !!wm },
     timings,
   };
 }
 
 function _memCoreWorkerBoot() {
   self.postMessage({ type: 'alive' });          // the page's watchdog waits for this (test:env E5)
-  self.onmessage = e => {
+  self.onmessage = async e => {
     try {
-      const res = _memCoreRun(e.data, pct => self.postMessage({ type: 'progress', pct }));
+      const input = e.data;
+      // The dictionary arrives as base64 and is inflated here, off the main thread (R1, 2026-12-16).
+      if (input && input.zhdict64 && !input.zhdict) {
+        try { input.zhdict = await _mcInflateZhDict(input.zhdict64); } catch (_) { input.zhdict = ''; }
+      }
+      const res = _memCoreRun(input, pct => self.postMessage({ type: 'progress', pct }));
       const xfer = [];
       if (res.up && res.up.buffer) xfer.push(res.up.buffer);
       if (res.dfAll && res.dfAll.buffer) xfer.push(res.dfAll.buffer);
@@ -38280,6 +38303,7 @@ const _mc = {
   worker: null,
   workerUrl: null,
   errorGen: -1,
+  dictIn: 0,   // characters of dictionary (base64) the last build sent: 0 for a chat without Chinese
 };
 
 function terminateMemCoreWorker() {
@@ -38317,7 +38341,6 @@ function _mcBaseKey() {
 async function _mcCollectInput(gen) {
   if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) { /* ignore */ } }
   const priorText = await memPriorReady();
-  const zhdict = await memZhDictReady();
   if (gen !== dataGen()) return null;
   const nextFrame = () => new Promise(r => {
     if (typeof requestAnimationFrame === 'function' && (typeof document === 'undefined' || !document.hidden)) {
@@ -38363,6 +38386,7 @@ async function _mcCollectInput(gen) {
   const keepIdx = [];
   const textParts = [];
   const rawSenders = [];
+  let hasHan = false;   // the dictionary goes only to a chat with Chinese (M26): one test per message until found
   for (let i = 0; i < N; i++) {
     if ((i & 2047) === 2047 && !(await maybeYield())) return null;
     const m = msgs[i];
@@ -38373,6 +38397,7 @@ async function _mcCollectInput(gen) {
     if (!tx) continue;
     keepIdx.push(i);
     textParts.push(tx.indexOf('\u0001') >= 0 ? tx.replace(/\u0001/g, ' ') : tx);
+    if (!hasHan && _MC_HAN_ANY_RE.test(tx)) hasHan = true;
     const snd = m.sender || '';
     rawSenders.push(snd);
     per.set(snd, (per.get(snd) || 0) + 1);
@@ -38410,6 +38435,8 @@ async function _mcCollectInput(gen) {
   const t2sCopy = typeof _t2sTable !== 'undefined' && _t2sTable ? new Uint16Array(_t2sTable) : null;
   const daySaid = model.said ? new Int32Array(model.said) : new Int32Array(0);
   const dayHid = model.hid ? new Uint8Array(model.hid) : new Uint8Array(0);
+  const zhdict64 = hasHan && typeof MEM_ZHDICT_DATA === 'string' ? MEM_ZHDICT_DATA : '';
+  _mc.dictIn = zhdict64.length;
 
   return {
     joined: textParts.join('\u0001'),
@@ -38417,28 +38444,34 @@ async function _mcCollectInput(gen) {
     d0, D, M_months: model.months.length,
     yearsList, peopleNames, names, apartList,
     t2s: t2sCopy, priorText, daySaid, dayHid,
-    grammar: WORD_GRAMMAR_SRC, zhdict,
+    grammar: WORD_GRAMMAR_SRC, zhdict: '', zhdict64,
   };
 }
 
 const MC_WORKER_ALIVE_MS = 10000;    // a Worker's script starts in well under 1 s, even at 6× slower CPU
+/* MemCore on this thread (no Worker, or it failed): the dictionary is inflated here first. */
+function _mcRunHere(input, onPct) {
+  if (!input.zhdict64 || input.zhdict) return Promise.resolve().then(() => _memCoreRun(input, onPct));
+  return memZhDictReady().then(z => { input.zhdict = z; return _memCoreRun(input, onPct); });
+}
+
 function _mcRunInWorker(input, gen, onPct) {
   return new Promise((resolve, reject) => {
     if (typeof Worker !== 'function' || typeof Blob !== 'function') {
-      resolve(_memCoreRun(input, onPct));
+      resolve(_mcRunHere(input, onPct));
       return;
     }
     terminateMemCoreWorker();
     let url = null, wk = null;
     try {
-      const code = _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
+      const code = _mcInflateZhDict.toString() + '\n' + _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
       url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
       wk = new Worker(url);
       _mc.worker = wk;
       _mc.workerUrl = url;
     } catch (_) {
       if (url) try { URL.revokeObjectURL(url); } catch (__) { /* ignore */ }
-      resolve(_memCoreRun(input, onPct));
+      resolve(_mcRunHere(input, onPct));
       return;
     }
     /* A Worker that never starts — blocked, or a browser whose Worker never answers —
@@ -38451,7 +38484,7 @@ function _mcRunInWorker(input, gen, onPct) {
       if (settled) return;
       settled = true;
       terminateMemCoreWorker();
-      try { resolve(_memCoreRun(input, onPct)); } catch (e2) { reject(e2); }
+      _mcRunHere(input, onPct).then(resolve, reject);   // inflates the dictionary here first (R1)
     }, MC_WORKER_ALIVE_MS);
     wk.onmessage = e => {
       clearTimeout(alive);
@@ -38473,8 +38506,7 @@ function _mcRunInWorker(input, gen, onPct) {
       settled = true;
       terminateMemCoreWorker();
       // Transparent fallback to main-thread execution on Worker failure
-      try { resolve(_memCoreRun(input, onPct)); }
-      catch (e2) { reject(err || e2); }
+      _mcRunHere(input, onPct).then(resolve, e2 => reject(err || e2));
     };
     // Copied, not transferred: a transfer would empty these arrays here, and
     // the fallback above (a Worker that fails after it started) would then run
