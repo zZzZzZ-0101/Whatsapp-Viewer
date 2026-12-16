@@ -3467,7 +3467,10 @@
     text-align: right;
     flex: none;
   }
-  .st-rank .mem-phrase { font-size: 14px; font-weight: 600; min-height: 30px; flex: 0 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  /* The word takes a fixed share of the row, so every bar in a column starts on
+     one line and their lengths compare (2026-12-16: "finished"'s bar began 55 px
+     right of "later"'s). A long phrase wraps inside its share. */
+  .st-rank .mem-phrase { font-size: 14px; font-weight: 600; min-height: 30px; flex: 0 0 40%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
   .st-rank-emoji .mem-phrase { font-size: 20px; }
   .st-bar { flex: 1 1 48px; min-width: 28px; height: 7px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
   .st-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.78; }
@@ -3481,6 +3484,14 @@
   span.st-apart-btn { display: inline-block; width: 28px; }
   .st-rank .st-apart-btn[aria-expanded="true"] { opacity: 1; color: var(--accent-ink, var(--accent-2)); }
   .st-fam, .st-apart { flex: 1 0 100%; padding: 4px 0 8px 30px; align-items: center; }
+  /* On a phone the word keeps the line and the bar runs the row's width under
+     it, from one start for every row — 40 % of 330 px left the bars 32 px long. */
+  @media (max-width: 560px) {
+    .st-rank li { flex-wrap: wrap; row-gap: 4px; }
+    .st-rank .mem-phrase { flex: 1 1 0; }
+    .st-rank .st-bar { order: 1; flex: 1 0 calc(100% - 30px); margin: 0 0 4px 30px; height: 5px; }
+    .st-fam, .st-apart { order: 2; }
+  }
   .st-apart .mem-dim { font-size: 12px; margin-right: 4px; }
 
   .st-side { overflow-x: auto; padding: 14px 18px; }
@@ -9411,6 +9422,7 @@ const STRINGS = {
     'mem.showMore': 'Show {n} more',
     'mem.showAll': 'Show all {n}',
     'mem.hiddenByYou': 'hidden by you',
+    'mem.dayTip': '{day}: {what}',
     'mem.important': 'Important days',
     'mem.allImportant': 'All important days',
     'mem.burstSub': '{n} messages, {x}× a usual day',
@@ -9496,6 +9508,14 @@ const STRINGS = {
     'st.callsTime': "calls · {time} on the phone together",
     'st.hm': "{h} h {m} min",
     'st.m': "{m} min",
+    'st.h': "{h} h",
+    'dur.s': "{n}s",
+    'dur.m': "{n}m",
+    'dur.h': "{h}h",
+    'dur.hm': "{h}h {m}m",
+    'dur.d': "{d}d",
+    'dur.dh': "{d}d {h}h",
+    'an.labelPct': "{label} ({p}%)",
     'st.chars': "{n} characters",
     'st.longest': "the longest message — {name}, {date}",
     'st.words': "words — about {pages} pages of a book",
@@ -9608,6 +9628,12 @@ const STRINGS = {
     'yr.vsSame': "about as many messages",
     'yr.vsDays': "Talked on {n} days ({d})",
     'yr.vsDays1': "Talked on 1 day ({d})",
+    'yr.vsMoreDay': "{p}% more messages a day",
+    'yr.vsLessDay': "{p}% fewer messages a day",
+    'yr.vsSameDay': "about as many messages a day",
+    'yr.vsDaysPct': "Talked on {a}% of the days ({y}: {b}%)",
+    'yr.vsOnly': "{y} has only {n} days in this chat",
+    'yr.vsOnly1': "{y} has only 1 day in this chat",
     'yr.sumEye': "Your {y} on one page",
     'yr.sumMsgs': "Messages",
     'yr.sumDays': "Days talked",
@@ -10655,6 +10681,7 @@ const STRINGS = {
     'mem.showMore': '再显示 {n} 条',
     'mem.showAll': '显示全部 {n} 个',
     'mem.hiddenByYou': '已被你隐藏',
+    'mem.dayTip': '{day}：{what}',
     'mem.important': '重要的日子',
     'mem.allImportant': '所有重要的日子',
     'mem.burstSub': '{n} 条消息，是平常的 {x} 倍',
@@ -10727,7 +10754,7 @@ const STRINGS = {
     'st.streak': "连续聊天最长的一段：{range}",
     'st.busiest': "最热闹的一天：{n} 条消息",
     'st.busiest1': "最热闹的一天：1 条消息",
-    'st.hour': "最常聊天的时刻——{part}；{dow}最多",
+    'st.hour': "最常聊天的时刻；{dow}最多",
     'st.morning': "早上",
     'st.afternoon': "下午",
     'st.evening': "晚上",
@@ -10739,6 +10766,14 @@ const STRINGS = {
     'st.callsTime': "次通话 · 一共聊了 {time}",
     'st.hm': "{h} 小时 {m} 分钟",
     'st.m': "{m} 分钟",
+    'st.h': "{h} 小时",
+    'dur.s': "{n} 秒",
+    'dur.m': "{n} 分钟",
+    'dur.h': "{h} 小时",
+    'dur.hm': "{h} 小时 {m} 分钟",
+    'dur.d': "{d} 天",
+    'dur.dh': "{d} 天 {h} 小时",
+    'an.labelPct': "{label}（{p}%）",
     'st.chars': "{n} 个字符",
     'st.longest': "最长的一条消息——{name}，{date}",
     'st.words': "个词——大约相当于 {pages} 页书",
@@ -10850,6 +10885,12 @@ const STRINGS = {
     'yr.vsSame': "消息差不多",
     'yr.vsDays': "聊天的日子：{n} 天（{d}）",
     'yr.vsDays1': "聊天的日子：1 天（{d}）",
+    'yr.vsMoreDay': "平均每天的消息多了 {p}%",
+    'yr.vsLessDay': "平均每天的消息少了 {p}%",
+    'yr.vsSameDay': "平均每天的消息差不多",
+    'yr.vsDaysPct': "聊天的日子：{a}%（{y} 年：{b}%）",
+    'yr.vsOnly': "{y} 年在这个聊天里只有 {n} 天",
+    'yr.vsOnly1': "{y} 年在这个聊天里只有 1 天",
     'yr.sumEye': "你们的 {y}，一页看完",
     'yr.sumMsgs': "消息",
     'yr.sumDays': "聊天的日子",
@@ -16192,10 +16233,10 @@ function renderAnalytics() {
     html += `</div>`;
     
     html += `<div style="display:flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; padding: 0 4px;">
-      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('analytics.msgText'))} (${Math.round(pText)}%)</div>` : ''}
-      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('analytics.msgMedia'))} (${Math.round(pMedia)}%)</div>` : ''}
-      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('analytics.msgLinks'))} (${Math.round(pLink)}%)</div>` : ''}
-      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('analytics.msgDeleted'))} (${Math.round(pDel)}%)</div>` : ''}
+      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgText'), p: Math.round(pText) }))}</div>` : ''}
+      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgMedia'), p: Math.round(pMedia) }))}</div>` : ''}
+      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgLinks'), p: Math.round(pLink) }))}</div>` : ''}
+      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgDeleted'), p: Math.round(pDel) }))}</div>` : ''}
     </div></div>`;
   }
 
@@ -16563,18 +16604,20 @@ function _msgTimestampMs(m) {
 
 /* Format a duration in ms as a short human string: "12s", "4m", "2h 15m",
    "1d 3h". Used by the response-time card. */
+/* In the reader's language (2026-12-16: 中文 read "1h 59m" beside "6 小时"):
+   English keeps its short "2h 5m"; Chinese says 2 小时 5 分钟. */
 function humaniseDuration(ms) {
   if (!ms || ms < 0) return '—';
   const sec = Math.floor(ms / 1000);
-  if (sec < 60) return sec + 's';
+  if (sec < 60) return t('dur.s', { n: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return min + 'm';
+  if (min < 60) return t('dur.m', { n: min });
   const hr = Math.floor(min / 60);
   const remMin = min % 60;
-  if (hr < 24) return remMin ? `${hr}h ${remMin}m` : `${hr}h`;
+  if (hr < 24) return remMin ? t('dur.hm', { h: hr, m: remMin }) : t('dur.h', { h: hr });
   const d = Math.floor(hr / 24);
   const remHr = hr % 24;
-  return remHr ? `${d}d ${remHr}h` : `${d}d`;
+  return remHr ? t('dur.dh', { d, h: remHr }) : t('dur.d', { d });
 }
 
 /* Build a reply matrix for group chats. Each entry counts how often
@@ -17602,8 +17645,14 @@ function memMilestoneLabel(x) {
 function memBurstLabel(b) {
   return b.from === b.to ? memDayLabel(b.from) : t('mem.range', { from: memDayLabel(b.from), to: memDayLabel(b.to) });
 }
+/* "How many times" said one way everywhere: one decimal below 10, whole from
+   10 — and 9.97 is "10", never "10.0" beside an "11" (2026-12-16). */
+function memTimes(r) {
+  const s = r >= 10 ? String(Math.round(r)) : r.toFixed(1);
+  return s === '10.0' ? '10' : s;
+}
 function memBurstChip(b, withHide) {
-  const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: b.ratio >= 10 ? Math.round(b.ratio) : b.ratio.toFixed(1) });
+  const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: memTimes(b.ratio) });
   const topicsHtml = b.topics && b.topics.length
     ? ' · ' + b.topics.map(tp => `<span class="mem-burst-topics" data-mem-topic="${_ME(tp)}">${_ME(tp)}</span>`).join(' · ')
     : '';
@@ -17894,7 +17943,7 @@ function memPageWords() {
   };
   // A multiple is a measurement only below 100× and with the word said
   // elsewhere at all; past that, smoothing writes the number (R3).
-  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
+  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + memTimes(it.ratio);
   if (_mem.wordsTab === 'all') {
     /* The whole chat on one page (2026-12-04: one list felt thin): what
        keeps coming back, then who says what (each person against the rest,
@@ -18020,7 +18069,7 @@ function memPageDays() {
       const col = Math.floor((n - jan1 + off) / 7), row = (n - jan1 + off) % 7;
       let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
       if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
-      const tip = model.hid[k] ? `${memDayLabel(n)}: ${t('mem.hiddenByYou')}` : `${memDayLabel(n, true)}: ${memNMsgs(v)}`;
+      const tip = t('mem.dayTip', { day: model.hid[k] ? memDayLabel(n) : memDayLabel(n, true), what: model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v) });   // 中文 colon (2026-12-16)
       // A day with messages opens its peek below (click, Enter); the arrow keys
       // walk the days with one tab stop for the whole calendar (roving tabindex).
       const talk = v && !model.hid[k];
@@ -32887,8 +32936,10 @@ function _stCallSecs(s) {
   return Math.round(secs);
 }
 function _stHours(secs) {
-  const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
-  return h ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.m', { m });
+  // Whole minutes first, so 59.5 minutes is "1 h", not "60 min"; no "6 h 0 min" (2026-12-16).
+  const all = Math.round(secs / 60), h = Math.floor(all / 60), m = all % 60;
+  if (!h) return t('st.m', { m });
+  return m ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.h', { h: h.toLocaleString() });
 }
 function _stName(s) { return getResolvedDisplayName(s) || s || ''; }
 /* Words, emoji and laughs of one message's own text, kept on the message
@@ -32998,7 +33049,8 @@ function statsCorner(ctx) {
   if (d.hour >= 0) {
     const part = d.hour >= 5 && d.hour < 12 ? 'st.morning' : d.hour >= 12 && d.hour < 17 ? 'st.afternoon' : d.hour >= 17 && d.hour < 22 ? 'st.evening' : 'st.night';
     const dows = [t('analytics.dowSun'), t('analytics.dowMon'), t('analytics.dowTue'), t('analytics.dowWed'), t('analytics.dowThu'), t('analytics.dowFri'), t('analytics.dowSat')];
-    h += _stTile(`${String(d.hour).padStart(2, '0')}:00`, t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
+    // The hour as the year says it (8 PM, 晚上8点), not a clock time (2026-12-16).
+    h += _stTile(_yrHour(d.hour), t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
   }
   if (!solo) {
     const first = d.people.slice().sort((a, b) => b.firstOfDay - a.firstOfDay)[0];
@@ -33097,7 +33149,7 @@ function memYearData(y) {
   const [yFirst] = _memYMD(model.d0);
   const joined = y > yFirst ? model.people.filter(p => _memYMD(model.msgDay[p.first])[0] === y).map(p => p.name) : [];
   const days = Math.round((_memDayNo(y + 1, 0, 1) - _memDayNo(y, 0, 1)));
-  return { y, model, total, talked, days, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
+  return { y, model, total, talked, days, span: b - a + 1, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
 }
 /* A few in a row from a list, starting somewhere new each visit. */
 function _yrSome(list, n) {
@@ -33290,7 +33342,7 @@ function memYearCards(d) {
       (also.length ? `<div class="yr-sub yr-also">${_ME(t('yr.clubAlso', { list: also.join(' · ') }))}</div>` : ''));
   }
   // 12. The day that mattered most.
-  if (d.burst) add('burst', _yrEye(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: d.burst.ratio >= 10 ? Math.round(d.burst.ratio) : d.burst.ratio.toFixed(1) })) +
+  if (d.burst) add('burst', _yrEye(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: memTimes(d.burst.ratio) })) +
     (d.burst.topics && d.burst.topics.length ? `<div class="yr-sub">${_ME(d.burst.topics.join(' · '))}</div>` : '') +
     `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.burst.from}">${_ME(t('mem.openDay'))} →</button></div>`);
   // 13. You two (or who talked most, in a group).
@@ -33299,8 +33351,10 @@ function memYearCards(d) {
     const row = (key, a, b, val, lowWins) => {
       const vp = val(p), vq = val(q);
       if ((!a && !b) || (vp === vq && /^0(?:\.0)?$/.test(vp))) return '';   // nothing to compare
-      // Equal as shown is a tie — nobody "wins" by a rounding.
-      const win = vp === vq ? t('yr.tie') : _yrName(((lowWins ? a < b : a > b) ? p : q).name);
+      // Equal as shown is a tie — nobody "wins" by a rounding; nor by a hair:
+      // within 5 % of the larger (1 h vs 1 h 1 min) is even too (2026-12-16).
+      const close = Math.abs(a - b) <= 0.05 * Math.max(Math.abs(a), Math.abs(b));
+      const win = vp === vq || close ? t('yr.tie') : _yrName(((lowWins ? a < b : a > b) ? p : q).name);
       return `<li><span>${_ME(t(key))}</span><b>${_ME(win)}</b><small>${_ME(vp)} · ${_ME(vq)}</small></li>`;
     };
     add('two', _yrEye(t('yr.partyEye')) + `<div class="yr-split" style="--p:${pp}%" aria-hidden="true"><i></i></div>` +
@@ -33318,11 +33372,19 @@ function memYearCards(d) {
     return `<img alt="" style="--mo-i:${k}" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }).join('') + '</div>');
   // 15. Beside last year.
+  // When the chat covers only part of either year (it began in October; this
+  // year is not over), totals would say "+298 %" for the same pace: compare
+  // messages per day of the chat in each year, and say which year is short
+  // (2026-12-16). O(1) beyond memYearData.
   if (more.prev && more.prev.total >= 20) {
-    const pc = Math.round((d.total - more.prev.total) / more.prev.total * 100), dd = d.talked - more.prev.talked;
+    const prev = more.prev, part = d.span < d.days || prev.span < prev.days;
+    const now = part ? d.total / d.span : d.total, was = part ? prev.total / prev.span : prev.total;
+    const pc = Math.round((now - was) / was * 100), dd = d.talked - prev.talked, sfx = part ? 'Day' : '';
+    const only = z => z.span < z.days ? `<div class="yr-sub">${_ME(t(z.span === 1 ? 'yr.vsOnly1' : 'yr.vsOnly', { y: z.y, n: z.span.toLocaleString() }))}</div>` : '';
     add('vs', _yrEye(t('yr.vsEye', { y: y - 1 })) + `<div class="yr-big">${pc > 0 ? '+' : ''}${pc}%</div>` +
-      head(t(Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess', { p: Math.abs(pc) })) +
-      `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`);
+      head(t((Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess') + sfx, { p: Math.abs(pc) })) +
+      (part ? `<div class="yr-sub">${_ME(t('yr.vsDaysPct', { a: Math.round(d.talked / d.span * 100), y: y - 1, b: Math.round(prev.talked / prev.span * 100) }))}</div>` + only(prev) + only(d)
+        : `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`));
   }
   // 16. The last message.
   const lastItems = memDayItems(model, d.lastDay, 1e6);
@@ -38293,7 +38355,8 @@ function _mcBalanceByLang(items, langTokens, k, reqLang) {
 
 /* A multiple as people read it: one decimal below 10, whole above (R3). */
 function _mcTimes(x) {
-  return x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  const s = x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  return s === '10.0' ? '10' : s;                  // 9.97 reads "10", as memTimes (2026-12-16)
 }
 
 /* The "why" under a word or phrase says only what was measured (R3): a

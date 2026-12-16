@@ -3826,7 +3826,8 @@ function _mcBalanceByLang(items, langTokens, k, reqLang) {
 
 /* A multiple as people read it: one decimal below 10, whole above (R3). */
 function _mcTimes(x) {
-  return x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  const s = x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  return s === '10.0' ? '10' : s;                  // 9.97 reads "10", as memTimes (2026-12-16)
 }
 
 /* The "why" under a word or phrase says only what was measured (R3): a

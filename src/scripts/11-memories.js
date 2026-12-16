@@ -754,8 +754,14 @@ function memMilestoneLabel(x) {
 function memBurstLabel(b) {
   return b.from === b.to ? memDayLabel(b.from) : t('mem.range', { from: memDayLabel(b.from), to: memDayLabel(b.to) });
 }
+/* "How many times" said one way everywhere: one decimal below 10, whole from
+   10 — and 9.97 is "10", never "10.0" beside an "11" (2026-12-16). */
+function memTimes(r) {
+  const s = r >= 10 ? String(Math.round(r)) : r.toFixed(1);
+  return s === '10.0' ? '10' : s;
+}
 function memBurstChip(b, withHide) {
-  const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: b.ratio >= 10 ? Math.round(b.ratio) : b.ratio.toFixed(1) });
+  const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: memTimes(b.ratio) });
   const topicsHtml = b.topics && b.topics.length
     ? ' · ' + b.topics.map(tp => `<span class="mem-burst-topics" data-mem-topic="${_ME(tp)}">${_ME(tp)}</span>`).join(' · ')
     : '';
@@ -1046,7 +1052,7 @@ function memPageWords() {
   };
   // A multiple is a measurement only below 100× and with the word said
   // elsewhere at all; past that, smoothing writes the number (R3).
-  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
+  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + memTimes(it.ratio);
   if (_mem.wordsTab === 'all') {
     /* The whole chat on one page (2026-12-04: one list felt thin): what
        keeps coming back, then who says what (each person against the rest,
@@ -1172,7 +1178,7 @@ function memPageDays() {
       const col = Math.floor((n - jan1 + off) / 7), row = (n - jan1 + off) % 7;
       let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
       if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
-      const tip = model.hid[k] ? `${memDayLabel(n)}: ${t('mem.hiddenByYou')}` : `${memDayLabel(n, true)}: ${memNMsgs(v)}`;
+      const tip = t('mem.dayTip', { day: model.hid[k] ? memDayLabel(n) : memDayLabel(n, true), what: model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v) });   // 中文 colon (2026-12-16)
       // A day with messages opens its peek below (click, Enter); the arrow keys
       // walk the days with one tab stop for the whole calendar (roving tabindex).
       const talk = v && !model.hid[k];

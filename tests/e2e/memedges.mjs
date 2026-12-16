@@ -89,6 +89,12 @@
                                              beside its own phrase on People, a
                                              festival's name whole in its day,
                                              a row's months said once
+                                         X25 the details a careful reader
+                                             notices (2026-12-16): durations in
+                                             中文, never "0 min", 10× not 10.0×,
+                                             a partial last year compared per
+                                             day, within 5 % is even, the hour
+                                             said one way, bars on one line
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -895,6 +901,125 @@ console.log('\nX24  what the 2026-12-15 walk found on the pages (counts of one, 
     check('X24 Our words: a row states its months once', r.length > 0 && r.every(x => !(/months/.test(x.stat) && /said in \d+ months/.test(x.why))), JSON.stringify(r.slice(0, 4)));
     await v.browser.close();
   }
+}
+
+/* ---------------------------------------------------------------- X25 */
+console.log('\nX25  the details a careful reader notices (2026-12-16 refine: durations, ratios, last year, ties, bars, the hour)');
+{
+  // Two people, 15 months (Oct 2023 – Dec 2024), three messages every evening: Ben at 20:00, Ana an hour later,
+  // Ben 61 minutes after her. 2023 is only Oct – Dec in this chat; every day has the same three messages.
+  const lines = [];
+  for (let d = new Date(2023, 9, 1); d <= new Date(2024, 11, 31); d.setDate(d.getDate() + 1)) {
+    const y = d.getFullYear(), mo = d.getMonth() + 1, dd = d.getDate();
+    lines.push(L(at(y, mo, dd, 20, 0), 'Ben', 'pizza tonight?'));
+    lines.push(L(at(y, mo, dd, 21, 0), 'Ana', 'extraordinarily good pizza'));
+    lines.push(L(at(y, mo, dd, 22, 1), 'Ben', 'ok 咖啡 tomorrow'));
+  }
+  const v = await openChat(lines, { clock: new Date(2025, 0, 20, 10) });
+  const page = v.page;
+  // a. Durations read in the reader's language; "0 min" is never said; 59.5 minutes is never "60 min".
+  const dur = await page.evaluate(() => {
+    const H = 3600e3, M = 60e3, out = {};
+    setLanguage('en');
+    out.en = [humaniseDuration(2 * H + 5 * M), humaniseDuration(83 * H), _stHours(6 * 3600), _stHours(3599), _stHours(2 * 3600 + 7 * 60)];
+    setLanguage('zh');
+    out.zh = [humaniseDuration(2 * H + 5 * M), humaniseDuration(83 * H), humaniseDuration(45 * M), humaniseDuration(30e3), _stHours(6 * 3600), _stHours(3599)];
+    setLanguage('en');
+    return out;
+  });
+  check('X25 English durations as before ("2h 5m", "3d 11h"); "6 h", never "6 h 0 min" or "60 min"',
+    JSON.stringify(dur.en) === JSON.stringify(['2h 5m', '3d 11h', '6 h', '1 h', '2 h 7 min']), JSON.stringify(dur.en));
+  check('X25 中文 durations in Chinese (2 小时 5 分钟, 3 天 11 小时, 45 分钟, 30 秒, 6 小时)',
+    JSON.stringify(dur.zh) === JSON.stringify(['2 小时 5 分钟', '3 天 11 小时', '45 分钟', '30 秒', '6 小时', '1 小时']), JSON.stringify(dur.zh));
+  // b. A day 9.97 times a usual day reads "10×", never "10.0×" (and 11.4 → 11, 9.7 → 9.7).
+  const times = await page.evaluate(() => {
+    const d = memModel().d0 + 30;
+    const chip = memBurstChip({ from: d, to: d, msgs: 70, ratio: 9.97, topics: [] }, false);
+    const el = document.createElement('div'); el.innerHTML = chip;
+    return { chip: el.innerText, f: typeof memTimes === 'function' ? [memTimes(9.97), memTimes(9.7), memTimes(11.4), memTimes(10)] : ['no memTimes'] };
+  });
+  check('X25 a ratio of 9.97 reads 10×, not 10.0× (9.7 stays 9.7; 11.4 → 11)', /\b10×/.test(times.chip) && !/10\.0/.test(times.chip) && times.f.join(',') === '10,9.7,11,10', JSON.stringify(times));
+  // c. Compared with last year, when last year is only three months of this chat: per day, not +298%.
+  const vs = await page.evaluate(() => {
+    const out = {};
+    for (const l of ['en', 'zh']) {
+      setLanguage(l);
+      yrOpen(2024);
+      const k = _yr.kinds.indexOf('vs');
+      out[l] = k >= 0 ? (yrShow(k), document.getElementById('yr-card').innerText.replace(/\s+/g, ' ')) : '(no card)';
+      yrClose(true);
+    }
+    setLanguage('en');
+    return out;
+  });
+  check('X25 last year was a partial year: compared per day ("about as many messages a day"), not +298 %',
+    /about as many messages a day/.test(vs.en) && !/298/.test(vs.en) && /only 92 days/.test(vs.en), vs.en);
+  check('X25 中文: 平均每天的消息差不多, and 2023 年只有 92 天', /平均每天的消息差不多/.test(vs.zh) && /2023 年在这个聊天里只有 92 天/.test(vs.zh) && !/298/.test(vs.zh), vs.zh);
+  // d. You two: 60 vs 61 minutes is not "replied faster" — within 5 % it is even.
+  const two = await page.evaluate(() => {
+    yrOpen(2024);
+    const k = _yr.kinds.indexOf('two');
+    const rows = k >= 0 ? (yrShow(k), [...document.querySelectorAll('#yr-card .yr-facts li')].map(li => li.innerText.replace(/\s+/g, ' '))) : [];
+    yrClose(true);
+    return rows;
+  });
+  const fast = two.find(r => /Replied faster/.test(r)) || '';
+  check('X25 You two: replies 1 h vs 1 h 1 min are even, not a win', /Even/.test(fast) && /1h/.test(fast), JSON.stringify(two));
+  // e. The favourite hour reads the same on Numbers as in the year (8 PM / 晚上8点), not 20:00.
+  const hour = await page.evaluate(async () => {
+    const out = {};
+    for (const l of ['en', 'zh']) {
+      setLanguage(l);
+      openAnalytics('numbers');
+      const done = () => { const b = document.getElementById('an-body'); return b.dataset.page === 'numbers' && !document.getElementById('mem-progress') && b.querySelector('.st-facts') && (l === 'zh' ? /条消息/ : /messages/).test(b.innerText); };
+      for (let i = 0; i < 400 && !done(); i++) await new Promise(r => setTimeout(r, 25));
+      await new Promise(r => setTimeout(r, 150));
+      out[l] = document.getElementById('an-body').innerText;
+      closeAnalytics();
+    }
+    setLanguage('en');
+    return out;
+  });
+  check('X25 Numbers says the favourite hour as the year does: "8 PM", "晚上8点" (not 20:00)',
+    /\b8 PM\b/.test(hour.en) && /晚上8点/.test(hour.zh) && !/\b20:00\b/.test(hour.en + hour.zh), (hour.en.match(/.{0,40}\n.{0,20}favourite hour.{0,30}/) || [''])[0]);
+  check('X25 中文 Numbers: no "1h 1m", and 文本（…%）with full-width brackets', !/\b\d+[hdm]\b/.test(hour.zh) && /文本（\d+%）/.test(hour.zh) && !/文本 \(/.test(hour.zh),
+    (hour.zh.match(/.{0,12}\d+[hdm]\b.{0,12}/) || hour.zh.match(/文本.{0,8}/) || [''])[0]);
+  // f. Most said: every bar starts where the others in its column start, whatever the word's length.
+  const bars = await page.evaluate(async () => {
+    await wordStats();
+    openAnalytics('numbers');
+    for (let i = 0; i < 200 && !document.querySelector('#st-say .st-say-body'); i++) await new Promise(r => setTimeout(r, 25));
+    const cols = new Map();
+    for (const li of document.querySelectorAll('#st-say .st-say-body > .st-rank > li')) {
+      const b = li.querySelector('.st-bar'); if (!b) continue;
+      const lr = li.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const key = Math.round(lr.left);
+      if (!cols.has(key)) cols.set(key, []);
+      cols.get(key).push({ w: li.querySelector('.mem-phrase').innerText.split('\n')[0], x: Math.round(br.left - lr.left) });
+    }
+    closeAnalytics();
+    return [...cols.values()];
+  });
+  const ragged = bars.filter(c => c.length > 1 && Math.max(...c.map(r => r.x)) - Math.min(...c.map(r => r.x)) > 1);
+  check('X25 Most said: the bars in a column start at one line (short and long words alike)', bars.length && bars.some(c => c.length > 1) && !ragged.length, JSON.stringify(bars));
+  // g. A calendar day's name for a screen reader joins date and count with the language's
+  //    own colon (中文 2024年3月5日周二：10 条消息), as the rest of the page does.
+  const cal = await page.evaluate(async () => {
+    const out = {};
+    for (const l of ['en', 'zh']) {
+      setLanguage(l);
+      openAnalytics('days');
+      for (let i = 0; i < 400 && !document.querySelector('#an-body rect[data-mem-peek]'); i++) await new Promise(r => setTimeout(r, 25));
+      out[l] = (document.querySelector('#an-body rect[data-mem-peek]') || {}).ariaLabel || '';
+      closeAnalytics();
+    }
+    setLanguage('en');
+    return out;
+  });
+  check('X25 a calendar day reads "date: N messages" in English and "日期：N 条消息" in 中文 (full-width colon)',
+    /\d: \d/.test(cal.en) && /日[^：:]*：\d/.test(cal.zh) && !/: /.test(cal.zh), JSON.stringify(cal));
+  check('X25 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
 }
 
 const failed = results.filter(r => !r.ok);
