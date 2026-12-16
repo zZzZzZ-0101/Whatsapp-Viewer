@@ -13969,6 +13969,9 @@ function updateScrollDateIndicator() {
   const divList = dividerCache.list;
   const msgList = messageTopCache.list;
   const scrollTop = chatArea.scrollTop;
+  // Here, before the strip, the river and This day write to the page: its reads
+  // cost nothing now and would force a second layout after them (R2b, profiled).
+  markReaderPlace();
   // Date: last divider with top <= scrollTop + offset (binary search).
   const dateTarget = scrollTop + 40;
   let lo = 0, hi = divList.length - 1, dateIdx = -1;
@@ -24937,6 +24940,39 @@ function shownNeighbour(idx, dir) {
   return j;
 }
 let _chatWidthObserver = null;
+/* The reader's place across a change of width (2026-12-16): This day opening
+   beside the chat, immersive (F), the window resized, a phone turned — every
+   row re-wraps and, with overflow-anchor off, the message being read moved by
+   up to 6,900 px (another part of the chat appeared; test:steady F6).
+   markReaderPlace runs with "where am I" (each scroll frame, after each DOM
+   op): the row at the middle line, by binary search over the sorted row tops
+   it has just refreshed — O(log n). restoreReaderPlace runs in the
+   ResizeObserver callback, after layout and before paint: two layout reads,
+   one scroll — the change never shows. At the newest message the newest
+   message stays at the bottom. A drag or a jump in flight owns the scroll. */
+let _readerMark = null;
+function markReaderPlace() {
+  const ca = state.chatArea, list = messageTopCache.list;
+  _readerMark = null;
+  if (!ca || !list || !list.length || messageTopCache.dirty) return;
+  const line = ca.scrollTop + ca.clientHeight / 2;
+  let lo = 0, hi = list.length - 1, k = 0;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].top <= line) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+  const end = state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
+  _readerMark = { idx: list[k].idx, top: list[k].top, end, at: ca.getBoundingClientRect().top };
+}
+function restoreReaderPlace(ca) {
+  const m = _readerMark;
+  if (!m) return;
+  if (_scrubbingActive || domOpInflight) { _readerMark = null; return; }
+  if (m.end) { ca.scrollTop = ca.scrollHeight; return; }
+  const el = state.messageEls[m.idx];
+  if (!el || !el.isConnected || el.offsetParent !== ca) return;
+  // The chat itself may move on screen too (immersive hides the header).
+  const top = el.offsetTop, at = ca.getBoundingClientRect().top, d = (top - m.top) + (at - m.at);
+  m.top = top; m.at = at;
+  if (d) ca.scrollTop += d;
+}
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -24961,6 +24997,7 @@ async function renderAllMessages() {
     _chatWidthObserver = new ResizeObserver(entries => {
       const w = Math.round(entries[0].contentRect.width);
       if (w === lastW) return;
+      if (lastW >= 0 && state.chatArea === chatArea) restoreReaderPlace(chatArea);
       lastW = w;
       requestAnimationFrame(() => {
         if (state.chatArea !== chatArea) return;
@@ -26450,9 +26487,36 @@ async function mountAlbumTile(tile) {
    scroll can bring a photo into view before it is decoded). The row at the
    middle itself grows downward, as pictures do. O(1) per change
    (one layout read before and after). */
+/* While a finger moves the chat (or its fling carries on), the scroll belongs to the
+   compositor: the scroll keepReaderPlace adds in the same task still showed on a phone
+   as a jump of 100–300 px when a photo above the screen took its size (2026-12-16, R2b;
+   test:steady F7). Such changes wait until the touch and its fling have ended — the
+   chat's "scrollend" after the finger is up; 150 ms after a touch that did not scroll;
+   a 1 s watchdog after the last scroll (no scrollend in the browser, a lost touchend) —
+   then are applied one by one, each with its own scroll, in one task. A wheel or a
+   scrollbar never holds anything. O(1) per touch or scroll event; held changes O(k) once. */
+let _finger = false, _touchMoved = false, _holdTimer = 0, _held = [];
+function _releaseHeld() {
+  clearTimeout(_holdTimer);
+  _holdTimer = 0; _finger = false;
+  const held = _held; _held = [];
+  for (const [el, change] of held) keepReaderPlace(el, change);
+}
+function _armTouchHold(ms) { clearTimeout(_holdTimer); _holdTimer = setTimeout(_releaseHeld, ms); }
+document.addEventListener('touchstart', e => {
+  const ca = state.chatArea;
+  if (ca && e.target instanceof Node && ca.contains(e.target)) { _finger = true; _touchMoved = false; _armTouchHold(1000); }
+}, { capture: true, passive: true });
+const _fingerUp = () => { if (_finger) { _finger = false; _armTouchHold(_touchMoved ? 1000 : 150); } };
+document.addEventListener('touchend', _fingerUp, { capture: true, passive: true });
+document.addEventListener('touchcancel', _fingerUp, { capture: true, passive: true });
+document.addEventListener('scroll', e => { if (_holdTimer && e.target === state.chatArea) { _touchMoved = true; _armTouchHold(1000); } }, { capture: true, passive: true });
+document.addEventListener('scrollend', e => { if (_holdTimer && !_finger && e.target === state.chatArea) _releaseHeld(); }, { capture: true, passive: true });
+
 function keepReaderPlace(el, change) {
   const ca = state.chatArea;
   if (!ca || !el || !el.isConnected) { change(); return; }
+  if (_holdTimer) { _held.push([el, change]); return; }
   const r = ca.getBoundingClientRect();
   const line = r.top + ca.clientHeight / 2;
   const before = el.getBoundingClientRect();
