@@ -164,6 +164,13 @@ npm run test:memcore # MemCore gold-standard evaluation (M1–M18): ZH/EN signat
                      #   (M18); what you say most on a chat with a known answer: count order, ZH + EN
                      #   in one list, whole 3–4-character words, no 查了, forms as said most (M19)
                      #   (--perf: 123k) (~4 min)
+npm run test:memstress # the Memories engine on 47 odd chats (2026-12-16): 1 → 100k messages (--full
+                     #   500k), 7 export formats, only media / notices, names that are words, renamed,
+                     #   40 people, a 100k-character message, 5,000 pastes, 繁 + 简, Cantonese, slang,
+                     #   pinyin, full-width, emoji, RTL, HTML-looking text, DST, 29 Feb, 25 years: runs,
+                     #   deterministic, count order, counts = the engine's own tokens, no notice / link /
+                     #   unit / grammar word / piece, whole characters, ~linear; renamed, said twice,
+                     #   one day hidden, other kept chats; every jump to a real message (~6 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)

@@ -281,6 +281,8 @@ function _memCoreRun(input, onProgress) {
     // Cardinal numbers are a closed class too ("two stops" is about the stops).
     'one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred thousand').split(' '));
   // Minimal finite discourse particles (Singlish/Manglish + Mandarin/Cantonese)
+  // One pinyin syllable without tone (initial + final): shi, zhi, chi, hao, ming, xian …
+  const PINYIN_SYL = /^(?:[bpmfdtnlgkhjqxrzcsyw]|zh|ch|sh)?(?:a|o|e|i|u|v|ai|ei|ao|ou|an|en|ang|eng|ong|er|ia|ie|iao|iu|ian|in|iang|ing|iong|ua|uo|uai|ui|uan|un|uang|ue|ve)$/;
   const PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'ah',
     '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '啰', '咧', '哟', '呐', '嗯', '嘅', '咩', '囖', '哒', '噻', '咋', '嗷', '哈', '诶', '欸', '哎', '唉', '喂']);
   // Words kept out of automated function-word demotion
@@ -1190,7 +1192,11 @@ function _memCoreRun(input, onProgress) {
       for (const [g, c] of merge) if (!dict.has(g) && !priorZh.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
     }
     found.sort((a, b) => b[1] - a[1]);
-    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(5, Math.round(nRead / 3000))) : null;
+    // Parts said only together join from 3 times on, as in a small chat (2026-12-16, E1
+    // stress: 红糖姜茶 said 3–4 times in a 100–340-message chat listed 红糖 as a word,
+    // because the floor here was 5 while the list starts at 3). learnCompounds keeps its
+    // other guards (each part ≥ 95 % inside the run, nouns or unknown words only). O(runs).
+    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(3, Math.round(nRead / 3000))) : null;
     return { logp, maxLen, unk, found, chars: C, merge, compound };
   }
 
@@ -1982,6 +1988,11 @@ function _memCoreRun(input, onProgress) {
       if (!/^[a-z]{2,7}$/.test(s) || !isFree(s) || isClosed(s) || PARTICLES.has(s)) continue;
       // Never merge real everyday English words (e.g. cat/cut, bad/bed, new/news, us/you)
       if ((priorEn.get(s) || 0) >= 8e-6) continue;
+      // Nor a whole pinyin syllable (2026-12-16, E1 stress): "mei shi" typed by a Chinese
+      // speaker is shi (是 / 事), not a short "shiok" — with more text the two looked alike
+      // (cos ≥ 0.2) and shi joined shiok. Real short forms are consonant skeletons (tmr,
+      // thx, pls, mrng); a syllable with its vowel is a word of its own. O(1) per word.
+      if (PINYIN_SYL.test(s)) continue;
       const sNorm = s.replace(/x/g, 'ks').replace(/z/g, 's').replace(/u/g, 'o');
       const sCons = consonants(sNorm);
       if (sCons.length < 2) continue;
