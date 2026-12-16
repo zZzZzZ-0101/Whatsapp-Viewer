@@ -3604,6 +3604,8 @@
   }
   .mem-cal-y:first-of-type { padding-top: 0; }
   .mem-cal-y:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+  /* Years with no message between two that have some: one line (test:fuzz). */
+  .mem-cal-gap { padding: 10px 0 10px 58px; font-size: 13px; border-bottom: 1px solid var(--border-2); }
   .mem-cal-yn {
     width: 44px;
     flex-shrink: 0;
@@ -9721,6 +9723,8 @@ const STRINGS = {
     'mem.peek.next': "The next day with messages",
     'mem.peek.random': "A random day",
     'mem.days.aria': 'Messages per day in {y}',
+    'mem.gapYears': '{from}–{to}: no messages',
+    'mem.gapYear': '{y}: no messages',
     'mem.days.less': 'less',
     'mem.days.more': 'more',
     'mem.days.noBursts': 'No day stands out from the rest yet.',
@@ -9780,6 +9784,7 @@ const STRINGS = {
     'zip.corrupt': 'This ZIP is damaged — part of it could not be read. Try exporting the chat from WhatsApp again, or unzip it and drop the folder.',
     'zip.noInflate': 'This browser cannot unpack ZIP files by itself. Unzip the export first (double-click it) and drop the folder instead — or use a current Chrome, Edge, Firefox or Safari.',
     'zip.unsupported': 'This ZIP uses encryption or a compression method the viewer cannot read. Unzip it with your system tools and drop the folder instead.',
+    'zip.bomb': 'This ZIP would unpack to far more than it holds — over 1,000 times its size, which no WhatsApp export does. It may be damaged, or made to overload programs, so it was not opened.',
     'chooser.title': 'Which chat?',
     'chooser.sub': 'This contains more than one chat. Pick one to open — you can switch with the “Switch chat” button (two speech bubbles) until you close this page.',
     'chooser.media': '{n} media files',
@@ -10978,6 +10983,8 @@ const STRINGS = {
     'mem.peek.next': "下一个有消息的日子",
     'mem.peek.random': "随便看一天",
     'mem.days.aria': '{y} 年每天的消息数',
+    'mem.gapYears': '{from}–{to} 年：没有消息',
+    'mem.gapYear': '{y} 年：没有消息',
     'mem.days.less': '少',
     'mem.days.more': '多',
     'mem.days.noBursts': '暂时没有特别突出的日子。',
@@ -11037,6 +11044,7 @@ const STRINGS = {
     'zip.corrupt': '这个 ZIP 已损坏，有一部分无法读取。请在 WhatsApp 中重新导出聊天，或先解压再拖入文件夹。',
     'zip.noInflate': '这个浏览器无法自行解压 ZIP。请先解压导出文件（双击即可），再拖入文件夹；或使用新版 Chrome、Edge、Firefox 或 Safari。',
     'zip.unsupported': '这个 ZIP 使用了加密或查看器无法读取的压缩方式。请用系统自带工具解压，再拖入文件夹。',
+    'zip.bomb': '这个 ZIP 解压后会比它本身大 1,000 多倍——WhatsApp 的导出不会这样。它可能已损坏，或是故意做来拖垮程序的，所以没有打开。',
     'chooser.title': '打开哪个聊天？',
     'chooser.sub': '这里面有不止一个聊天。选择一个打开 — 在关闭此页面之前，随时可以用“切换聊天”按钮（两个对话气泡）切换。',
     'chooser.media': '{n} 个媒体文件',
@@ -16932,14 +16940,23 @@ function _memDayOfTs(ts) { const d = new Date(ts); return _memDayNo(d.getFullYea
 function _memYMD(n) { const d = new Date(n * MEM_DAY); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; }
 function _memIso(n) { const [y, mo, d] = _memYMD(n); return `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
 function _memLocale() { return CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-US'; }
+/* One formatter per language and shape: making an Intl.DateTimeFormat costs
+   ~80 µs, formatting ~2 µs, and the Days calendar labels every day it draws
+   (two per day: 9,000 days of a 25-year chat took ~1.5 s in constructors). */
+const _memFmts = new Map();
+function _memFmt(kind, o) {
+  const key = _memLocale() + kind;
+  let f = _memFmts.get(key);
+  if (!f) { f = new Intl.DateTimeFormat(_memLocale(), o); _memFmts.set(key, f); }
+  return f;
+}
 function memDayLabel(n, weekday) {
   const [y, mo, d] = _memYMD(n);
-  const o = { year: 'numeric', month: 'short', day: 'numeric' };
-  if (weekday) o.weekday = 'short';
-  return new Intl.DateTimeFormat(_memLocale(), o).format(new Date(y, mo, d));
+  return (weekday ? _memFmt('dw', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' })
+    : _memFmt('d', { year: 'numeric', month: 'short', day: 'numeric' })).format(new Date(y, mo, d));
 }
 function memMonthLabel(y, mo, long) {
-  return new Intl.DateTimeFormat(_memLocale(), long ? { year: 'numeric', month: 'long' } : { month: 'short' }).format(new Date(y, mo, 1));
+  return (long ? _memFmt('ml', { year: 'numeric', month: 'long' }) : _memFmt('ms', { month: 'short' })).format(new Date(y, mo, 1));
 }
 /* Something someone said (not a call, notice, divider or reaction line). */
 function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy; }   // a hidden second copy was not "said" twice
@@ -17747,18 +17764,27 @@ function memPageToday() {
 }
 
 /* ---------- Story ---------- */
+/* "1971–2022: no messages" — the line that stands for years with nothing in them. */
+function memGapYears(from, to) { return from === to ? t('mem.gapYear', { y: from }) : t('mem.gapYears', { from, to }); }
 function memPageStory() {
   const model = memModel();
   const w = memWordsReady();
   if (!w) memWhenWords('story');
   let h = `<div class="mem-head"><h2>${_ME(t('mem.story.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.story.lead'))}</p>`;
   if (!model.D) return h + `<div class="mem-empty">${_ME(t('mem.nothing'))}</div>`;
-  if (model.years.length > 1) h += '<div class="mem-tabs">' + model.years.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
+  // A year with no message and nothing hidden is one line, as on Days: a clock
+  // once set to 1970, or a damaged date, drew decades of empty month cards
+  // (33,600 for one file, 4 s — test:fuzz). Runs of such years share a line.
+  const shownYears = model.years.filter(y => y.said || y.months.some(m => m.hiddenMsgs));
+  if (shownYears.length > 1) h += '<div class="mem-tabs">' + shownYears.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
   h += memChaptersHTML();
   const burstAt = new Map();
   for (const b of model.bursts) { const [y, mo] = _memYMD(b.from); burstAt.set(y * 12 + mo, b); }
   const picks = memStoryPicks(model);
-  for (const y of model.years) {
+  let prevY = null;
+  for (const y of shownYears) {
+    if (prevY !== null && y.y > prevY + 1) h += `<div class="mem-cal-gap mem-dim">${_ME(memGapYears(prevY + 1, y.y - 1))}</div>`;
+    prevY = y.y;
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
       `<div class="mem-dim">${_ME(memNMsgs(y.said) + ' · ' + (y.photos === 1 ? t('day.photo1') : t('day.photos', { n: y.photos.toLocaleString() })))}</div>` +
       (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
@@ -18073,7 +18099,16 @@ function memPageDays() {
   // Mon / Wed / Fri in the reader's language (1 Jan 2024 was a Monday).
   const wdFmt = new Intl.DateTimeFormat(_memLocale(), { weekday: CURRENT_LANG === 'zh' ? 'short' : 'narrow' });
   const wd = [0, 1, 2, 3, 4, 5, 6].map(k => (k % 2 ? '' : k === 6 ? '' : wdFmt.format(new Date(2024, 0, 1 + k))));
+  // A year with no message and no hidden day is one line, not a calendar: a
+  // phone whose clock once said 1970 (or a damaged date, test:fuzz) drew fifty
+  // empty years — 7 s for 1970 … 2099. Runs of such years share one line. O(D).
+  const yearSaid = new Map();
+  for (let k = 0; k < model.D; k++) if (model.said[k] || model.hid[k]) { const yy = _memYMD(model.d0 + k)[0]; yearSaid.set(yy, 1); }
+  let gapFrom = null;
+  const gapLine = to => { if (gapFrom === null) return; h += `<div class="mem-cal-gap mem-dim">${_ME(memGapYears(gapFrom, to))}</div>`; gapFrom = null; };
   for (let y = yA; y <= yB; y++) {
+    if (!yearSaid.has(y)) { if (gapFrom === null) gapFrom = y; continue; }
+    gapLine(y - 1);
     const jan1 = _memDayNo(y, 0, 1), off = (new Date(y, 0, 1).getDay() + 6) % 7;   // Monday = 0
     const last = _memDayNo(y, 11, 31);
     const weeks = Math.floor((last - jan1 + off) / 7) + 1;
@@ -19061,6 +19096,7 @@ function zipErrorMessage(e) {
   if (code === 'corrupt') return t('zip.corrupt');
   if (code === 'noInflate') return t('zip.noInflate');
   if (code === 'unsupported') return t('zip.unsupported');
+  if (code === 'bomb') return t('zip.bomb');
   return t('load.failed', { msg: (e && e.message) || String(e) });
 }
 
@@ -19133,13 +19169,42 @@ async function readTextWithEncoding(file) {
   if (b.indexOf(0) === -1) {
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { /* not UTF-8: try UTF-16 below */ }
   }
-  let le = 0, be = 0;
-  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i += 2) {
+  // UTF-16 only when most line breaks are byte pairs: a UTF-8 file with a stray
+  // zero byte after one line break (test:fuzz enc:nul-bytes-utf8) opened as
+  // UTF-16 — every line unreadable.
+  let le = 0, be = 0, nl = 0;
+  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i++) {
+    if (b[i] === 0x0A) nl++;
+    if (i & 1) continue;
     if (b[i] === 0x0A && b[i + 1] === 0) le++;
     else if (b[i] === 0 && b[i + 1] === 0x0A) be++;
   }
-  if (le || be) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
-  return new TextDecoder('utf-8').decode(buf);   // invalid bytes show as �, never a crash
+  if ((le || be) && 2 * (le + be) >= nl) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
+  return _legacyChinese(buf) || new TextDecoder('utf-8').decode(buf).replace(/\0/g, '');   // invalid bytes show as �, never a crash; zero bytes are nothing
+}
+/* A chat saved again in the old Chinese encodings (Windows Notepad "ANSI" on a
+   Chinese system writes GBK; Taiwan / Hong Kong, Big5) — never what WhatsApp
+   writes, but a file a reader may still hold: as UTF-8 its 上午 / 下午 times
+   are unreadable and nothing opens (test:fuzz enc:gbk, enc:big5). Only reached
+   when the bytes are neither UTF-8 nor UTF-16. Each candidate must decode with
+   no invalid byte, and the one whose Han characters are most often among the
+   commonest wins (≥ 15 % — wrong-codec text is rare characters). O(bytes). */
+const _COMMON_HAN = new Set('的一是不了人我在有他这這中大来來上个個们們为為子和你地出道也时時年得就那要下以生会會自着著去之过過家学學对對可她里裡后後小么麼心多天而能好都然没沒日起还還发發成事只作当當想看无無开開手用行方又如前本见見经經面同已老从從动動两兩长長知现現样樣分但身些与與高意进進把法此实實回理点點月明种種声聲全工己话話儿兒者向情正名定女问問几幾很最间間新什打便位因重被走电電第门門相次东東再真听聽气氣信关關吃谢謝爱愛吗嗎呢吧啊哦嗯哈今早晚睡饭飯喝午'.split(''));
+function _legacyChinese(buf) {
+  let best = null, bestShare = 0.15;
+  for (const enc of ['gb18030', 'big5']) {
+    let s;
+    try { s = new TextDecoder(enc, { fatal: true }).decode(buf); } catch (_) { continue; }   // a byte this codec cannot hold, or a codec this browser lacks
+    let han = 0, common = 0;
+    for (let i = 0, n = Math.min(s.length, 1 << 16); i < n; i++) {
+      const c = s.charCodeAt(i);
+      if (c < 0x3400 || c > 0x9FFF) continue;
+      han++;
+      if (_COMMON_HAN.has(s[i])) common++;
+    }
+    if (han >= 20 && common / han > bestShare) { best = s; bestShare = common / han; }
+  }
+  return best;
 }
 
 /* ---------- ZIP (built in — no library, no network) ----------
@@ -19280,6 +19345,12 @@ function zipEntryBlob(e, { keep = true } = {}) {
   e._pending.then(() => { e._pending = null; }, () => { e._pending = null; });
   return e._pending;
 }
+/* A zip bomb: an entry that would unpack to over 1,000 times its stored size
+   (no export does — a chat's text packs about 5 : 1, photos and videos 1 : 1),
+   or to more than its own header says. The first is refused before anything is
+   unpacked, the second as soon as it passes its size: a 1 MB file that unpacks
+   to 1 GB ran the tab out of memory (test:fuzz zip:bomb-*). O(1) + O(bytes). */
+const ZIP_BOMB_RATIO = 1000, ZIP_BOMB_MIN = 16 * 1048576;
 async function _zipInflate(e) {
   if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
   if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
@@ -19290,7 +19361,21 @@ async function _zipInflate(e) {
   let data = raw;
   if (e.method === 8) {
     if (!deflateRawSupported()) throw new ZipError('noInflate');
-    data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    if (e.usize > ZIP_BOMB_MIN && e.usize > ZIP_BOMB_RATIO * Math.max(1, e.csize)) throw new ZipError('bomb', e.name);
+    let seen = 0, over = false;
+    const cap = new TransformStream({
+      transform(chunk, ctl) {
+        seen += chunk.byteLength;
+        if (seen > e.usize) { over = true; ctl.error(new Error('longer than its header says')); return; }
+        ctl.enqueue(chunk);
+      },
+    });
+    try {
+      data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(cap)).blob();
+    } catch (err) {
+      // Damaged deflate data reached the reader as "Failed to fetch" (English, any language).
+      throw new ZipError(over ? 'bomb' : 'corrupt', e.name + ': ' + (err && err.message));
+    }
   }
   const base = e.name.split('/').pop();
   return new Blob([data], { type: _mimeForFilename(base) });
@@ -22020,7 +22105,9 @@ async function parseAndRender(text, filename) {
    leaks, reactions, replies. Sets state.dateFieldOrder / inferredDateOrder
    for this text. Returns { messages, mediaCount, dateOrder }. */
 async function parseChatText(text) {
-  const lines = text.split(/\r?\n/);
+  // A lone CR ends a line too (old Mac line ends; a file saved again by another
+  // tool): split only on LF, it was one line and nothing opened (test:fuzz eol:*).
+  const lines = text.split(/\r\n|\r|\n/);
   const totalLines = lines.length;
   const messages = [];
   const senderSet = new Set();
@@ -22449,7 +22536,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     return;
   }
   if (messages.length === 0) {
-    const sampleLines = text.split(/\r?\n/).slice(0, 20);
+    const sampleLines = text.split(/\r\n|\r|\n/, 20);
     // Build a hex preview of the first 64 bytes for encoding diagnosis
     const blob = new Blob([text.slice(0, 64)]);
     const buf = await blob.arrayBuffer();
@@ -31258,7 +31345,7 @@ async function searchKeptChats(query, opts = {}) {
       if (!blob || typeof blob.text !== 'function') continue;
       let txt = '';
       try { txt = await blob.text(); } catch (_) { continue; }
-      const lines = txt.split(/\r?\n/);
+      const lines = txt.split(/\r\n|\r|\n/);
       for (let i = 0; i < lines.length; i++) {
         if ((++scanned & 0x5FF) === 0) {
           await yieldToUI();
@@ -34141,7 +34228,14 @@ function memLunarDays(model, now) {
   const fest = memFestival(todayNo);
   const [yFirst] = _memYMD(model.d0);
   const out = [];
+  // Only years with talk near the date: a day found in a silent year is never
+  // shown, and a damaged date once put the chat's start 1,800 years back —
+  // 180,000 lunar look-ups, 6 s on opening Memories (test:fuzz). O(D) + O(years
+  // with talk · 101).
+  const talked = new Set();
+  for (let k = 0; k < model.D; k++) if (model.said[k]) talked.add(_memYMD(model.d0 + k)[0]);
   for (let y = now.getFullYear() - 1; y >= yFirst; y--) {
+    if (!talked.has(y) && !talked.has(y - 1) && !talked.has(y + 1)) continue;
     const g = _memDayNo(y, now.getMonth(), now.getDate());
     // The same lunar date is within ~50 days of the same Gregorian one.
     let hit = -1;
@@ -37343,7 +37437,14 @@ function _memCoreRun(input, onProgress) {
   // ---- L5: Daily L3 Topic Vectors + Joint Volume & Topic Change-Point Chapters ----
   const chapters = [];
   function runL5Chapters() {
-    const dailyVecs = vecDim > 0 && D > 0 ? new Float32Array(D * vecDim) : null;
+    // Bounded in the calendar span (test:fuzz: a damaged date put one message in
+    // the year 202 and another in 3023 — 1M days: 256 MB of daily vectors and a
+    // PELT over 150k weeks, 156 s). Topic vectors only up to ~110 years of days
+    // (above that, chapters by volume); bins of 7 days up to ~100 years, wider
+    // above so there are never more than L5_MAX_BINS. Real chats: unchanged.
+    const L5_TOPIC_MAX_DAYS = 40000, L5_MAX_BINS = 5300;
+    const BIN = Math.max(7, Math.ceil(D / L5_MAX_BINS));
+    const dailyVecs = vecDim > 0 && D > 0 && D <= L5_TOPIC_MAX_DAYS ? new Float32Array(D * vecDim) : null;
     const dailyActive = new Uint8Array(Math.max(1, D));
     if (dailyVecs) {
       // IDF weight each vector-vocab word so topic nouns outweigh everyday verbs
@@ -37409,10 +37510,10 @@ function _memCoreRun(input, onProgress) {
     }
 
     // Joint Volume + Topic Chapters (weekly coarse OP + ±14-day exact day refinement)
-    const W_weeks = Math.ceil(D / 7);
+    const W_weeks = Math.ceil(D / BIN);
     if (!(W_weeks >= 16 && M >= 100 && daySaid && dayHid)) return;
     const cW = new Float64Array(W_weeks);
-    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / 7)] += daySaid[k];
+    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / BIN)] += daySaid[k];
     // Volume prefix sums + overdispersion phi
     const Pvol = new Float64Array(W_weeks + 1);
     for (let w = 0; w < W_weeks; w++) Pvol[w + 1] = Pvol[w] + cW[w];
@@ -37432,7 +37533,7 @@ function _memCoreRun(input, onProgress) {
     const weekHas = new Uint8Array(W_weeks);
     if (hasTopic) {
       for (let w = 0; w < W_weeks; w++) {
-        const aD = w * 7, bD = Math.min(D, aD + 7);
+        const aD = w * BIN, bD = Math.min(D, aD + BIN);
         const wp = (w + 1) * vecDim, prevP = w * vecDim;
         for (let c = 0; c < vecDim; c++) Pvec[wp + c] = Pvec[prevP + c];
         let act = 0;
@@ -37571,7 +37672,7 @@ function _memCoreRun(input, onProgress) {
     if (cpsW.length > 9) cpsW = bestCuts(cpsW, 9, 6);
 
     // Day-level boundary refinement (±14 days around each weekly cut using exact daily vectors)
-    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * 7)), D];
+    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * BIN)), D];
     if (hasTopic && cpsW.length > 0) {
       const PdayV = new Float64Array((D + 1) * vecDim);
       const PdayA = new Int32Array(D + 1);

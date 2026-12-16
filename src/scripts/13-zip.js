@@ -136,6 +136,12 @@ function zipEntryBlob(e, { keep = true } = {}) {
   e._pending.then(() => { e._pending = null; }, () => { e._pending = null; });
   return e._pending;
 }
+/* A zip bomb: an entry that would unpack to over 1,000 times its stored size
+   (no export does — a chat's text packs about 5 : 1, photos and videos 1 : 1),
+   or to more than its own header says. The first is refused before anything is
+   unpacked, the second as soon as it passes its size: a 1 MB file that unpacks
+   to 1 GB ran the tab out of memory (test:fuzz zip:bomb-*). O(1) + O(bytes). */
+const ZIP_BOMB_RATIO = 1000, ZIP_BOMB_MIN = 16 * 1048576;
 async function _zipInflate(e) {
   if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
   if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
@@ -146,7 +152,21 @@ async function _zipInflate(e) {
   let data = raw;
   if (e.method === 8) {
     if (!deflateRawSupported()) throw new ZipError('noInflate');
-    data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    if (e.usize > ZIP_BOMB_MIN && e.usize > ZIP_BOMB_RATIO * Math.max(1, e.csize)) throw new ZipError('bomb', e.name);
+    let seen = 0, over = false;
+    const cap = new TransformStream({
+      transform(chunk, ctl) {
+        seen += chunk.byteLength;
+        if (seen > e.usize) { over = true; ctl.error(new Error('longer than its header says')); return; }
+        ctl.enqueue(chunk);
+      },
+    });
+    try {
+      data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(cap)).blob();
+    } catch (err) {
+      // Damaged deflate data reached the reader as "Failed to fetch" (English, any language).
+      throw new ZipError(over ? 'bomb' : 'corrupt', e.name + ': ' + (err && err.message));
+    }
   }
   const base = e.name.split('/').pop();
   return new Blob([data], { type: _mimeForFilename(base) });

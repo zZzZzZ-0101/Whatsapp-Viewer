@@ -353,7 +353,7 @@ async function searchKeptChats(query, opts = {}) {
       if (!blob || typeof blob.text !== 'function') continue;
       let txt = '';
       try { txt = await blob.text(); } catch (_) { continue; }
-      const lines = txt.split(/\r?\n/);
+      const lines = txt.split(/\r\n|\r|\n/);
       for (let i = 0; i < lines.length; i++) {
         if ((++scanned & 0x5FF) === 0) {
           await yieldToUI();

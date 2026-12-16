@@ -16,7 +16,9 @@ async function parseAndRender(text, filename) {
    leaks, reactions, replies. Sets state.dateFieldOrder / inferredDateOrder
    for this text. Returns { messages, mediaCount, dateOrder }. */
 async function parseChatText(text) {
-  const lines = text.split(/\r?\n/);
+  // A lone CR ends a line too (old Mac line ends; a file saved again by another
+  // tool): split only on LF, it was one line and nothing opened (test:fuzz eol:*).
+  const lines = text.split(/\r\n|\r|\n/);
   const totalLines = lines.length;
   const messages = [];
   const senderSet = new Set();
@@ -445,7 +447,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     return;
   }
   if (messages.length === 0) {
-    const sampleLines = text.split(/\r?\n/).slice(0, 20);
+    const sampleLines = text.split(/\r\n|\r|\n/, 20);
     // Build a hex preview of the first 64 bytes for encoding diagnosis
     const blob = new Blob([text.slice(0, 64)]);
     const buf = await blob.arrayBuffer();

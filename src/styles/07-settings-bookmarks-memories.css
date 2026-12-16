@@ -1496,6 +1496,8 @@
   }
   .mem-cal-y:first-of-type { padding-top: 0; }
   .mem-cal-y:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+  /* Years with no message between two that have some: one line (test:fuzz). */
+  .mem-cal-gap { padding: 10px 0 10px 58px; font-size: 13px; border-bottom: 1px solid var(--border-2); }
   .mem-cal-yn {
     width: 44px;
     flex-shrink: 0;

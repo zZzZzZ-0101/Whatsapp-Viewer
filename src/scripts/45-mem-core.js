@@ -2794,7 +2794,14 @@ function _memCoreRun(input, onProgress) {
   // ---- L5: Daily L3 Topic Vectors + Joint Volume & Topic Change-Point Chapters ----
   const chapters = [];
   function runL5Chapters() {
-    const dailyVecs = vecDim > 0 && D > 0 ? new Float32Array(D * vecDim) : null;
+    // Bounded in the calendar span (test:fuzz: a damaged date put one message in
+    // the year 202 and another in 3023 — 1M days: 256 MB of daily vectors and a
+    // PELT over 150k weeks, 156 s). Topic vectors only up to ~110 years of days
+    // (above that, chapters by volume); bins of 7 days up to ~100 years, wider
+    // above so there are never more than L5_MAX_BINS. Real chats: unchanged.
+    const L5_TOPIC_MAX_DAYS = 40000, L5_MAX_BINS = 5300;
+    const BIN = Math.max(7, Math.ceil(D / L5_MAX_BINS));
+    const dailyVecs = vecDim > 0 && D > 0 && D <= L5_TOPIC_MAX_DAYS ? new Float32Array(D * vecDim) : null;
     const dailyActive = new Uint8Array(Math.max(1, D));
     if (dailyVecs) {
       // IDF weight each vector-vocab word so topic nouns outweigh everyday verbs
@@ -2860,10 +2867,10 @@ function _memCoreRun(input, onProgress) {
     }
 
     // Joint Volume + Topic Chapters (weekly coarse OP + ±14-day exact day refinement)
-    const W_weeks = Math.ceil(D / 7);
+    const W_weeks = Math.ceil(D / BIN);
     if (!(W_weeks >= 16 && M >= 100 && daySaid && dayHid)) return;
     const cW = new Float64Array(W_weeks);
-    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / 7)] += daySaid[k];
+    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / BIN)] += daySaid[k];
     // Volume prefix sums + overdispersion phi
     const Pvol = new Float64Array(W_weeks + 1);
     for (let w = 0; w < W_weeks; w++) Pvol[w + 1] = Pvol[w] + cW[w];
@@ -2883,7 +2890,7 @@ function _memCoreRun(input, onProgress) {
     const weekHas = new Uint8Array(W_weeks);
     if (hasTopic) {
       for (let w = 0; w < W_weeks; w++) {
-        const aD = w * 7, bD = Math.min(D, aD + 7);
+        const aD = w * BIN, bD = Math.min(D, aD + BIN);
         const wp = (w + 1) * vecDim, prevP = w * vecDim;
         for (let c = 0; c < vecDim; c++) Pvec[wp + c] = Pvec[prevP + c];
         let act = 0;
@@ -3022,7 +3029,7 @@ function _memCoreRun(input, onProgress) {
     if (cpsW.length > 9) cpsW = bestCuts(cpsW, 9, 6);
 
     // Day-level boundary refinement (±14 days around each weekly cut using exact daily vectors)
-    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * 7)), D];
+    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * BIN)), D];
     if (hasTopic && cpsW.length > 0) {
       const PdayV = new Float64Array((D + 1) * vecDim);
       const PdayA = new Int32Array(D + 1);
