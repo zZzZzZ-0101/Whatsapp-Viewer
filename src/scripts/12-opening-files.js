@@ -478,6 +478,7 @@ function zipErrorMessage(e) {
   if (code === 'corrupt') return t('zip.corrupt');
   if (code === 'noInflate') return t('zip.noInflate');
   if (code === 'unsupported') return t('zip.unsupported');
+  if (code === 'bomb') return t('zip.bomb');
   return t('load.failed', { msg: (e && e.message) || String(e) });
 }
 
@@ -550,12 +551,41 @@ async function readTextWithEncoding(file) {
   if (b.indexOf(0) === -1) {
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { /* not UTF-8: try UTF-16 below */ }
   }
-  let le = 0, be = 0;
-  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i += 2) {
+  // UTF-16 only when most line breaks are byte pairs: a UTF-8 file with a stray
+  // zero byte after one line break (test:fuzz enc:nul-bytes-utf8) opened as
+  // UTF-16 — every line unreadable.
+  let le = 0, be = 0, nl = 0;
+  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i++) {
+    if (b[i] === 0x0A) nl++;
+    if (i & 1) continue;
     if (b[i] === 0x0A && b[i + 1] === 0) le++;
     else if (b[i] === 0 && b[i + 1] === 0x0A) be++;
   }
-  if (le || be) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
-  return new TextDecoder('utf-8').decode(buf);   // invalid bytes show as �, never a crash
+  if ((le || be) && 2 * (le + be) >= nl) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
+  return _legacyChinese(buf) || new TextDecoder('utf-8').decode(buf).replace(/\0/g, '');   // invalid bytes show as �, never a crash; zero bytes are nothing
+}
+/* A chat saved again in the old Chinese encodings (Windows Notepad "ANSI" on a
+   Chinese system writes GBK; Taiwan / Hong Kong, Big5) — never what WhatsApp
+   writes, but a file a reader may still hold: as UTF-8 its 上午 / 下午 times
+   are unreadable and nothing opens (test:fuzz enc:gbk, enc:big5). Only reached
+   when the bytes are neither UTF-8 nor UTF-16. Each candidate must decode with
+   no invalid byte, and the one whose Han characters are most often among the
+   commonest wins (≥ 15 % — wrong-codec text is rare characters). O(bytes). */
+const _COMMON_HAN = new Set('的一是不了人我在有他这這中大来來上个個们們为為子和你地出道也时時年得就那要下以生会會自着著去之过過家学學对對可她里裡后後小么麼心多天而能好都然没沒日起还還发發成事只作当當想看无無开開手用行方又如前本见見经經面同已老从從动動两兩长長知现現样樣分但身些与與高意进進把法此实實回理点點月明种種声聲全工己话話儿兒者向情正名定女问問几幾很最间間新什打便位因重被走电電第门門相次东東再真听聽气氣信关關吃谢謝爱愛吗嗎呢吧啊哦嗯哈今早晚睡饭飯喝午'.split(''));
+function _legacyChinese(buf) {
+  let best = null, bestShare = 0.15;
+  for (const enc of ['gb18030', 'big5']) {
+    let s;
+    try { s = new TextDecoder(enc, { fatal: true }).decode(buf); } catch (_) { continue; }   // a byte this codec cannot hold, or a codec this browser lacks
+    let han = 0, common = 0;
+    for (let i = 0, n = Math.min(s.length, 1 << 16); i < n; i++) {
+      const c = s.charCodeAt(i);
+      if (c < 0x3400 || c > 0x9FFF) continue;
+      han++;
+      if (_COMMON_HAN.has(s[i])) common++;
+    }
+    if (han >= 20 && common / han > bestShare) { best = s; bestShare = common / han; }
+  }
+  return best;
 }
 

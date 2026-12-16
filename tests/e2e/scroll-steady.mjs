@@ -22,6 +22,10 @@
      F4  zero network requests, no page errors
      F5  a photo seen before comes back at its own size: a rebuilt row's
          placeholder has the picture's height (it used to restart at 4:3)
+     F6  the chat changes width (This day, immersive, the window): the
+         message being read stays put
+     F7  a phone, scrolled with a finger: photos taking their size never
+         make the chat jump
 
    Usage: node tests/e2e/scroll-steady.mjs [--px 120]   (exit 1 on any failure)
    ============================================================ */
@@ -168,6 +172,94 @@ const f5 = await page.evaluate(() => {
   });
 });
 check('F5 a photo seen before comes back at its own size (no second jump)', f5.length >= 3 && f5.every(d => d <= 1), `height differences ${JSON.stringify(f5)} px`);
+// F6 (2026-12-16, R2): the chat gets narrower or wider — This day opens
+// beside it, immersive (F), the window is resized, a phone is turned — and
+// every row re-wraps. The message being read stays where it was on screen
+// (it used to move by up to 6,900 px: another part of the chat appeared).
+// At the newest message, the newest message stays at the bottom.
+{
+  const box = await page.locator('#chat-area').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 25; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(30); }
+  await settle(page, 800);
+  // The message being read: the one across the middle line (its text
+  // re-wraps downward, as a photo grows downward in keepReaderPlace).
+  const reading = () => page.evaluate(() => {
+    const ca = state.chatArea, r = ca.getBoundingClientRect(), y = r.top + ca.clientHeight / 2;
+    for (const row of ca.querySelectorAll('.msg-row[data-msg-idx]')) { const b = row.getBoundingClientRect(); if (b.height && b.bottom > y && b.top < r.bottom) return { idx: +row.dataset.msgIdx, top: b.top }; }
+    return null;
+  });
+  const topOf = idx => page.evaluate(i => { const el = state.messageEls[i]; return el && el.isConnected ? el.getBoundingClientRect().top : null; }, idx);
+  const drifts = {};
+  const step = async (label, fn) => {
+    const a = await reading();
+    await fn();
+    await settle(page, 500);
+    const t = a ? await topOf(a.idx) : null;
+    drifts[label] = t == null ? 'gone' : Math.round(t - a.top);
+  };
+  const blur = () => page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await step('This day open', () => page.click('#contact-info'));
+  await step('This day close', () => page.click('#contact-info'));
+  await step('immersive on', async () => { await blur(); await page.keyboard.press('f'); });
+  await step('immersive off', async () => { await blur(); await page.keyboard.press('f'); });
+  await step('window narrower', () => page.setViewportSize({ width: 1000, height: 860 }));
+  await step('window wider', () => page.setViewportSize({ width: 1280, height: 860 }));
+  check('F6 the chat changes width (This day, immersive, the window): the message being read stays put (≤ 2 px)', Object.values(drifts).every(d => typeof d === 'number' && Math.abs(d) <= 2), JSON.stringify(drifts));
+  await page.evaluate(() => { const ca = state.chatArea; ca.scrollTop = ca.scrollHeight; });
+  await page.click('#jump-btn').catch(() => {});
+  await settle(page, 800);
+  const atEnd = () => page.evaluate(() => { const ca = state.chatArea; return state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2; });
+  const ends = [await atEnd()];
+  await page.click('#contact-info'); await settle(page, 500); ends.push(await atEnd());
+  await page.click('#contact-info'); await settle(page, 500); ends.push(await atEnd());
+  check('F6 at the newest message: it stays at the bottom when This day opens and closes', ends.every(Boolean), JSON.stringify(ends));
+  const w6 = await windowState(page);
+  check('F6 render-window invariant after the width changes', w6.refOutside === 0 && w6.refMissingInside === 0 && w6.detachedInside === 0 && w6.visible > 0, JSON.stringify({ o: w6.refOutside, m: w6.refMissingInside, d: w6.detachedInside, v: w6.visible }));
+}
+// F7 (2026-12-16, R2b): on a phone, the chat scrolled with a finger. A photo above the
+// screen that takes its size while the finger (or its fling) moves the chat: the scroll
+// keepReaderPlace adds in the same task still showed as a jump of 90–190 px (layout
+// shift 0.06–0.16 per photo) — during a touch the scroll belongs to the compositor.
+// Real touch input (CDP), every layout shift of a chat row recorded, hadRecentInput or
+// not; nothing in the chat may move by itself by more than 8 px.
+{
+  // Its own browser: a phone flings (smooth scrolling on, unlike F1–F6's wheel).
+  const pbrowser = await chromium.launch();
+  const pctx = await pbrowser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  const pp = await pctx.newPage();
+  const perr = [];
+  pp.on('pageerror', e => perr.push(String(e.message || e)));
+  await pp.route('**/*', r => /^(file|blob|data):/.test(r.request().url()) ? r.continue() : r.abort());
+  await pp.addInitScript(() => {
+    window.__sh = [];
+    new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) {
+      const row = s.node && s.node.closest ? s.node.closest('.msg-row') : null;
+      if (row) window.__sh.push(Math.round(s.currentRect.y - s.previousRect.y));
+    } }).observe({ type: 'layout-shift' });
+  });
+  await pp.goto(pathToFileURL(VIEWER).href);
+  await pp.setInputFiles('#in-folder', DIR);
+  await waitForChat(pp, { timeout: 120000 });
+  await settle(pp, 1200);
+  const cdp = await pctx.newCDPSession(pp);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });    // a phone's CPU
+  await pp.evaluate(() => { window.__sh.length = 0; });
+  const b = await pp.locator('#chat-area').boundingBox(), c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  for (let i = 0; i < 20; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] });
+    for (let k = 1; k <= 8; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: c.x, y: c.y + 300 * k / 8 }] }); await pp.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await pp.waitForTimeout(120);
+  }
+  await settle(pp, 1000);
+  const moves = await pp.evaluate(() => window.__sh.filter(d => Math.abs(d) > 8));
+  const photos = await pp.evaluate(() => [...state.chatArea.querySelectorAll('.msg-row img')].filter(i => i.complete && i.naturalWidth > 1).length);
+  check('F7 phone, scrolled with a finger: photos take their size without the chat jumping (no row moves by itself > 8 px)', moves.length === 0 && photos > 0, JSON.stringify({ moves: moves.slice(0, 8), photosShown: photos }));
+  const w7 = await windowState(pp);
+  check('F7 render-window invariant after touch scrolling; no page errors', w7.refOutside === 0 && w7.refMissingInside === 0 && w7.detachedInside === 0 && w7.visible > 0 && perr.length === 0, JSON.stringify({ o: w7.refOutside, m: w7.refMissingInside, d: w7.detachedInside, v: w7.visible, errors: perr.slice(0, 2) }));
+  await pbrowser.close();
+}
 check('F4 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;

@@ -78,6 +78,23 @@
                                              the theme (its background, text
                                              ≥ 4.5 : 1 light and dark), a
                                              doodle per card drawn in
+                                         X24 what the 2026-12-15 walk-through
+                                             found on the pages: a count of one
+                                             said in the singular (1 message,
+                                             1 photo, on 1 day, used once), no
+                                             "about 0.0" for a silent chapter,
+                                             中文 逐月看 and 晚上8点, a bare link
+                                             never a month's moment, a photo
+                                             first message as "📷 Photo", no word
+                                             beside its own phrase on People, a
+                                             festival's name whole in its day,
+                                             a row's months said once
+                                         X25 the details a careful reader
+                                             notices (2026-12-16): durations in
+                                             中文, never "0 min", 10× not 10.0×,
+                                             a partial last year compared per
+                                             day, within 5 % is even, the hour
+                                             said one way, bars on one line
    Usage: node tests/e2e/memedges.mjs     (exit 1 on any failure)
    ============================================================ */
 import { openViewer, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
@@ -492,7 +509,10 @@ console.log('\nX20  hard text: spellings, laughs, families, not-words');
   check('X20 a forwarded text (60 × five words) counts once: none of its words is listed', !r.words.some(x => /covid|vaccine|booster|clinic/.test(x[0])), JSON.stringify(r.words.slice(0, 6)));
   check('X20 tmr, tmrw, tomorrow are one word (45), shown with its spellings', has(r.words, 'tomorrow', 45, ['tmr', 'tmrw']), JSON.stringify(row(r.words, 'tomorrow')));
   check('X20 thx, tks, tq are "thanks" (26); ty is "thank you"', has(r.words, 'thanks', 26, ['thx', 'tks', 'tq']) && has(r.sent, 'thank you', 14, ['ty']), JSON.stringify([row(r.words, 'thanks'), row(r.sent, 'thank you')]));
-  check('X20 謝謝 and 谢谢 are one word (20); 我愛你 / 我爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '我爱你', 15, ['我愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
+  // 我爱你 is 我 + 爱你 since 2026-12-15: a chat this small used to skip the word engine (the
+  // browser's cut kept 我爱你 whole); with the dictionary it is cut like every chat, and a pronoun
+  // is a word of its own (我知道 → 我 + 知道, Lai 2026-12-15). The folding is what is checked.
+  check('X20 謝謝 and 谢谢 are one word (20); 愛你 / 爱你 one (15)', has(r.words, '谢谢', 20, ['謝謝']) && has(r.words, '爱你', 15, ['愛你']), JSON.stringify(r.words.filter(x => /[谢謝爱愛]/.test(x[0]))));
   check('X20 cafe / café, cats / cat, definately / defo are one word each', has(r.words, 'café', 10, ['cafe']) && has(r.words, 'cat', 16, ['cats']) && has(r.words, 'definitely', 16, ['definately', 'defo']), JSON.stringify([row(r.words, 'café'), row(r.words, 'cat'), row(r.words, 'definitely')]));
   const apartPairs = await page.evaluate(() => { const R = _mem.wsRaw, k = w => R.up[R.ids.get(w)]; return [['cat', 'cut'], ['new', 'news'], ['bad', 'bed'], ['though', 'through'], ['you', 'your'], ['us', 'you']].map(([a, b]) => [a, b, R.ids.has(a) && R.ids.has(b) && k(a) !== k(b)]); });
   check('X20 never one word: cat / cut, new / news, bad / bed, though / through, you / your, us / you', apartPairs.every(x => x[2]), JSON.stringify(apartPairs));
@@ -558,7 +578,8 @@ console.log('\nX21  Chinese and English, with extra care');
   check('X21 the chat\'s own word 阿胖 (no dictionary has it) is a word (18), not a phrase', has(r.words, '阿胖', 18) && !row(r.phrases, '阿胖'), JSON.stringify([row(r.words, '阿胖'), r.phrases.map(x => x[0])]));
   check('X21 冇问题 is 没问题 (10); dbq is 对不起 (8); 謝謝 is 谢谢 (10)', has(r.words, '没问题', 10, ['冇问题']) && has(r.words, '对不起', 8, ['dbq']) && has(r.words, '谢谢', 10, ['謝謝']), JSON.stringify([row(r.words, '没问题'), row(r.words, '对不起'), row(r.words, '谢谢')]));
   check('X21 laughs: 哈哈 6, ｈａｈａ 4, 噗 4, 嘿嘿 6 = 20; 555, 呜呜 and huhu are crying, not laughs', r.laughs.n === 20 && !r.laughs.top.some(x => /555|呜|huhu/.test(x[0])), `${r.laughs.n} ${JSON.stringify(r.laughs.top)}`);
-  check('X21 full-width ｏｋ is ok (a little word, not listed); "busy" is found inside Chinese (14)', !r.words.some(x => /ｏｋ|^ok$/.test(x[0])) && has(r.words, 'busy', 14), JSON.stringify(r.words.slice(0, 12)));
+  // 2026-12-14 (Lai, Q4): only grammar words leave What you say most, so ok is listed now
+  check('X21 full-width ｏｋ is ok (6, listed: not grammar); "busy" is found inside Chinese (14)', !r.words.some(x => /ｏｋ/.test(x[0])) && has(r.words, 'ok', 6) && has(r.words, 'busy', 14), JSON.stringify(r.words.slice(0, 12)));
   check('X21 666 and 66666 are one word, 666 (8), and never "stretched"', has(r.words, '666', 8) && !r.stretched.some(x => /6/.test(x[0])), JSON.stringify([row(r.words, '666'), r.stretched]));
   check('X21 yyds is a word; 3点 and 50块 are not', has(r.words, 'yyds', 6) && !r.words.some(x => /^(?:3|50|点|块)$/.test(x[0])), JSON.stringify(r.words.map(x => x[0])));
   check('X21 Manglish: walau / wah lau one word (12), tapau / dabao one (10); gtg is "got to go" (10)', has(r.words, 'walau', 12, ['wah lau']) && has(r.words, 'tapau', 10, ['dabao']) && has(r.sent, 'got to go', 10, ['gtg']), JSON.stringify([row(r.words, 'walau'), row(r.words, 'tapau'), row(r.sent, 'got to go')]));
@@ -727,6 +748,277 @@ console.log('\nX23  motion, and the year in the app\'s own colours');
   });
   check('X23 a theme tile grows the new look as a circle, then the setting is the new one and nothing is left', th.during && th.theme === 'dark' && th.after === false, JSON.stringify(th));
   check('X23 no page error', v.errors.length === 0, v.errors.join(' | '));
+  await v.browser.close();
+}
+
+/* ---------------------------------------------------------------- X24 */
+console.log('\nX24  what the 2026-12-15 walk found on the pages (counts of one, Chinese wording, moments, People)');
+{
+  // Every text a reader can meet on the Memories pages and in every Year in review card.
+  const allText = page => page.evaluate(async () => {
+    const out = [];
+    const pages = (() => { openAnalytics('today'); return [...document.querySelectorAll('#mem-nav [data-mem-page]')].map(b => b.dataset.memPage); })();
+    for (const p of pages) {
+      openAnalytics(p);
+      for (let i = 0; i < 400 && (document.getElementById('an-body').dataset.page !== p || document.getElementById('mem-progress')); i++) await new Promise(r => setTimeout(r, 25));
+      if (p === 'numbers') await wordStats();
+      await new Promise(r => setTimeout(r, 120));
+      out.push(document.getElementById('an-body').innerText);
+    }
+    for (const y of memReviewYears()) {
+      yrOpen(y);
+      if (!_yr.el) continue;
+      for (let i = 0; i < _yr.cards.length; i++) { yrShow(i); out.push(document.getElementById('yr-card').innerText); }
+      yrClose(true);
+    }
+    closeAnalytics();
+    return out.join('\n');
+  });
+  const ONE = /(?:^|[^\d,.])1 (?:messages|photos|days|calls|times)\b|\bon 1 days\b|used 1 times/;
+  // a. One message: no "1 messages", "on 1 days", "1 photos" anywhere.
+  {
+    const v = await openChat([L(at(2026, 3, 1), 'Ana', 'hello there')]);
+    const txt = await allText(v.page);
+    const m = txt.match(ONE);
+    check('X24 one message: a count of one is never plural ("1 messages", "on 1 days")', !m, m ? txt.slice(Math.max(0, m.index - 60), m.index + 40) : '');
+    await v.browser.close();
+  }
+  // b. One photo in a year, one emoji used once, a person who wrote once.
+  {
+    const media = ['00000001-PHOTO-2025-06-07-09-00-00.jpg'];
+    const lines = [];
+    for (let k = 0; k < 30; k++) lines.push(L(at(2025, 6, 7 + (k % 3), 9 + (k % 8), k), k % 2 ? 'Ana' : 'Ben', ['see you at the park', 'bring the blue blanket', 'the picnic was lovely', 'thanks for coming'][k % 4]));
+    lines.push(L(at(2025, 6, 8, 18), 'Ana', `‎<attached: ${media[0]}>`));
+    lines.push(L(at(2025, 6, 9, 21), 'Ben', 'good night 🌙'));
+    lines.push(L(at(2025, 6, 9, 22), 'Cy', 'hi all'));
+    const v = await openChat(lines, { media });
+    const txt = await allText(v.page);
+    const m = txt.match(ONE);
+    check('X24 one photo, one emoji, one message from a person: said in the singular', !m, m ? txt.slice(Math.max(0, m.index - 60), m.index + 40) : '');
+    const yearSub = await v.page.evaluate(async () => { openAnalytics('story'); await new Promise(r => setTimeout(r, 300)); const e = document.querySelector('.mem-year-head .mem-dim'); const s = e ? e.innerText : ''; closeAnalytics(); return s; });
+    check('X24 the Story year line says "1 photo"', /\b1 photo\b/.test(yearSub) && !/\b1 photos\b/.test(yearSub), yearSub);
+    await v.browser.close();
+  }
+  // c. A chapter with no day of talk says no rate ("about 0.0 messages"), a rate of one is singular.
+  {
+    const v = await openChat(Array.from({ length: 60 }, (_, k) => L(at(2025, 1 + Math.floor(k / 20), 1 + (k % 20), 10), k % 2 ? 'Ana' : 'Ben', 'how was your day')));
+    const r = await v.page.evaluate(() => {
+      const was = window.memChapters;
+      const base = { from: memModel().d0, to: memModel().d0 + 20, words: [], firstDay: -1, gap: 77, rhythm: 'quiet' };
+      window.memChapters = () => [Object.assign({}, base, { perDay: 0 }), Object.assign({}, base, { perDay: 1.2 }), Object.assign({}, base, { perDay: 6 })];
+      let h = '';
+      try { h = memChaptersHTML(); } finally { window.memChapters = was; }
+      const d = document.createElement('div'); d.innerHTML = h;
+      return [...d.querySelectorAll('.mem-chap')].map(li => li.innerText.replace(/\s+/g, ' '));
+    });
+    check('X24 a silent chapter shows no "0.0 messages"; a rate of one reads "1 message"', r.length === 3 && !/0\.0/.test(r[0]) && /\b1 message on\b/.test(r[1]) && /\b6 messages on\b/.test(r[2]), JSON.stringify(r));
+    await v.browser.close();
+  }
+  // d. Chinese: the month card's eyebrow and the hour read as Chinese is spoken.
+  {
+    const lines = [];
+    for (let k = 0; k < 120; k++) lines.push(L(at(2024, 1 + (k % 6), 1 + (k % 27), k % 5 ? 20 : 9, k % 59), k % 2 ? '美玲' : '小明', ['今天好累啊', '晚上吃什么', '明天见啦', '我到家了'][k % 4]));
+    const v = await openChat(lines);
+    const r = await v.page.evaluate(() => {
+      closeAnalytics(); setLanguage('zh');
+      yrOpen(2024);
+      const out = [];
+      for (let i = 0; i < _yr.cards.length; i++) { yrShow(i); out.push(document.getElementById('yr-card').innerText.replace(/\s+/g, ' ')); }
+      yrClose(true);
+      const hours = Array.from({ length: 24 }, (_, h) => _yrHour(h));
+      setLanguage('en');
+      const en = [0, 8, 12, 20].map(h => _yrHour(h));
+      return { cards: out.join(' | '), hours, en };
+    });
+    check('X24 中文: no "一月一月"; the busiest hour reads 晚上8点', !/一月一月/.test(r.cards) && /晚上8点是你们的时间/.test(r.cards), r.cards.slice(0, 400));
+    check('X24 中文 hours read 凌晨 / 早上 / 上午 / 中午 / 下午 / 晚上 … 点, English as before', r.hours.every(h => /^(凌晨|早上|上午|中午|下午|晚上)\d{1,2}点$/.test(h)) && r.hours[0] === '凌晨12点' && r.hours[13] === '下午1点' && r.en.join(',') === '12 AM,8 AM,12 PM,8 PM', JSON.stringify(r.hours) + ' ' + JSON.stringify(r.en));
+    await v.browser.close();
+  }
+  // e. A month whose longest line is a bare link: the link is never its moment.
+  {
+    const lines = [];
+    for (let d = 1; d <= 28; d++) for (let k = 0; k < (d === 14 ? 12 : 3); k++) lines.push(L(at(2024, 3, d, 10 + k), k % 2 ? 'Ana' : 'Ben', k === 0 ? 'https://example.com/a/very/long/link/that/nobody/remembers/335' : ['we should go hiking again soon', 'the cafe near the river was nice', 'did you feed the cat this morning'][k % 3]));
+    const v = await openChat(lines);
+    const r = await v.page.evaluate(async () => {
+      const m = memModel();
+      const link = state.messages.findIndex(x => /^https?:/.test(x.text || ''));
+      openAnalytics('story');
+      await new Promise(r => setTimeout(r, 300));
+      const story = document.getElementById('an-body').innerText;
+      closeAnalytics();
+      const pools = m.years.flatMap(y => y.months).flatMap(mon => mon.quotePool.concat(mon.quoteIdx >= 0 ? [mon.quoteIdx] : []));
+      return { quotable: m.quotable(link), inPool: pools.some(i => /^https?:/.test(state.messages[i].text || '')), linkOnStory: /example\.com/.test(story) };
+    });
+    check('X24 a bare link is never a month\'s moment (Story)', r.quotable === false && !r.inPool && !r.linkOnStory, JSON.stringify(r));
+    await v.browser.close();
+  }
+  // f. People: a first message that is a photo reads "📷 Photo", not its file name; a person's
+  //    chips never list a word beside its own phrase; the lunar festival fits its calendar cell.
+  {
+    const media = ['00000001-PHOTO-2024-09-01-09-00-00.jpg'];
+    const lines = [L(at(2024, 9, 1, 9), 'Cy', `‎<attached: ${media[0]}>`)];
+    for (let k = 0; k < 240; k++) {
+      const who = ['Ana', 'Ben', 'Cy'][k % 3];
+      const say = who === 'Ana' ? ['good morning everyone', 'good morning!', 'good morning, coffee?', 'lunch at noon?'][k % 4] : who === 'Ben' ? ['check this out', 'check this one', 'the train is late again', 'ok see you'][k % 4] : ['中秋快乐', '月饼好吃', 'see you all tonight', 'running late'][k % 4];
+      lines.push(L(at(2024, 9, 1 + (k % 28), 10 + (k % 10), k % 59), who, say));
+    }
+    const v = await openChat(lines, { media, viewport: { width: 1280, height: 800 } });
+    const r = await v.page.evaluate(async () => {
+      openAnalytics('people');
+      for (let i = 0; i < 200 && (!memWordsReady() || document.getElementById('an-body').dataset.page !== 'people'); i++) await new Promise(r => setTimeout(r, 50));
+      openAnalytics('people');
+      await new Promise(r => setTimeout(r, 200));
+      const firsts = [...document.querySelectorAll('.mem-person-first')].map(e => e.innerText.replace(/\s+/g, ' '));
+      const chips = [...document.querySelectorAll('.mem-person')].map(c => [...c.querySelectorAll('.mem-chip')].map(b => b.innerText.trim()));
+      const inside = (a, b) => a !== b && (' ' + b.toLowerCase() + ' ').includes(' ' + a.toLowerCase() + ' ');
+      const dup = chips.flatMap(cs => cs.filter(a => !/\s/.test(a) && cs.some(b => inside(a, b))));
+      // Days, September 2024: the Mid-Autumn Festival (17 Sep) in its cell.
+      _mem.peekDay = _memDayNo(2024, 8, 17);
+      openAnalytics('days');
+      await new Promise(r => setTimeout(r, 300));
+      const f = [...document.querySelectorAll('.mem-mcal-f')].map(e => ({ t: e.innerText, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 }));
+      closeAnalytics();
+      return { firsts, chips, dup, f };
+    });
+    check('X24 People: a first message that is a photo reads "📷 Photo", not a file name', r.firsts.length === 3 && r.firsts.some(x => /📷 Photo/.test(x)) && !r.firsts.some(x => /\.jpg|PHOTO-/.test(x)), JSON.stringify(r.firsts));
+    check('X24 People: a word is not a chip beside its own phrase (morning · good morning)', r.dup.length === 0, JSON.stringify(r.chips));
+    check('X24 Days: the festival\'s name fits its calendar cell at 1280 px (Mid-Autumn)', r.f.length >= 1 && r.f.every(x => !x.cut), JSON.stringify(r.f));
+    await v.browser.close();
+  }
+  // g. Our words: a row says its months once ("98 times · 32 months", not again in its why).
+  {
+    const lines = [];
+    for (let mo = 0; mo < 18; mo++) for (let k = 0; k < 12; k++) lines.push(L(at(2023, 1 + mo, 1 + k * 2, 21, k), (k + mo) % 2 ? 'Ana' : 'Ben', ['dont worry about it', 'so tired today', 'see you at the blue door', 'what is for dinner', 'running late sorry', 'call me when you land'][k % 6]));
+    const v = await openChat(lines);
+    const r = await v.page.evaluate(async () => {
+      await memWords();
+      openAnalytics('words');
+      await new Promise(r => setTimeout(r, 300));
+      const rows = [...document.querySelectorAll('.mem-wl-2 .mem-wrow')].map(e => ({ stat: (e.querySelector('.mem-wstat') || {}).innerText || '', why: (e.querySelector('.mem-why') || {}).innerText || '' }));
+      closeAnalytics();
+      return rows;
+    });
+    check('X24 Our words: a row states its months once', r.length > 0 && r.every(x => !(/months/.test(x.stat) && /said in \d+ months/.test(x.why))), JSON.stringify(r.slice(0, 4)));
+    await v.browser.close();
+  }
+}
+
+/* ---------------------------------------------------------------- X25 */
+console.log('\nX25  the details a careful reader notices (2026-12-16 refine: durations, ratios, last year, ties, bars, the hour)');
+{
+  // Two people, 15 months (Oct 2023 – Dec 2024), three messages every evening: Ben at 20:00, Ana an hour later,
+  // Ben 61 minutes after her. 2023 is only Oct – Dec in this chat; every day has the same three messages.
+  const lines = [];
+  for (let d = new Date(2023, 9, 1); d <= new Date(2024, 11, 31); d.setDate(d.getDate() + 1)) {
+    const y = d.getFullYear(), mo = d.getMonth() + 1, dd = d.getDate();
+    lines.push(L(at(y, mo, dd, 20, 0), 'Ben', 'pizza tonight?'));
+    lines.push(L(at(y, mo, dd, 21, 0), 'Ana', 'extraordinarily good pizza'));
+    lines.push(L(at(y, mo, dd, 22, 1), 'Ben', 'ok 咖啡 tomorrow'));
+  }
+  const v = await openChat(lines, { clock: new Date(2025, 0, 20, 10) });
+  const page = v.page;
+  // a. Durations read in the reader's language; "0 min" is never said; 59.5 minutes is never "60 min".
+  const dur = await page.evaluate(() => {
+    const H = 3600e3, M = 60e3, out = {};
+    setLanguage('en');
+    out.en = [humaniseDuration(2 * H + 5 * M), humaniseDuration(83 * H), _stHours(6 * 3600), _stHours(3599), _stHours(2 * 3600 + 7 * 60)];
+    setLanguage('zh');
+    out.zh = [humaniseDuration(2 * H + 5 * M), humaniseDuration(83 * H), humaniseDuration(45 * M), humaniseDuration(30e3), _stHours(6 * 3600), _stHours(3599)];
+    setLanguage('en');
+    return out;
+  });
+  check('X25 English durations as before ("2h 5m", "3d 11h"); "6 h", never "6 h 0 min" or "60 min"',
+    JSON.stringify(dur.en) === JSON.stringify(['2h 5m', '3d 11h', '6 h', '1 h', '2 h 7 min']), JSON.stringify(dur.en));
+  check('X25 中文 durations in Chinese (2 小时 5 分钟, 3 天 11 小时, 45 分钟, 30 秒, 6 小时)',
+    JSON.stringify(dur.zh) === JSON.stringify(['2 小时 5 分钟', '3 天 11 小时', '45 分钟', '30 秒', '6 小时', '1 小时']), JSON.stringify(dur.zh));
+  // b. A day 9.97 times a usual day reads "10×", never "10.0×" (and 11.4 → 11, 9.7 → 9.7).
+  const times = await page.evaluate(() => {
+    const d = memModel().d0 + 30;
+    const chip = memBurstChip({ from: d, to: d, msgs: 70, ratio: 9.97, topics: [] }, false);
+    const el = document.createElement('div'); el.innerHTML = chip;
+    return { chip: el.innerText, f: typeof memTimes === 'function' ? [memTimes(9.97), memTimes(9.7), memTimes(11.4), memTimes(10)] : ['no memTimes'] };
+  });
+  check('X25 a ratio of 9.97 reads 10×, not 10.0× (9.7 stays 9.7; 11.4 → 11)', /\b10×/.test(times.chip) && !/10\.0/.test(times.chip) && times.f.join(',') === '10,9.7,11,10', JSON.stringify(times));
+  // c. Compared with last year, when last year is only three months of this chat: per day, not +298%.
+  const vs = await page.evaluate(() => {
+    const out = {};
+    for (const l of ['en', 'zh']) {
+      setLanguage(l);
+      yrOpen(2024);
+      const k = _yr.kinds.indexOf('vs');
+      out[l] = k >= 0 ? (yrShow(k), document.getElementById('yr-card').innerText.replace(/\s+/g, ' ')) : '(no card)';
+      yrClose(true);
+    }
+    setLanguage('en');
+    return out;
+  });
+  check('X25 last year was a partial year: compared per day ("about as many messages a day"), not +298 %',
+    /about as many messages a day/.test(vs.en) && !/298/.test(vs.en) && /only 92 days/.test(vs.en), vs.en);
+  check('X25 中文: 平均每天的消息差不多, and 2023 年只有 92 天', /平均每天的消息差不多/.test(vs.zh) && /2023 年在这个聊天里只有 92 天/.test(vs.zh) && !/298/.test(vs.zh), vs.zh);
+  // d. You two: 60 vs 61 minutes is not "replied faster" — within 5 % it is even.
+  const two = await page.evaluate(() => {
+    yrOpen(2024);
+    const k = _yr.kinds.indexOf('two');
+    const rows = k >= 0 ? (yrShow(k), [...document.querySelectorAll('#yr-card .yr-facts li')].map(li => li.innerText.replace(/\s+/g, ' '))) : [];
+    yrClose(true);
+    return rows;
+  });
+  const fast = two.find(r => /Replied faster/.test(r)) || '';
+  check('X25 You two: replies 1 h vs 1 h 1 min are even, not a win', /Even/.test(fast) && /1h/.test(fast), JSON.stringify(two));
+  // e. The favourite hour reads the same on Numbers as in the year (8 PM / 晚上8点), not 20:00.
+  const hour = await page.evaluate(async () => {
+    const out = {};
+    for (const l of ['en', 'zh']) {
+      setLanguage(l);
+      openAnalytics('numbers');
+      const done = () => { const b = document.getElementById('an-body'); return b.dataset.page === 'numbers' && !document.getElementById('mem-progress') && b.querySelector('.st-facts') && (l === 'zh' ? /条消息/ : /messages/).test(b.innerText); };
+      for (let i = 0; i < 400 && !done(); i++) await new Promise(r => setTimeout(r, 25));
+      await new Promise(r => setTimeout(r, 150));
+      out[l] = document.getElementById('an-body').innerText;
+      closeAnalytics();
+    }
+    setLanguage('en');
+    return out;
+  });
+  check('X25 Numbers says the favourite hour as the year does: "8 PM", "晚上8点" (not 20:00)',
+    /\b8 PM\b/.test(hour.en) && /晚上8点/.test(hour.zh) && !/\b20:00\b/.test(hour.en + hour.zh), (hour.en.match(/.{0,40}\n.{0,20}favourite hour.{0,30}/) || [''])[0]);
+  check('X25 中文 Numbers: no "1h 1m", and 文本（…%）with full-width brackets', !/\b\d+[hdm]\b/.test(hour.zh) && /文本（\d+%）/.test(hour.zh) && !/文本 \(/.test(hour.zh),
+    (hour.zh.match(/.{0,12}\d+[hdm]\b.{0,12}/) || hour.zh.match(/文本.{0,8}/) || [''])[0]);
+  // f. Most said: every bar starts where the others in its column start, whatever the word's length.
+  const bars = await page.evaluate(async () => {
+    await wordStats();
+    openAnalytics('numbers');
+    for (let i = 0; i < 200 && !document.querySelector('#st-say .st-say-body'); i++) await new Promise(r => setTimeout(r, 25));
+    const cols = new Map();
+    for (const li of document.querySelectorAll('#st-say .st-say-body > .st-rank > li')) {
+      const b = li.querySelector('.st-bar'); if (!b) continue;
+      const lr = li.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const key = Math.round(lr.left);
+      if (!cols.has(key)) cols.set(key, []);
+      cols.get(key).push({ w: li.querySelector('.mem-phrase').innerText.split('\n')[0], x: Math.round(br.left - lr.left) });
+    }
+    closeAnalytics();
+    return [...cols.values()];
+  });
+  const ragged = bars.filter(c => c.length > 1 && Math.max(...c.map(r => r.x)) - Math.min(...c.map(r => r.x)) > 1);
+  check('X25 Most said: the bars in a column start at one line (short and long words alike)', bars.length && bars.some(c => c.length > 1) && !ragged.length, JSON.stringify(bars));
+  // g. A calendar day's name for a screen reader joins date and count with the language's
+  //    own colon (中文 2024年3月5日周二：10 条消息), as the rest of the page does.
+  const cal = await page.evaluate(async () => {
+    const out = {};
+    for (const l of ['en', 'zh']) {
+      setLanguage(l);
+      openAnalytics('days');
+      for (let i = 0; i < 400 && !document.querySelector('#an-body rect[data-mem-peek]'); i++) await new Promise(r => setTimeout(r, 25));
+      out[l] = (document.querySelector('#an-body rect[data-mem-peek]') || {}).ariaLabel || '';
+      closeAnalytics();
+    }
+    setLanguage('en');
+    return out;
+  });
+  check('X25 a calendar day reads "date: N messages" in English and "日期：N 条消息" in 中文 (full-width colon)',
+    /\d: \d/.test(cal.en) && /日[^：:]*：\d/.test(cal.zh) && !/: /.test(cal.zh), JSON.stringify(cal));
+  check('X25 no page error', v.errors.length === 0, v.errors.join(' | '));
   await v.browser.close();
 }
 

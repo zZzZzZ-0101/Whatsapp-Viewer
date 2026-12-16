@@ -16,7 +16,9 @@ async function parseAndRender(text, filename) {
    leaks, reactions, replies. Sets state.dateFieldOrder / inferredDateOrder
    for this text. Returns { messages, mediaCount, dateOrder }. */
 async function parseChatText(text) {
-  const lines = text.split(/\r?\n/);
+  // A lone CR ends a line too (old Mac line ends; a file saved again by another
+  // tool): split only on LF, it was one line and nothing opened (test:fuzz eol:*).
+  const lines = text.split(/\r\n|\r|\n/);
   const totalLines = lines.length;
   const messages = [];
   const senderSet = new Set();
@@ -57,8 +59,12 @@ async function parseChatText(text) {
         // catches the "group name leaked as sender" case structurally,
         // and the no-colon RE_IOS_SYS branch already catches LRM-only lines
         // that don't have a "Name:" colon.)
+        // iOS marks its own lines: U+200E right after "Name: " (2026-12-15, B7).
+        const colon = raw.indexOf(': ');
+        const bodyMarked = colon >= 0 && /^[\u200e\u200f]/.test(raw.slice(colon + 2));
         const looksSystem = !att && !isMediaOmitted && !lk &&
-                            (looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body));
+                            (looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body) ||
+                             (bodyMarked && looksLikeMemberAction(body)));
         if (lk && NOTICE_KINDS.has(lk.kind)) {
           // A notice WhatsApp attributed to a name (iOS does this for the
           // business / security / encryption lines). It's not something that
@@ -71,7 +77,7 @@ async function parseChatText(text) {
         } else if (looksSystem) {
           // Re-attach the original sender prefix so the text reads as
           // "Alice created group …" rather than just "created group …".
-          const reattachSender = sender && !senderSet.has(sender);
+          const reattachSender = sender && !senderSet.has(sender) && !memberActionNamesActor(body.trim());
           current = {
             date: m[1], time: m[2], sender: null,
             text: reattachSender ? `${sender} ${body.trim()}` : body.trim(),
@@ -178,7 +184,15 @@ async function parseChatText(text) {
   }
   state.diagnostics = { demotedSenders: [] };
   for (const [sender, idxs] of senderMsgsMap) {
-    if (idxs.length > 2) continue;                // active sender — leave alone
+    // A "sender" with more lines is a person — unless every line is a member event
+    // ("Cy Ong left" …): then it is the group's name in an export without marks (B7).
+    if (idxs.length > 2) {
+      const allEvents = idxs.every(i => {
+        const m = messages[i], b = (m.text || '').trim();
+        return !m.attachment && !m.attachmentMissing && !!b && memberActionByName(b);
+      });
+      if (!allEvents) continue;                   // active sender — leave alone
+    }
     const allLookSystem = idxs.every(i => {
       const m = messages[i];
       // A real attachment (even with no text caption) is NOT a system signal.
@@ -187,7 +201,7 @@ async function parseChatText(text) {
       // An empty body with NO attachment is suspicious. Combined with the
       // ≤2 message bar, this catches the actual "class comm matters only"
       // pattern where the leak appears as zero-body or system-shape body.
-      return !body || looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body);
+      return !body || looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body) || memberActionByName(body);
     });
     if (!allLookSystem) continue;
     // Demote
@@ -195,7 +209,7 @@ async function parseChatText(text) {
       const m = messages[i];
       m._wasSender = sender;
       const body = (m.text || '').trim();
-      m.text = body ? `${sender} ${body}` : sender;
+      m.text = body ? (memberActionByName(body) ? body : `${sender} ${body}`) : sender;
       m.sender = null;
       m.isSystem = true;
       m.kind = 'system';
@@ -433,7 +447,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     return;
   }
   if (messages.length === 0) {
-    const sampleLines = text.split(/\r?\n/).slice(0, 20);
+    const sampleLines = text.split(/\r\n|\r|\n/, 20);
     // Build a hex preview of the first 64 bytes for encoding diagnosis
     const blob = new Blob([text.slice(0, 64)]);
     const buf = await blob.arrayBuffer();

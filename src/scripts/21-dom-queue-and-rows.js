@@ -444,6 +444,39 @@ function shownNeighbour(idx, dir) {
   return j;
 }
 let _chatWidthObserver = null;
+/* The reader's place across a change of width (2026-12-16): This day opening
+   beside the chat, immersive (F), the window resized, a phone turned — every
+   row re-wraps and, with overflow-anchor off, the message being read moved by
+   up to 6,900 px (another part of the chat appeared; test:steady F6).
+   markReaderPlace runs with "where am I" (each scroll frame, after each DOM
+   op): the row at the middle line, by binary search over the sorted row tops
+   it has just refreshed — O(log n). restoreReaderPlace runs in the
+   ResizeObserver callback, after layout and before paint: two layout reads,
+   one scroll — the change never shows. At the newest message the newest
+   message stays at the bottom. A drag or a jump in flight owns the scroll. */
+let _readerMark = null;
+function markReaderPlace() {
+  const ca = state.chatArea, list = messageTopCache.list;
+  _readerMark = null;
+  if (!ca || !list || !list.length || messageTopCache.dirty) return;
+  const line = ca.scrollTop + ca.clientHeight / 2;
+  let lo = 0, hi = list.length - 1, k = 0;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].top <= line) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+  const end = state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
+  _readerMark = { idx: list[k].idx, top: list[k].top, end, at: ca.getBoundingClientRect().top };
+}
+function restoreReaderPlace(ca) {
+  const m = _readerMark;
+  if (!m) return;
+  if (_scrubbingActive || domOpInflight) { _readerMark = null; return; }
+  if (m.end) { ca.scrollTop = ca.scrollHeight; return; }
+  const el = state.messageEls[m.idx];
+  if (!el || !el.isConnected || el.offsetParent !== ca) return;
+  // The chat itself may move on screen too (immersive hides the header).
+  const top = el.offsetTop, at = ca.getBoundingClientRect().top, d = (top - m.top) + (at - m.at);
+  m.top = top; m.at = at;
+  if (d) ca.scrollTop += d;
+}
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -468,6 +501,7 @@ async function renderAllMessages() {
     _chatWidthObserver = new ResizeObserver(entries => {
       const w = Math.round(entries[0].contentRect.width);
       if (w === lastW) return;
+      if (lastW >= 0 && state.chatArea === chatArea) restoreReaderPlace(chatArea);
       lastW = w;
       requestAnimationFrame(() => {
         if (state.chatArea !== chatArea) return;

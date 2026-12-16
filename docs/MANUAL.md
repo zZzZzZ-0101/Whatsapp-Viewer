@@ -86,7 +86,10 @@ with one click, the viewer keeps the chat's text — the export's `.txt` file,
 exactly as it is, **never its photos, videos or files** — in a separate place
 on this device. It is **never in a backup** and never sent anywhere. Removing
 the chat from the list (✕) removes its text too; what you saved (names,
-bookmarks, notes) stays. Settings → Your data shows how many chats are kept
+bookmarks, notes) stays. With the text it keeps a count of how many messages
+hold each of the chat's words and phrases (no messages, a few hundred KB at
+most): **Our words** compares a chat with your other kept chats through these
+counts, and they go with the text (✕). Settings → Your data shows how many chats are kept
 and has **Keep chat text on this device** (on by default; turned off, new
 chats are not kept and the list asks for their export again).
 
@@ -633,8 +636,11 @@ anywhere else on the card goes to the message.
   emoji, the busiest day, the longest run of days in a row, **the way you
   talk** (night owls, early birds, quick repliers, storytellers… — each with
   the number that earned it), the day that mattered most, **you two** (who
-  starts conversations, who replies faster, who writes longer; a tie says
-  "Even"), photos, the year beside the one before, the last message, and
+  starts conversations, who replies faster, who writes longer; a tie — or
+  less than 5 % between you — says "Even"), photos, the year beside the one
+  before (per day when the chat covers only part of either year — it began
+  in October, or the year is not over — and it says which year is short),
+  the last message, and
   the whole year **on one page** — **Save picture** makes a 1080 × 1350
   image of it on your device. The year wears your theme — its background,
   its cards, your accent where Memories uses it — with your panda or pig and
@@ -648,8 +654,15 @@ anywhere else on the card goes to the message.
 - **Our words** — phrases that keep coming back (ranked against everyday
   English and Chinese so your own phrases and nicknames rise above generic
   small talk), the words of each year, and what each person says more than
-  anyone. Each phrase explains why it is listed (e.g. how much more often you
-  say it than everyday speech, across how many months). In bilingual chats,
+  anyone. Everyday language is known word by word, not phrase by phrase, so
+  when your other chats are kept on this device (with other people, about a
+  thousand messages in all), the phrases are also compared with those: what
+  you say everywhere ("on my way", 我先走了) is left out, and a line under the
+  list says how many chats it was compared with. Each phrase explains why it is
+  listed, and only with what was counted: "hardly ever in your other chats",
+  "3.2× more than in your other chats", who says it most; a word "4.5× more
+  than everyday English" (never above 100× — past that, "over 100×"), or "not
+  among the 5,000 commonest English words". In bilingual chats,
   **All / 中文 / English** pills let you read both languages balanced together
   or one at a time. Worked out off the main thread on your device. Click one
   to search for it; **✕** removes it immediately from every Memories view.
@@ -671,9 +684,17 @@ anywhere else on the card goes to the message.
   **What you say most** shares the same offline engine (**MemCore**) as Our
   words, Chapters, Story, Today, and Year in review — for the whole chat or
   each of the three people who wrote most, with **All / 中文 / English** filter
-  pills when a chat uses both languages:
-  - **Words** — without the little words learnt from the chat itself (both
-    English and Chinese); spellings and abbreviations the chat uses
+  pills when a chat uses both languages. Every list here is in **count
+  order** — the number of messages that say it (said five times in one
+  message, it counts once) — with Chinese and English together in one list,
+  the way you said them; the **中文 / English** pills only leave the other
+  language out:
+  - **Words** — without grammar words (the, and, you, 我们, 这个, 但是 … — a
+    short list written out in the engine, not guessed), laughs, numbers,
+    single letters or single Chinese characters; words of three and four
+    characters stay whole (马拉松, 红糖姜茶), and the forms of an English word
+    are one word, shown the way you said it most ("finished" for finished ·
+    finish · finishing); spellings and abbreviations the chat uses
     interchangeably ("tmr / tmrw / tomorrow", "soooo / so", "tapau / dabao",
     "謝謝 / 谢谢") are merged into one entry with **≠ Not the same word** to
     split any pair back apart.

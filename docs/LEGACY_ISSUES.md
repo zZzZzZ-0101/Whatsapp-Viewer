@@ -1532,9 +1532,128 @@ M11 (8 of 14 top words were units or numbers → 0).
 building restarts the build (wasted work, no stale data; the old promises never settle and
 hold nothing); emoji combos are not filtered by a hidden emoji (as before MemCore); results can
 differ in browsers without `Intl.Segmenter` (Firefox < 125); `similar`, `canonicalOf`,
-`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown;
+`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown
+(`similar` and the emotion probe removed in L-90);
 `_mem.wsRaw` exists only for `test:memedges`; Numbers' word cloud uses the old regex counts
 until MemCore is ready.
+
+## L-86 "× more than everyday" numbers were not measurements — **FIXED 2026-12-12**
+
+Our words read "晚安胖胖 — 5,611× more than everyday Chinese", "我先走了 — 7,088×", "updated —
+22,347×". The multiple divided a per-message rate by a per-word probability, used a floor
+(1.5 × 10⁻⁶) for every word outside the prior's 5,000, and for phrases a hand-set
+probability × 10. **Fix (MemCore R3):** a word's multiple is its share of the chat's tokens in
+its language over its share in the prior, only for an exact prior entry, shown below 100×;
+past 100× "over 100× more than everyday …"; a word the prior does not hold "not among the
+5,000 commonest … words"; phrases are never compared with everyday language. Year / person
+parts: "only in 2024" when never said in other years, "almost only in 2024" past 100×, the
+×-column "×100+". Chinese wording "是日常中文的 3.2 倍" (多说 3.2 倍 reads as 4.2). **Test:**
+`test:memcore` M17 (gold: 107 multiples above 100 and 25 phrases "more than everyday" → 0;
+held-out the same).
+
+## L-87 Everyday phrases the hand list did not know ranked as the chat's own — **FIXED 2026-12-12 (with other kept chats)**
+
+With ten everyday phrases outside the 293 hand-written ones (我先走了, 路上小心, "be there
+soon"…), 5 of Our words' top 15 were everyday phrases and 10 signatures were left. The prior
+knows words, not a person's everyday phrases. **Fix (R4):** each kept chat also keeps a sketch
+of its counts (messages per word, phrase and whole message; ≤ 18,000 keys) beside its text,
+removed with it (✕); Our words compares the open chat with the reader's other kept chats of
+other people (each ≥ 300 messages, ≥ 1,000 in all) — Monroe log-odds, salience the smaller of
+the two z-scores — and says so under the list. **Test:** `test:memcore` M3h: 5 → 0 everyday
+phrases, signatures 10 → 12. **Not fixed:** a chat with no other kept chat still cannot tell
+(reported as `m3h_alone`, not gated).
+
+## L-88 Long chats were cut into two chapters — **FIXED 2026-12-12**
+
+Chapters raised the penalty ×1.25 until at most 9 cuts remained; on 25 years with 39 planted
+topic shifts the optimum collapsed to one cut (a first chapter of 24 years), in 645 ms. A merged
+chapter also kept the first part's topic centroid, so its words came from that part only.
+**Fix (R5):** PELT (Killick, Fearnhead & Eckley 2012) once with ½·log W (+ topic term), then the
+best ≤ 10 chapters among PELT's cut points by a segment-neighbourhood DP (exact for that set);
+merged chapters sum their centroids. **Test:** `test:memcore` M18: 10 chapters, 9/9 cuts within
+±7 days of a planted shift, L5 132 ms; M6 (3/3, 0-day error) unchanged.
+
+## L-89 Topics of a stretch of days were counted with another segmenter, in mixed units — **FIXED 2026-12-12**
+
+`topics()` (burst days, important days) re-cut messages with the browser's segmenter — 红糖姜茶
+became 红糖 | 姜 | 茶, 24 of the top 200 Chinese words could not be reached — and compared a
+token count in the range with a message count overall. **Fix (R2):** the Worker returns every
+message's canonical word ids (CSR, 4 bytes a token); `topics()` and `salientMoments()` read
+those, token counts on both sides. **Test:** `test:memcore` M16 (红糖姜茶 named for 2024).
+
+## L-90 Representative moments 3–5 were not representative; unused engine parts — **FIXED 2026-12-12**
+
+LexRank + MMR (λ = 0.7, a guess) chose picks 3–5 at the 56th–90th typicality percentile of
+their month. **Fix (R1):** SIF message vectors (Arora, Liang & Ma 2017) and facility-location
+greedy selection (Lin & Bilmes 2011, within 1 − 1/e of the best set, no λ). **Test:**
+`test:memcore` M15: mean percentile of picks 2–5, 61.7 → 46.8. **Also removed (R7):** the emoji
+emotion probe and `similar()` — computed on every build, shown nowhere.
+
+## L-91 What you say most was not in count order — **FIXED 2026-12-14**
+
+Lai (comparing an Android stats app used before): "它没有分开英文和中文，但是完美地识别了最
+commonly used word". Ours interleaved Chinese and English by their share of the chat and
+discounted unevenly used words: 明天 501 · check 350 · 刚才 436 · 今天 406 · finished 255 …
+**Fix:** words, frequent phrases, a person's and a year's words in plain count order (messages
+that say them), one list; the 中文 / English pills only filter. Our words keeps its balance
+(DECISIONS). **Test:** `test:memcore` M19 (a chat with a known answer: top 20 = truth, counts
+exact, pills, per person) and M4 (count order at four language mixes).
+
+## L-92 Chinese most-said words: 查了 / 问了 as words, everyday words in pieces — **FIXED 2026-12-14**
+
+The gold chat's top 60 held 查了 问了 看了 洗了 买了 去了 换了; single characters L0 left (这|周,
+记|下) were never counted as the word. **Fix:** L0 + single-character merge + particle split,
+chosen by measurement over six methods (MEMCORE_PLAN §7: PD F1 0.740 → 0.754; pure n-gram
+discovery 0.572, TopWORDS 0.547). **Test:** M19g (verb + 了 7 → 0, no pieces, count order),
+M19 (马拉松 / 红糖姜茶 / 晚安胖胖 / 小土豆 whole). **Left:** 问问 (cut 再问|问).
+
+## L-93 English forms counted apart or shown in a form nobody typed — **FIXED 2026-12-14**
+
+"check 350" for a chat that says "checked" 323 times; "mom's" apart from "mom"; "omw" adding to
+"way"; ok / 没有 / 知道 hidden as "little words" the engine learnt. **Fix:** a visible grammar
+list (`WORD_GRAMMAR_SRC`), inflection rules + irregulars joined only onto forms the chat says
+(P 99.2 %, R 90.7 %), the form said most shown, possessives to the word (≠ keeps one apart),
+expansions not counted in the list. **Test:** M19 (finished / cooking shown, no grammar words),
+memedges X21 ("ok" listed). **Review findings fixed the same day:** fred ≠ fr, tires ≠ tired,
+≠ on a possessive, a year's words in the list's unit, Our words' word pool kept apart (M15).
+
+## L-94 What you say most hid most words; pronoun + verb listed as words — **FIXED 2026-12-15**
+
+Lai's 31-sentence chat (shown 2026-12-15): only 12 words listed; 觉得, 咖啡, 下班, 周末, 晚安 and
+22 more were counted but hidden because they were said mostly inside one recurring phrase
+(`wordIn`); 我知道 / 你要 / 我去 / 你在 listed as words. **Fix:** the list no longer applies
+`wordIn`; `hanCut` cuts a personal pronoun off the front of a token unless the whole is a word.
+**Test:** `test:memcore` M20 (that chat byte for byte: every word with its exact count), M21.
+
+## L-95 Chinese whole words broken: 好久不见, 红糖姜茶, 你在干嘛 — **FIXED 2026-12-15**
+
+Small chats cut 红糖姜茶 as 红糖 | 姜茶 and, after the pronoun split, 你在干嘛 as 你在干. **Fix:**
+jieba's dictionary embedded as the prior (DECISIONS 2026-12-15; F1 Weibo .723 → .824, MSR
+.805 → .874); file 4.58 → 6.59 MB. **Test:** M24 (6 checks, 6/6 failed before), M20, M21.
+**Note:** a chat this small now shows 爱你 rather than 我爱你 (memedges X20, the approved split).
+
+## L-96 English forms merged wrongly: good → god, soon → son — **FIXED 2026-12-15**
+
+**Fix:** AGID-checked inflections, 73 irregular forms, stretch rules (DECISIONS). **Test:** M22
+(13 wrong rows → 0; 17 contractions listed → 0; yesss / sooo tired shown as typed).
+**Left:** a head is shown in lower case ("i'll", "coffee") — capitals are not kept.
+
+## L-97 Memories engine: chance "own" phrases, 今天 as a chapter word, burst artefacts — **FIXED 2026-12-15**
+
+An agent (V1) planted known answers in a pair chat, a group and a concert chat and found
+11 problems; 9 fixed (DECISIONS "Who says what"), 2 were right as they were. **Test:** M23
+(9 checks, 9/9 failed before). **Left:** a frame's count can be ≤ 3 % low (417 for 427): members
+below the pool minimum are not counted.
+
+## L-98 Memories pages: "1 messages", 8时, a link as a month's moment — **FIXED 2026-12-15**
+
+An agent (V2) walked every Memories page in both languages: a count of one in the plural,
+hours as 8时 (now 晚上8点), 一月一月 (now 逐月看), a link or file name as a month's moment, a
+photo shown by its file name, a chip repeating its phrase, months said twice. **Test:** memedges X24.
+
+## L-99 "just left" / "turn left" became grey event lines — **FIXED 2026-12-15**
+
+**Fix:** see DECISIONS 2026-12-15 (parser). **Test:** `test:parser` B7 (0 of 5 kept before).
 
 ## Retracted — do not redo without new evidence
 

@@ -368,10 +368,10 @@ function renderAnalytics() {
     html += `</div>`;
     
     html += `<div style="display:flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; padding: 0 4px;">
-      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('analytics.msgText'))} (${Math.round(pText)}%)</div>` : ''}
-      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('analytics.msgMedia'))} (${Math.round(pMedia)}%)</div>` : ''}
-      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('analytics.msgLinks'))} (${Math.round(pLink)}%)</div>` : ''}
-      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('analytics.msgDeleted'))} (${Math.round(pDel)}%)</div>` : ''}
+      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgText'), p: Math.round(pText) }))}</div>` : ''}
+      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgMedia'), p: Math.round(pMedia) }))}</div>` : ''}
+      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgLinks'), p: Math.round(pLink) }))}</div>` : ''}
+      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgDeleted'), p: Math.round(pDel) }))}</div>` : ''}
     </div></div>`;
   }
 
@@ -625,12 +625,12 @@ function anWordCloud(topWords) {
   return html;
 }
 
-/* Compute top-N words across the chat, with stopword filtering.
-   Words include English tokens (≥3 chars) and Chinese bigrams.
-   Returns [[word, count], …] sorted desc. */
-/* Compact multilingual stopword lists. Not exhaustive — focused on the
-   tokens that would dominate the cloud without contributing meaning.
-   Shared by the word cloud and "Our words". */
+/* Top-N words across the chat: MemCore's list when it is ready; before it
+   (and if its Worker failed) a plain count by the same rules (2026-12-14).
+   Returns [[word, count], …] in count order. */
+/* Compact multilingual stopword list: the stop words of the burst labels'
+   fallback (memLabelBursts, 11-memories.js). The most-said lists use
+   MemCore's visible grammar list (wordGrammarSet) instead. */
 const WORD_STOP = new Set([
   // English
   'the','a','an','and','or','but','if','of','at','by','for','with','to','in','on','is','are','was','were','be','been','being','do','does','did','have','has','had','i','you','he','she','it','we','they','me','him','her','us','them','my','your','his','its','our','their','this','that','these','those','what','which','who','whom','where','when','why','how','all','any','both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','can','will','just','dont','don','should','now','am','ok','okay','yes','no','yeah','yep','nope','hi','hey','hello','bye','lol','haha','hahaha','lmao','omg','wtf','idk','tho','tbh','imo','rn','smh','also','then','as','from','up','down','out','off','about','into','over','after','before','again','really','very','well','one','two','three','four','five','six','seven','eight','nine','ten','say','said','says','get','got','getting','go','goes','went','going','come','came','coming','see','saw','seeing','know','knows','knew','think','thought','want','wanted','take','took','make','made','use','used','find','found','give','gave','tell','told','need','needed','let','lets','still','even','way','thing','things',
@@ -649,42 +649,58 @@ function computeTopWords(n, who) {
   }
   const ws = who === undefined && typeof wordStatsReady === 'function' ? wordStatsReady() : null;
   if (ws) return ws.all.words.slice(0, n);
-  const STOP = new Set(WORD_STOP);
+  // The plain count follows the engine's rules: messages that say each word
+  // (a word said five times in one message counts once), strictly by count,
+  // Chinese and English in one list; grammar words, laughs, numbers and
+  // single letters left out; Chinese words of two or more characters cut by
+  // the browser's Intl.Segmenter (overlapping pairs only where it is
+  // missing — those pairs are pieces of words, 性价 / 价比). O(text).
+  // MemCore's visible grammar list (WORD_GRAMMAR_SRC, 45-mem-core.js).
+  const STOP = new Set([...wordGrammarSet('en'), ...wordGrammarSet('zh')]);
   const freq = new Map();
-  const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
+  const LATIN_RE = /[a-z][a-z0-9'\u2019]{1,24}/g;
   const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]{2,}/g;
+  const LAUGH = typeof _MC_LAUGH_RE !== 'undefined' ? _MC_LAUGH_RE : /^(?:ha){2,}h?$/;
+  const HAN_LAUGH = /[哈呵嘻嘿]{2,}|嘎{2,}|笑死|笑哭/g;
+  const seg = typeof _memSegmenter === 'function' ? _memSegmenter() : null;
   const hidden = hiddenWords(), periods = hiddenPeriodsMs();   // the user's choices
   if (hidden) for (const w of hidden) STOP.add(w);
+  const seen = new Set();
+  const add = w => { if (!seen.has(w)) { seen.add(w); freq.set(w, (freq.get(w) || 0) + 1); } };
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text || m.hiddenCopy) continue;
     if (who !== undefined && m.sender !== who) continue;     // one person's words (the stats corner)
     if (periods && inHiddenPeriod(m, periods)) continue;
-    const t = m.text;
-    const low = t.toLowerCase();
+    seen.clear();
+    let low = m.text.toLowerCase();
+    if (low.indexOf('http') >= 0 || low.indexOf('www.') >= 0) low = low.replace(/https?:\/\/\S+|www\.\S+/g, ' ');
     LATIN_RE.lastIndex = 0;
     let lm;
     while ((lm = LATIN_RE.exec(low)) !== null) {
-      const w = lm[0];
-      if (w.length < 3 || STOP.has(w)) continue;
-      freq.set(w, (freq.get(w) || 0) + 1);
+      let w = lm[0].replace(/\u2019/g, "'").replace(/'+$/, '');
+      if (w.endsWith("'s") && !STOP.has(w)) w = w.slice(0, -2);           // mom's → mom
+      if (w.length < 2 || STOP.has(w) || LAUGH.test(w)) continue;
+      add(w);
     }
+    const han = low.replace(HAN_LAUGH, ' ');
     CJK_RE.lastIndex = 0;
     let cm;
-    while ((cm = CJK_RE.exec(t)) !== null) {
+    while ((cm = CJK_RE.exec(han)) !== null) {
       const run = cm[0];
-      // Take bigrams from runs ≥ 2 chars
+      if (seg) {
+        for (const g of seg.segment(run)) if (g.isWordLike && g.segment.length >= 2 && !STOP.has(g.segment)) add(g.segment);
+        continue;
+      }
       for (let k = 0; k + 1 < run.length; k++) {
         const bg = run.substr(k, 2);
-        if (STOP.has(bg)) continue;
-        freq.set(bg, (freq.get(bg) || 0) + 1);
+        if (!STOP.has(bg)) add(bg);
       }
     }
   }
-  // Filter low-frequency
   const arr = [];
   for (const [w, c] of freq) if (c >= 3) arr.push([w, c]);
-  arr.sort((a, b) => b[1] - a[1]);
+  arr.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   return arr.slice(0, n);
 }
 
@@ -723,18 +739,20 @@ function _msgTimestampMs(m) {
 
 /* Format a duration in ms as a short human string: "12s", "4m", "2h 15m",
    "1d 3h". Used by the response-time card. */
+/* In the reader's language (2026-12-16: 中文 read "1h 59m" beside "6 小时"):
+   English keeps its short "2h 5m"; Chinese says 2 小时 5 分钟. */
 function humaniseDuration(ms) {
   if (!ms || ms < 0) return '—';
   const sec = Math.floor(ms / 1000);
-  if (sec < 60) return sec + 's';
+  if (sec < 60) return t('dur.s', { n: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return min + 'm';
+  if (min < 60) return t('dur.m', { n: min });
   const hr = Math.floor(min / 60);
   const remMin = min % 60;
-  if (hr < 24) return remMin ? `${hr}h ${remMin}m` : `${hr}h`;
+  if (hr < 24) return remMin ? t('dur.hm', { h: hr, m: remMin }) : t('dur.h', { h: hr });
   const d = Math.floor(hr / 24);
   const remHr = hr % 24;
-  return remHr ? `${d}d ${remHr}h` : `${d}d`;
+  return remHr ? t('dur.dh', { d, h: remHr }) : t('dur.d', { d });
 }
 
 /* Build a reply matrix for group chats. Each entry counts how often

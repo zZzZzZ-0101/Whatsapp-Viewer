@@ -20,16 +20,21 @@ const TEXT_DB = 'wa-viewer-texts-v1';
 let _txDb = null;
 /* Version 2 (2026-11-27) adds `handles`: where the export is on this
    computer (a folder or .zip the browser lets the viewer read again), so a
-   kept chat can reopen WITH its photos — see the end of this file. */
+   kept chat can reopen WITH its photos — see the end of this file.
+   Version 3 (2026-12-12) adds `counts`: how many messages of a kept chat
+   hold each of its words and phrases (MemCore's sketch, ≤ 18,000 keys), so
+   Our words can tell this chat's own phrases from the reader's everyday
+   ones by comparing with their other chats (45, R4). Goes with the text. */
 function _txOpen() {
   if (_txDb) return _txDb;
   _txDb = new Promise(resolve => {
     try {
-      const req = indexedDB.open(TEXT_DB, 2);
+      const req = indexedDB.open(TEXT_DB, 3);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('texts')) db.createObjectStore('texts', { keyPath: 'chatId' });
         if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles', { keyPath: 'chatId' });
+        if (!db.objectStoreNames.contains('counts')) db.createObjectStore('counts', { keyPath: 'chatId' });
       };
       req.onsuccess = () => { const db = req.result; db.onversionchange = () => { db.close(); _txDb = null; }; resolve(db); };
       req.onerror = () => resolve(null);
@@ -58,6 +63,42 @@ async function forgetChatText(chatId) {
   if (!chatId) return;
   await _txRun('readwrite', st => st.delete(chatId));
   await _txRun('readwrite', st => st.delete(chatId), 'handles');   // where it was goes too
+  await _txRun('readwrite', st => st.delete(chatId), 'counts');    // and its word counts (R4)
+}
+
+/* ---- A kept chat's word counts (MemCore R4) ----
+   Record: { chatId, people, M, keys: [string], df: Int32Array, savedAt }.
+   `people` is the chat's senders, lower-cased and sorted: two exports of the
+   same conversation (same people) are never each other's background. */
+async function keepChatCounts(rec) {
+  if (!rec || !rec.chatId) return null;
+  return _txRun('readwrite', (st, done) => { st.put(rec); done(true); }, 'counts');
+}
+/* The counts of the reader's OTHER chats: kept (their text is still in the
+   list), not this chat, not the same people, at least `minM` messages.
+   Counts whose chat is no longer kept and are older than a day (a refused
+   text write, a chat forgotten before this version) are dropped here: they
+   are the viewer's own derived copy, never the reader's data. O(records). */
+async function otherChatCounts(chatId, people, minM = 300) {
+  const kept = await keptChatIds();
+  const all = await _txRun('readonly', (st, done) => { st.getAll().onsuccess = e => done(e.target.result || []); }, 'counts') || [];
+  const out = [], stale = [], dayAgo = Date.now() - 86400000;
+  for (const r of all) {
+    if (!kept.has(r.chatId)) { if ((r.savedAt || 0) < dayAgo) stale.push(r.chatId); continue; }
+    if (r.chatId === chatId || r.people === people || !(r.M >= minM)) continue;
+    out.push(r);
+  }
+  if (stale.length) _txRun('readwrite', st => { for (const id of stale) st.delete(id); }, 'counts');
+  return out;
+}
+/* Whether this chat's own counts are kept (its text kept, counts saved):
+   what test:memcore M3h waits for before opening the next chat. */
+async function _chatCountsKept(chatId) {
+  if (!chatId) return false;
+  const kept = await keptChatIds();
+  if (!kept.has(chatId)) return false;
+  const r = await _txRun('readonly', (st, done) => { st.getKey(chatId).onsuccess = e => done(e.target.result !== undefined); }, 'counts');
+  return !!r;
 }
 /* All kept chat ids (for the list). O(records), keys only. */
 async function keptChatIds() {
@@ -312,7 +353,7 @@ async function searchKeptChats(query, opts = {}) {
       if (!blob || typeof blob.text !== 'function') continue;
       let txt = '';
       try { txt = await blob.text(); } catch (_) { continue; }
-      const lines = txt.split(/\r?\n/);
+      const lines = txt.split(/\r\n|\r|\n/);
       for (let i = 0; i < lines.length; i++) {
         if ((++scanned & 0x5FF) === 0) {
           await yieldToUI();

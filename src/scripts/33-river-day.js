@@ -525,7 +525,7 @@ function dayRender(force) {
   // This chat: its numbers and Contact / Group info.
   const s = sec(t(isGroupChat() ? 'day.groupInfo' : 'day.contactInfo'));
   const days = new Set(); for (let j = 0; j < model.D; j++) if (model.said[j]) days.add(j);
-  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), t('day.days', { n: days.size.toLocaleString() }), t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
+  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), days.size === 1 ? t('day.day1') : t('day.days', { n: days.size.toLocaleString() }), state.mediaCount === 1 ? t('day.media1') : t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
   const info = E('button', 'pm-btn day-info-btn', t(isGroupChat() ? 'day.openGroup' : 'day.openContact'));
   info.type = 'button';
   info.addEventListener('click', () => openProfileModal());
