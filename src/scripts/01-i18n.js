@@ -2507,6 +2507,23 @@ let CURRENT_LANG = (function() {
   return 'en';
 })();
 
+/* Numbers and dates in the interface's language, not the browser's (test:env E3,
+   2026-12-16): ~170 places call n.toLocaleString() with no locale, so a browser set
+   to Arabic (Egypt) wrote "٣٬٧٩٧" and one set to German "3.797" inside an English or
+   Chinese sentence. With no locale given, these now use the interface's own (en-US /
+   zh-CN, as _memLocale and formatDate already do); a call that names a locale is
+   untouched. O(1) per call; this page only — a Worker has its own builtins. */
+function uiLocale() { return CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-US'; }
+for (const [proto, names] of [[Number.prototype, ['toLocaleString']], [Date.prototype, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']]]) {
+  for (const name of names) {
+    const native = proto[name];
+    Object.defineProperty(proto, name, {
+      value: function (locales, options) { return native.call(this, locales === undefined ? uiLocale() : locales, options); },
+      writable: true, configurable: true,
+    });
+  }
+}
+
 function t(key, vars) {
   const dict = STRINGS[CURRENT_LANG] || STRINGS.en;
   let s = dict[key];

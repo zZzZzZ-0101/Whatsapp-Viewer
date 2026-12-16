@@ -3573,6 +3573,7 @@ function _memCoreRun(input, onProgress) {
 }
 
 function _memCoreWorkerBoot() {
+  self.postMessage({ type: 'alive' });          // the page's watchdog waits for this (test:env E5)
   self.onmessage = e => {
     try {
       const res = _memCoreRun(e.data, pct => self.postMessage({ type: 'progress', pct }));
@@ -3745,6 +3746,7 @@ async function _mcCollectInput(gen) {
   };
 }
 
+const MC_WORKER_ALIVE_MS = 10000;    // a Worker's script starts in well under 1 s, even at 6× slower CPU
 function _mcRunInWorker(input, gen, onPct) {
   return new Promise((resolve, reject) => {
     if (typeof Worker !== 'function' || typeof Blob !== 'function') {
@@ -3764,17 +3766,36 @@ function _mcRunInWorker(input, gen, onPct) {
       resolve(_memCoreRun(input, onPct));
       return;
     }
+    /* A Worker that never starts — blocked, or a browser whose Worker never answers —
+       left Memories "reading 0 %" for ever (test:env E5, 2026-12-16). The Worker says
+       "alive" as its first act, before the chat arrives, so the wait does not grow with
+       the chat; with no word in MC_WORKER_ALIVE_MS the page does the work itself, as it
+       does when a Worker fails. */
+    let settled = false;
+    const alive = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      terminateMemCoreWorker();
+      try { resolve(_memCoreRun(input, onPct)); } catch (e2) { reject(e2); }
+    }, MC_WORKER_ALIVE_MS);
     wk.onmessage = e => {
+      clearTimeout(alive);
+      if (settled) return;
       const msg = e.data || {};
+      if (msg.type === 'alive') return;
       if (msg.type === 'progress') {
         if (gen === dataGen() && onPct) onPct(msg.pct);
         return;
       }
+      settled = true;
       terminateMemCoreWorker();
       if (msg.type === 'done') resolve(msg.res);
       else reject(new Error(msg.message || 'MemCore worker error'));
     };
     wk.onerror = err => {
+      clearTimeout(alive);
+      if (settled) return;
+      settled = true;
       terminateMemCoreWorker();
       // Transparent fallback to main-thread execution on Worker failure
       try { resolve(_memCoreRun(input, onPct)); }
