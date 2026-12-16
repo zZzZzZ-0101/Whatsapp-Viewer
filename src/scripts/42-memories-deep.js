@@ -352,7 +352,14 @@ function memLunarDays(model, now) {
   const fest = memFestival(todayNo);
   const [yFirst] = _memYMD(model.d0);
   const out = [];
+  // Only years with talk near the date: a day found in a silent year is never
+  // shown, and a damaged date once put the chat's start 1,800 years back —
+  // 180,000 lunar look-ups, 6 s on opening Memories (test:fuzz). O(D) + O(years
+  // with talk · 101).
+  const talked = new Set();
+  for (let k = 0; k < model.D; k++) if (model.said[k]) talked.add(_memYMD(model.d0 + k)[0]);
   for (let y = now.getFullYear() - 1; y >= yFirst; y--) {
+    if (!talked.has(y) && !talked.has(y - 1) && !talked.has(y + 1)) continue;
     const g = _memDayNo(y, now.getMonth(), now.getDate());
     // The same lunar date is within ~50 days of the same Gregorian one.
     let hit = -1;

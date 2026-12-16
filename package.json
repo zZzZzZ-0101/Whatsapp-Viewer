@@ -44,6 +44,7 @@
     "test:extremes": "node tests/e2e/extremes.mjs",
     "emoji:noto": "node tools/noto-emoji.mjs",
     "test:zip": "node tests/e2e/zip.mjs",
+    "test:fuzz": "node tests/e2e/fuzz.mjs",
     "test:parser": "node tests/e2e/parser.mjs",
     "test:chars": "node tests/e2e/characters.mjs",
     "test:corrections": "node tests/e2e/corrections.mjs",
