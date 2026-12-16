@@ -49,6 +49,9 @@
          运动会 whole, reduplications (问问 …) and names whole with exact counts,
          太好笑 ≠ 太好, 等下要开 meeting = 等下 + 要 + 开, a one-day chat cut by
          the dictionary alone (红糖姜茶 whole), 你在干嘛 whole in Our words
+     M25 The reviewer's counting findings (2026-12-16, V3): a phrase frame counts
+         messages (not its members summed), so it never hides a shorter phrase said
+         more; who says what takes away only the shortest listed phrases holding a word
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -58,7 +61,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat, generateFrameCountChat, generateNestedPartChat } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -952,6 +955,25 @@ if (!BASELINE) {
   check('M24 dictionary: 太好笑 is 太 + 好笑 (no 太好); 等下要开 meeting is 等下 + 要 + 开', pick(['好笑', '等下']).length === 0 && !a.bad.some(x => /^(太好|等下要开|下要|要开) /.test(x)), JSON.stringify({ wrong: pick(['好笑', '等下']), bad: a.bad }));
   check('M24 dictionary: a one-day chat (dictionary alone) keeps 红糖姜茶 whole — no 红糖 / 姜茶 / 茶煮', b.wrong.length === 0 && b.bad.length === 0, JSON.stringify(b));
   check('M24 dictionary: 你在干嘛 whole on the 25-year chat\'s Memories (never 你在干; 干嘛 a word)', ours.shown.includes('你在干嘛') && !ours.shown.includes('你在干') && ours.ganma, JSON.stringify(ours));
+}
+
+/* ---- M25: the reviewer's two counting findings (2026-12-16, V3). A phrase frame
+   counts messages, not its members summed (a message saying two members is one);
+   who says what takes away only the shortest listed phrases that hold a word
+   ("good morning" holds "good morning babe"'s messages already). ---- */
+if (!BASELINE) {
+  const fc = generateFrameCountChat();
+  await openText(page, fc.text);
+  const fr = await page.evaluate(async () => (await memCore()).phrases({ mode: 'frequent', k: 20 }).map(p => ({ t: p.text || p.head, n: p.count })));
+  const fT = fc.truth, frame = fr.find(x => x.t === fT.frame), inner = fr.find(x => x.t === fT.inner);
+  summary.m25_frame = { top: fr.slice(0, 6).map(x => `${x.t} ${x.n}`) };
+  check('M25 a phrase frame counts messages: "still thinking about" 300, not its members summed (500)', !!frame && frame.n === fT.frameN, JSON.stringify(summary.m25_frame));
+  check('M25 …and so "still thinking" (427, said without "about" 127 times) is not hidden as its piece', !!inner && inner.n === fT.innerN, JSON.stringify(summary.m25_frame));
+  const np = generateNestedPartChat();
+  await openText(page, np.text);
+  const pt = await page.evaluate(async who => { await memCore(); const p = _mc.raw.parts.find(x => x.kind === 'person' && x.label === who); return p ? p.items.map(i => i.text) : []; }, np.truth.who);
+  summary.m25_nested = { [np.truth.who]: pt };
+  check('M25 who says what: "morning" said apart as well stays beside "good morning" and "good morning babe"', pt.includes(np.truth.word) && pt.includes('good morning') && !pt.includes('babe'), JSON.stringify(summary.m25_nested));
 }
 
 summary.m10_net = net.length;

@@ -49,6 +49,7 @@
     "test:corrections": "node tests/e2e/corrections.mjs",
     "test:combine": "node tests/e2e/combine.mjs",
     "test:memories": "node tests/e2e/memories.mjs",
+    "test:memstress": "node tests/e2e/memstress.mjs",
     "test:memedges": "node tests/e2e/memedges.mjs",
     "test:memcore": "node tests/e2e/memcore.mjs",
     "test:media": "node tests/e2e/media-once.mjs",
