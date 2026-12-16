@@ -182,6 +182,9 @@ npm run test:env     # hostile conditions (2026-12-16): time zones across the da
                      #   under en + zh (numbers in the interface's language), reduced motion, forced
                      #   colours, 200 % zoom, 320 / 3840 px, 11 missing features (Worker silent,
                      #   no IndexedDB, no Segmenter …), 6× CPU, two tabs, reload mid-build (~4 min)
+npm run test:fuzz    # broken exports (2026-12-16): 71 seeded mutations (--long 103) — truncated,
+                     #   flipped bytes, GBK / Big5 / UTF-16 / NUL, CR-only lines, impossible and far
+                     #   years, a 5 MB line, zip bombs refused: no hang, no crash, a plain message (~3 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)
