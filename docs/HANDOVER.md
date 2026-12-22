@@ -14,7 +14,7 @@ opened or changed by this session's wrap-up). Covers 2026-12-15 to 12-22. Agents
 then the `reviewer` agent twice. Lai: "谢谢 … 直接提取最常用的词", "把engine在各种Edge cases都要考虑一遍",
 "stress testing要想出各种千奇百怪的agents", then "/plan 重新检验，看看，性能有没有升级的可能性" (plan approved).
 
-**Done (LEGACY L-94 … L-112, DECISIONS 2026-12-15 / 16 / 22, MEMCORE_PLAN §8–9):**
+**Done (LEGACY L-94 … L-113, DECISIONS 2026-12-15 / 16 / 22, MEMCORE_PLAN §8–9):**
 - **Words (12-15):** every word listed with its full count; jieba's dictionary built in (whole
   words: 好久不见, 红糖姜茶, 你在干嘛); an inflection veto (good ≠ god); planted-answer checks for
   who-says-what, chapters, bursts, topics (memcore M20–M25).
@@ -46,12 +46,10 @@ alone perf 52, scrub 42, steady 25, glitch 47, chaos 9; check, lint; CI green in
 Firefox and WebKit included. `test:a11y` failed once in the lanes: it read the manual's button while
 the manual was still fading in; it now waits for that, and passes.
 Bench: load 1,839 ms with 7,457 media files (older lines had none: do not compare).
-`test:stress` (500k messages, four sessions of 125 real operations): never frozen, stuck or blank, longest
-stall 1.2 s, both ends reachable. Two checks failed. X9: the suite looked for day cells that have been
-called something else since 12-04, so "Memories → a day → the chat" was never really tried; repaired,
-and failures are now printed at once (an earlier note here said "300 operations without a failure": a
-run cut short could not have shown one). X8: the heap grew by 80 and 83 MB in two sessions (limit 80);
-being compared with the version before the speed work.
+`test:stress` (500k messages, five sessions of 125 real operations, seeds 7–11): 10/10 each: never frozen,
+stuck or blank, longest stall 1.0 s, both ends reachable; memory held 118.6 → 126 MB, flat from the 50th
+operation on. The suite itself had to be repaired first (L-113). After every page was opened once: 123.5 MB,
+123.4 before the speed work.
 
 **Not verified / for Lai:**
 - **L-112, Lai decides:** in Light and Bright without a skin the grey text of the manual and Settings is

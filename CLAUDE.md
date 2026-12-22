@@ -268,7 +268,8 @@ npm run test:firefox / test:webkit # a core set in Firefox and WebKit (CI: cross
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
                      #   ZWJ / skin tones / flags, text untouched, file ≤ 8 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)
-npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
+npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze, no leak (~25 min, not in CI);
+                     #   in parts, two at a time: -- --ops 125 --seed 7 (8, 9, 10) (~7 min each)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
 npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl; freezeMs = the longest
                      #   freeze per Memories page, first / again, 1× / 4×, 123k and 25 years

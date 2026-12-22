@@ -1789,6 +1789,18 @@ skin on Bright is not. `test:a11y` never saw it: it opens the manual and Setting
 **Proposal, not done:** make these two panels nearly opaque in Light and Bright (as Clean is), then let
 `test:a11y` open them in every look; that check fails today.
 
+## L-113 The stress suite did not test what it said — **FIXED 2026-12-22**
+
+- "Memories → Days → a day → the chat" looked for `rect[data-mem-day]`; since 2026-12-04 a day opens beside
+  the calendar first (`data-mem-peek`, then "Open this day"). The step threw every time and never
+  reached the chat. The viewer was fine; the way is walked now.
+- Failures were printed only at the end, so a run cut short by a restart looked clean, and was reported as
+  "300 operations without a failure". Each is printed at once now.
+- "No memory leak" read the page's own `gc()`, which left up to 110 MB of garbage in the number and started
+  wherever the idle work had got to: the same product passed or failed by chance (+70 … +83, limit 80).
+  Now a full collection through the browser, after everything kept was opened once; limit 25 MB, real
+  growth 7.6–7.8 MB. A copy that leaks 0.8 MB per operation fails it (+45 MB in 50 operations).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

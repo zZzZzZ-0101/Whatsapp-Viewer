@@ -58,16 +58,37 @@ await page.evaluate(() => { const b = document.querySelector('.who-note .who-btn
 
 /* Freeze monitor: heartbeat gaps + long tasks, inside the page. */
 await page.evaluate(() => {
-  const m = window.__stress = { maxGap: 0, gapAt: '', long: 0, longMax: 0, longOver500: 0, last: performance.now(), label: '' };
-  setInterval(() => { const now = performance.now(), g = now - m.last; if (g > m.maxGap) { m.maxGap = g; m.gapAt = m.label; } m.last = now; }, 50);
+  const m = window.__stress = { maxGap: 0, gapAt: '', long: 0, longMax: 0, longOver500: 0, last: performance.now(), label: '', ours: false, from: 0 };
+  setInterval(() => { const now = performance.now(), g = m.ours ? 0 : now - m.last; if (g > m.maxGap) { m.maxGap = g; m.gapAt = m.label; } m.last = now; }, 50);
   try {
-    new PerformanceObserver(l => { for (const e of l.getEntries()) { m.long++; if (e.duration > m.longMax) m.longMax = e.duration; if (e.duration > 500) m.longOver500++; } })
+    new PerformanceObserver(l => { for (const e of l.getEntries()) { if (e.startTime < m.from) continue; m.long++; if (e.duration > m.longMax) m.longMax = e.duration; if (e.duration > 500) m.longOver500++; } })
       .observe({ type: 'longtask', buffered: false });
   } catch (_) { /* no long-task API */ }
 });
-// The collection asked for here is ours, not a stall of the viewer: the heartbeat starts again after it.
-const heap = () => page.evaluate(() => { try { if (window.gc) gc(); } catch (_) {} window.__stress.last = performance.now(); return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; });
+/* What is really held: a full collection through the browser, twice. The page's own gc() left up to
+   110 MB of garbage in the number (2026-12-22: 234 "MB" for 123 held), and where that number started
+   depended on how far the idle work had come, so X8 failed or passed by chance at the same product.
+   Everything that is built once and kept (Memories, the search index) is opened before the start,
+   so from there on only a leak can make it grow. The heartbeat rests during a collection: that
+   stall is ours, not the viewer's. */
+const cdp = await page.context().newCDPSession(page);
+const heap = async () => {
+  await page.evaluate(() => { window.__stress.ours = true; });
+  for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+  const mb = (await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576;
+  await page.evaluate(() => new Promise(done => setTimeout(() => { window.__stress.last = performance.now(); window.__stress.ours = false; done(); }, 60)));
+  return mb;
+};
+for (const p of ['today', 'numbers', 'story', 'words', 'days', 'collections', 'keepsake']) {
+  await page.evaluate(p => openAnalytics(p), p);
+  await page.waitForFunction(p => document.getElementById('an-body').dataset.page === p && !document.getElementById('mem-progress'), p, { timeout: 60000 });
+  await page.waitForTimeout(p === 'today' ? 6000 : 500);
+}
+await page.keyboard.press('Escape');
+await page.fill('#search-input', 'needle42'); await page.waitForTimeout(2500); await page.fill('#search-input', '');
+await settle(page, 1000);
 const heap0 = await heap();
+await page.evaluate(() => { const m = window.__stress; m.maxGap = 0; m.long = m.longMax = m.longOver500 = 0; m.from = performance.now(); });   // stalls are counted from here
 
 const ROW_CAP = 5500;
 const answer = async (ms = 5000) => {
@@ -226,7 +247,7 @@ check('X4 the chat was never left blank', blank === 0, firstFail);
 check('X5 no main-thread stall over 2.5 s', mon.maxGap < 2500, `${Math.round(mon.maxGap)} ms at ${mon.gapAt}`);
 check('X6 the newest message is reachable at the end', wEnd.end === wEnd.total && wEnd.visible > 0, `end=${wEnd.end}/${wEnd.total} visible=${wEnd.visible}`);
 check('X7 the oldest message is reachable at the end', wStart.start === 0 && wStart.visible > 0, `start=${wStart.start} visible=${wStart.visible}`);
-check('X8 no memory leak (heap grew < 80 MB)', heap1 - heap0 < 80, `${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB`);
+check('X8 no memory leak (held after a full collection, everything opened once before: grew < 25 MB)', heap1 - heap0 < 25, `${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB`);
 check('X9 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 check('X10 zero network requests', net.length === 0, net.slice(0, 3).join(', '));
 await browser.close();
