@@ -1778,6 +1778,17 @@ counts is the end with the height last looked after (`_readerH`), because the no
 when the place is marked. **Test:** steady F8 (phone and computer, photos late, window shorter), which
 failed before the fix.
 
+## L-112 The manual and Settings are too pale in Light and Bright without a skin — **OPEN (Lai decides the look)**
+
+Found 2026-12-22, older than this work (the same pixels on `main`). The two panels are glass, 75 % (Light)
+and 85 % (Bright) white, over a darkened page, so the paper turns grey: the grey text (`#5c6c75`) stands
+at 3.3 : 1 in Light and 3.9 : 1 in Bright, read from a screenshot; WCAG AA asks 4.5. Headings in the accent
+colour are below it too. Clean, Dark, and the panda and pig skins on Light and Dark are fine; the panda
+skin on Bright is not. `test:a11y` never saw it: it opens the manual and Settings only in
+`light/panda/bamboo` and `dark/none/default`.
+**Proposal, not done:** make these two panels nearly opaque in Light and Bright (as Clean is), then let
+`test:a11y` open them in every look; that check fails today.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
