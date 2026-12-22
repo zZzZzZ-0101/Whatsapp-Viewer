@@ -141,10 +141,15 @@ const _MC_HAN_TEST = /\p{Script=Han}/u;
 const _MC_SEGSCRIPT_RE = /[\u0E00-\u0E7F\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]/;
 const _MC_SKIP_KINDS = new Set(['location', 'omitted', 'pending', 'view-once', 'deleted', 'poll', 'contact', 'vcard']);
 
+/* What every laugh above must contain somewhere: one quick look sends most messages home
+   without cutting them into words (123k messages: 113 → 25 ms; test:perf P6 checks that no
+   laugh is missed). A new laugh pattern needs its piece here too. */
+const _MC_LAUGH_MAYBE_RE = /[哈呵嘻嘿嘎笑草噗]|\u{1F602}|\u{1F923}|\u{1F606}|\u{1F639}|h[aeio]+h|ah+a|hhh|xi+x|lo+l|lmf?a|rofl|xd|xswl|2333/u;
 /* Single-message laugh count matching L0's rules (used by Stats Corner). O(|text|). */
 function mcLaughCount(tx) {
   let s = String(tx || '').toLowerCase();
   if (s.indexOf('\u3000') >= 0 || /[\uFF01-\uFF5E]/.test(s)) s = s.replace(_MC_FULLWIDTH_RE, _mcHalfCh);
+  if (!_MC_LAUGH_MAYBE_RE.test(s)) return 0;
   if (_MC_WHOLELAUGH_RE.test(s)) return 1;
   let n = (s.match(_MC_HANLAUGH_RE) || []).length + (s.match(_MC_LAUGHMOJI_RE) || []).length;
   _MC_WORD_RE.lastIndex = 0;

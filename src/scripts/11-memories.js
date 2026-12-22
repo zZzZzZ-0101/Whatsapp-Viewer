@@ -15,8 +15,9 @@ const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGe
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   if (typeof resetMemCore === 'function') resetMemCore();
+  Object.assign(_num, { gen: -1, base: '', job: null, d: null });
   Object.assign(_mem, { gen: -1, model: null, modelBaseKey: '', words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
-    page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, stats: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
+    page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
 function _memDayNo(y, mo, d) { return Math.round(Date.UTC(y, mo, d) / MEM_DAY); }
@@ -685,6 +686,14 @@ function renderMemPage() {
   const body = $('an-body');
   if (!memPages().includes(_mem.page)) _mem.page = 'today';
   const p = _mem.page;
+  if (p === 'numbers' && !numbersStep(16)) {
+    // Not counted yet: "computing" (or the page as it is, after a correction) until it is.
+    if (body.dataset.page !== p) body.innerHTML = '<div class="an-loading">' + _ME(t('analytics.computing')) + '</div>';
+    body.dataset.page = p;
+    numbersWhenReady();
+    yrResume();
+    return;
+  }
   body.dataset.page = p;
   body.innerHTML = p === 'today' ? memPageToday()
     : p === 'story' ? memPageStory()

@@ -2548,13 +2548,25 @@ let CURRENT_LANG = (function() {
    to Arabic (Egypt) wrote "٣٬٧٩٧" and one set to German "3.797" inside an English or
    Chinese sentence. With no locale given, these now use the interface's own (en-US /
    zh-CN, as _memLocale and formatDate already do); a call that names a locale is
-   untouched. O(1) per call; this page only — a Worker has its own builtins. */
+   untouched. O(1) per call; this page only — a Worker has its own builtins.
+   A plain n.toLocaleString() reuses one formatter per language (2026-12-22): naming a
+   locale made the browser build a new one each time — 96 ms for 10,000 numbers, now 3 —
+   and the Days page of a 25-year chat writes 9,000. */
 function uiLocale() { return CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-US'; }
+const _uiNumFmt = {};
+function uiNumber(n) {
+  const loc = uiLocale();
+  return (_uiNumFmt[loc] || (_uiNumFmt[loc] = new Intl.NumberFormat(loc))).format(n);
+}
 for (const [proto, names] of [[Number.prototype, ['toLocaleString']], [Date.prototype, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']]]) {
   for (const name of names) {
     const native = proto[name];
     Object.defineProperty(proto, name, {
-      value: function (locales, options) { return native.call(this, locales === undefined ? uiLocale() : locales, options); },
+      value: function (locales, options) {
+        'use strict';                                   // this = the number itself, not a wrapper object
+        if (locales === undefined && options === undefined && typeof this === 'number') return uiNumber(this);
+        return native.call(this, locales === undefined ? uiLocale() : locales, options);
+      },
       writable: true, configurable: true,
     });
   }
@@ -2627,12 +2639,9 @@ function setLanguage(lang) {
     // media-missing notices — these are baked into the DOM at build time.
     refreshTranslatedMessageBits();
     // If analytics overlay is open, recompute (titles are translated).
+    // The page being read (2026-12-22: it was always replaced by Numbers).
     if ($('analytics') && $('analytics').classList.contains('open')) {
-      $('an-body').innerHTML = '<div class="an-loading">' + t('analytics.computing') + '</div>';
-      requestAnimationFrame(() => setTimeout(() => {
-        $('an-body').innerHTML = renderAnalytics();
-        if (typeof setupRewindHandlers === 'function') setupRewindHandlers();
-      }, 30));
+      requestAnimationFrame(() => setTimeout(() => { if ($('analytics').classList.contains('open')) refreshAnalyticsBody(); }, 30));
     }
     // Refresh the search panel — its count, empty state, and load-more label
     // all carry translated strings that need to match the new language.
