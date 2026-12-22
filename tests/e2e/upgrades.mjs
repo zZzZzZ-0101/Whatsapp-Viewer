@@ -17,7 +17,7 @@
    Usage: node tests/e2e/upgrades.mjs     (exit 1 on any failure)
    ============================================================ */
 import fs from 'node:fs';
-import { openViewer, loadFixture, settle, makeChecker } from './harness.mjs';
+import { openViewer, loadFixture, dropFiles, waitForChat, settle, makeChecker } from './harness.mjs';
 
 const { results, check } = makeChecker();
 
@@ -619,6 +619,27 @@ const u5 = await page.evaluate(async () => {
 check('U5 Cross-chat search finds messages inside kept chats and jumps directly into that chat',
   u5.count >= 1 && u5.snip.includes('pineapple-aurora') && u5.landedHasPhrase,
   JSON.stringify(u5));
+
+// ---------- U17: the Chinese dictionary reaches the engine in this browser (2026-12-22) ----------
+// WebKit cannot read a Blob inside a Worker of a page opened from a file: the dictionary was
+// silently missing there. The same words must come out of the Worker and of the page's thread.
+const zhChat = Array.from({ length: 40 }, (_, i) => `[${1 + (i % 28)}/3/2025, 9:${10 + i}:00 am] ${i % 2 ? 'Ann Lee' : 'Jo Tan'}: ${['明天去跑马拉松', '好久不见', '我想喝红糖姜茶', '马拉松好累'][i % 4]}`).join('\n') + '\n';
+await page.evaluate(() => { window.__old17 = state.messages; });
+await dropFiles(page, [{ name: '_chat.txt', data: Buffer.from(zhChat, 'utf8') }]);
+await page.waitForFunction(() => state.messages !== window.__old17 && state.messages.length === 40, null, { timeout: 60000 });
+await waitForChat(page, { timeout: 60000 }); await settle(page, 400);
+const u17 = await page.evaluate(async () => {
+  const list = mc => mc.words({ k: 40 }).map(w => `${w.head} ${w.count}`).join(' · ');
+  const inWorker = _mcRunInWorker; let ran = 0;
+  _mcRunInWorker = (...a) => { ran++; return inWorker(...a); };
+  resetMemCore(); const mc = await memCore();
+  const o = { ran, dict: !!(_mc.raw.zd && _mc.raw.zd.dict), words: list(mc) };
+  _mcRunInWorker = (input, gen, onPct) => _mcRunHere(input, onPct);
+  resetMemCore(); o.here = list(await memCore()); o.dictHere = !!(_mc.raw.zd && _mc.raw.zd.dict);
+  _mcRunInWorker = inWorker; resetMemCore();
+  return o;
+});
+check('U17 the Chinese dictionary is unpacked inside the Worker in this browser; same words as on the page', u17.ran === 1 && u17.dict && u17.dictHere && u17.words.length > 0 && u17.words === u17.here, JSON.stringify(u17));
 
 // ---------- U11: Zero network, zero errors ----------
 check('U11 zero network requests and no page errors', net.length === 0 && errors.length === 0,
