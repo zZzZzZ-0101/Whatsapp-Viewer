@@ -1747,7 +1747,7 @@ installed here are only tested there.
 
 ## L-110 A photo that is ready late takes its size on the screen — **OPEN (by design; an idea)**
 
-`test:steady` F7 failed in 4 of 9 CI runs and never here (2026-12-22). CI decodes slowly, so
+`test:steady` F7 failed in 4 of 10 CI runs and never here (2026-12-22). CI decodes slowly, so
 photos were already on the screen when they were ready, and a photo there has to grow somewhere:
 upward above the middle, downward below it. The row being read moves 0 px (measured at every
 size change, photos ready at once, 1.5 s and 3.5 s late). F7 asked that *no* row moves; it now

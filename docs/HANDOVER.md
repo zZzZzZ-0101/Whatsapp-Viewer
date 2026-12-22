@@ -6,6 +6,64 @@ years from now with a different model.
 
 ---
 
+## 2026-12-22 · Memories no longer freezes; whole Chinese words, also in Safari; the engine at its edges
+
+**Who / where:** Claude Code (cloud session), branch `claude/zen-cray-zfj320`, open as PR #24 (not
+opened or changed by this session's wrap-up). Covers 2026-12-15 to 12-22. Agents: measuring forks
+(dictionary, inflection table), three auditors, refinement and stress agents in their own worktrees,
+then the `reviewer` agent twice. Lai: "谢谢 … 直接提取最常用的词", "把engine在各种Edge cases都要考虑一遍",
+"stress testing要想出各种千奇百怪的agents", then "/plan 重新检验，看看，性能有没有升级的可能性" (plan approved).
+
+**Done (LEGACY L-94 … L-110, DECISIONS 2026-12-15 / 16 / 22, MEMCORE_PLAN §8–9):**
+- **Words (12-15):** every word listed with its full count; jieba's dictionary built in (whole
+  words: 好久不见, 红糖姜茶, 你在干嘛); an inflection veto (good ≠ god); planted-answer checks for
+  who-says-what, chapters, bursts, topics (memcore M20–M25).
+- **Edges (12-16):** `test:memstress` (47 odd chats), `test:fuzz` (broken files), `test:env` (time
+  zones, locales, missing features), later `test:chaos` (a random user); the reader keeps the
+  place when the chat changes width or a finger scrolls (steady F6, F7).
+- **Speed (12-22):** the engine was not slow, the pages were. Numbers is counted once, in slices, and
+  kept; Story is drawn once; Days and Story draw what is near; the engine starts when Memories
+  opens; Today's card is fixed for the day; the longest block after loading 500k is 684 → 210 ms.
+  Gate: `test:perf` (52 checks, counted, not timed). Tool: `tests/e2e/mem-freeze.mjs`.
+- **Withdrawn:** a faster `normLine` and an Aho–Corasick root table: quicker alone, nothing in 14
+  paired loads.
+- **Review (L-108):** two rounds, 9 + 7 findings, all fixed, each with a check that failed first: kept
+  results showed what had been hidden, removed or corrected. The rule is now `state.corrKey`.
+- **Safari (L-109):** CI's WebKit job had been red since 12-16 and nobody had read it: the
+  dictionary never reached the engine there. Fixed; WebKit in CI confirms it (upgrades U17).
+- **Tests that raced:** copies P13, perf P4 and steady F7 failed on slow machines without a fault in
+  the viewer; each now checks what is promised (L-110 has an idea for the photos).
+
+**Measured:** longest freeze, paired, before → after (5 pairs, medians, ms): 25 years at CPU ÷ 4: Numbers
+again 3,202 → 224, Story 5,417 → 883, Days 1,893 → 228; 123k on a computer: Numbers 370 → 0, Story
+215 → 0 (all rows: MEMCORE_PLAN §9). Loading 123k with media: no change (14 pairs, −0.3 %). Memory
+held after all pages, 123k: 39.4–39.6 MB before and after. Pages compared word for word with the
+old version on 7 chats: identical. Gates, on `54d79c2`: all 41 suites and the five timing ones
+alone (perf 52, scrub 42, steady 14, glitch 47, chaos 9); on the final build again memcore 83,
+memstress 37, env 82, perf 52, memories 63, story 15, copies 65, upgrades 20, steady 17, check, lint.
+Bench: load 1,839 ms with 7,457 media files (older lines had none: do not compare).
+`test:stress`: 300 of 500 operations without a failure, then the container restarted; to be repeated.
+
+**Not verified / for Lai:**
+- Real chats: everything here is synthetic or public text. The side-by-side with the old app is
+  still the most useful check.
+- Firefox and WebKit are not installed here; CI runs a small set in them (search, zip, smoke,
+  upgrades), not the Memories pages.
+- Glitch G1 / G5 failed in some CI runs up to 12-16 (one frame of 150–400 ms with no script running);
+  not in the runs of 12-22, and never here. Not explained.
+- Story of 25 years at phone speed still blocks 0.88 s (layout of 300 months). Numbers opened within a
+  second of Memories still has to count (≈ 0.6 s; ≈ 3 s at phone speed); the page answers meanwhile.
+- Open questions: (1) keep word-for-word repeated runs learnt as one word in chats of ~100 messages?
+  (2) should "Hide from Memories" on one message also drop its words? (3) the same chat in two tabs
+  overwrites annotations: sync, a notice, or leave it? (4) US number and date formats for every
+  reader of the English interface? (5) refuse unlikely years? (6) does WhatsApp ever write
+  Arabic / Persian digits in timestamps?
+
+**Next:** Lai opens one real chat and compares; then L-110 (read a photo's shape from its first bytes)
+if photos growing late is noticed on a phone.
+
+---
+
 ## 2026-12-14 · What you say most: count order, Chinese + English in one list, a measured word engine
 
 **Who / where:** Claude Code (cloud session) with five agents (two measuring forks, three

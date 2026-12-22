@@ -259,7 +259,7 @@ taking turns, `tests/e2e/mem-freeze.mjs`; 0 = nothing of 50 ms or more:
 | Our words, first open | 0 → 0 | 180 → 209 | 0 → 0 | 59 → 57 |
 
 Numbers opened within a second of Memories still has to count (0.5–0.7 s on a computer, 2.6–3.8 s at
-÷ 4), but the page answers meanwhile. Heap after all pages: +0.3 MB (25 years); 123k +0.7 MB by
-medians, +3 MB by the paired median at full speed and −3.9 MB at ÷ 4, so it depends on when the
-browser cleans up. Left: Story of 25 years at ÷ 4 (0.88 s), mostly layout of its 300 months.
+÷ 4), but the page answers meanwhile. Memory really held after all pages (after full collections;
+an earlier reading with one `gc()` was garbage, ±10 MB): 123k 39.4–39.6 MB before and after, 25
+years 27.4 → 27.8 MB. Left: Story of 25 years at ÷ 4 (0.88 s), mostly layout of its 300 months.
 
