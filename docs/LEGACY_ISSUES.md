@@ -1733,6 +1733,18 @@ An independent review with its own reproductions; the 41 suites had passed.
   again: a word with vowel signs or accents (यात्रा, café), another form of a hidden verb, the
   language with a pill pressed, and a key that changed on reopening were found there.
 
+## L-109 Safari cut Chinese without the built-in dictionary, and said nothing — **FIXED 2026-12-22**
+
+Since `f38473b` (2026-12-16, never on `main`) the Worker unpacked the dictionary through
+`new Blob([bytes]).stream()`. In WebKit a Worker of a page opened from a file cannot read a
+Blob ("Cannot load blob:null/…"); the error was swallowed and 红糖姜茶 was listed as 红糖. CI's
+WebKit job had been red over that message since then, and nobody had looked. Now the bytes go
+straight into the `DecompressionStream`, and a dictionary that cannot be unpacked is said in the
+console. **Test:** upgrades U17 (Chromium here; Firefox and WebKit in CI): the Worker has the
+dictionary and gives the same words as the page. It failed in WebKit before the fix
+(`dict: false`). **Lesson:** after a push, read CI, all of it: the browsers that are not
+installed here are only tested there.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

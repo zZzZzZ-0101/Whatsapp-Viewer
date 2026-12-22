@@ -244,14 +244,15 @@ for (let round = 1; round <= 3; round++) {      // three times: what it looks fo
   await settle(pp, 1200);
   const cdp = await pctx.newCDPSession(pp);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });    // a phone's CPU
-  // What happened when, for a failure's message: it has failed only on CI's older Chromium.
+  // What happened when, for a failure's message: it has failed only on CI, never here. Nothing
+  // is read per frame: with a layout read in every frame CI did not fail either.
   await pp.evaluate(() => {
     window.__sh.length = 0; window.__log = [];
     const ca = state.chatArea, log = (...a) => window.__log.push([Math.round(performance.now()), ...a]);
-    for (const k of ['touchstart', 'touchend', 'touchcancel', 'scrollend']) document.addEventListener(k, () => log(k, Math.round(ca.scrollTop)), { capture: true, passive: true });
-    const rel = _releaseHeld; _releaseHeld = () => { const n = _held.length, a = ca.scrollTop, h = ca.scrollHeight; rel(); log('release', n, Math.round(a) + '>' + Math.round(ca.scrollTop), 'grew ' + (ca.scrollHeight - h)); };
-    let w = state.renderStartIdx, h = ca.scrollHeight, top = ca.scrollTop;
-    const f = () => { if (state.renderStartIdx !== w || ca.scrollHeight !== h) log('size', w + '>' + state.renderStartIdx, ca.scrollHeight - h, Math.round(top) + '>' + Math.round(ca.scrollTop)); w = state.renderStartIdx; h = ca.scrollHeight; top = ca.scrollTop; requestAnimationFrame(f); }; f();
+    for (const k of ['touchstart', 'touchend', 'touchcancel', 'scrollend']) document.addEventListener(k, () => log(k), { capture: true, passive: true });
+    ca.addEventListener('scroll', () => log(Math.round(ca.scrollTop)), { passive: true });
+    const rel = _releaseHeld; _releaseHeld = () => { const n = _held.length, a = n && ca.scrollTop, h = n && ca.scrollHeight; rel(); if (n) log('release', n, Math.round(a) + '>' + Math.round(ca.scrollTop), 'grew ' + (ca.scrollHeight - h)); };
+    const older = loadOlderChunk; loadOlderChunk = (...x) => { log('older from', state.renderStartIdx); return older(...x); };
   });
   const b = await pp.locator('#chat-area').boundingBox(), c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   for (let i = 0; i < 20; i++) {
@@ -263,7 +264,7 @@ for (let round = 1; round <= 3; round++) {      // three times: what it looks fo
   await settle(pp, 1000);
   const moves = await pp.evaluate(() => window.__sh.filter(s => Math.abs(s.d) > 8));
   const photos = await pp.evaluate(() => [...state.chatArea.querySelectorAll('.msg-row img')].filter(i => i.complete && i.naturalWidth > 1).length);
-  check('F7.' + round + ' phone, scrolled with a finger: photos take their size without the chat jumping (no row moves by itself > 8 px)', moves.length === 0 && photos > 0, JSON.stringify({ moves: moves.slice(0, 8), photosShown: photos }) + (moves.length ? '\n      ' + JSON.stringify(await pp.evaluate(t => window.__log.filter(l => l[0] > t - 1500 && l[0] < t + 700), moves[0].t)) : ''));
+  check('F7.' + round + ' phone, scrolled with a finger: photos take their size without the chat jumping (no row moves by itself > 8 px)', moves.length === 0 && photos > 0, JSON.stringify({ moves: moves.slice(0, 8), photosShown: photos }) + (moves.length ? '\n      ' + JSON.stringify(await pp.evaluate(t => window.__log.filter(l => l[0] > t - 1200 && l[0] < t + 300), moves[0].t)) : ''));
   const w7 = await windowState(pp);
   check('F7.' + round + ' render-window invariant after touch scrolling; no page errors', w7.refOutside === 0 && w7.refMissingInside === 0 && w7.detachedInside === 0 && w7.visible > 0 && perr.length === 0, JSON.stringify({ o: w7.refOutside, m: w7.refMissingInside, d: w7.detachedInside, v: w7.visible, errors: perr.slice(0, 2) }));
   await pbrowser.close();
