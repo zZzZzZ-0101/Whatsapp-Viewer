@@ -31,8 +31,11 @@ then the `reviewer` agent twice. Lai: "谢谢 … 直接提取最常用的词", 
   results showed what had been hidden, removed or corrected. The rule is now `state.corrKey`.
 - **Safari (L-109):** CI's WebKit job had been red since 12-16 and nobody had read it: the
   dictionary never reached the engine there. Fixed; WebKit in CI confirms it (upgrades U17).
+- **A chat opens at its newest message (L-111):** "Which one are you?" pushed it 322–378 px below the
+  edge, on `main` too; found while looking into a red CI run.
 - **Tests that raced:** copies P13, perf P4 and steady F7 failed on slow machines without a fault in
-  the viewer; each now checks what is promised (L-110 has an idea for the photos).
+  the viewer; each now checks what is promised. L-110: the phone "jumps" of 12-16 were most likely
+  never visible; what waiting for the finger costs; an idea that would end both.
 
 **Measured:** longest freeze, paired, before → after (5 pairs, medians, ms): 25 years at CPU ÷ 4: Numbers
 again 3,202 → 224, Story 5,417 → 883, Days 1,893 → 228; 123k on a computer: Numbers 370 → 0, Story

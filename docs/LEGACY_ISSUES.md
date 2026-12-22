@@ -1745,16 +1745,38 @@ dictionary and gives the same words as the page. It failed in WebKit before the 
 (`dict: false`). **Lesson:** after a push, read CI, all of it: the browsers that are not
 installed here are only tested there.
 
-## L-110 A photo that is ready late takes its size on the screen — **OPEN (by design; an idea)**
+## L-110 Photos and a finger: the reported "jumps" cannot be seen; what waiting costs — **OPEN (a question for a real phone)**
 
-`test:steady` F7 failed in 4 of 10 CI runs and never here (2026-12-22). CI decodes slowly, so
-photos were already on the screen when they were ready, and a photo there has to grow somewhere:
-upward above the middle, downward below it. The row being read moves 0 px (measured at every
-size change, photos ready at once, 1.5 s and 3.5 s late). F7 asked that *no* row moves; it now
-asks what is promised, delays the photos itself so every machine sees the same, and still fails
-on the version before 2026-12-16 (170 px). **Idea, not done:** the picture's width and height
-stand in the first bytes of the file; read there before decoding, the placeholder would have
-the right shape and nothing would grow at all, as in WhatsApp.
+`test:steady` F7 failed in 5 of 11 CI runs and never here (2026-12-22). Two causes, neither a
+fault of the viewer:
+- a slow machine has photos ready only when they are on the screen, where a photo has to grow
+  somewhere (upward above the middle, downward below it). The row being read moves 0 px;
+- around a touch, Chromium's layout-shift entries leave out a scroll set in script. The version
+  before 2026-12-16, filmed frame by frame, moved smoothly by the finger's 37 px at the very
+  moments 170 and 272 px were reported. So **the phone jump of L-103 was, in Chromium, most
+  likely never visible** (frames 16–60 ms apart: a flash shorter than that cannot be excluded).
+
+F7 now asks the causes: no photo takes its size while a finger or its fling moves the chat, and
+the row being read stays (≤ 2 px), with photos ready at once, 1.5 s and 3.5 s late. The version
+before 12-16 fails it on every machine.
+**Kept:** photos wait until the finger and its fling have stopped. On an iPhone, setting the scroll
+during a fling is known to be delicate, and there is no iPhone here. **The cost:** in one long
+fling the photos stay placeholders until it ends. If Lai notices that on a phone, first try letting
+them in at once in Chromium. **Idea, not done:** a picture's width and height stand in the first
+bytes of its file; read there, the placeholder has the right shape, nothing grows, and nothing
+has to wait.
+
+## L-111 A chat opened above its newest message — **FIXED 2026-12-22**
+
+Older than this work, also on `main`; found while looking into L-110. "Which one are you?" (or the
+note about missing media) is put above the chat after the chat was scrolled to its end. The chat got
+163–190 px shorter and nothing followed; photos taking their size then no longer counted as "at the
+end" and pushed it on: the newest message was 322 px (phone) and 378 px (computer) below the edge.
+The same when the window got shorter. Now a change of height at the newest message stays at the
+newest message (`_chatWidthObserver`, before paint, O(1)); anywhere else it moves nothing. What
+counts is the end with the height last looked after (`_readerH`), because the note is already there
+when the place is marked. **Test:** steady F8 (phone and computer, photos late, window shorter), which
+failed before the fix.
 
 ## Retracted — do not redo without new evidence
 

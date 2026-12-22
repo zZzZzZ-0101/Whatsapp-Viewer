@@ -212,7 +212,7 @@ npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, wit
 npm run test:steady  # scrolling with the real wheel through photos of real shapes:
                      #   the chat never jumps under the reader (120 & 400 px); the message being read
                      #   stays when the chat changes width (F6) or a finger scrolls, also when photos are
-                     #   ready late (F7) (~4 min)
+                     #   ready late (F7); a chat opens at its newest message, under a note (F8) (~4 min)
 npm run test:copies  # photos the export holds twice: found (sure / look-alike),
                      #   asked once, hidden as a correction everywhere, undo,
                      #   menu, .zip without keeping photos                   (~1 min)
