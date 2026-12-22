@@ -52,6 +52,9 @@
      M25 The reviewer's counting findings (2026-12-16, V3): a phrase frame counts
          messages (not its members summed), so it never hides a shorter phrase said
          more; who says what takes away only the shortest listed phrases holding a word
+     M26 The dictionary only where there is Chinese, decoded in the Worker (2026-12-16, R1 + V3)
+     M27 Labels (2026-12-16, R3): no time word / reply as a month's word or a day's topic, no
+         compound cut into two labels, no 等下要开, no doubled particle, heads as typed.
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -61,7 +64,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat, generateFrameCountChat, generateNestedPartChat } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat, generateFrameCountChat, generateNestedPartChat, generateCoupleChat, generateCaseChat } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -1018,6 +1021,49 @@ if (!BASELINE) {
   check('M26 dictionary: a compatibility ideograph (朗 as U+F929) keeps its dictionary words after NFC — 朗读 4, 明朗 4', e2.words.includes('朗读 4') && e2.words.includes('明朗 4'), JSON.stringify(summary.m26_dict_gate.compat));
   check('M26 dictionary: a chat whose only Chinese is outside the BMP (Ext B) counts as Chinese', e3.sent > 0 && !!e3.zd && e3.zd.dict === true, JSON.stringify(summary.m26_dict_gate.extB));
   check('M26 dictionary: the main thread never keeps the inflated dictionary (decoded in the Worker)', !e1.heldOnMain && !e2.heldOnMain, JSON.stringify({ e1: e1.heldOnMain, e2: e2.heldOnMain }));
+}
+
+/* ---- M27: labels say what a day or a month was about (2026-12-16, R3's walk-through).
+   On V2's couple chat: no time word (刚才, 下午, 晚上 …) or reply (好了, ok) as a month's word
+   or a busy day's topic; a compound the list shows whole is never two labels (红糖 · 姜茶);
+   a run the chat repeats with a grammar word inside (等下要开 meeting) is no word; a doubled
+   particle (太热了了) is no "said again and again"; heads in the case people type. ---- */
+if (!BASELINE) {
+  const NOT_TOPIC = ['今天', '明天', '昨天', '刚才', '刚刚', '现在', '下午', '晚上', '早上', '上午', '中午', '凌晨', '傍晚', '等一下', '等下', '待会',
+    'today', 'tomorrow', 'tonight', 'yesterday', 'now', 'later', 'morning', 'evening', 'afternoon', '好了', '好的', '好吧', 'ok', 'okay', '嗯嗯', 'yes', 'yeah'];
+  const cp = generateCoupleChat();
+  await openText(page, cp.text);
+  const lab = await page.evaluate(async () => {
+    const mc = await memCore(); const model = memModel();
+    const words = mc.words({ k: 2000 }).map(w => w.head);
+    const years = [...new Set(model.months.map(m => m.y))];
+    const months = years.map(y => [y, mc.monthWords(y, model).map(x => x.word)]);
+    const days = [];
+    for (const b of model.bursts || []) days.push([`burst ${b.from}`, mc.topics([b.from, b.to], 3, model)]);
+    for (const y of years) { const d = Math.floor(Date.UTC(y, 1, 14) / 864e5); days.push([`${y}-02-14`, mc.topics([d, d], 3, model)]); }
+    const ex = mc.expressions();
+    return { words, months, days, repeats: ex.repeats.map(r => r[0]), phrases: mc.phrases({ k: 60 }).map(p => p.head || p.text) };
+  });
+  const allLabels = [...lab.months.flatMap(m => m[1]), ...lab.days.flatMap(d => d[1])];
+  const weak = allLabels.filter(w => NOT_TOPIC.includes(String(w).toLowerCase()));
+  const lw = new Set(lab.words);
+  const split = lab.days.filter(([, ts]) => ts.some(a => ts.some(b => a !== b && lw.has(a + b))));
+  const pieces = allLabels.filter(w => ['红糖', '姜茶'].includes(w));
+  summary.m27_labels = { months: lab.months, days: lab.days, repeats: lab.repeats };
+  check('M27 labels: no time word or reply (刚才 / 下午 / 晚上 / 好了 …) is a month\'s word or a busy day\'s topic', weak.length === 0, JSON.stringify({ weak, months: lab.months, days: lab.days }));
+  check('M27 labels: a compound the list shows whole is never cut into two labels (红糖 · 姜茶)', split.length === 0 && pieces.length === 0 && lw.has('红糖姜茶'), JSON.stringify({ split, pieces }));
+  check('M27 a run the chat repeats with a grammar word inside is no word: 等下要开 (meeting) is 等下 + 要 + 开', !lw.has('等下要开') && !allLabels.includes('等下要开'), JSON.stringify({ inList: lw.has('等下要开'), months: lab.months }));
+  check('M27 a doubled particle (太热了了) is no expression said again and again; 好的 好的 stays', !lab.repeats.some(r => /^(\S) \1$/.test(r) && '了的着过地得吗呢吧'.includes(r[0])) && lab.repeats.includes('好的 好的'), JSON.stringify(lab.repeats));
+  check('M27 heads in the case people type: "I\'ll finish later", "I cook tonight" (not i\'ll / i)', lab.phrases.includes("I'll finish later") && lab.phrases.includes('I cook tonight') && !lab.phrases.some(p => /^i('ll)? /.test(p)), JSON.stringify(lab.phrases.slice(0, 30)));
+  const cc = generateCaseChat();
+  await openText(page, cc.text);
+  const cs = await page.evaluate(async () => {
+    const mc = await memCore();
+    return { words: mc.words({ k: 200 }).map(w => w.head), phrases: mc.phrases({ k: 40 }).map(p => p.head || p.text) };
+  });
+  summary.m27_case = cs;
+  check('M27 case: "ok I\'m home now" as typed; "coffee" lower case although 30 messages open with "Coffee?"', cs.phrases.includes("ok I'm home now") && !cs.phrases.some(p => /\bi'(m|ll)\b/.test(p)) && cs.words.includes('coffee') && !cs.words.includes('Coffee'), JSON.stringify(cs));
+  check('M27 case: a place typed capital inside sentences keeps it (Marina, Bay: 35 × capital, 5 × lower case)', cs.words.includes('Marina') && cs.words.includes('Bay') && !cs.words.includes('marina'), JSON.stringify(cs));
 }
 
 summary.m10_net = net.length;
