@@ -61,6 +61,7 @@
     "screenshots": "node tools/screenshots.mjs",
     "app:icons": "node tools/app-icons.mjs",
     "app:build": "node tools/build-app.mjs",
+    "test:chaos": "node tests/e2e/chaos.mjs",
     "test:stress": "node tests/e2e/stress.mjs",
     "lexicon:embed": "node tools/lexicon/embed.mjs",
     "opencc:embed": "node tools/opencc/embed.mjs",

@@ -3594,6 +3594,7 @@ function _memCoreWorkerBoot() {
    MAIN-THREAD ORCHESTRATOR, WORKER LIFECYCLE & L6 FROZEN API
    ============================================================ */
 const _mc = {
+  pending: null,     // settles the running Worker's promise if the Worker is stopped (_mcStopWorker)
   raw: null,
   rawKey: '',
   view: null,
@@ -3609,6 +3610,17 @@ const _mc = {
 function terminateMemCoreWorker() {
   _mc.job = null;
   _mc.jobGen = -1;
+  _mcStopWorker();
+}
+/* Stop the Worker only, not the job that owns it. 2026-12-16 (test:chaos C1): starting a
+   run used to call terminateMemCoreWorker(), which also forgot the running job, so a
+   second memCore() of the same data started a second run and stopped the first Worker,
+   whose promise then never settled — Our words stayed at "Reading your words… 0%" for
+   good after a few fast page switches. Now one job per data generation owns one Worker;
+   a run that is stopped (a newer generation, a new chat) answers null at once. O(1). */
+function _mcStopWorker() {
+  const settle = _mc.pending;
+  _mc.pending = null;
   if (_mc.worker) {
     try { _mc.worker.terminate(); } catch (_) { /* ignore */ }
     _mc.worker = null;
@@ -3617,6 +3629,7 @@ function terminateMemCoreWorker() {
     try { URL.revokeObjectURL(_mc.workerUrl); } catch (_) { /* ignore */ }
     _mc.workerUrl = null;
   }
+  if (settle) settle(null);
 }
 
 function resetMemCore() {
@@ -3751,7 +3764,7 @@ function _mcRunInWorker(input, gen, onPct) {
       resolve(_memCoreRun(input, onPct));
       return;
     }
-    terminateMemCoreWorker();
+    _mcStopWorker();
     let url = null, wk = null;
     try {
       const code = _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
@@ -3759,6 +3772,7 @@ function _mcRunInWorker(input, gen, onPct) {
       wk = new Worker(url);
       _mc.worker = wk;
       _mc.workerUrl = url;
+      _mc.pending = resolve;
     } catch (_) {
       if (url) try { URL.revokeObjectURL(url); } catch (__) { /* ignore */ }
       resolve(_memCoreRun(input, onPct));
@@ -3770,12 +3784,16 @@ function _mcRunInWorker(input, gen, onPct) {
         if (gen === dataGen() && onPct) onPct(msg.pct);
         return;
       }
-      terminateMemCoreWorker();
+      if (_mc.worker !== wk) return;                // stopped meanwhile: already answered null
+      _mc.pending = null;
+      _mcStopWorker();
       if (msg.type === 'done') resolve(msg.res);
       else reject(new Error(msg.message || 'MemCore worker error'));
     };
     wk.onerror = err => {
-      terminateMemCoreWorker();
+      if (_mc.worker !== wk) return;
+      _mc.pending = null;
+      _mcStopWorker();
       // Transparent fallback to main-thread execution on Worker failure
       try { resolve(_memCoreRun(input, onPct)); }
       catch (e2) { reject(err || e2); }
@@ -4396,7 +4414,7 @@ function memCore() {
     const input = await _mcCollectInput(gen);
     if (!input || gen !== dataGen()) return null;
     const raw = await _mcRunInWorker(input, gen, onPct);
-    if (gen !== dataGen()) return null;
+    if (!raw || gen !== dataGen()) return null;
     // R4: keep this chat's counts beside its kept text (same choice in
     // Settings), then compare with the reader's other kept chats.
     const chatId = state.chatId, people = _mcPeopleKey();
