@@ -91,6 +91,8 @@ if (sha !== DICT_SHA256) throw new Error(`jieba dict.txt SHA-256 mismatch: ${sha
 const { text, kept } = encode(raw.toString('utf8'));
 const b64 = zlib.deflateRawSync(Buffer.from(text, 'utf8'), { level: 9 }).toString('base64');
 console.log(`zhdict: ${kept} words of ≤ 4 characters, ${(Buffer.byteLength(text) / 1e6).toFixed(2)} MB encoded, ${Math.round(b64.length / 1024)} KB base64`);
+// tests/static-checks.mjs pins this hash of the encoded text (ZHDICT_TEXT_SHA256).
+console.log(`zhdict: text SHA-256 ${crypto.createHash('sha256').update(text).digest('hex')}`);
 if (dryRun) process.exit(0);
 
 const body = `/* ============================================================

@@ -48,8 +48,10 @@ function _stCallSecs(s) {
   return Math.round(secs);
 }
 function _stHours(secs) {
-  const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
-  return h ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.m', { m });
+  // Whole minutes first, so 59.5 minutes is "1 h", not "60 min"; no "6 h 0 min" (2026-12-16).
+  const all = Math.round(secs / 60), h = Math.floor(all / 60), m = all % 60;
+  if (!h) return t('st.m', { m });
+  return m ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.h', { h: h.toLocaleString() });
 }
 function _stName(s) { return getResolvedDisplayName(s) || s || ''; }
 /* Words, emoji and laughs of one message's own text, kept on the message
@@ -159,7 +161,8 @@ function statsCorner(ctx) {
   if (d.hour >= 0) {
     const part = d.hour >= 5 && d.hour < 12 ? 'st.morning' : d.hour >= 12 && d.hour < 17 ? 'st.afternoon' : d.hour >= 17 && d.hour < 22 ? 'st.evening' : 'st.night';
     const dows = [t('analytics.dowSun'), t('analytics.dowMon'), t('analytics.dowTue'), t('analytics.dowWed'), t('analytics.dowThu'), t('analytics.dowFri'), t('analytics.dowSat')];
-    h += _stTile(`${String(d.hour).padStart(2, '0')}:00`, t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
+    // The hour as the year says it (8 PM, 晚上8点), not a clock time (2026-12-16).
+    h += _stTile(_yrHour(d.hour), t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
   }
   if (!solo) {
     const first = d.people.slice().sort((a, b) => b.firstOfDay - a.firstOfDay)[0];

@@ -168,7 +168,23 @@ npm run test:memcore # MemCore gold-standard evaluation (M1–M24): ZH/EN signat
                      #   Lai's 31-sentence chat, every word with its exact count (M20); a natural
                      #   ZH + EN chat with a known answer (M21); English as typed, good ≠ god (M22);
                      #   planted who-says-what / chapters / bursts / topics (M23); whole words with
-                     #   the embedded dictionary, 你在干嘛 / 红糖姜茶 (M24) (--perf: 123k) (~5 min)
+                     #   the embedded dictionary, 你在干嘛 / 红糖姜茶 (M24); phrase frames count messages,
+                     #   who says what subtracts each message once (M25) (--perf: 123k) (~5 min)
+npm run test:memstress # the Memories engine on 47 odd chats (2026-12-16): 1 → 100k messages (--full
+                     #   500k), 7 export formats, only media / notices, names that are words, renamed,
+                     #   40 people, a 100k-character message, 5,000 pastes, 繁 + 简, Cantonese, slang,
+                     #   pinyin, full-width, emoji, RTL, HTML-looking text, DST, 29 Feb, 25 years: runs,
+                     #   deterministic, count order, counts = the engine's own tokens, no notice / link /
+                     #   unit / grammar word / piece, whole characters, ~linear; renamed, said twice,
+                     #   one day hidden, other kept chats; every jump to a real message (~6 min)
+npm run test:env     # hostile conditions (2026-12-16): time zones across the date line (Apia's
+                     #   skipped day, +5:45), clock on 29 Feb / New Year / DST, 8 browser locales
+                     #   under en + zh (numbers in the interface's language), reduced motion, forced
+                     #   colours, 200 % zoom, 320 / 3840 px, 11 missing features (Worker silent,
+                     #   no IndexedDB, no Segmenter …), 6× CPU, two tabs, reload mid-build (~4 min)
+npm run test:fuzz    # broken exports (2026-12-16): 71 seeded mutations (--long 103) — truncated,
+                     #   flipped bytes, GBK / Big5 / UTF-16 / NUL, CR-only lines, impossible and far
+                     #   years, a 5 MB line, zip bombs refused: no hang, no crash, a plain message (~3 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)

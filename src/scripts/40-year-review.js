@@ -44,7 +44,7 @@ function memYearData(y) {
   const [yFirst] = _memYMD(model.d0);
   const joined = y > yFirst ? model.people.filter(p => _memYMD(model.msgDay[p.first])[0] === y).map(p => p.name) : [];
   const days = Math.round((_memDayNo(y + 1, 0, 1) - _memDayNo(y, 0, 1)));
-  return { y, model, total, talked, days, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
+  return { y, model, total, talked, days, span: b - a + 1, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
 }
 /* A few in a row from a list, starting somewhere new each visit. */
 function _yrSome(list, n) {
@@ -237,7 +237,7 @@ function memYearCards(d) {
       (also.length ? `<div class="yr-sub yr-also">${_ME(t('yr.clubAlso', { list: also.join(' · ') }))}</div>` : ''));
   }
   // 12. The day that mattered most.
-  if (d.burst) add('burst', _yrEye(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: d.burst.ratio >= 10 ? Math.round(d.burst.ratio) : d.burst.ratio.toFixed(1) })) +
+  if (d.burst) add('burst', _yrEye(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: memTimes(d.burst.ratio) })) +
     (d.burst.topics && d.burst.topics.length ? `<div class="yr-sub">${_ME(d.burst.topics.join(' · '))}</div>` : '') +
     `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.burst.from}">${_ME(t('mem.openDay'))} →</button></div>`);
   // 13. You two (or who talked most, in a group).
@@ -246,8 +246,10 @@ function memYearCards(d) {
     const row = (key, a, b, val, lowWins) => {
       const vp = val(p), vq = val(q);
       if ((!a && !b) || (vp === vq && /^0(?:\.0)?$/.test(vp))) return '';   // nothing to compare
-      // Equal as shown is a tie — nobody "wins" by a rounding.
-      const win = vp === vq ? t('yr.tie') : _yrName(((lowWins ? a < b : a > b) ? p : q).name);
+      // Equal as shown is a tie — nobody "wins" by a rounding; nor by a hair:
+      // within 5 % of the larger (1 h vs 1 h 1 min) is even too (2026-12-16).
+      const close = Math.abs(a - b) <= 0.05 * Math.max(Math.abs(a), Math.abs(b));
+      const win = vp === vq || close ? t('yr.tie') : _yrName(((lowWins ? a < b : a > b) ? p : q).name);
       return `<li><span>${_ME(t(key))}</span><b>${_ME(win)}</b><small>${_ME(vp)} · ${_ME(vq)}</small></li>`;
     };
     add('two', _yrEye(t('yr.partyEye')) + `<div class="yr-split" style="--p:${pp}%" aria-hidden="true"><i></i></div>` +
@@ -265,11 +267,19 @@ function memYearCards(d) {
     return `<img alt="" style="--mo-i:${k}" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }).join('') + '</div>');
   // 15. Beside last year.
+  // When the chat covers only part of either year (it began in October; this
+  // year is not over), totals would say "+298 %" for the same pace: compare
+  // messages per day of the chat in each year, and say which year is short
+  // (2026-12-16). O(1) beyond memYearData.
   if (more.prev && more.prev.total >= 20) {
-    const pc = Math.round((d.total - more.prev.total) / more.prev.total * 100), dd = d.talked - more.prev.talked;
+    const prev = more.prev, part = d.span < d.days || prev.span < prev.days;
+    const now = part ? d.total / d.span : d.total, was = part ? prev.total / prev.span : prev.total;
+    const pc = Math.round((now - was) / was * 100), dd = d.talked - prev.talked, sfx = part ? 'Day' : '';
+    const only = z => z.span < z.days ? `<div class="yr-sub">${_ME(t(z.span === 1 ? 'yr.vsOnly1' : 'yr.vsOnly', { y: z.y, n: z.span.toLocaleString() }))}</div>` : '';
     add('vs', _yrEye(t('yr.vsEye', { y: y - 1 })) + `<div class="yr-big">${pc > 0 ? '+' : ''}${pc}%</div>` +
-      head(t(Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess', { p: Math.abs(pc) })) +
-      `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`);
+      head(t((Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess') + sfx, { p: Math.abs(pc) })) +
+      (part ? `<div class="yr-sub">${_ME(t('yr.vsDaysPct', { a: Math.round(d.talked / d.span * 100), y: y - 1, b: Math.round(prev.talked / prev.span * 100) }))}</div>` + only(prev) + only(d)
+        : `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`));
   }
   // 16. The last message.
   const lastItems = memDayItems(model, d.lastDay, 1e6);

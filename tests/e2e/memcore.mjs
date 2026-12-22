@@ -49,6 +49,9 @@
          运动会 whole, reduplications (问问 …) and names whole with exact counts,
          太好笑 ≠ 太好, 等下要开 meeting = 等下 + 要 + 开, a one-day chat cut by
          the dictionary alone (红糖姜茶 whole), 你在干嘛 whole in Our words
+     M25 The reviewer's counting findings (2026-12-16, V3): a phrase frame counts
+         messages (not its members summed), so it never hides a shorter phrase said
+         more; who says what takes away only the shortest listed phrases holding a word
 
    Usage:
      node tests/e2e/memcore.mjs                # strict gate (exits 1 on any failure)
@@ -58,7 +61,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, dropFiles, loadFixture, waitForChat, settle, makeChecker } from './harness.mjs';
-import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat } from '../gen-memory-gold.mjs';
+import { generatePrimaryGold, generateRatioGold, generateHeldOutGold, generateOtherChat, generateLongGold, generateWordTruth, generateTemplateChat, generateNaturalWordChat, generatePlantedPairChat, generatePlantedGroupChat, addPlantedConcert, PLANTED, GOLD_TRUTH, HELD_OUT, WORD_TRUTH_GRAMMAR, generateEnglishAsSaid, generateDictProbeChat, generateOneDayChat, generateFrameCountChat, generateNestedPartChat } from '../gen-memory-gold.mjs';
 
 const BASELINE = process.argv.includes('--baseline');
 const WITH_PERF = process.argv.includes('--perf');
@@ -952,6 +955,69 @@ if (!BASELINE) {
   check('M24 dictionary: 太好笑 is 太 + 好笑 (no 太好); 等下要开 meeting is 等下 + 要 + 开', pick(['好笑', '等下']).length === 0 && !a.bad.some(x => /^(太好|等下要开|下要|要开) /.test(x)), JSON.stringify({ wrong: pick(['好笑', '等下']), bad: a.bad }));
   check('M24 dictionary: a one-day chat (dictionary alone) keeps 红糖姜茶 whole — no 红糖 / 姜茶 / 茶煮', b.wrong.length === 0 && b.bad.length === 0, JSON.stringify(b));
   check('M24 dictionary: 你在干嘛 whole on the 25-year chat\'s Memories (never 你在干; 干嘛 a word)', ours.shown.includes('你在干嘛') && !ours.shown.includes('你在干') && ours.ganma, JSON.stringify(ours));
+}
+
+/* ---- M25: the reviewer's two counting findings (2026-12-16, V3). A phrase frame
+   counts messages, not its members summed (a message saying two members is one);
+   who says what takes away only the shortest listed phrases that hold a word
+   ("good morning" holds "good morning babe"'s messages already). ---- */
+if (!BASELINE) {
+  const fc = generateFrameCountChat();
+  await openText(page, fc.text);
+  const fr = await page.evaluate(async () => (await memCore()).phrases({ mode: 'frequent', k: 20 }).map(p => ({ t: p.text || p.head, n: p.count })));
+  const fT = fc.truth, frame = fr.find(x => x.t === fT.frame), inner = fr.find(x => x.t === fT.inner);
+  summary.m25_frame = { top: fr.slice(0, 6).map(x => `${x.t} ${x.n}`) };
+  check('M25 a phrase frame counts messages: "still thinking about" 300, not its members summed (500)', !!frame && frame.n === fT.frameN, JSON.stringify(summary.m25_frame));
+  check('M25 …and so "still thinking" (427, said without "about" 127 times) is not hidden as its piece', !!inner && inner.n === fT.innerN, JSON.stringify(summary.m25_frame));
+  const np = generateNestedPartChat();
+  await openText(page, np.text);
+  const pt = await page.evaluate(async who => { await memCore(); const p = _mc.raw.parts.find(x => x.kind === 'person' && x.label === who); return p ? p.items.map(i => i.text) : []; }, np.truth.who);
+  summary.m25_nested = { [np.truth.who]: pt };
+  check('M25 who says what: "morning" said apart as well stays beside "good morning" and "good morning babe"', pt.includes(np.truth.word) && pt.includes('good morning') && !pt.includes('babe'), JSON.stringify(summary.m25_nested));
+}
+
+/* ---- M26: the dictionary only where there is Chinese, decoded off the main thread
+   (2026-12-16, R1 + V3). Emoji variation selectors (❤️ = U+2764 U+FE0F), Hangul,
+   full-width punctuation and private-use characters are not Chinese: an English chat
+   with them sends no dictionary and builds no Chinese model. Compatibility ideographs
+   (朗 written as U+F929) are cut after NFC, so the dictionary keeps their words (朗读).
+   A chat whose only Chinese is outside the BMP (𠀀, Ext B) still counts as Chinese.
+   The main thread never keeps the inflated dictionary (≈ 2.6 MB of text). ---- */
+if (!BASELINE) {
+  const line = (d, who, s) => `[${d}/3/2025, 9:${String(10 + (d % 40)).padStart(2, '0')}:00 am] ${who}: ${s}`;
+  const chat = rows => rows.join('\n') + '\n';
+  const probe = () => page.evaluate(async () => {
+    const mc = await memCore();
+    const raw = _mc.raw || {};
+    return {
+      sent: _mc.dictIn, zd: raw.zd || null, heldOnMain: typeof _mcZhDictText === 'string' && _mcZhDictText.length > 0,
+      words: mc.words({ k: 200 }).map(w => `${w.head.normalize('NFC')} ${w.count}`),
+    };
+  });
+  const en = [];
+  for (let d = 1; d <= 24; d++) {
+    en.push(line(d, 'Ann Lee', 'see you tonight ❤️ 사랑해 ok！  coffee'));
+    en.push(line(d, 'Jo Tan', 'good morning ❤️ coffee later？ 고마워'));
+  }
+  await openText(page, chat(en));
+  const e1 = await probe();
+  const compat = [];
+  for (let d = 1; d <= 4; d++) {
+    compat.push(line(d, 'Ann Lee', d % 2 ? '明天要朗读' : '我们朗读吧'));     // 明天要朗读 / 我们朗读吧 (朗读课文 is one jieba word)
+    compat.push(line(d, 'Jo Tan', d % 2 ? '天气明朗' : '心情很明朗'));             // 天气明朗 / 心情很明朗
+    compat.push(line(d, 'Ann Lee', '我在读书'));                                                     // 我在读书
+  }
+  await openText(page, chat(compat));
+  const e2 = await probe();
+  const extB = [];
+  for (let d = 1; d <= 6; d++) extB.push(line(d, 'Ann Lee', 'see you at \u{20000}\u{20001} tonight'));
+  await openText(page, chat(extB));
+  const e3 = await probe();
+  summary.m26_dict_gate = { english: { sent: e1.sent, zd: e1.zd, heldOnMain: e1.heldOnMain }, compat: { sent: e2.sent, zd: e2.zd, words: e2.words.slice(0, 12), heldOnMain: e2.heldOnMain }, extB: { sent: e3.sent, zd: e3.zd } };
+  check('M26 dictionary: an English chat with ❤️ (U+FE0F), Hangul, full-width ！？ and a private-use character sends no dictionary and builds no Chinese model', e1.sent === 0 && !!e1.zd && e1.zd.dict === false && e1.zd.words === 0 && e1.zd.model === false, JSON.stringify(summary.m26_dict_gate.english));
+  check('M26 dictionary: a compatibility ideograph (朗 as U+F929) keeps its dictionary words after NFC — 朗读 4, 明朗 4', e2.words.includes('朗读 4') && e2.words.includes('明朗 4'), JSON.stringify(summary.m26_dict_gate.compat));
+  check('M26 dictionary: a chat whose only Chinese is outside the BMP (Ext B) counts as Chinese', e3.sent > 0 && !!e3.zd && e3.zd.dict === true, JSON.stringify(summary.m26_dict_gate.extB));
+  check('M26 dictionary: the main thread never keeps the inflated dictionary (decoded in the Worker)', !e1.heldOnMain && !e2.heldOnMain, JSON.stringify({ e1: e1.heldOnMain, e2: e2.heldOnMain }));
 }
 
 summary.m10_net = net.length;

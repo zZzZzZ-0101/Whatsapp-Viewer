@@ -1182,6 +1182,51 @@ export function generateOneDayChat() {
   };
 }
 
+/* ---- The reviewer's two counting findings (2026-12-16, V3). Known answers. ----
+   generateFrameCountChat: a frame's count is the number of messages that say it. 200
+   messages say two of its members ("still thinking about dinner and still thinking about
+   tokyo"), 100 one member, 127 say "still thinking" without "about". Truth: the frame
+   "still thinking about" 300 messages, "still thinking" 427 — the frame is no longer than
+   427 and does not hide it (300 < 0.8 × 427). Before: the frame read 500 (members summed).
+   generateNestedPartChat: who says what with nested phrases. Ann says "good morning babe"
+   60 times, "good morning" alone 30 times and "morning" in 40 other sentences; Ben never
+   says morning. Truth: Ann's own word "morning" stays (130 − 90 messages of the shortest
+   listed phrase that holds it = 40); subtracting both phrases (130 − 90 − 60) dropped it. */
+const FILLER_EN = ['see you later', 'wanna grab lunch?', 'running late sorry', 'the ramen was so good', "don't forget the umbrella",
+  'sounds good', 'no worries', 'on my way', 'finished the report finally', 'the movie was long', 'traffic is bad', 'ok sure',
+  'call you after work', 'the cat is asleep', 'meeting moved to friday', 'bought new shoes', 'the weather is nice', 'pizza tonight?'];
+function lineAt(k, who, body) {
+  const d = new Date(Date.UTC(2023, 0, 2) + k * 5 * 3600e3);
+  return `[${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}, ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:00] ${who}: ${body}`;
+}
+export function generateFrameCountChat(seed = 1612) {
+  const rnd = mulberry32(seed);
+  const tail = ['give me a sec', 'not sure yet', 'tell you later', 'hmm', 'need more time', 'cannot decide'];
+  const plan = [];
+  for (let i = 0; i < 200; i++) plan.push('still thinking about dinner and still thinking about tokyo');
+  for (let i = 0; i < 100; i++) plan.push('still thinking about dinner');
+  for (let i = 0; i < 127; i++) plan.push(`still thinking, ${tail[i % tail.length]}`);
+  for (let i = 0; i < 900; i++) plan.push(FILLER_EN[Math.floor(rnd() * FILLER_EN.length)]);
+  for (let i = plan.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [plan[i], plan[j]] = [plan[j], plan[i]]; }
+  const lines = plan.map((b, k) => lineAt(k, k % 2 ? 'Ben Tan' : 'Ann Lee', b));
+  return { name: 'frame-count', text: lines.join('\n') + '\n', people: ['Ann Lee', 'Ben Tan'], truth: { frame: 'still thinking about', frameN: 300, inner: 'still thinking', innerN: 427 } };
+}
+export function generateNestedPartChat(seed = 1613) {
+  const rnd = mulberry32(seed);
+  const after = ['run', 'traffic', 'meeting', 'jog', 'sun', 'rain', 'call', 'tea', 'bus', 'news', 'walk', 'swim', 'class', 'shift', 'alarm', 'yoga', 'market', 'breeze', 'queue', 'commute'];
+  const ann = [], ben = [];
+  for (let i = 0; i < 60; i++) ann.push('good morning babe');
+  for (let i = 0; i < 30; i++) ann.push('good morning');
+  for (let i = 0; i < 40; i++) ann.push(`${i % 2 ? 'that' : 'what a'} morning ${after[i % after.length]}${i >= 20 ? ' again' : ''}`);
+  for (let i = 0; i < 520; i++) ann.push(FILLER_EN[Math.floor(rnd() * FILLER_EN.length)]);
+  for (let i = 0; i < 650; i++) ben.push(FILLER_EN[Math.floor(rnd() * FILLER_EN.length)]);
+  const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  sh(ann); sh(ben);
+  const lines = [];
+  for (let k = 0; k < 650; k++) { lines.push(lineAt(2 * k, 'Ann Lee', ann[k])); lines.push(lineAt(2 * k + 1, 'Ben Tan', ben[k])); }
+  return { name: 'nested-part', text: lines.join('\n') + '\n', people: ['Ann Lee', 'Ben Tan'], truth: { who: 'Ann Lee', word: 'morning' } };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);

@@ -3477,7 +3477,10 @@
     text-align: right;
     flex: none;
   }
-  .st-rank .mem-phrase { font-size: 14px; font-weight: 600; min-height: 30px; flex: 0 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  /* The word takes a fixed share of the row, so every bar in a column starts on
+     one line and their lengths compare (2026-12-16: "finished"'s bar began 55 px
+     right of "later"'s). A long phrase wraps inside its share. */
+  .st-rank .mem-phrase { font-size: 14px; font-weight: 600; min-height: 30px; flex: 0 0 40%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
   .st-rank-emoji .mem-phrase { font-size: 20px; }
   .st-bar { flex: 1 1 48px; min-width: 28px; height: 7px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
   .st-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.78; }
@@ -3491,6 +3494,14 @@
   span.st-apart-btn { display: inline-block; width: 28px; }
   .st-rank .st-apart-btn[aria-expanded="true"] { opacity: 1; color: var(--accent-ink, var(--accent-2)); }
   .st-fam, .st-apart { flex: 1 0 100%; padding: 4px 0 8px 30px; align-items: center; }
+  /* On a phone the word keeps the line and the bar runs the row's width under
+     it, from one start for every row — 40 % of 330 px left the bars 32 px long. */
+  @media (max-width: 560px) {
+    .st-rank li { flex-wrap: wrap; row-gap: 4px; }
+    .st-rank .mem-phrase { flex: 1 1 0; }
+    .st-rank .st-bar { order: 1; flex: 1 0 calc(100% - 30px); margin: 0 0 4px 30px; height: 5px; }
+    .st-fam, .st-apart { order: 2; }
+  }
   .st-apart .mem-dim { font-size: 12px; margin-right: 4px; }
 
   .st-side { overflow-x: auto; padding: 14px 18px; }
@@ -3603,6 +3614,8 @@
   }
   .mem-cal-y:first-of-type { padding-top: 0; }
   .mem-cal-y:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+  /* Years with no message between two that have some: one line (test:fuzz). */
+  .mem-cal-gap { padding: 10px 0 10px 58px; font-size: 13px; border-bottom: 1px solid var(--border-2); }
   .mem-cal-yn {
     width: 44px;
     flex-shrink: 0;
@@ -9421,6 +9434,7 @@ const STRINGS = {
     'mem.showMore': 'Show {n} more',
     'mem.showAll': 'Show all {n}',
     'mem.hiddenByYou': 'hidden by you',
+    'mem.dayTip': '{day}: {what}',
     'mem.important': 'Important days',
     'mem.allImportant': 'All important days',
     'mem.burstSub': '{n} messages, {x}× a usual day',
@@ -9506,6 +9520,14 @@ const STRINGS = {
     'st.callsTime': "calls · {time} on the phone together",
     'st.hm': "{h} h {m} min",
     'st.m': "{m} min",
+    'st.h': "{h} h",
+    'dur.s': "{n}s",
+    'dur.m': "{n}m",
+    'dur.h': "{h}h",
+    'dur.hm': "{h}h {m}m",
+    'dur.d': "{d}d",
+    'dur.dh': "{d}d {h}h",
+    'an.labelPct': "{label} ({p}%)",
     'st.chars': "{n} characters",
     'st.longest': "the longest message — {name}, {date}",
     'st.words': "words — about {pages} pages of a book",
@@ -9618,6 +9640,12 @@ const STRINGS = {
     'yr.vsSame': "about as many messages",
     'yr.vsDays': "Talked on {n} days ({d})",
     'yr.vsDays1': "Talked on 1 day ({d})",
+    'yr.vsMoreDay': "{p}% more messages a day",
+    'yr.vsLessDay': "{p}% fewer messages a day",
+    'yr.vsSameDay': "about as many messages a day",
+    'yr.vsDaysPct': "Talked on {a}% of the days ({y}: {b}%)",
+    'yr.vsOnly': "{y} has only {n} days in this chat",
+    'yr.vsOnly1': "{y} has only 1 day in this chat",
     'yr.sumEye': "Your {y} on one page",
     'yr.sumMsgs': "Messages",
     'yr.sumDays': "Days talked",
@@ -9705,6 +9733,8 @@ const STRINGS = {
     'mem.peek.next': "The next day with messages",
     'mem.peek.random': "A random day",
     'mem.days.aria': 'Messages per day in {y}',
+    'mem.gapYears': '{from}–{to}: no messages',
+    'mem.gapYear': '{y}: no messages',
     'mem.days.less': 'less',
     'mem.days.more': 'more',
     'mem.days.noBursts': 'No day stands out from the rest yet.',
@@ -9764,6 +9794,7 @@ const STRINGS = {
     'zip.corrupt': 'This ZIP is damaged — part of it could not be read. Try exporting the chat from WhatsApp again, or unzip it and drop the folder.',
     'zip.noInflate': 'This browser cannot unpack ZIP files by itself. Unzip the export first (double-click it) and drop the folder instead — or use a current Chrome, Edge, Firefox or Safari.',
     'zip.unsupported': 'This ZIP uses encryption or a compression method the viewer cannot read. Unzip it with your system tools and drop the folder instead.',
+    'zip.bomb': 'This ZIP would unpack to far more than it holds — over 1,000 times its size, which no WhatsApp export does. It may be damaged, or made to overload programs, so it was not opened.',
     'chooser.title': 'Which chat?',
     'chooser.sub': 'This contains more than one chat. Pick one to open — you can switch with the “Switch chat” button (two speech bubbles) until you close this page.',
     'chooser.media': '{n} media files',
@@ -10665,6 +10696,7 @@ const STRINGS = {
     'mem.showMore': '再显示 {n} 条',
     'mem.showAll': '显示全部 {n} 个',
     'mem.hiddenByYou': '已被你隐藏',
+    'mem.dayTip': '{day}：{what}',
     'mem.important': '重要的日子',
     'mem.allImportant': '所有重要的日子',
     'mem.burstSub': '{n} 条消息，是平常的 {x} 倍',
@@ -10737,7 +10769,7 @@ const STRINGS = {
     'st.streak': "连续聊天最长的一段：{range}",
     'st.busiest': "最热闹的一天：{n} 条消息",
     'st.busiest1': "最热闹的一天：1 条消息",
-    'st.hour': "最常聊天的时刻——{part}；{dow}最多",
+    'st.hour': "最常聊天的时刻；{dow}最多",
     'st.morning': "早上",
     'st.afternoon': "下午",
     'st.evening': "晚上",
@@ -10749,6 +10781,14 @@ const STRINGS = {
     'st.callsTime': "次通话 · 一共聊了 {time}",
     'st.hm': "{h} 小时 {m} 分钟",
     'st.m': "{m} 分钟",
+    'st.h': "{h} 小时",
+    'dur.s': "{n} 秒",
+    'dur.m': "{n} 分钟",
+    'dur.h': "{h} 小时",
+    'dur.hm': "{h} 小时 {m} 分钟",
+    'dur.d': "{d} 天",
+    'dur.dh': "{d} 天 {h} 小时",
+    'an.labelPct': "{label}（{p}%）",
     'st.chars': "{n} 个字符",
     'st.longest': "最长的一条消息——{name}，{date}",
     'st.words': "个词——大约相当于 {pages} 页书",
@@ -10860,6 +10900,12 @@ const STRINGS = {
     'yr.vsSame': "消息差不多",
     'yr.vsDays': "聊天的日子：{n} 天（{d}）",
     'yr.vsDays1': "聊天的日子：1 天（{d}）",
+    'yr.vsMoreDay': "平均每天的消息多了 {p}%",
+    'yr.vsLessDay': "平均每天的消息少了 {p}%",
+    'yr.vsSameDay': "平均每天的消息差不多",
+    'yr.vsDaysPct': "聊天的日子：{a}%（{y} 年：{b}%）",
+    'yr.vsOnly': "{y} 年在这个聊天里只有 {n} 天",
+    'yr.vsOnly1': "{y} 年在这个聊天里只有 1 天",
     'yr.sumEye': "你们的 {y}，一页看完",
     'yr.sumMsgs': "消息",
     'yr.sumDays': "聊天的日子",
@@ -10947,6 +10993,8 @@ const STRINGS = {
     'mem.peek.next': "下一个有消息的日子",
     'mem.peek.random': "随便看一天",
     'mem.days.aria': '{y} 年每天的消息数',
+    'mem.gapYears': '{from}–{to} 年：没有消息',
+    'mem.gapYear': '{y} 年：没有消息',
     'mem.days.less': '少',
     'mem.days.more': '多',
     'mem.days.noBursts': '暂时没有特别突出的日子。',
@@ -11006,6 +11054,7 @@ const STRINGS = {
     'zip.corrupt': '这个 ZIP 已损坏，有一部分无法读取。请在 WhatsApp 中重新导出聊天，或先解压再拖入文件夹。',
     'zip.noInflate': '这个浏览器无法自行解压 ZIP。请先解压导出文件（双击即可），再拖入文件夹；或使用新版 Chrome、Edge、Firefox 或 Safari。',
     'zip.unsupported': '这个 ZIP 使用了加密或查看器无法读取的压缩方式。请用系统自带工具解压，再拖入文件夹。',
+    'zip.bomb': '这个 ZIP 解压后会比它本身大 1,000 多倍——WhatsApp 的导出不会这样。它可能已损坏，或是故意做来拖垮程序的，所以没有打开。',
     'chooser.title': '打开哪个聊天？',
     'chooser.sub': '这里面有不止一个聊天。选择一个打开 — 在关闭此页面之前，随时可以用“切换聊天”按钮（两个对话气泡）切换。',
     'chooser.media': '{n} 个媒体文件',
@@ -11166,6 +11215,23 @@ let CURRENT_LANG = (function() {
   if (typeof navigator !== 'undefined' && /^zh/i.test(navigator.language || '')) return 'zh';
   return 'en';
 })();
+
+/* Numbers and dates in the interface's language, not the browser's (test:env E3,
+   2026-12-16): ~170 places call n.toLocaleString() with no locale, so a browser set
+   to Arabic (Egypt) wrote "٣٬٧٩٧" and one set to German "3.797" inside an English or
+   Chinese sentence. With no locale given, these now use the interface's own (en-US /
+   zh-CN, as _memLocale and formatDate already do); a call that names a locale is
+   untouched. O(1) per call; this page only — a Worker has its own builtins. */
+function uiLocale() { return CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-US'; }
+for (const [proto, names] of [[Number.prototype, ['toLocaleString']], [Date.prototype, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']]]) {
+  for (const name of names) {
+    const native = proto[name];
+    Object.defineProperty(proto, name, {
+      value: function (locales, options) { return native.call(this, locales === undefined ? uiLocale() : locales, options); },
+      writable: true, configurable: true,
+    });
+  }
+}
 
 function t(key, vars) {
   const dict = STRINGS[CURRENT_LANG] || STRINGS.en;
@@ -13979,6 +14045,9 @@ function updateScrollDateIndicator() {
   const divList = dividerCache.list;
   const msgList = messageTopCache.list;
   const scrollTop = chatArea.scrollTop;
+  // Here, before the strip, the river and This day write to the page: its reads
+  // cost nothing now and would force a second layout after them (R2b, profiled).
+  markReaderPlace();
   // Date: last divider with top <= scrollTop + offset (binary search).
   const dateTarget = scrollTop + 40;
   let lo = 0, hi = divList.length - 1, dateIdx = -1;
@@ -16202,10 +16271,10 @@ function renderAnalytics() {
     html += `</div>`;
     
     html += `<div style="display:flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; padding: 0 4px;">
-      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('analytics.msgText'))} (${Math.round(pText)}%)</div>` : ''}
-      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('analytics.msgMedia'))} (${Math.round(pMedia)}%)</div>` : ''}
-      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('analytics.msgLinks'))} (${Math.round(pLink)}%)</div>` : ''}
-      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('analytics.msgDeleted'))} (${Math.round(pDel)}%)</div>` : ''}
+      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgText'), p: Math.round(pText) }))}</div>` : ''}
+      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgMedia'), p: Math.round(pMedia) }))}</div>` : ''}
+      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgLinks'), p: Math.round(pLink) }))}</div>` : ''}
+      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgDeleted'), p: Math.round(pDel) }))}</div>` : ''}
     </div></div>`;
   }
 
@@ -16573,18 +16642,20 @@ function _msgTimestampMs(m) {
 
 /* Format a duration in ms as a short human string: "12s", "4m", "2h 15m",
    "1d 3h". Used by the response-time card. */
+/* In the reader's language (2026-12-16: 中文 read "1h 59m" beside "6 小时"):
+   English keeps its short "2h 5m"; Chinese says 2 小时 5 分钟. */
 function humaniseDuration(ms) {
   if (!ms || ms < 0) return '—';
   const sec = Math.floor(ms / 1000);
-  if (sec < 60) return sec + 's';
+  if (sec < 60) return t('dur.s', { n: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return min + 'm';
+  if (min < 60) return t('dur.m', { n: min });
   const hr = Math.floor(min / 60);
   const remMin = min % 60;
-  if (hr < 24) return remMin ? `${hr}h ${remMin}m` : `${hr}h`;
+  if (hr < 24) return remMin ? t('dur.hm', { h: hr, m: remMin }) : t('dur.h', { h: hr });
   const d = Math.floor(hr / 24);
   const remHr = hr % 24;
-  return remHr ? `${d}d ${remHr}h` : `${d}d`;
+  return remHr ? t('dur.dh', { d, h: remHr }) : t('dur.d', { d });
 }
 
 /* Build a reply matrix for group chats. Each entry counts how often
@@ -16882,14 +16953,23 @@ function _memDayOfTs(ts) { const d = new Date(ts); return _memDayNo(d.getFullYea
 function _memYMD(n) { const d = new Date(n * MEM_DAY); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; }
 function _memIso(n) { const [y, mo, d] = _memYMD(n); return `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
 function _memLocale() { return CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-US'; }
+/* One formatter per language and shape: making an Intl.DateTimeFormat costs
+   ~80 µs, formatting ~2 µs, and the Days calendar labels every day it draws
+   (two per day: 9,000 days of a 25-year chat took ~1.5 s in constructors). */
+const _memFmts = new Map();
+function _memFmt(kind, o) {
+  const key = _memLocale() + kind;
+  let f = _memFmts.get(key);
+  if (!f) { f = new Intl.DateTimeFormat(_memLocale(), o); _memFmts.set(key, f); }
+  return f;
+}
 function memDayLabel(n, weekday) {
   const [y, mo, d] = _memYMD(n);
-  const o = { year: 'numeric', month: 'short', day: 'numeric' };
-  if (weekday) o.weekday = 'short';
-  return new Intl.DateTimeFormat(_memLocale(), o).format(new Date(y, mo, d));
+  return (weekday ? _memFmt('dw', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' })
+    : _memFmt('d', { year: 'numeric', month: 'short', day: 'numeric' })).format(new Date(y, mo, d));
 }
 function memMonthLabel(y, mo, long) {
-  return new Intl.DateTimeFormat(_memLocale(), long ? { year: 'numeric', month: 'long' } : { month: 'short' }).format(new Date(y, mo, 1));
+  return (long ? _memFmt('ml', { year: 'numeric', month: 'long' }) : _memFmt('ms', { month: 'short' })).format(new Date(y, mo, 1));
 }
 /* Something someone said (not a call, notice, divider or reaction line). */
 function _memSaid(m) { return !!m && !m.isSystem && !isEventKind(m) && !m._isReactionRecord && !m.hiddenCopy; }   // a hidden second copy was not "said" twice
@@ -16930,8 +17010,11 @@ function memModel() {
     const m = msgs[i];
     if (m.date !== prevDate) {
       prevDate = m.date;
-      const ts = parseDateMs(m.date);
-      prevDay = ts ? _memDayOfTs(ts) : -2147483648;
+      // The day as typed, not through a local Date: where a midnight never happened
+      // there (Pacific/Apia skipped 30 Dec 2011), new Date(y, m, d) is the next day
+      // (test:env E1, 2026-12-16). Same number as before everywhere else.
+      const p = m.date ? dateParts(m.date) : null;
+      prevDay = p && p[0] > 0 && p[1] >= 0 && p[2] > 0 ? _memDayNo(p[0], p[1], p[2]) : -2147483648;
     }
     msgDay[i] = prevDay;
     if (prevDay !== -2147483648) { if (prevDay < d0) d0 = prevDay; if (prevDay > d1) d1 = prevDay; }
@@ -17612,8 +17695,14 @@ function memMilestoneLabel(x) {
 function memBurstLabel(b) {
   return b.from === b.to ? memDayLabel(b.from) : t('mem.range', { from: memDayLabel(b.from), to: memDayLabel(b.to) });
 }
+/* "How many times" said one way everywhere: one decimal below 10, whole from
+   10 — and 9.97 is "10", never "10.0" beside an "11" (2026-12-16). */
+function memTimes(r) {
+  const s = r >= 10 ? String(Math.round(r)) : r.toFixed(1);
+  return s === '10.0' ? '10' : s;
+}
 function memBurstChip(b, withHide) {
-  const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: b.ratio >= 10 ? Math.round(b.ratio) : b.ratio.toFixed(1) });
+  const sub = t('mem.burstSub', { n: b.msgs.toLocaleString(), x: memTimes(b.ratio) });
   const topicsHtml = b.topics && b.topics.length
     ? ' · ' + b.topics.map(tp => `<span class="mem-burst-topics" data-mem-topic="${_ME(tp)}">${_ME(tp)}</span>`).join(' · ')
     : '';
@@ -17688,18 +17777,27 @@ function memPageToday() {
 }
 
 /* ---------- Story ---------- */
+/* "1971–2022: no messages" — the line that stands for years with nothing in them. */
+function memGapYears(from, to) { return from === to ? t('mem.gapYear', { y: from }) : t('mem.gapYears', { from, to }); }
 function memPageStory() {
   const model = memModel();
   const w = memWordsReady();
   if (!w) memWhenWords('story');
   let h = `<div class="mem-head"><h2>${_ME(t('mem.story.title'))}</h2></div><p class="mem-lead">${_ME(t('mem.story.lead'))}</p>`;
   if (!model.D) return h + `<div class="mem-empty">${_ME(t('mem.nothing'))}</div>`;
-  if (model.years.length > 1) h += '<div class="mem-tabs">' + model.years.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
+  // A year with no message and nothing hidden is one line, as on Days: a clock
+  // once set to 1970, or a damaged date, drew decades of empty month cards
+  // (33,600 for one file, 4 s — test:fuzz). Runs of such years share a line.
+  const shownYears = model.years.filter(y => y.said || y.months.some(m => m.hiddenMsgs));
+  if (shownYears.length > 1) h += '<div class="mem-tabs">' + shownYears.map(y => `<button type="button" class="mem-tab" data-mem-scroll="mem-y-${y.y}">${y.y}</button>`).join('') + '</div>';
   h += memChaptersHTML();
   const burstAt = new Map();
   for (const b of model.bursts) { const [y, mo] = _memYMD(b.from); burstAt.set(y * 12 + mo, b); }
   const picks = memStoryPicks(model);
-  for (const y of model.years) {
+  let prevY = null;
+  for (const y of shownYears) {
+    if (prevY !== null && y.y > prevY + 1) h += `<div class="mem-cal-gap mem-dim">${_ME(memGapYears(prevY + 1, y.y - 1))}</div>`;
+    prevY = y.y;
     h += `<section class="mem-year" id="mem-y-${y.y}"><div class="mem-year-head"><div class="mem-year-n">${y.y}</div>` +
       `<div class="mem-dim">${_ME(memNMsgs(y.said) + ' · ' + (y.photos === 1 ? t('day.photo1') : t('day.photos', { n: y.photos.toLocaleString() })))}</div>` +
       (y.said ? `<button type="button" class="mem-chip mem-yr-btn" data-mem-year="${y.y}">${icon('play')} ${_ME(t('yr.title', { y: y.y }))}</button>` : '') + '</div><div class="mem-months">';
@@ -17904,7 +18002,7 @@ function memPageWords() {
   };
   // A multiple is a measurement only below 100× and with the word said
   // elsewhere at all; past that, smoothing writes the number (R3).
-  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + (it.ratio >= 10 ? Math.round(it.ratio) : it.ratio.toFixed(1));
+  const ratio = it => (it.rest === 0 || it.ratio >= 100) ? '×100+' : '×' + memTimes(it.ratio);
   if (_mem.wordsTab === 'all') {
     /* The whole chat on one page (2026-12-04: one list felt thin): what
        keeps coming back, then who says what (each person against the rest,
@@ -18014,7 +18112,16 @@ function memPageDays() {
   // Mon / Wed / Fri in the reader's language (1 Jan 2024 was a Monday).
   const wdFmt = new Intl.DateTimeFormat(_memLocale(), { weekday: CURRENT_LANG === 'zh' ? 'short' : 'narrow' });
   const wd = [0, 1, 2, 3, 4, 5, 6].map(k => (k % 2 ? '' : k === 6 ? '' : wdFmt.format(new Date(2024, 0, 1 + k))));
+  // A year with no message and no hidden day is one line, not a calendar: a
+  // phone whose clock once said 1970 (or a damaged date, test:fuzz) drew fifty
+  // empty years — 7 s for 1970 … 2099. Runs of such years share one line. O(D).
+  const yearSaid = new Map();
+  for (let k = 0; k < model.D; k++) if (model.said[k] || model.hid[k]) { const yy = _memYMD(model.d0 + k)[0]; yearSaid.set(yy, 1); }
+  let gapFrom = null;
+  const gapLine = to => { if (gapFrom === null) return; h += `<div class="mem-cal-gap mem-dim">${_ME(memGapYears(gapFrom, to))}</div>`; gapFrom = null; };
   for (let y = yA; y <= yB; y++) {
+    if (!yearSaid.has(y)) { if (gapFrom === null) gapFrom = y; continue; }
+    gapLine(y - 1);
     const jan1 = _memDayNo(y, 0, 1), off = (new Date(y, 0, 1).getDay() + 6) % 7;   // Monday = 0
     const last = _memDayNo(y, 11, 31);
     const weeks = Math.floor((last - jan1 + off) / 7) + 1;
@@ -18030,7 +18137,7 @@ function memPageDays() {
       const col = Math.floor((n - jan1 + off) / 7), row = (n - jan1 + off) % 7;
       let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
       if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
-      const tip = model.hid[k] ? `${memDayLabel(n)}: ${t('mem.hiddenByYou')}` : `${memDayLabel(n, true)}: ${memNMsgs(v)}`;
+      const tip = t('mem.dayTip', { day: model.hid[k] ? memDayLabel(n) : memDayLabel(n, true), what: model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v) });   // 中文 colon (2026-12-16)
       // A day with messages opens its peek below (click, Enter); the arrow keys
       // walk the days with one tab stop for the whole calendar (roving tabindex).
       const talk = v && !model.hid[k];
@@ -19002,6 +19109,7 @@ function zipErrorMessage(e) {
   if (code === 'corrupt') return t('zip.corrupt');
   if (code === 'noInflate') return t('zip.noInflate');
   if (code === 'unsupported') return t('zip.unsupported');
+  if (code === 'bomb') return t('zip.bomb');
   return t('load.failed', { msg: (e && e.message) || String(e) });
 }
 
@@ -19074,13 +19182,42 @@ async function readTextWithEncoding(file) {
   if (b.indexOf(0) === -1) {
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { /* not UTF-8: try UTF-16 below */ }
   }
-  let le = 0, be = 0;
-  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i += 2) {
+  // UTF-16 only when most line breaks are byte pairs: a UTF-8 file with a stray
+  // zero byte after one line break (test:fuzz enc:nul-bytes-utf8) opened as
+  // UTF-16 — every line unreadable.
+  let le = 0, be = 0, nl = 0;
+  for (let i = 0, n = Math.min(b.length - 1, 1 << 20); i < n; i++) {
+    if (b[i] === 0x0A) nl++;
+    if (i & 1) continue;
     if (b[i] === 0x0A && b[i + 1] === 0) le++;
     else if (b[i] === 0 && b[i + 1] === 0x0A) be++;
   }
-  if (le || be) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
-  return new TextDecoder('utf-8').decode(buf);   // invalid bytes show as �, never a crash
+  if ((le || be) && 2 * (le + be) >= nl) return new TextDecoder(le >= be ? 'utf-16le' : 'utf-16be').decode(buf);
+  return _legacyChinese(buf) || new TextDecoder('utf-8').decode(buf).replace(/\0/g, '');   // invalid bytes show as �, never a crash; zero bytes are nothing
+}
+/* A chat saved again in the old Chinese encodings (Windows Notepad "ANSI" on a
+   Chinese system writes GBK; Taiwan / Hong Kong, Big5) — never what WhatsApp
+   writes, but a file a reader may still hold: as UTF-8 its 上午 / 下午 times
+   are unreadable and nothing opens (test:fuzz enc:gbk, enc:big5). Only reached
+   when the bytes are neither UTF-8 nor UTF-16. Each candidate must decode with
+   no invalid byte, and the one whose Han characters are most often among the
+   commonest wins (≥ 15 % — wrong-codec text is rare characters). O(bytes). */
+const _COMMON_HAN = new Set('的一是不了人我在有他这這中大来來上个個们們为為子和你地出道也时時年得就那要下以生会會自着著去之过過家学學对對可她里裡后後小么麼心多天而能好都然没沒日起还還发發成事只作当當想看无無开開手用行方又如前本见見经經面同已老从從动動两兩长長知现現样樣分但身些与與高意进進把法此实實回理点點月明种種声聲全工己话話儿兒者向情正名定女问問几幾很最间間新什打便位因重被走电電第门門相次东東再真听聽气氣信关關吃谢謝爱愛吗嗎呢吧啊哦嗯哈今早晚睡饭飯喝午'.split(''));
+function _legacyChinese(buf) {
+  let best = null, bestShare = 0.15;
+  for (const enc of ['gb18030', 'big5']) {
+    let s;
+    try { s = new TextDecoder(enc, { fatal: true }).decode(buf); } catch (_) { continue; }   // a byte this codec cannot hold, or a codec this browser lacks
+    let han = 0, common = 0;
+    for (let i = 0, n = Math.min(s.length, 1 << 16); i < n; i++) {
+      const c = s.charCodeAt(i);
+      if (c < 0x3400 || c > 0x9FFF) continue;
+      han++;
+      if (_COMMON_HAN.has(s[i])) common++;
+    }
+    if (han >= 20 && common / han > bestShare) { best = s; bestShare = common / han; }
+  }
+  return best;
 }
 
 /* ---------- ZIP (built in — no library, no network) ----------
@@ -19221,6 +19358,12 @@ function zipEntryBlob(e, { keep = true } = {}) {
   e._pending.then(() => { e._pending = null; }, () => { e._pending = null; });
   return e._pending;
 }
+/* A zip bomb: an entry that would unpack to over 1,000 times its stored size
+   (no export does — a chat's text packs about 5 : 1, photos and videos 1 : 1),
+   or to more than its own header says. The first is refused before anything is
+   unpacked, the second as soon as it passes its size: a 1 MB file that unpacks
+   to 1 GB ran the tab out of memory (test:fuzz zip:bomb-*). O(1) + O(bytes). */
+const ZIP_BOMB_RATIO = 1000, ZIP_BOMB_MIN = 16 * 1048576;
 async function _zipInflate(e) {
   if (e.flags & 0x0001) throw new ZipError('unsupported', 'encrypted');
   if (e.method !== 0 && e.method !== 8) throw new ZipError('unsupported', 'method ' + e.method);
@@ -19231,7 +19374,21 @@ async function _zipInflate(e) {
   let data = raw;
   if (e.method === 8) {
     if (!deflateRawSupported()) throw new ZipError('noInflate');
-    data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    if (e.usize > ZIP_BOMB_MIN && e.usize > ZIP_BOMB_RATIO * Math.max(1, e.csize)) throw new ZipError('bomb', e.name);
+    let seen = 0, over = false;
+    const cap = new TransformStream({
+      transform(chunk, ctl) {
+        seen += chunk.byteLength;
+        if (seen > e.usize) { over = true; ctl.error(new Error('longer than its header says')); return; }
+        ctl.enqueue(chunk);
+      },
+    });
+    try {
+      data = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(cap)).blob();
+    } catch (err) {
+      // Damaged deflate data reached the reader as "Failed to fetch" (English, any language).
+      throw new ZipError(over ? 'bomb' : 'corrupt', e.name + ': ' + (err && err.message));
+    }
   }
   const base = e.name.split('/').pop();
   return new Blob([data], { type: _mimeForFilename(base) });
@@ -19965,6 +20122,22 @@ const MEMBER_ACTION_BARE_RE = /^(?:left|created)(?: this group)?$/i;
 function looksLikeMemberAction(body) { return !!body && MEMBER_ACTION_END_RE.test(body); }
 // "Cy Ong left" names its actor; a bare "left" takes the sender's name in front.
 function memberActionNamesActor(body) { return MEMBER_ACTION_END_RE.test(body) && !MEMBER_ACTION_BARE_RE.test(body); }
+/* Unmarked, a member event reads "<Name> left": one to four name words (a capital
+   letter, or letters of another script) or a phone number, then "left" / "created".
+   Only this shape counts in the sweep that takes a rare "sender" for the group's name;
+   "sorry guys I just left", "turn left", "I left" are a person's words (B7b, 2026-12-16,
+   independent review: a one-message speaker lost the message and the name). O(words). */
+const MEMBER_ACTION_WHO_RE = /^(.+?) (?:left|created)(?: this group)?$/;
+const NOT_A_NAME = new Set(['i', 'we', 'you', 'he', 'she', 'they', 'it', 'everyone', 'everybody', 'someone', 'somebody', 'nobody', 'who', 'that', 'this']);
+function memberActionByName(body) {
+  const m = MEMBER_ACTION_WHO_RE.exec(body || '');
+  if (!m) return false;
+  const who = m[1].trim();
+  if (/^\+?\d[\d \-().]{5,}$/.test(who)) return true;             // a phone number
+  const toks = who.split(/\s+/);
+  return toks.length <= 4 && toks.every(t => !NOT_A_NAME.has(t.toLowerCase()) &&
+    (/^\p{Lu}/u.test(t) || (/^\p{L}/u.test(t) && !/^\p{Script=Latin}/u.test(t))));
+}
 
 function looksLikeGroupActionLine(sender, body) {
   if (!body) return false;
@@ -21945,7 +22118,9 @@ async function parseAndRender(text, filename) {
    leaks, reactions, replies. Sets state.dateFieldOrder / inferredDateOrder
    for this text. Returns { messages, mediaCount, dateOrder }. */
 async function parseChatText(text) {
-  const lines = text.split(/\r?\n/);
+  // A lone CR ends a line too (old Mac line ends; a file saved again by another
+  // tool): split only on LF, it was one line and nothing opened (test:fuzz eol:*).
+  const lines = text.split(/\r\n|\r|\n/);
   const totalLines = lines.length;
   const messages = [];
   const senderSet = new Set();
@@ -22116,7 +22291,7 @@ async function parseChatText(text) {
     if (idxs.length > 2) {
       const allEvents = idxs.every(i => {
         const m = messages[i], b = (m.text || '').trim();
-        return !m.attachment && !m.attachmentMissing && !!b && looksLikeMemberAction(b);
+        return !m.attachment && !m.attachmentMissing && !!b && memberActionByName(b);
       });
       if (!allEvents) continue;                   // active sender — leave alone
     }
@@ -22128,7 +22303,7 @@ async function parseChatText(text) {
       // An empty body with NO attachment is suspicious. Combined with the
       // ≤2 message bar, this catches the actual "class comm matters only"
       // pattern where the leak appears as zero-body or system-shape body.
-      return !body || looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body) || looksLikeMemberAction(body);
+      return !body || looksLikeSystemMessage(body) || looksLikeGroupActionLine(sender, body) || memberActionByName(body);
     });
     if (!allLookSystem) continue;
     // Demote
@@ -22136,7 +22311,7 @@ async function parseChatText(text) {
       const m = messages[i];
       m._wasSender = sender;
       const body = (m.text || '').trim();
-      m.text = body ? (memberActionNamesActor(body) ? body : `${sender} ${body}`) : sender;
+      m.text = body ? (memberActionByName(body) ? body : `${sender} ${body}`) : sender;
       m.sender = null;
       m.isSystem = true;
       m.kind = 'system';
@@ -22374,7 +22549,7 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
     return;
   }
   if (messages.length === 0) {
-    const sampleLines = text.split(/\r?\n/).slice(0, 20);
+    const sampleLines = text.split(/\r\n|\r|\n/, 20);
     // Build a hex preview of the first 64 bytes for encoding diagnosis
     const blob = new Blob([text.slice(0, 64)]);
     const buf = await blob.arrayBuffer();
@@ -24931,6 +25106,39 @@ function shownNeighbour(idx, dir) {
   return j;
 }
 let _chatWidthObserver = null;
+/* The reader's place across a change of width (2026-12-16): This day opening
+   beside the chat, immersive (F), the window resized, a phone turned — every
+   row re-wraps and, with overflow-anchor off, the message being read moved by
+   up to 6,900 px (another part of the chat appeared; test:steady F6).
+   markReaderPlace runs with "where am I" (each scroll frame, after each DOM
+   op): the row at the middle line, by binary search over the sorted row tops
+   it has just refreshed — O(log n). restoreReaderPlace runs in the
+   ResizeObserver callback, after layout and before paint: two layout reads,
+   one scroll — the change never shows. At the newest message the newest
+   message stays at the bottom. A drag or a jump in flight owns the scroll. */
+let _readerMark = null;
+function markReaderPlace() {
+  const ca = state.chatArea, list = messageTopCache.list;
+  _readerMark = null;
+  if (!ca || !list || !list.length || messageTopCache.dirty) return;
+  const line = ca.scrollTop + ca.clientHeight / 2;
+  let lo = 0, hi = list.length - 1, k = 0;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (list[mid].top <= line) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+  const end = state.renderEndIdx >= state.messages.length && ca.scrollTop + ca.clientHeight >= ca.scrollHeight - 2;
+  _readerMark = { idx: list[k].idx, top: list[k].top, end, at: ca.getBoundingClientRect().top };
+}
+function restoreReaderPlace(ca) {
+  const m = _readerMark;
+  if (!m) return;
+  if (_scrubbingActive || domOpInflight) { _readerMark = null; return; }
+  if (m.end) { ca.scrollTop = ca.scrollHeight; return; }
+  const el = state.messageEls[m.idx];
+  if (!el || !el.isConnected || el.offsetParent !== ca) return;
+  // The chat itself may move on screen too (immersive hides the header).
+  const top = el.offsetTop, at = ca.getBoundingClientRect().top, d = (top - m.top) + (at - m.at);
+  m.top = top; m.at = at;
+  if (d) ca.scrollTop += d;
+}
 async function renderAllMessages() {
   if (state.observer) { state.observer.disconnect(); state.observer = null; }
   state.imageList = [];
@@ -24955,6 +25163,7 @@ async function renderAllMessages() {
     _chatWidthObserver = new ResizeObserver(entries => {
       const w = Math.round(entries[0].contentRect.width);
       if (w === lastW) return;
+      if (lastW >= 0 && state.chatArea === chatArea) restoreReaderPlace(chatArea);
       lastW = w;
       requestAnimationFrame(() => {
         if (state.chatArea !== chatArea) return;
@@ -26444,9 +26653,36 @@ async function mountAlbumTile(tile) {
    scroll can bring a photo into view before it is decoded). The row at the
    middle itself grows downward, as pictures do. O(1) per change
    (one layout read before and after). */
+/* While a finger moves the chat (or its fling carries on), the scroll belongs to the
+   compositor: the scroll keepReaderPlace adds in the same task still showed on a phone
+   as a jump of 100–300 px when a photo above the screen took its size (2026-12-16, R2b;
+   test:steady F7). Such changes wait until the touch and its fling have ended — the
+   chat's "scrollend" after the finger is up; 150 ms after a touch that did not scroll;
+   a 1 s watchdog after the last scroll (no scrollend in the browser, a lost touchend) —
+   then are applied one by one, each with its own scroll, in one task. A wheel or a
+   scrollbar never holds anything. O(1) per touch or scroll event; held changes O(k) once. */
+let _finger = false, _touchMoved = false, _holdTimer = 0, _held = [];
+function _releaseHeld() {
+  clearTimeout(_holdTimer);
+  _holdTimer = 0; _finger = false;
+  const held = _held; _held = [];
+  for (const [el, change] of held) keepReaderPlace(el, change);
+}
+function _armTouchHold(ms) { clearTimeout(_holdTimer); _holdTimer = setTimeout(_releaseHeld, ms); }
+document.addEventListener('touchstart', e => {
+  const ca = state.chatArea;
+  if (ca && e.target instanceof Node && ca.contains(e.target)) { _finger = true; _touchMoved = false; _armTouchHold(1000); }
+}, { capture: true, passive: true });
+const _fingerUp = () => { if (_finger) { _finger = false; _armTouchHold(_touchMoved ? 1000 : 150); } };
+document.addEventListener('touchend', _fingerUp, { capture: true, passive: true });
+document.addEventListener('touchcancel', _fingerUp, { capture: true, passive: true });
+document.addEventListener('scroll', e => { if (_holdTimer && e.target === state.chatArea) { _touchMoved = true; _armTouchHold(1000); } }, { capture: true, passive: true });
+document.addEventListener('scrollend', e => { if (_holdTimer && !_finger && e.target === state.chatArea) _releaseHeld(); }, { capture: true, passive: true });
+
 function keepReaderPlace(el, change) {
   const ca = state.chatArea;
   if (!ca || !el || !el.isConnected) { change(); return; }
+  if (_holdTimer) { _held.push([el, change]); return; }
   const r = ca.getBoundingClientRect();
   const line = r.top + ca.clientHeight / 2;
   const before = el.getBoundingClientRect();
@@ -31183,7 +31419,7 @@ async function searchKeptChats(query, opts = {}) {
       if (!blob || typeof blob.text !== 'function') continue;
       let txt = '';
       try { txt = await blob.text(); } catch (_) { continue; }
-      const lines = txt.split(/\r?\n/);
+      const lines = txt.split(/\r\n|\r|\n/);
       for (let i = 0; i < lines.length; i++) {
         if ((++scanned & 0x5FF) === 0) {
           await yieldToUI();
@@ -32881,8 +33117,10 @@ function _stCallSecs(s) {
   return Math.round(secs);
 }
 function _stHours(secs) {
-  const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
-  return h ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.m', { m });
+  // Whole minutes first, so 59.5 minutes is "1 h", not "60 min"; no "6 h 0 min" (2026-12-16).
+  const all = Math.round(secs / 60), h = Math.floor(all / 60), m = all % 60;
+  if (!h) return t('st.m', { m });
+  return m ? t('st.hm', { h: h.toLocaleString(), m }) : t('st.h', { h: h.toLocaleString() });
 }
 function _stName(s) { return getResolvedDisplayName(s) || s || ''; }
 /* Words, emoji and laughs of one message's own text, kept on the message
@@ -32992,7 +33230,8 @@ function statsCorner(ctx) {
   if (d.hour >= 0) {
     const part = d.hour >= 5 && d.hour < 12 ? 'st.morning' : d.hour >= 12 && d.hour < 17 ? 'st.afternoon' : d.hour >= 17 && d.hour < 22 ? 'st.evening' : 'st.night';
     const dows = [t('analytics.dowSun'), t('analytics.dowMon'), t('analytics.dowTue'), t('analytics.dowWed'), t('analytics.dowThu'), t('analytics.dowFri'), t('analytics.dowSat')];
-    h += _stTile(`${String(d.hour).padStart(2, '0')}:00`, t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
+    // The hour as the year says it (8 PM, 晚上8点), not a clock time (2026-12-16).
+    h += _stTile(_yrHour(d.hour), t('st.hour', { part: t(part), dow: dows[d.dow] || '' }));
   }
   if (!solo) {
     const first = d.people.slice().sort((a, b) => b.firstOfDay - a.firstOfDay)[0];
@@ -33091,7 +33330,7 @@ function memYearData(y) {
   const [yFirst] = _memYMD(model.d0);
   const joined = y > yFirst ? model.people.filter(p => _memYMD(model.msgDay[p.first])[0] === y).map(p => p.name) : [];
   const days = Math.round((_memDayNo(y + 1, 0, 1) - _memDayNo(y, 0, 1)));
-  return { y, model, total, talked, days, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
+  return { y, model, total, talked, days, span: b - a + 1, photos, voice, streak: best, streakTo: bestEnd, busy, busyN, firstDay, lastDay, months, topMonth, pool, burst: bursts[0] || null, people, joined };
 }
 /* A few in a row from a list, starting somewhere new each visit. */
 function _yrSome(list, n) {
@@ -33284,7 +33523,7 @@ function memYearCards(d) {
       (also.length ? `<div class="yr-sub yr-also">${_ME(t('yr.clubAlso', { list: also.join(' · ') }))}</div>` : ''));
   }
   // 12. The day that mattered most.
-  if (d.burst) add('burst', _yrEye(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: d.burst.ratio >= 10 ? Math.round(d.burst.ratio) : d.burst.ratio.toFixed(1) })) +
+  if (d.burst) add('burst', _yrEye(t('yr.burst')) + big(memBurstLabel(d.burst), t('mem.burstSub', { n: d.burst.msgs.toLocaleString(), x: memTimes(d.burst.ratio) })) +
     (d.burst.topics && d.burst.topics.length ? `<div class="yr-sub">${_ME(d.burst.topics.join(' · '))}</div>` : '') +
     `<div class="mem-acts"><button type="button" class="mem-link" data-mem-day="${d.burst.from}">${_ME(t('mem.openDay'))} →</button></div>`);
   // 13. You two (or who talked most, in a group).
@@ -33293,8 +33532,10 @@ function memYearCards(d) {
     const row = (key, a, b, val, lowWins) => {
       const vp = val(p), vq = val(q);
       if ((!a && !b) || (vp === vq && /^0(?:\.0)?$/.test(vp))) return '';   // nothing to compare
-      // Equal as shown is a tie — nobody "wins" by a rounding.
-      const win = vp === vq ? t('yr.tie') : _yrName(((lowWins ? a < b : a > b) ? p : q).name);
+      // Equal as shown is a tie — nobody "wins" by a rounding; nor by a hair:
+      // within 5 % of the larger (1 h vs 1 h 1 min) is even too (2026-12-16).
+      const close = Math.abs(a - b) <= 0.05 * Math.max(Math.abs(a), Math.abs(b));
+      const win = vp === vq || close ? t('yr.tie') : _yrName(((lowWins ? a < b : a > b) ? p : q).name);
       return `<li><span>${_ME(t(key))}</span><b>${_ME(win)}</b><small>${_ME(vp)} · ${_ME(vq)}</small></li>`;
     };
     add('two', _yrEye(t('yr.partyEye')) + `<div class="yr-split" style="--p:${pp}%" aria-hidden="true"><i></i></div>` +
@@ -33312,11 +33553,19 @@ function memYearCards(d) {
     return `<img alt="" style="--mo-i:${k}" data-mem-src="${escapeHtml(f)}" data-mem-photo="${_ME(f)}">`;
   }).join('') + '</div>');
   // 15. Beside last year.
+  // When the chat covers only part of either year (it began in October; this
+  // year is not over), totals would say "+298 %" for the same pace: compare
+  // messages per day of the chat in each year, and say which year is short
+  // (2026-12-16). O(1) beyond memYearData.
   if (more.prev && more.prev.total >= 20) {
-    const pc = Math.round((d.total - more.prev.total) / more.prev.total * 100), dd = d.talked - more.prev.talked;
+    const prev = more.prev, part = d.span < d.days || prev.span < prev.days;
+    const now = part ? d.total / d.span : d.total, was = part ? prev.total / prev.span : prev.total;
+    const pc = Math.round((now - was) / was * 100), dd = d.talked - prev.talked, sfx = part ? 'Day' : '';
+    const only = z => z.span < z.days ? `<div class="yr-sub">${_ME(t(z.span === 1 ? 'yr.vsOnly1' : 'yr.vsOnly', { y: z.y, n: z.span.toLocaleString() }))}</div>` : '';
     add('vs', _yrEye(t('yr.vsEye', { y: y - 1 })) + `<div class="yr-big">${pc > 0 ? '+' : ''}${pc}%</div>` +
-      head(t(Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess', { p: Math.abs(pc) })) +
-      `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`);
+      head(t((Math.abs(pc) < 3 ? 'yr.vsSame' : pc > 0 ? 'yr.vsMore' : 'yr.vsLess') + sfx, { p: Math.abs(pc) })) +
+      (part ? `<div class="yr-sub">${_ME(t('yr.vsDaysPct', { a: Math.round(d.talked / d.span * 100), y: y - 1, b: Math.round(prev.talked / prev.span * 100) }))}</div>` + only(prev) + only(d)
+        : `<div class="yr-sub">${_ME(t(d.talked === 1 ? 'yr.vsDays1' : 'yr.vsDays', { n: d.talked.toLocaleString(), d: (dd > 0 ? '+' : '') + dd }))}</div>`));
   }
   // 16. The last message.
   const lastItems = memDayItems(model, d.lastDay, 1e6);
@@ -34053,7 +34302,14 @@ function memLunarDays(model, now) {
   const fest = memFestival(todayNo);
   const [yFirst] = _memYMD(model.d0);
   const out = [];
+  // Only years with talk near the date: a day found in a silent year is never
+  // shown, and a damaged date once put the chat's start 1,800 years back —
+  // 180,000 lunar look-ups, 6 s on opening Memories (test:fuzz). O(D) + O(years
+  // with talk · 101).
+  const talked = new Set();
+  for (let k = 0; k < model.D; k++) if (model.said[k]) talked.add(_memYMD(model.d0 + k)[0]);
   for (let y = now.getFullYear() - 1; y >= yFirst; y--) {
+    if (!talked.has(y) && !talked.has(y - 1) && !talked.has(y + 1)) continue;
     const g = _memDayNo(y, now.getMonth(), now.getDate());
     // The same lunar date is within ~50 days of the same Gregorian one.
     let hit = -1;
@@ -34561,30 +34817,34 @@ function memPriorReady() {
   return _mcPriorPromise;
 }
 
-/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT): inflated once on the main thread
-   (≈ 30 ms, async) and handed to the Worker as text (a string is a cheap structured clone; the
-   Worker keeps only the words this chat's characters can spell). Without DecompressionStream, or
-   if it fails, MemCore cuts Chinese as before the dictionary (2026-12-14 engine). */
+/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT). Since 2026-12-16 (R1) the Worker
+   gets the embedded base64 (2.2 MB of one-byte text: a ≈ 2 ms copy) and inflates it itself, and only
+   for a chat with Chinese (_mcCollectInput). Before, the main thread inflated it for every chat:
+   atob + a byte loop as one task (10–17 ms; 40–70 ms at 4× CPU throttling, a phone) and then kept
+   the 1.32M-character text (≈ 2.6 MB) for the page's life. _mcInflateZhDict is pure: its source is
+   also the Worker's (_mcRunInWorker). Without DecompressionStream, or if it fails, MemCore cuts
+   Chinese as before the dictionary (2026-12-14 engine). */
+async function _mcInflateZhDict(b64) {
+  if (typeof b64 !== 'string' || !b64 || typeof DecompressionStream !== 'function') return '';
+  const b = atob(b64), bin = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
+  return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+/* Only for a run on this thread (no Worker, or it failed): inflated once and kept. */
 let _mcZhDictText = null;
 let _mcZhDictPromise = null;
 function memZhDictReady() {
   if (_mcZhDictText !== null) return Promise.resolve(_mcZhDictText);
   if (_mcZhDictPromise) return _mcZhDictPromise;
-  _mcZhDictPromise = (async () => {
-    if (typeof MEM_ZHDICT_DATA !== 'string' || !MEM_ZHDICT_DATA || typeof DecompressionStream !== 'function') { _mcZhDictText = ''; return ''; }
-    try {
-      const b = atob(MEM_ZHDICT_DATA), bin = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
-      _mcZhDictText = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-      return _mcZhDictText;
-    } catch (e) {
-      console.warn('[memcore] Chinese dictionary unavailable:', e);
-      _mcZhDictText = '';
-      return '';
-    }
-  })();
+  _mcZhDictPromise = _mcInflateZhDict(typeof MEM_ZHDICT_DATA === 'string' ? MEM_ZHDICT_DATA : '')
+    .catch(e => { console.warn('[memcore] Chinese dictionary unavailable:', e); return ''; })
+    .then(t => (_mcZhDictText = t));
   return _mcZhDictPromise;
 }
+/* Han as the dictionary knows it: U+3007, Ext A, the URO, compatibility ideographs, and Ext B+
+   (U+20000–U+323AF, high surrogates D840–D888). Not emoji selectors (U+FE0F), Hangul, kana,
+   full-width punctuation or private use (V3, 2026-12-16: `c >= 0x3400` had counted those). */
+const _MC_HAN_ANY_RE = /[\u3007\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]|[\uD840-\uD888][\uDC00-\uDFFF]/;
 
 /* ---- Lightweight shared L0 helpers (used on main thread for stats corner & live search) ---- */
 const _MC_FULLWIDTH_RE = /[\uFF01-\uFF5E\u3000]/g;
@@ -34742,6 +35002,8 @@ function _memCoreRun(input, onProgress) {
     // Cardinal numbers are a closed class too ("two stops" is about the stops).
     'one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred thousand').split(' '));
   // Minimal finite discourse particles (Singlish/Manglish + Mandarin/Cantonese)
+  // One pinyin syllable without tone (initial + final): shi, zhi, chi, hao, ming, xian …
+  const PINYIN_SYL = /^(?:[bpmfdtnlgkhjqxrzcsyw]|zh|ch|sh)?(?:a|o|e|i|u|v|ai|ei|ao|ou|an|en|ang|eng|ong|er|ia|ie|iao|iu|ian|in|iang|ing|iong|ua|uo|uai|ui|uan|un|uang|ue|ve)$/;
   const PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'ah',
     '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '啰', '咧', '哟', '呐', '嗯', '嘅', '咩', '囖', '哒', '噻', '咋', '嗷', '哈', '诶', '欸', '哎', '唉', '喂']);
   // Words kept out of automated function-word demotion
@@ -34994,9 +35256,10 @@ function _memCoreRun(input, onProgress) {
 
   // ---- L0 dictionary (2026-12-15): jieba 0.42.1 (MIT) — 46-mem-zhdict.js, tools/zhdict ----
   // Lai: "哪怕这个是 20 MB，对我来说也是可以接受的". Measured (scratchpad A1: MemCore's real run in
-  // Node, six candidates): F1 against independent gold segmentations Weibo (NLPCC-2016, social media)
-  // 0.723 → 0.822 and MSR 0.805 → 0.873 (People's Daily 0.749 → 0.864 — not independent, jieba's
-  // frequencies came partly from it); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
+  // Node, six candidates; the shipped engine as replicated by V3): F1 against independent gold
+  // segmentations Weibo (NLPCC-2016, social media) 0.723 → 0.824 and MSR 0.805 → 0.874 (People's
+  // Daily 0.749 → 0.867 — not independent, jieba's frequencies came partly from it; A1's candidate
+  // before the port measured 0.822 / 0.873 / 0.864); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
   // whole); names 16/16; 演唱会-type words 7/7 (演唱 before); +2.16 MB; ≈ +8 % time on an all-Chinese
   // 120k chat. Only the words this chat's characters can spell are kept (a word holding a character
   // the chat never writes can never match), so the Map stays small for a mostly-English chat; the
@@ -35005,11 +35268,21 @@ function _memCoreRun(input, onProgress) {
   // ZD is null and Chinese is cut as by the 2026-12-14 engine.
   const ZD = (() => {
     if (typeof zhdict !== 'string' || !zhdict) return null;
+    // Han only (the ranges of _MC_HAN_ANY_RE), as the cutter sees it: a compatibility ideograph
+    // (U+F900–FAFF) is marked as its NFC form, since cutting runs on NFC text (朗 U+F929 → U+6717
+    // keeps 朗读 — M26). Ext B+ counts as Chinese; the dictionary's own Ext B+ characters are
+    // never filtered (the loop below skips surrogates).
     const seen = new Uint8Array(65536);
     let anyHan = false;
     for (let i = 0; i < joined.length; i++) {
-      const c = joined.charCodeAt(i);
-      if (c < 0x3400 || (c >= 0xD800 && c <= 0xDFFF)) continue;
+      let c = joined.charCodeAt(i);
+      if (c >= 0xD840 && c <= 0xD888) {
+        const d = joined.charCodeAt(i + 1);
+        if (d >= 0xDC00 && d <= 0xDFFF) { anyHan = true; i++; }
+        continue;
+      }
+      if (c < 0x3400 ? c !== 0x3007 : !(c <= 0x4DBF || (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF))) continue;
+      if (c >= 0xF900) c = String.fromCharCode(c).normalize('NFC').charCodeAt(0);
       seen[c] = 1; anyHan = true;
       if (t2s) { const m = t2s[c]; if (m) seen[m] = 1; }
     }
@@ -35651,7 +35924,11 @@ function _memCoreRun(input, onProgress) {
       for (const [g, c] of merge) if (!dict.has(g) && !priorZh.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
     }
     found.sort((a, b) => b[1] - a[1]);
-    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(5, Math.round(nRead / 3000))) : null;
+    // Parts said only together join from 3 times on, as in a small chat (2026-12-16, E1
+    // stress: 红糖姜茶 said 3–4 times in a 100–340-message chat listed 红糖 as a word,
+    // because the floor here was 5 while the list starts at 3). learnCompounds keeps its
+    // other guards (each part ≥ 95 % inside the run, nouns or unknown words only). O(runs).
+    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(3, Math.round(nRead / 3000))) : null;
     return { logp, maxLen, unk, found, chars: C, merge, compound };
   }
 
@@ -36038,6 +36315,7 @@ function _memCoreRun(input, onProgress) {
       chapters: [],
       msgIdx, msgTokOff: new Int32Array(M + 1), msgTok: new Int32Array(0), tfAll: new Int32Array(0), vecIds: new Int32Array(0),
       sketch: { keys: [], df: new Int32Array(0) },
+      zd: { dict: !!ZD, words: ZD ? ZD.size : 0, model: !!wm },
       timings,
     };
   }
@@ -36443,6 +36721,11 @@ function _memCoreRun(input, onProgress) {
       if (!/^[a-z]{2,7}$/.test(s) || !isFree(s) || isClosed(s) || PARTICLES.has(s)) continue;
       // Never merge real everyday English words (e.g. cat/cut, bad/bed, new/news, us/you)
       if ((priorEn.get(s) || 0) >= 8e-6) continue;
+      // Nor a whole pinyin syllable (2026-12-16, E1 stress): "mei shi" typed by a Chinese
+      // speaker is shi (是 / 事), not a short "shiok" — with more text the two looked alike
+      // (cos ≥ 0.2) and shi joined shiok. Real short forms are consonant skeletons (tmr,
+      // thx, pls, mrng); a syllable with its vowel is a word of its own. O(1) per word.
+      if (PINYIN_SYL.test(s)) continue;
       const sNorm = s.replace(/x/g, 'ks').replace(/z/g, 's').replace(/u/g, 'o');
       const sCons = consonants(sNorm);
       if (sCons.length < 2) continue;
@@ -37244,7 +37527,14 @@ function _memCoreRun(input, onProgress) {
   // ---- L5: Daily L3 Topic Vectors + Joint Volume & Topic Change-Point Chapters ----
   const chapters = [];
   function runL5Chapters() {
-    const dailyVecs = vecDim > 0 && D > 0 ? new Float32Array(D * vecDim) : null;
+    // Bounded in the calendar span (test:fuzz: a damaged date put one message in
+    // the year 202 and another in 3023 — 1M days: 256 MB of daily vectors and a
+    // PELT over 150k weeks, 156 s). Topic vectors only up to ~110 years of days
+    // (above that, chapters by volume); bins of 7 days up to ~100 years, wider
+    // above so there are never more than L5_MAX_BINS. Real chats: unchanged.
+    const L5_TOPIC_MAX_DAYS = 40000, L5_MAX_BINS = 5300;
+    const BIN = Math.max(7, Math.ceil(D / L5_MAX_BINS));
+    const dailyVecs = vecDim > 0 && D > 0 && D <= L5_TOPIC_MAX_DAYS ? new Float32Array(D * vecDim) : null;
     const dailyActive = new Uint8Array(Math.max(1, D));
     if (dailyVecs) {
       // IDF weight each vector-vocab word so topic nouns outweigh everyday verbs
@@ -37310,10 +37600,10 @@ function _memCoreRun(input, onProgress) {
     }
 
     // Joint Volume + Topic Chapters (weekly coarse OP + ±14-day exact day refinement)
-    const W_weeks = Math.ceil(D / 7);
+    const W_weeks = Math.ceil(D / BIN);
     if (!(W_weeks >= 16 && M >= 100 && daySaid && dayHid)) return;
     const cW = new Float64Array(W_weeks);
-    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / 7)] += daySaid[k];
+    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / BIN)] += daySaid[k];
     // Volume prefix sums + overdispersion phi
     const Pvol = new Float64Array(W_weeks + 1);
     for (let w = 0; w < W_weeks; w++) Pvol[w + 1] = Pvol[w] + cW[w];
@@ -37333,7 +37623,7 @@ function _memCoreRun(input, onProgress) {
     const weekHas = new Uint8Array(W_weeks);
     if (hasTopic) {
       for (let w = 0; w < W_weeks; w++) {
-        const aD = w * 7, bD = Math.min(D, aD + 7);
+        const aD = w * BIN, bD = Math.min(D, aD + BIN);
         const wp = (w + 1) * vecDim, prevP = w * vecDim;
         for (let c = 0; c < vecDim; c++) Pvec[wp + c] = Pvec[prevP + c];
         let act = 0;
@@ -37472,7 +37762,7 @@ function _memCoreRun(input, onProgress) {
     if (cpsW.length > 9) cpsW = bestCuts(cpsW, 9, 6);
 
     // Day-level boundary refinement (±14 days around each weekly cut using exact daily vectors)
-    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * 7)), D];
+    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * BIN)), D];
     if (hasTopic && cpsW.length > 0) {
       const PdayV = new Float64Array((D + 1) * vecDim);
       const PdayA = new Int32Array(D + 1);
@@ -37842,7 +38132,21 @@ function _memCoreRun(input, onProgress) {
       if (x.tokWords.length > 1) return true;
       const w = x.tokWords[0];
       let a = x.count, b = x.rest;
-      for (const m of multi) if (m.tokWords.includes(w)) { a -= m.count; b -= m.rest; }
+      // Only the shortest listed phrases that hold the word are taken away (2026-12-16,
+      // reviewer V3): every message saying "good morning babe" also says "good morning",
+      // so taking both away counted those messages twice and dropped "morning" said
+      // apart as well (130 − 90 − 60 < 4; truly 130 − 90 = 40). A phrase that holds a
+      // shorter listed one (as a run of its words) is already inside that one's count.
+      // O(h² · L) for the h ≤ 40 listed phrases that hold the word.
+      const hold = multi.filter(m => m.tokWords.includes(w));
+      const runIn = (sm, bg) => {
+        for (let i = 0; i + sm.length <= bg.length; i++) { let ok = true; for (let j = 0; j < sm.length && ok; j++) ok = bg[i + j] === sm[j]; if (ok) return true; }
+        return false;
+      };
+      for (const m of hold) {
+        if (hold.some(o => o !== m && o.tokWords.length < m.tokWords.length && runIn(o.tokWords, m.tokWords))) continue;
+        a -= m.count; b -= m.rest;
+      }
       if (a === x.count) return true;
       a = Math.max(0, a); b = Math.max(0, b);
       if (a < 4 || (a / tp) / ((b + 0.5) / tr) < 1.5 || a / tp <= b / tr) return false;
@@ -38029,14 +38333,22 @@ function _memCoreRun(input, onProgress) {
     msgIdx, msgTokOff, msgTok, tfAll,
     vecIds: Int32Array.from(vecCand),
     sketch,
+    // the dictionary this run used (M26): built at all, its words for this chat, a Chinese model
+    zd: { dict: !!ZD, words: ZD ? ZD.size : 0, model: !!wm },
     timings,
   };
 }
 
 function _memCoreWorkerBoot() {
-  self.onmessage = e => {
+  self.postMessage({ type: 'alive' });          // the page's watchdog waits for this (test:env E5)
+  self.onmessage = async e => {
     try {
-      const res = _memCoreRun(e.data, pct => self.postMessage({ type: 'progress', pct }));
+      const input = e.data;
+      // The dictionary arrives as base64 and is inflated here, off the main thread (R1, 2026-12-16).
+      if (input && input.zhdict64 && !input.zhdict) {
+        try { input.zhdict = await _mcInflateZhDict(input.zhdict64); } catch (_) { input.zhdict = ''; }
+      }
+      const res = _memCoreRun(input, pct => self.postMessage({ type: 'progress', pct }));
       const xfer = [];
       if (res.up && res.up.buffer) xfer.push(res.up.buffer);
       if (res.dfAll && res.dfAll.buffer) xfer.push(res.dfAll.buffer);
@@ -38066,6 +38378,7 @@ const _mc = {
   worker: null,
   workerUrl: null,
   errorGen: -1,
+  dictIn: 0,   // characters of dictionary (base64) the last build sent: 0 for a chat without Chinese
 };
 
 function terminateMemCoreWorker() {
@@ -38115,7 +38428,6 @@ function _mcBaseKey() {
 async function _mcCollectInput(gen) {
   if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) { /* ignore */ } }
   const priorText = await memPriorReady();
-  const zhdict = await memZhDictReady();
   if (gen !== dataGen()) return null;
   const nextFrame = () => new Promise(r => {
     if (typeof requestAnimationFrame === 'function' && (typeof document === 'undefined' || !document.hidden)) {
@@ -38161,6 +38473,7 @@ async function _mcCollectInput(gen) {
   const keepIdx = [];
   const textParts = [];
   const rawSenders = [];
+  let hasHan = false;   // the dictionary goes only to a chat with Chinese (M26): one test per message until found
   for (let i = 0; i < N; i++) {
     if ((i & 2047) === 2047 && !(await maybeYield())) return null;
     const m = msgs[i];
@@ -38171,6 +38484,7 @@ async function _mcCollectInput(gen) {
     if (!tx) continue;
     keepIdx.push(i);
     textParts.push(tx.indexOf('\u0001') >= 0 ? tx.replace(/\u0001/g, ' ') : tx);
+    if (!hasHan && _MC_HAN_ANY_RE.test(tx)) hasHan = true;
     const snd = m.sender || '';
     rawSenders.push(snd);
     per.set(snd, (per.get(snd) || 0) + 1);
@@ -38208,6 +38522,8 @@ async function _mcCollectInput(gen) {
   const t2sCopy = typeof _t2sTable !== 'undefined' && _t2sTable ? new Uint16Array(_t2sTable) : null;
   const daySaid = model.said ? new Int32Array(model.said) : new Int32Array(0);
   const dayHid = model.hid ? new Uint8Array(model.hid) : new Uint8Array(0);
+  const zhdict64 = hasHan && typeof MEM_ZHDICT_DATA === 'string' ? MEM_ZHDICT_DATA : '';
+  _mc.dictIn = zhdict64.length;
 
   return {
     joined: textParts.join('\u0001'),
@@ -38215,20 +38531,27 @@ async function _mcCollectInput(gen) {
     d0, D, M_months: model.months.length,
     yearsList, peopleNames, names, apartList,
     t2s: t2sCopy, priorText, daySaid, dayHid,
-    grammar: WORD_GRAMMAR_SRC, zhdict,
+    grammar: WORD_GRAMMAR_SRC, zhdict: '', zhdict64,
   };
+}
+
+const MC_WORKER_ALIVE_MS = 10000;    // a Worker's script starts in well under 1 s, even at 6× slower CPU
+/* MemCore on this thread (no Worker, or it failed): the dictionary is inflated here first. */
+function _mcRunHere(input, onPct) {
+  if (!input.zhdict64 || input.zhdict) return Promise.resolve().then(() => _memCoreRun(input, onPct));
+  return memZhDictReady().then(z => { input.zhdict = z; return _memCoreRun(input, onPct); });
 }
 
 function _mcRunInWorker(input, gen, onPct) {
   return new Promise((resolve, reject) => {
     if (typeof Worker !== 'function' || typeof Blob !== 'function') {
-      resolve(_memCoreRun(input, onPct));
+      resolve(_mcRunHere(input, onPct));
       return;
     }
     _mcStopWorker();
     let url = null, wk = null;
     try {
-      const code = _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
+      const code = _mcInflateZhDict.toString() + '\n' + _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
       url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
       wk = new Worker(url);
       _mc.worker = wk;
@@ -38236,28 +38559,40 @@ function _mcRunInWorker(input, gen, onPct) {
       _mc.pending = resolve;
     } catch (_) {
       if (url) try { URL.revokeObjectURL(url); } catch (__) { /* ignore */ }
-      resolve(_memCoreRun(input, onPct));
+      resolve(_mcRunHere(input, onPct));
       return;
     }
+    /* A Worker that never starts — blocked, or a browser whose Worker never answers —
+       left Memories "reading 0 %" for ever (test:env E5, 2026-12-16). The Worker says
+       "alive" as its first act, before the chat arrives, so the wait does not grow with
+       the chat; with no word in MC_WORKER_ALIVE_MS the page does the work itself, as it
+       does when a Worker fails. */
+    let settled = false, alive = 0;
+    const mine = () => !settled && _mc.worker === wk;   // stopped meanwhile (_mcStopWorker): already answered null
+    const end = () => { settled = true; clearTimeout(alive); _mc.pending = null; _mcStopWorker(); };
+    alive = setTimeout(() => {
+      if (!mine()) return;
+      end();
+      _mcRunHere(input, onPct).then(resolve, reject);   // inflates the dictionary here first (R1)
+    }, MC_WORKER_ALIVE_MS);
     wk.onmessage = e => {
+      clearTimeout(alive);
+      if (!mine()) return;
       const msg = e.data || {};
+      if (msg.type === 'alive') return;
       if (msg.type === 'progress') {
         if (gen === dataGen() && onPct) onPct(msg.pct);
         return;
       }
-      if (_mc.worker !== wk) return;                // stopped meanwhile: already answered null
-      _mc.pending = null;
-      _mcStopWorker();
+      end();
       if (msg.type === 'done') resolve(msg.res);
       else reject(new Error(msg.message || 'MemCore worker error'));
     };
     wk.onerror = err => {
-      if (_mc.worker !== wk) return;
-      _mc.pending = null;
-      _mcStopWorker();
+      if (!mine()) return;
+      end();
       // Transparent fallback to main-thread execution on Worker failure
-      try { resolve(_memCoreRun(input, onPct)); }
-      catch (e2) { reject(err || e2); }
+      _mcRunHere(input, onPct).then(resolve, e2 => reject(err || e2));
     };
     // Copied, not transferred: a transfer would empty these arrays here, and
     // the fallback above (a Worker that fails after it started) would then run
@@ -38305,7 +38640,8 @@ function _mcBalanceByLang(items, langTokens, k, reqLang) {
 
 /* A multiple as people read it: one decimal below 10, whole above (R3). */
 function _mcTimes(x) {
-  return x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  const s = x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  return s === '10.0' ? '10' : s;                  // 9.97 reads "10", as memTimes (2026-12-16)
 }
 
 /* The "why" under a word or phrase says only what was measured (R3): a
@@ -38378,6 +38714,39 @@ function _mcApplyOther(raw, bg) {
   };
   for (const p of raw.phrasePool) apply(p, x => x.z * Math.log1p(x.months) * (0.5 + x.coh));
   for (const ex of raw.salientExtra || []) apply(ex, x => x.z * Math.log1p(x.months));
+}
+/* Distinct messages whose words hold `toks` in a row, as [all, person 1, 2, 3]
+   (2026-12-16, reviewer V3: a phrase frame without a phrase of its own). One pass
+   over the engine's own per-message word ids (msgTok, CSR rows): O(T · |toks|) in
+   the worst case, usually O(T) — each row is left at its first match. Cached per
+   raw build, so ✕ re-ranking never pays it twice. */
+function _mcFrameMsgs(raw, toks) {
+  const key = toks.join(',');
+  if (!raw._frameN) raw._frameN = new Map();
+  const hit = raw._frameN.get(key);
+  if (hit) return hit;
+  const out = [0, 0, 0, 0];
+  const off = raw.msgTokOff, tok = raw.msgTok, L = toks.length, M = raw.msgIdx ? raw.msgIdx.length : 0;
+  if (!raw._qSlot) {
+    const slot = new Int8Array(M).fill(-1), names = (raw.peopleNames || raw.shownNames || []).slice(0, 3);
+    for (let q = 0; q < M; q++) { const m = state.messages[raw.msgIdx[q]]; const g = m ? names.indexOf(m.sender || '') : -1; slot[q] = g; }
+    raw._qSlot = slot;
+  }
+  if (off && tok && L) {
+    for (let q = 0; q < M; q++) {
+      const end = off[q + 1] - L;
+      let found = false;
+      for (let x = off[q]; x <= end && !found; x++) {
+        if (tok[x] !== toks[0]) continue;
+        let ok = true;
+        for (let j = 1; j < L && ok; j++) ok = tok[x + j] === toks[j];
+        found = ok;
+      }
+      if (found) { out[0]++; if (raw._qSlot[q] >= 0) out[raw._qSlot[q] + 1]++; }
+    }
+  }
+  raw._frameN.set(key, out);
+  return out;
 }
 function _mcBuildView(raw, hidden) {
   // Build fast lookup maps once per raw build
@@ -38520,12 +38889,10 @@ function _mcBuildView(raw, hidden) {
     // A frame counts every message that says it (2026-12-15, verifier V1: "still thinking
     // about …" read 334 — the sum of its members in the top 120 — for 427 messages, beside
     // "still thinking 427"): the frame's own phrase from the whole pool when it exists, else
-    // all its members in the pool (a frame ending in "about" is no phrase of its own). O(pool).
-    const poolByKey = new Map(), memberSum = new Map();
-    for (const p of raw.phrasePool) {
-      poolByKey.set(p.toks.join(','), p);
-      if (p.toks.length >= 3 && !isHiddenItem(p)) { const pk = p.toks.slice(0, -1).join(','); memberSum.set(pk, (memberSum.get(pk) || 0) + p.n[gi]); }
-    }
+    // the messages that say its words in a row (a frame ending in "about" is no phrase of
+    // its own; 2026-12-16: no longer the members' sum, which counted a message twice). O(pool).
+    const poolByKey = new Map();
+    for (const p of raw.phrasePool) poolByKey.set(p.toks.join(','), p);
     for (const [pk, members] of fams) {
       if (members.length < 2) continue;
       const hp = byKey.get(pk) || poolByKey.get(pk);
@@ -38535,8 +38902,14 @@ function _mcBuildView(raw, hidden) {
       if (!hp && _MC_HAN_TEST.test(preText)) continue;
       members.forEach(m => inFam.add(m));
       if (hp) inFam.add(hp);
-      const sum = Math.max(members.reduce((s, m) => s + m.count, 0), memberSum.get(pk) || 0);
-      const n = Math.max(sum, hp ? (hp.count !== undefined ? hp.count : hp.n[gi]) : 0);
+      // The count is of messages (2026-12-16, reviewer V3): a message that says two members
+      // ("still thinking about dinner and still thinking about tokyo") is one message. The
+      // members' sum read 500 for 300 messages and then hid "still thinking" (427) as a
+      // piece of a longer phrase. The frame's own phrase counts each message once; without
+      // one, the distinct messages whose words hold the frame's run (_mcFrameMsgs, cached
+      // per raw build: one O(T) pass per such frame, ~ms at 123k).
+      const n = hp ? Math.max(hp.count !== undefined ? hp.count : hp.n[gi], ...members.map(m => m.count))
+        : _mcFrameMsgs(raw, pk.split(',').map(Number))[gi];
       const fam = members.slice(0, 5).map(m => [
         m.head.startsWith(preText) && m.head.length > preText.length ? m.head.slice(preText.length).trim() : m.tokWords[m.tokWords.length - 1],
         m.count, m.q, m.head,

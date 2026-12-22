@@ -636,8 +636,11 @@ anywhere else on the card goes to the message.
   emoji, the busiest day, the longest run of days in a row, **the way you
   talk** (night owls, early birds, quick repliers, storytellers… — each with
   the number that earned it), the day that mattered most, **you two** (who
-  starts conversations, who replies faster, who writes longer; a tie says
-  "Even"), photos, the year beside the one before, the last message, and
+  starts conversations, who replies faster, who writes longer; a tie — or
+  less than 5 % between you — says "Even"), photos, the year beside the one
+  before (per day when the chat covers only part of either year — it began
+  in October, or the year is not over — and it says which year is short),
+  the last message, and
   the whole year **on one page** — **Save picture** makes a 1080 × 1350
   image of it on your device. The year wears your theme — its background,
   its cards, your accent where Memories uses it — with your panda or pig and

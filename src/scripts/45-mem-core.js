@@ -100,30 +100,34 @@ function memPriorReady() {
   return _mcPriorPromise;
 }
 
-/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT): inflated once on the main thread
-   (≈ 30 ms, async) and handed to the Worker as text (a string is a cheap structured clone; the
-   Worker keeps only the words this chat's characters can spell). Without DecompressionStream, or
-   if it fails, MemCore cuts Chinese as before the dictionary (2026-12-14 engine). */
+/* The Chinese dictionary (46-mem-zhdict.js, jieba 0.42.1, MIT). Since 2026-12-16 (R1) the Worker
+   gets the embedded base64 (2.2 MB of one-byte text: a ≈ 2 ms copy) and inflates it itself, and only
+   for a chat with Chinese (_mcCollectInput). Before, the main thread inflated it for every chat:
+   atob + a byte loop as one task (10–17 ms; 40–70 ms at 4× CPU throttling, a phone) and then kept
+   the 1.32M-character text (≈ 2.6 MB) for the page's life. _mcInflateZhDict is pure: its source is
+   also the Worker's (_mcRunInWorker). Without DecompressionStream, or if it fails, MemCore cuts
+   Chinese as before the dictionary (2026-12-14 engine). */
+async function _mcInflateZhDict(b64) {
+  if (typeof b64 !== 'string' || !b64 || typeof DecompressionStream !== 'function') return '';
+  const b = atob(b64), bin = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
+  return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+/* Only for a run on this thread (no Worker, or it failed): inflated once and kept. */
 let _mcZhDictText = null;
 let _mcZhDictPromise = null;
 function memZhDictReady() {
   if (_mcZhDictText !== null) return Promise.resolve(_mcZhDictText);
   if (_mcZhDictPromise) return _mcZhDictPromise;
-  _mcZhDictPromise = (async () => {
-    if (typeof MEM_ZHDICT_DATA !== 'string' || !MEM_ZHDICT_DATA || typeof DecompressionStream !== 'function') { _mcZhDictText = ''; return ''; }
-    try {
-      const b = atob(MEM_ZHDICT_DATA), bin = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
-      _mcZhDictText = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-      return _mcZhDictText;
-    } catch (e) {
-      console.warn('[memcore] Chinese dictionary unavailable:', e);
-      _mcZhDictText = '';
-      return '';
-    }
-  })();
+  _mcZhDictPromise = _mcInflateZhDict(typeof MEM_ZHDICT_DATA === 'string' ? MEM_ZHDICT_DATA : '')
+    .catch(e => { console.warn('[memcore] Chinese dictionary unavailable:', e); return ''; })
+    .then(t => (_mcZhDictText = t));
   return _mcZhDictPromise;
 }
+/* Han as the dictionary knows it: U+3007, Ext A, the URO, compatibility ideographs, and Ext B+
+   (U+20000–U+323AF, high surrogates D840–D888). Not emoji selectors (U+FE0F), Hangul, kana,
+   full-width punctuation or private use (V3, 2026-12-16: `c >= 0x3400` had counted those). */
+const _MC_HAN_ANY_RE = /[\u3007\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]|[\uD840-\uD888][\uDC00-\uDFFF]/;
 
 /* ---- Lightweight shared L0 helpers (used on main thread for stats corner & live search) ---- */
 const _MC_FULLWIDTH_RE = /[\uFF01-\uFF5E\u3000]/g;
@@ -281,6 +285,8 @@ function _memCoreRun(input, onProgress) {
     // Cardinal numbers are a closed class too ("two stops" is about the stops).
     'one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred thousand').split(' '));
   // Minimal finite discourse particles (Singlish/Manglish + Mandarin/Cantonese)
+  // One pinyin syllable without tone (initial + final): shi, zhi, chi, hao, ming, xian …
+  const PINYIN_SYL = /^(?:[bpmfdtnlgkhjqxrzcsyw]|zh|ch|sh)?(?:a|o|e|i|u|v|ai|ei|ao|ou|an|en|ang|eng|ong|er|ia|ie|iao|iu|ian|in|iang|ing|iong|ua|uo|uai|ui|uan|un|uang|ue|ve)$/;
   const PARTICLES = new Set(['lah', 'leh', 'lor', 'loh', 'meh', 'sia', 'hor', 'liao', 'mah', 'wor', 'nia', 'bah', 'ah',
     '啦', '嘛', '咯', '喔', '哦', '呀', '啊', '吧', '呢', '噢', '哇', '嘞', '喇', '啰', '咧', '哟', '呐', '嗯', '嘅', '咩', '囖', '哒', '噻', '咋', '嗷', '哈', '诶', '欸', '哎', '唉', '喂']);
   // Words kept out of automated function-word demotion
@@ -533,9 +539,10 @@ function _memCoreRun(input, onProgress) {
 
   // ---- L0 dictionary (2026-12-15): jieba 0.42.1 (MIT) — 46-mem-zhdict.js, tools/zhdict ----
   // Lai: "哪怕这个是 20 MB，对我来说也是可以接受的". Measured (scratchpad A1: MemCore's real run in
-  // Node, six candidates): F1 against independent gold segmentations Weibo (NLPCC-2016, social media)
-  // 0.723 → 0.822 and MSR 0.805 → 0.873 (People's Daily 0.749 → 0.864 — not independent, jieba's
-  // frequencies came partly from it); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
+  // Node, six candidates; the shipped engine as replicated by V3): F1 against independent gold
+  // segmentations Weibo (NLPCC-2016, social media) 0.723 → 0.824 and MSR 0.805 → 0.874 (People's
+  // Daily 0.749 → 0.867 — not independent, jieba's frequencies came partly from it; A1's candidate
+  // before the port measured 0.822 / 0.873 / 0.864); the 31-sentence chat Lai was shown passes (好久不见, 红糖姜茶
   // whole); names 16/16; 演唱会-type words 7/7 (演唱 before); +2.16 MB; ≈ +8 % time on an all-Chinese
   // 120k chat. Only the words this chat's characters can spell are kept (a word holding a character
   // the chat never writes can never match), so the Map stays small for a mostly-English chat; the
@@ -544,11 +551,21 @@ function _memCoreRun(input, onProgress) {
   // ZD is null and Chinese is cut as by the 2026-12-14 engine.
   const ZD = (() => {
     if (typeof zhdict !== 'string' || !zhdict) return null;
+    // Han only (the ranges of _MC_HAN_ANY_RE), as the cutter sees it: a compatibility ideograph
+    // (U+F900–FAFF) is marked as its NFC form, since cutting runs on NFC text (朗 U+F929 → U+6717
+    // keeps 朗读 — M26). Ext B+ counts as Chinese; the dictionary's own Ext B+ characters are
+    // never filtered (the loop below skips surrogates).
     const seen = new Uint8Array(65536);
     let anyHan = false;
     for (let i = 0; i < joined.length; i++) {
-      const c = joined.charCodeAt(i);
-      if (c < 0x3400 || (c >= 0xD800 && c <= 0xDFFF)) continue;
+      let c = joined.charCodeAt(i);
+      if (c >= 0xD840 && c <= 0xD888) {
+        const d = joined.charCodeAt(i + 1);
+        if (d >= 0xDC00 && d <= 0xDFFF) { anyHan = true; i++; }
+        continue;
+      }
+      if (c < 0x3400 ? c !== 0x3007 : !(c <= 0x4DBF || (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF))) continue;
+      if (c >= 0xF900) c = String.fromCharCode(c).normalize('NFC').charCodeAt(0);
       seen[c] = 1; anyHan = true;
       if (t2s) { const m = t2s[c]; if (m) seen[m] = 1; }
     }
@@ -1190,7 +1207,11 @@ function _memCoreRun(input, onProgress) {
       for (const [g, c] of merge) if (!dict.has(g) && !priorZh.has(g) && !inFound.has(g) && c >= WM_MINF) found.push([g, c]);
     }
     found.sort((a, b) => b[1] - a[1]);
-    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(5, Math.round(nRead / 3000))) : null;
+    // Parts said only together join from 3 times on, as in a small chat (2026-12-16, E1
+    // stress: 红糖姜茶 said 3–4 times in a 100–340-message chat listed 红糖 as a word,
+    // because the floor here was 5 while the list starts at 3). learnCompounds keeps its
+    // other guards (each part ≥ 95 % inside the run, nouns or unknown words only). O(runs).
+    const compound = ZD ? learnCompounds({ logp, maxLen, unk, merge }, uniqRuns, Math.max(3, Math.round(nRead / 3000))) : null;
     return { logp, maxLen, unk, found, chars: C, merge, compound };
   }
 
@@ -1577,6 +1598,7 @@ function _memCoreRun(input, onProgress) {
       chapters: [],
       msgIdx, msgTokOff: new Int32Array(M + 1), msgTok: new Int32Array(0), tfAll: new Int32Array(0), vecIds: new Int32Array(0),
       sketch: { keys: [], df: new Int32Array(0) },
+      zd: { dict: !!ZD, words: ZD ? ZD.size : 0, model: !!wm },
       timings,
     };
   }
@@ -1982,6 +2004,11 @@ function _memCoreRun(input, onProgress) {
       if (!/^[a-z]{2,7}$/.test(s) || !isFree(s) || isClosed(s) || PARTICLES.has(s)) continue;
       // Never merge real everyday English words (e.g. cat/cut, bad/bed, new/news, us/you)
       if ((priorEn.get(s) || 0) >= 8e-6) continue;
+      // Nor a whole pinyin syllable (2026-12-16, E1 stress): "mei shi" typed by a Chinese
+      // speaker is shi (是 / 事), not a short "shiok" — with more text the two looked alike
+      // (cos ≥ 0.2) and shi joined shiok. Real short forms are consonant skeletons (tmr,
+      // thx, pls, mrng); a syllable with its vowel is a word of its own. O(1) per word.
+      if (PINYIN_SYL.test(s)) continue;
       const sNorm = s.replace(/x/g, 'ks').replace(/z/g, 's').replace(/u/g, 'o');
       const sCons = consonants(sNorm);
       if (sCons.length < 2) continue;
@@ -2783,7 +2810,14 @@ function _memCoreRun(input, onProgress) {
   // ---- L5: Daily L3 Topic Vectors + Joint Volume & Topic Change-Point Chapters ----
   const chapters = [];
   function runL5Chapters() {
-    const dailyVecs = vecDim > 0 && D > 0 ? new Float32Array(D * vecDim) : null;
+    // Bounded in the calendar span (test:fuzz: a damaged date put one message in
+    // the year 202 and another in 3023 — 1M days: 256 MB of daily vectors and a
+    // PELT over 150k weeks, 156 s). Topic vectors only up to ~110 years of days
+    // (above that, chapters by volume); bins of 7 days up to ~100 years, wider
+    // above so there are never more than L5_MAX_BINS. Real chats: unchanged.
+    const L5_TOPIC_MAX_DAYS = 40000, L5_MAX_BINS = 5300;
+    const BIN = Math.max(7, Math.ceil(D / L5_MAX_BINS));
+    const dailyVecs = vecDim > 0 && D > 0 && D <= L5_TOPIC_MAX_DAYS ? new Float32Array(D * vecDim) : null;
     const dailyActive = new Uint8Array(Math.max(1, D));
     if (dailyVecs) {
       // IDF weight each vector-vocab word so topic nouns outweigh everyday verbs
@@ -2849,10 +2883,10 @@ function _memCoreRun(input, onProgress) {
     }
 
     // Joint Volume + Topic Chapters (weekly coarse OP + ±14-day exact day refinement)
-    const W_weeks = Math.ceil(D / 7);
+    const W_weeks = Math.ceil(D / BIN);
     if (!(W_weeks >= 16 && M >= 100 && daySaid && dayHid)) return;
     const cW = new Float64Array(W_weeks);
-    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / 7)] += daySaid[k];
+    for (let k = 0; k < D; k++) if (!dayHid[k]) cW[Math.floor(k / BIN)] += daySaid[k];
     // Volume prefix sums + overdispersion phi
     const Pvol = new Float64Array(W_weeks + 1);
     for (let w = 0; w < W_weeks; w++) Pvol[w + 1] = Pvol[w] + cW[w];
@@ -2872,7 +2906,7 @@ function _memCoreRun(input, onProgress) {
     const weekHas = new Uint8Array(W_weeks);
     if (hasTopic) {
       for (let w = 0; w < W_weeks; w++) {
-        const aD = w * 7, bD = Math.min(D, aD + 7);
+        const aD = w * BIN, bD = Math.min(D, aD + BIN);
         const wp = (w + 1) * vecDim, prevP = w * vecDim;
         for (let c = 0; c < vecDim; c++) Pvec[wp + c] = Pvec[prevP + c];
         let act = 0;
@@ -3011,7 +3045,7 @@ function _memCoreRun(input, onProgress) {
     if (cpsW.length > 9) cpsW = bestCuts(cpsW, 9, 6);
 
     // Day-level boundary refinement (±14 days around each weekly cut using exact daily vectors)
-    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * 7)), D];
+    let dayBounds = [0, ...cpsW.map(w => Math.min(D - 1, w * BIN)), D];
     if (hasTopic && cpsW.length > 0) {
       const PdayV = new Float64Array((D + 1) * vecDim);
       const PdayA = new Int32Array(D + 1);
@@ -3381,7 +3415,21 @@ function _memCoreRun(input, onProgress) {
       if (x.tokWords.length > 1) return true;
       const w = x.tokWords[0];
       let a = x.count, b = x.rest;
-      for (const m of multi) if (m.tokWords.includes(w)) { a -= m.count; b -= m.rest; }
+      // Only the shortest listed phrases that hold the word are taken away (2026-12-16,
+      // reviewer V3): every message saying "good morning babe" also says "good morning",
+      // so taking both away counted those messages twice and dropped "morning" said
+      // apart as well (130 − 90 − 60 < 4; truly 130 − 90 = 40). A phrase that holds a
+      // shorter listed one (as a run of its words) is already inside that one's count.
+      // O(h² · L) for the h ≤ 40 listed phrases that hold the word.
+      const hold = multi.filter(m => m.tokWords.includes(w));
+      const runIn = (sm, bg) => {
+        for (let i = 0; i + sm.length <= bg.length; i++) { let ok = true; for (let j = 0; j < sm.length && ok; j++) ok = bg[i + j] === sm[j]; if (ok) return true; }
+        return false;
+      };
+      for (const m of hold) {
+        if (hold.some(o => o !== m && o.tokWords.length < m.tokWords.length && runIn(o.tokWords, m.tokWords))) continue;
+        a -= m.count; b -= m.rest;
+      }
       if (a === x.count) return true;
       a = Math.max(0, a); b = Math.max(0, b);
       if (a < 4 || (a / tp) / ((b + 0.5) / tr) < 1.5 || a / tp <= b / tr) return false;
@@ -3568,14 +3616,22 @@ function _memCoreRun(input, onProgress) {
     msgIdx, msgTokOff, msgTok, tfAll,
     vecIds: Int32Array.from(vecCand),
     sketch,
+    // the dictionary this run used (M26): built at all, its words for this chat, a Chinese model
+    zd: { dict: !!ZD, words: ZD ? ZD.size : 0, model: !!wm },
     timings,
   };
 }
 
 function _memCoreWorkerBoot() {
-  self.onmessage = e => {
+  self.postMessage({ type: 'alive' });          // the page's watchdog waits for this (test:env E5)
+  self.onmessage = async e => {
     try {
-      const res = _memCoreRun(e.data, pct => self.postMessage({ type: 'progress', pct }));
+      const input = e.data;
+      // The dictionary arrives as base64 and is inflated here, off the main thread (R1, 2026-12-16).
+      if (input && input.zhdict64 && !input.zhdict) {
+        try { input.zhdict = await _mcInflateZhDict(input.zhdict64); } catch (_) { input.zhdict = ''; }
+      }
+      const res = _memCoreRun(input, pct => self.postMessage({ type: 'progress', pct }));
       const xfer = [];
       if (res.up && res.up.buffer) xfer.push(res.up.buffer);
       if (res.dfAll && res.dfAll.buffer) xfer.push(res.dfAll.buffer);
@@ -3605,6 +3661,7 @@ const _mc = {
   worker: null,
   workerUrl: null,
   errorGen: -1,
+  dictIn: 0,   // characters of dictionary (base64) the last build sent: 0 for a chat without Chinese
 };
 
 function terminateMemCoreWorker() {
@@ -3654,7 +3711,6 @@ function _mcBaseKey() {
 async function _mcCollectInput(gen) {
   if (typeof t2sReady !== 'undefined') { try { await t2sReady; } catch (_) { /* ignore */ } }
   const priorText = await memPriorReady();
-  const zhdict = await memZhDictReady();
   if (gen !== dataGen()) return null;
   const nextFrame = () => new Promise(r => {
     if (typeof requestAnimationFrame === 'function' && (typeof document === 'undefined' || !document.hidden)) {
@@ -3700,6 +3756,7 @@ async function _mcCollectInput(gen) {
   const keepIdx = [];
   const textParts = [];
   const rawSenders = [];
+  let hasHan = false;   // the dictionary goes only to a chat with Chinese (M26): one test per message until found
   for (let i = 0; i < N; i++) {
     if ((i & 2047) === 2047 && !(await maybeYield())) return null;
     const m = msgs[i];
@@ -3710,6 +3767,7 @@ async function _mcCollectInput(gen) {
     if (!tx) continue;
     keepIdx.push(i);
     textParts.push(tx.indexOf('\u0001') >= 0 ? tx.replace(/\u0001/g, ' ') : tx);
+    if (!hasHan && _MC_HAN_ANY_RE.test(tx)) hasHan = true;
     const snd = m.sender || '';
     rawSenders.push(snd);
     per.set(snd, (per.get(snd) || 0) + 1);
@@ -3747,6 +3805,8 @@ async function _mcCollectInput(gen) {
   const t2sCopy = typeof _t2sTable !== 'undefined' && _t2sTable ? new Uint16Array(_t2sTable) : null;
   const daySaid = model.said ? new Int32Array(model.said) : new Int32Array(0);
   const dayHid = model.hid ? new Uint8Array(model.hid) : new Uint8Array(0);
+  const zhdict64 = hasHan && typeof MEM_ZHDICT_DATA === 'string' ? MEM_ZHDICT_DATA : '';
+  _mc.dictIn = zhdict64.length;
 
   return {
     joined: textParts.join('\u0001'),
@@ -3754,20 +3814,27 @@ async function _mcCollectInput(gen) {
     d0, D, M_months: model.months.length,
     yearsList, peopleNames, names, apartList,
     t2s: t2sCopy, priorText, daySaid, dayHid,
-    grammar: WORD_GRAMMAR_SRC, zhdict,
+    grammar: WORD_GRAMMAR_SRC, zhdict: '', zhdict64,
   };
+}
+
+const MC_WORKER_ALIVE_MS = 10000;    // a Worker's script starts in well under 1 s, even at 6× slower CPU
+/* MemCore on this thread (no Worker, or it failed): the dictionary is inflated here first. */
+function _mcRunHere(input, onPct) {
+  if (!input.zhdict64 || input.zhdict) return Promise.resolve().then(() => _memCoreRun(input, onPct));
+  return memZhDictReady().then(z => { input.zhdict = z; return _memCoreRun(input, onPct); });
 }
 
 function _mcRunInWorker(input, gen, onPct) {
   return new Promise((resolve, reject) => {
     if (typeof Worker !== 'function' || typeof Blob !== 'function') {
-      resolve(_memCoreRun(input, onPct));
+      resolve(_mcRunHere(input, onPct));
       return;
     }
     _mcStopWorker();
     let url = null, wk = null;
     try {
-      const code = _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
+      const code = _mcInflateZhDict.toString() + '\n' + _memCoreRun.toString() + '\n;(' + _memCoreWorkerBoot.toString() + ')()';
       url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
       wk = new Worker(url);
       _mc.worker = wk;
@@ -3775,28 +3842,40 @@ function _mcRunInWorker(input, gen, onPct) {
       _mc.pending = resolve;
     } catch (_) {
       if (url) try { URL.revokeObjectURL(url); } catch (__) { /* ignore */ }
-      resolve(_memCoreRun(input, onPct));
+      resolve(_mcRunHere(input, onPct));
       return;
     }
+    /* A Worker that never starts — blocked, or a browser whose Worker never answers —
+       left Memories "reading 0 %" for ever (test:env E5, 2026-12-16). The Worker says
+       "alive" as its first act, before the chat arrives, so the wait does not grow with
+       the chat; with no word in MC_WORKER_ALIVE_MS the page does the work itself, as it
+       does when a Worker fails. */
+    let settled = false, alive = 0;
+    const mine = () => !settled && _mc.worker === wk;   // stopped meanwhile (_mcStopWorker): already answered null
+    const end = () => { settled = true; clearTimeout(alive); _mc.pending = null; _mcStopWorker(); };
+    alive = setTimeout(() => {
+      if (!mine()) return;
+      end();
+      _mcRunHere(input, onPct).then(resolve, reject);   // inflates the dictionary here first (R1)
+    }, MC_WORKER_ALIVE_MS);
     wk.onmessage = e => {
+      clearTimeout(alive);
+      if (!mine()) return;
       const msg = e.data || {};
+      if (msg.type === 'alive') return;
       if (msg.type === 'progress') {
         if (gen === dataGen() && onPct) onPct(msg.pct);
         return;
       }
-      if (_mc.worker !== wk) return;                // stopped meanwhile: already answered null
-      _mc.pending = null;
-      _mcStopWorker();
+      end();
       if (msg.type === 'done') resolve(msg.res);
       else reject(new Error(msg.message || 'MemCore worker error'));
     };
     wk.onerror = err => {
-      if (_mc.worker !== wk) return;
-      _mc.pending = null;
-      _mcStopWorker();
+      if (!mine()) return;
+      end();
       // Transparent fallback to main-thread execution on Worker failure
-      try { resolve(_memCoreRun(input, onPct)); }
-      catch (e2) { reject(err || e2); }
+      _mcRunHere(input, onPct).then(resolve, e2 => reject(err || e2));
     };
     // Copied, not transferred: a transfer would empty these arrays here, and
     // the fallback above (a Worker that fails after it started) would then run
@@ -3844,7 +3923,8 @@ function _mcBalanceByLang(items, langTokens, k, reqLang) {
 
 /* A multiple as people read it: one decimal below 10, whole above (R3). */
 function _mcTimes(x) {
-  return x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  const s = x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  return s === '10.0' ? '10' : s;                  // 9.97 reads "10", as memTimes (2026-12-16)
 }
 
 /* The "why" under a word or phrase says only what was measured (R3): a
@@ -3917,6 +3997,39 @@ function _mcApplyOther(raw, bg) {
   };
   for (const p of raw.phrasePool) apply(p, x => x.z * Math.log1p(x.months) * (0.5 + x.coh));
   for (const ex of raw.salientExtra || []) apply(ex, x => x.z * Math.log1p(x.months));
+}
+/* Distinct messages whose words hold `toks` in a row, as [all, person 1, 2, 3]
+   (2026-12-16, reviewer V3: a phrase frame without a phrase of its own). One pass
+   over the engine's own per-message word ids (msgTok, CSR rows): O(T · |toks|) in
+   the worst case, usually O(T) — each row is left at its first match. Cached per
+   raw build, so ✕ re-ranking never pays it twice. */
+function _mcFrameMsgs(raw, toks) {
+  const key = toks.join(',');
+  if (!raw._frameN) raw._frameN = new Map();
+  const hit = raw._frameN.get(key);
+  if (hit) return hit;
+  const out = [0, 0, 0, 0];
+  const off = raw.msgTokOff, tok = raw.msgTok, L = toks.length, M = raw.msgIdx ? raw.msgIdx.length : 0;
+  if (!raw._qSlot) {
+    const slot = new Int8Array(M).fill(-1), names = (raw.peopleNames || raw.shownNames || []).slice(0, 3);
+    for (let q = 0; q < M; q++) { const m = state.messages[raw.msgIdx[q]]; const g = m ? names.indexOf(m.sender || '') : -1; slot[q] = g; }
+    raw._qSlot = slot;
+  }
+  if (off && tok && L) {
+    for (let q = 0; q < M; q++) {
+      const end = off[q + 1] - L;
+      let found = false;
+      for (let x = off[q]; x <= end && !found; x++) {
+        if (tok[x] !== toks[0]) continue;
+        let ok = true;
+        for (let j = 1; j < L && ok; j++) ok = tok[x + j] === toks[j];
+        found = ok;
+      }
+      if (found) { out[0]++; if (raw._qSlot[q] >= 0) out[raw._qSlot[q] + 1]++; }
+    }
+  }
+  raw._frameN.set(key, out);
+  return out;
 }
 function _mcBuildView(raw, hidden) {
   // Build fast lookup maps once per raw build
@@ -4059,12 +4172,10 @@ function _mcBuildView(raw, hidden) {
     // A frame counts every message that says it (2026-12-15, verifier V1: "still thinking
     // about …" read 334 — the sum of its members in the top 120 — for 427 messages, beside
     // "still thinking 427"): the frame's own phrase from the whole pool when it exists, else
-    // all its members in the pool (a frame ending in "about" is no phrase of its own). O(pool).
-    const poolByKey = new Map(), memberSum = new Map();
-    for (const p of raw.phrasePool) {
-      poolByKey.set(p.toks.join(','), p);
-      if (p.toks.length >= 3 && !isHiddenItem(p)) { const pk = p.toks.slice(0, -1).join(','); memberSum.set(pk, (memberSum.get(pk) || 0) + p.n[gi]); }
-    }
+    // the messages that say its words in a row (a frame ending in "about" is no phrase of
+    // its own; 2026-12-16: no longer the members' sum, which counted a message twice). O(pool).
+    const poolByKey = new Map();
+    for (const p of raw.phrasePool) poolByKey.set(p.toks.join(','), p);
     for (const [pk, members] of fams) {
       if (members.length < 2) continue;
       const hp = byKey.get(pk) || poolByKey.get(pk);
@@ -4074,8 +4185,14 @@ function _mcBuildView(raw, hidden) {
       if (!hp && _MC_HAN_TEST.test(preText)) continue;
       members.forEach(m => inFam.add(m));
       if (hp) inFam.add(hp);
-      const sum = Math.max(members.reduce((s, m) => s + m.count, 0), memberSum.get(pk) || 0);
-      const n = Math.max(sum, hp ? (hp.count !== undefined ? hp.count : hp.n[gi]) : 0);
+      // The count is of messages (2026-12-16, reviewer V3): a message that says two members
+      // ("still thinking about dinner and still thinking about tokyo") is one message. The
+      // members' sum read 500 for 300 messages and then hid "still thinking" (427) as a
+      // piece of a longer phrase. The frame's own phrase counts each message once; without
+      // one, the distinct messages whose words hold the frame's run (_mcFrameMsgs, cached
+      // per raw build: one O(T) pass per such frame, ~ms at 123k).
+      const n = hp ? Math.max(hp.count !== undefined ? hp.count : hp.n[gi], ...members.map(m => m.count))
+        : _mcFrameMsgs(raw, pk.split(',').map(Number))[gi];
       const fam = members.slice(0, 5).map(m => [
         m.head.startsWith(preText) && m.head.length > preText.length ? m.head.slice(preText.length).trim() : m.tokWords[m.tokWords.length - 1],
         m.count, m.q, m.head,

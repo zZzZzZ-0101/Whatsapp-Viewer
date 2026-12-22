@@ -368,10 +368,10 @@ function renderAnalytics() {
     html += `</div>`;
     
     html += `<div style="display:flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; padding: 0 4px;">
-      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('analytics.msgText'))} (${Math.round(pText)}%)</div>` : ''}
-      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('analytics.msgMedia'))} (${Math.round(pMedia)}%)</div>` : ''}
-      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('analytics.msgLinks'))} (${Math.round(pLink)}%)</div>` : ''}
-      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('analytics.msgDeleted'))} (${Math.round(pDel)}%)</div>` : ''}
+      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgText'), p: Math.round(pText) }))}</div>` : ''}
+      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgMedia'), p: Math.round(pMedia) }))}</div>` : ''}
+      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgLinks'), p: Math.round(pLink) }))}</div>` : ''}
+      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgDeleted'), p: Math.round(pDel) }))}</div>` : ''}
     </div></div>`;
   }
 
@@ -739,18 +739,20 @@ function _msgTimestampMs(m) {
 
 /* Format a duration in ms as a short human string: "12s", "4m", "2h 15m",
    "1d 3h". Used by the response-time card. */
+/* In the reader's language (2026-12-16: 中文 read "1h 59m" beside "6 小时"):
+   English keeps its short "2h 5m"; Chinese says 2 小时 5 分钟. */
 function humaniseDuration(ms) {
   if (!ms || ms < 0) return '—';
   const sec = Math.floor(ms / 1000);
-  if (sec < 60) return sec + 's';
+  if (sec < 60) return t('dur.s', { n: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return min + 'm';
+  if (min < 60) return t('dur.m', { n: min });
   const hr = Math.floor(min / 60);
   const remMin = min % 60;
-  if (hr < 24) return remMin ? `${hr}h ${remMin}m` : `${hr}h`;
+  if (hr < 24) return remMin ? t('dur.hm', { h: hr, m: remMin }) : t('dur.h', { h: hr });
   const d = Math.floor(hr / 24);
   const remHr = hr % 24;
-  return remHr ? `${d}d ${remHr}h` : `${d}d`;
+  return remHr ? t('dur.dh', { d, h: remHr }) : t('dur.d', { d });
 }
 
 /* Build a reply matrix for group chats. Each entry counts how often

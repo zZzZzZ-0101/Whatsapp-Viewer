@@ -761,6 +761,7 @@ const STRINGS = {
     'mem.showMore': 'Show {n} more',
     'mem.showAll': 'Show all {n}',
     'mem.hiddenByYou': 'hidden by you',
+    'mem.dayTip': '{day}: {what}',
     'mem.important': 'Important days',
     'mem.allImportant': 'All important days',
     'mem.burstSub': '{n} messages, {x}× a usual day',
@@ -846,6 +847,14 @@ const STRINGS = {
     'st.callsTime': "calls · {time} on the phone together",
     'st.hm': "{h} h {m} min",
     'st.m': "{m} min",
+    'st.h': "{h} h",
+    'dur.s': "{n}s",
+    'dur.m': "{n}m",
+    'dur.h': "{h}h",
+    'dur.hm': "{h}h {m}m",
+    'dur.d': "{d}d",
+    'dur.dh': "{d}d {h}h",
+    'an.labelPct': "{label} ({p}%)",
     'st.chars': "{n} characters",
     'st.longest': "the longest message — {name}, {date}",
     'st.words': "words — about {pages} pages of a book",
@@ -958,6 +967,12 @@ const STRINGS = {
     'yr.vsSame': "about as many messages",
     'yr.vsDays': "Talked on {n} days ({d})",
     'yr.vsDays1': "Talked on 1 day ({d})",
+    'yr.vsMoreDay': "{p}% more messages a day",
+    'yr.vsLessDay': "{p}% fewer messages a day",
+    'yr.vsSameDay': "about as many messages a day",
+    'yr.vsDaysPct': "Talked on {a}% of the days ({y}: {b}%)",
+    'yr.vsOnly': "{y} has only {n} days in this chat",
+    'yr.vsOnly1': "{y} has only 1 day in this chat",
     'yr.sumEye': "Your {y} on one page",
     'yr.sumMsgs': "Messages",
     'yr.sumDays': "Days talked",
@@ -1045,6 +1060,8 @@ const STRINGS = {
     'mem.peek.next': "The next day with messages",
     'mem.peek.random': "A random day",
     'mem.days.aria': 'Messages per day in {y}',
+    'mem.gapYears': '{from}–{to}: no messages',
+    'mem.gapYear': '{y}: no messages',
     'mem.days.less': 'less',
     'mem.days.more': 'more',
     'mem.days.noBursts': 'No day stands out from the rest yet.',
@@ -1104,6 +1121,7 @@ const STRINGS = {
     'zip.corrupt': 'This ZIP is damaged — part of it could not be read. Try exporting the chat from WhatsApp again, or unzip it and drop the folder.',
     'zip.noInflate': 'This browser cannot unpack ZIP files by itself. Unzip the export first (double-click it) and drop the folder instead — or use a current Chrome, Edge, Firefox or Safari.',
     'zip.unsupported': 'This ZIP uses encryption or a compression method the viewer cannot read. Unzip it with your system tools and drop the folder instead.',
+    'zip.bomb': 'This ZIP would unpack to far more than it holds — over 1,000 times its size, which no WhatsApp export does. It may be damaged, or made to overload programs, so it was not opened.',
     'chooser.title': 'Which chat?',
     'chooser.sub': 'This contains more than one chat. Pick one to open — you can switch with the “Switch chat” button (two speech bubbles) until you close this page.',
     'chooser.media': '{n} media files',
@@ -2005,6 +2023,7 @@ const STRINGS = {
     'mem.showMore': '再显示 {n} 条',
     'mem.showAll': '显示全部 {n} 个',
     'mem.hiddenByYou': '已被你隐藏',
+    'mem.dayTip': '{day}：{what}',
     'mem.important': '重要的日子',
     'mem.allImportant': '所有重要的日子',
     'mem.burstSub': '{n} 条消息，是平常的 {x} 倍',
@@ -2077,7 +2096,7 @@ const STRINGS = {
     'st.streak': "连续聊天最长的一段：{range}",
     'st.busiest': "最热闹的一天：{n} 条消息",
     'st.busiest1': "最热闹的一天：1 条消息",
-    'st.hour': "最常聊天的时刻——{part}；{dow}最多",
+    'st.hour': "最常聊天的时刻；{dow}最多",
     'st.morning': "早上",
     'st.afternoon': "下午",
     'st.evening': "晚上",
@@ -2089,6 +2108,14 @@ const STRINGS = {
     'st.callsTime': "次通话 · 一共聊了 {time}",
     'st.hm': "{h} 小时 {m} 分钟",
     'st.m': "{m} 分钟",
+    'st.h': "{h} 小时",
+    'dur.s': "{n} 秒",
+    'dur.m': "{n} 分钟",
+    'dur.h': "{h} 小时",
+    'dur.hm': "{h} 小时 {m} 分钟",
+    'dur.d': "{d} 天",
+    'dur.dh': "{d} 天 {h} 小时",
+    'an.labelPct': "{label}（{p}%）",
     'st.chars': "{n} 个字符",
     'st.longest': "最长的一条消息——{name}，{date}",
     'st.words': "个词——大约相当于 {pages} 页书",
@@ -2200,6 +2227,12 @@ const STRINGS = {
     'yr.vsSame': "消息差不多",
     'yr.vsDays': "聊天的日子：{n} 天（{d}）",
     'yr.vsDays1': "聊天的日子：1 天（{d}）",
+    'yr.vsMoreDay': "平均每天的消息多了 {p}%",
+    'yr.vsLessDay': "平均每天的消息少了 {p}%",
+    'yr.vsSameDay': "平均每天的消息差不多",
+    'yr.vsDaysPct': "聊天的日子：{a}%（{y} 年：{b}%）",
+    'yr.vsOnly': "{y} 年在这个聊天里只有 {n} 天",
+    'yr.vsOnly1': "{y} 年在这个聊天里只有 1 天",
     'yr.sumEye': "你们的 {y}，一页看完",
     'yr.sumMsgs': "消息",
     'yr.sumDays': "聊天的日子",
@@ -2287,6 +2320,8 @@ const STRINGS = {
     'mem.peek.next': "下一个有消息的日子",
     'mem.peek.random': "随便看一天",
     'mem.days.aria': '{y} 年每天的消息数',
+    'mem.gapYears': '{from}–{to} 年：没有消息',
+    'mem.gapYear': '{y} 年：没有消息',
     'mem.days.less': '少',
     'mem.days.more': '多',
     'mem.days.noBursts': '暂时没有特别突出的日子。',
@@ -2346,6 +2381,7 @@ const STRINGS = {
     'zip.corrupt': '这个 ZIP 已损坏，有一部分无法读取。请在 WhatsApp 中重新导出聊天，或先解压再拖入文件夹。',
     'zip.noInflate': '这个浏览器无法自行解压 ZIP。请先解压导出文件（双击即可），再拖入文件夹；或使用新版 Chrome、Edge、Firefox 或 Safari。',
     'zip.unsupported': '这个 ZIP 使用了加密或查看器无法读取的压缩方式。请用系统自带工具解压，再拖入文件夹。',
+    'zip.bomb': '这个 ZIP 解压后会比它本身大 1,000 多倍——WhatsApp 的导出不会这样。它可能已损坏，或是故意做来拖垮程序的，所以没有打开。',
     'chooser.title': '打开哪个聊天？',
     'chooser.sub': '这里面有不止一个聊天。选择一个打开 — 在关闭此页面之前，随时可以用“切换聊天”按钮（两个对话气泡）切换。',
     'chooser.media': '{n} 个媒体文件',
@@ -2506,6 +2542,23 @@ let CURRENT_LANG = (function() {
   if (typeof navigator !== 'undefined' && /^zh/i.test(navigator.language || '')) return 'zh';
   return 'en';
 })();
+
+/* Numbers and dates in the interface's language, not the browser's (test:env E3,
+   2026-12-16): ~170 places call n.toLocaleString() with no locale, so a browser set
+   to Arabic (Egypt) wrote "٣٬٧٩٧" and one set to German "3.797" inside an English or
+   Chinese sentence. With no locale given, these now use the interface's own (en-US /
+   zh-CN, as _memLocale and formatDate already do); a call that names a locale is
+   untouched. O(1) per call; this page only — a Worker has its own builtins. */
+function uiLocale() { return CURRENT_LANG === 'zh' ? 'zh-CN' : 'en-US'; }
+for (const [proto, names] of [[Number.prototype, ['toLocaleString']], [Date.prototype, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']]]) {
+  for (const name of names) {
+    const native = proto[name];
+    Object.defineProperty(proto, name, {
+      value: function (locales, options) { return native.call(this, locales === undefined ? uiLocale() : locales, options); },
+      writable: true, configurable: true,
+    });
+  }
+}
 
 function t(key, vars) {
   const dict = STRINGS[CURRENT_LANG] || STRINGS.en;
