@@ -66,7 +66,10 @@ export async function memFreezes(page, rate = 1) {
   for (const p of ['days', 'story', 'words', 'numbers']) { out[p] = await open(p); await open('today'); }
   for (const p of ['days', 'story', 'words', 'numbers']) { out[p + 'Again'] = await open(p); await open('today'); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  out.heapMB = await page.evaluate(() => { if (window.gc) gc(); return performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null; });
+  // What is still held: one gc() left up to 40 MB of garbage uncollected, which differed by ±10 MB.
+  await cdp.send('HeapProfiler.enable'); await cdp.send('Performance.enable'); await page.waitForTimeout(2000);
+  for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage');
+  out.heapMB = +((await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'JSHeapUsedSize').value / 1048576).toFixed(1);
   return out;
 }
 

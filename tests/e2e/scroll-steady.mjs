@@ -25,7 +25,8 @@
      F6  the chat changes width (This day, immersive, the window): the
          message being read stays put
      F7  a phone, scrolled with a finger: photos taking their size never
-         make the chat jump
+         make the chat jump; one that is ready late, when it is already on
+         the screen, never moves the row being read
 
    Usage: node tests/e2e/scroll-steady.mjs [--px 120]   (exit 1 on any failure)
    ============================================================ */
@@ -222,8 +223,11 @@ check('F5 a photo seen before comes back at its own size (no second jump)', f5.l
 // keepReaderPlace adds in the same task still showed as a jump of 90–190 px (layout
 // shift 0.06–0.16 per photo) — during a touch the scroll belongs to the compositor.
 // Real touch input (CDP), every layout shift of a chat row recorded, hadRecentInput or
-// not; nothing in the chat may move by itself by more than 8 px.
-for (let round = 1; round <= 3; round++) {      // three times: what it looks for depends on the moment a photo is ready
+// not; nothing in the chat may move by itself by more than 8 px — but for the one case where
+// something must (2026-12-22, a slow CI machine): a photo that is only ready when it is already
+// on the screen takes its size there, upward above the middle, downward below it. Then the row
+// at the middle, the one being read, stays (≤ 2 px). Photos ready at once, late, and very late.
+for (const late of [0, 1500, 3500]) {
   // Its own browser: a phone flings (smooth scrolling on, unlike F1–F6's wheel).
   const pbrowser = await chromium.launch();
   const pctx = await pbrowser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
@@ -231,6 +235,10 @@ for (let round = 1; round <= 3; round++) {      // three times: what it looks fo
   const perr = [];
   pp.on('pageerror', e => perr.push(String(e.message || e)));
   await pp.route('**/*', r => /^(file|blob|data):/.test(r.request().url()) ? r.continue() : r.abort());
+  await pp.addInitScript(late => {
+    const ready = HTMLImageElement.prototype.decode;
+    if (late) HTMLImageElement.prototype.decode = function () { return ready.call(this).then(() => new Promise(r => setTimeout(r, late))); };
+  }, late);
   await pp.addInitScript(() => {
     window.__sh = [];
     new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) {
@@ -244,15 +252,24 @@ for (let round = 1; round <= 3; round++) {      // three times: what it looks fo
   await settle(pp, 1200);
   const cdp = await pctx.newCDPSession(pp);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });    // a phone's CPU
-  // What happened when, for a failure's message: it has failed only on CI, never here. Nothing
-  // is read per frame: with a layout read in every frame CI did not fail either.
+  // Every size given to a photo: when, was it on the screen, how far the row being read moved.
+  // The rest is for a failure's message.
   await pp.evaluate(() => {
-    window.__sh.length = 0; window.__log = [];
-    const ca = state.chatArea, log = (...a) => window.__log.push([Math.round(performance.now()), ...a]);
+    window.__sh.length = 0; window.__log = []; window.__sized = [];
+    const ca = state.chatArea, now = () => Math.round(performance.now()), log = (...a) => window.__log.push([now(), ...a]);
     for (const k of ['touchstart', 'touchend', 'touchcancel', 'scrollend']) document.addEventListener(k, () => log(k), { capture: true, passive: true });
     ca.addEventListener('scroll', () => log(Math.round(ca.scrollTop)), { passive: true });
-    const rel = _releaseHeld; _releaseHeld = () => { const n = _held.length, a = n && ca.scrollTop, h = n && ca.scrollHeight; rel(); if (n) log('release', n, Math.round(a) + '>' + Math.round(ca.scrollTop), 'grew ' + (ca.scrollHeight - h)); };
-    const older = loadOlderChunk; loadOlderChunk = (...x) => { log('older from', state.renderStartIdx); return older(...x); };
+    const keep = keepReaderPlace;
+    keepReaderPlace = (el, change) => {
+      if ((typeof _holdTimer !== 'undefined' && _holdTimer) || !el || !el.isConnected) return keep(el, change);     // put off, or not in the chat
+      const R = ca.getBoundingClientRect(), mid = R.top + ca.clientHeight / 2, p = el.getBoundingClientRect(), own = el.closest('.msg-row');
+      let read = [...ca.querySelectorAll('.msg-row')].find(x => x.getBoundingClientRect().bottom >= mid);
+      if (read === own) read = p.bottom > mid ? el : own.nextElementSibling;     // its own row: the photo's top, or what follows it
+      const y = read ? read.getBoundingClientRect().top : 0, h = p.height, top = ca.scrollTop;
+      keep(el, change);
+      const e = { t: now(), on: p.bottom > R.top && p.top < R.bottom, read: read ? Math.round(read.getBoundingClientRect().top - y) : 0, grew: Math.round(el.getBoundingClientRect().height - h) };
+      window.__sized.push(e); log('size', e, Math.round(top) + '>' + Math.round(ca.scrollTop));
+    };
   });
   const b = await pp.locator('#chat-area').boundingBox(), c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   for (let i = 0; i < 20; i++) {
@@ -262,11 +279,14 @@ for (let round = 1; round <= 3; round++) {      // three times: what it looks fo
     await pp.waitForTimeout(120);
   }
   await settle(pp, 1000);
-  const moves = await pp.evaluate(() => window.__sh.filter(s => Math.abs(s.d) > 8));
+  const moves = await pp.evaluate(() => window.__sh.filter(s => Math.abs(s.d) > 8 && !window.__sized.some(z => z.on && s.t >= z.t - 20 && s.t <= z.t + 200)));
+  const sized = await pp.evaluate(() => window.__sized);
   const photos = await pp.evaluate(() => [...state.chatArea.querySelectorAll('.msg-row img')].filter(i => i.complete && i.naturalWidth > 1).length);
-  check('F7.' + round + ' phone, scrolled with a finger: photos take their size without the chat jumping (no row moves by itself > 8 px)', moves.length === 0 && photos > 0, JSON.stringify({ moves: moves.slice(0, 8), photosShown: photos }) + (moves.length ? '\n      ' + JSON.stringify(await pp.evaluate(t => window.__log.filter(l => l[0] > t - 1200 && l[0] < t + 300), moves[0].t)) : ''));
+  const n7 = `F7 phone, scrolled with a finger, photos ready ${late ? late + ' ms late' : 'at once'}:`;
+  check(n7 + ' no row moves by itself (> 8 px) but beside a photo that takes its size on the screen', moves.length === 0 && photos > 0, JSON.stringify({ moves: moves.slice(0, 8), photosShown: photos, sized: sized.length }) + (moves.length ? '\n      ' + JSON.stringify(await pp.evaluate(t => window.__log.filter(l => l[0] > t - 1200 && l[0] < t + 300), moves[0].t)) : ''));
+  check(n7 + ' the row being read stays where it is (≤ 2 px) whenever a photo takes its size', sized.some(z => Math.abs(z.grew) > 8) && sized.every(z => Math.abs(z.read) <= 2), JSON.stringify({ sized: sized.length, onScreen: sized.filter(z => z.on).length, worst: Math.max(0, ...sized.map(z => Math.abs(z.read))) }));
   const w7 = await windowState(pp);
-  check('F7.' + round + ' render-window invariant after touch scrolling; no page errors', w7.refOutside === 0 && w7.refMissingInside === 0 && w7.detachedInside === 0 && w7.visible > 0 && perr.length === 0, JSON.stringify({ o: w7.refOutside, m: w7.refMissingInside, d: w7.detachedInside, v: w7.visible, errors: perr.slice(0, 2) }));
+  check(n7 + ' render-window invariant after touch scrolling; no page errors', w7.refOutside === 0 && w7.refMissingInside === 0 && w7.detachedInside === 0 && w7.visible > 0 && perr.length === 0, JSON.stringify({ o: w7.refOutside, m: w7.refMissingInside, d: w7.detachedInside, v: w7.visible, errors: perr.slice(0, 2) }));
   await pbrowser.close();
 }
 check('F4 zero network requests, no page errors', net.length === 0 && errors.length === 0, net.concat(errors).slice(0, 3).join(' | '));

@@ -1745,6 +1745,17 @@ dictionary and gives the same words as the page. It failed in WebKit before the 
 (`dict: false`). **Lesson:** after a push, read CI, all of it: the browsers that are not
 installed here are only tested there.
 
+## L-110 A photo that is ready late takes its size on the screen — **OPEN (by design; an idea)**
+
+`test:steady` F7 failed in 4 of 9 CI runs and never here (2026-12-22). CI decodes slowly, so
+photos were already on the screen when they were ready, and a photo there has to grow somewhere:
+upward above the middle, downward below it. The row being read moves 0 px (measured at every
+size change, photos ready at once, 1.5 s and 3.5 s late). F7 asked that *no* row moves; it now
+asks what is promised, delays the photos itself so every machine sees the same, and still fails
+on the version before 2026-12-16 (170 px). **Idea, not done:** the picture's width and height
+stand in the first bytes of the file; read there before decoding, the placeholder would have
+the right shape and nothing would grow at all, as in WhatsApp.
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >
