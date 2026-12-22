@@ -280,7 +280,7 @@ async function openCombinedSources(srcs) {
     for (const src of srcs) {
       const text = await readSourceText(src);
       const p = await parseChatText(text);
-      p.fps = assignFingerprints(p.messages);
+      p.fps = await assignFingerprints(p.messages);
       p.src = src; p.text = text; p.media = src.media;
       const people = new Set();
       for (const m of p.messages) if (!m.isSystem && m.sender && !m._isReactionRecord) people.add(m.sender);

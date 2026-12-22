@@ -10,13 +10,13 @@
    hidden (stored as the user's own correction).
    ============================================================ */
 const MEM_DAY = 86400000;
-const _mem = { gen: -1, model: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
+const _mem = { gen: -1, model: null, modelJob: null, words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
   page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, peekDay: null };
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   if (typeof resetMemCore === 'function') resetMemCore();
   Object.assign(_num, { gen: -1, base: '', job: null, d: null });
-  Object.assign(_mem, { gen: -1, model: null, modelBaseKey: '', words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
+  Object.assign(_mem, { gen: -1, model: null, modelJob: null, modelBaseKey: '', words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
     page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
 }
 /* Calendar day number (days since 1970-01-01 of the LOCAL date): DST-proof. */
@@ -62,15 +62,33 @@ function memMutedDays() {
   return c && c.days && Object.keys(c.days).length ? new Set(Object.keys(c.days)) : null;
 }
 
+/* The model, now. O(n) once per chat and correction; what memModelStep has done already is
+   not done again. */
 function memModel() {
   const gen = dataGen();
   if (_mem.model && _mem.gen === gen) return _mem.model;
+  while (!memModelStep(Infinity)) { /* to the end */ }
+  return _mem.model;
+}
+/* Works on the model for at most `ms` (the clock is read every 1,024 messages); true when it
+   is there. The time river asks for it just after a chat opened, when the reader starts to
+   scroll: 0.5 s in one go for 123k messages on a phone (2026-12-22). */
+function memModelStep(ms) {
+  const gen = dataGen();
+  if (_mem.model && _mem.gen === gen) return true;
+  if (!_mem.modelJob || _mem.modelJob.gen !== gen) _mem.modelJob = { gen, it: _memBuildModel(gen) };
+  const t0 = performance.now(), it = _mem.modelJob.it;
+  while (!it.next().done) if (performance.now() - t0 >= ms) return false;
+  _mem.modelJob = null;
+  return true;
+}
+function* _memBuildModel(gen) {
   const baseKey = typeof _mcBaseKey === 'function' ? _mcBaseKey() : '';
   if (_mem.model && baseKey && _mem.modelBaseKey === baseKey) {
     _mem.model.gen = gen;
     _mem.gen = gen;
     memLabelBursts(_mem.model);
-    return _mem.model;
+    return;
   }
   const msgs = state.messages, N = msgs.length;
   const periods = hiddenPeriodsMs(), hidFp = hiddenRewindFps(), muted = memMutedDays();
@@ -93,7 +111,8 @@ function memModel() {
   }
   const model = { gen, N, msgDay, d0, d1, D: 0, said: null, first: null, hid: null, muted: null,
     total: 0, photos: 0, firsts: [], firstBy: new Map(), milestones: [], bursts: [], months: [], years: [], people: [], hidFp };
-  if (d0 === Infinity) { _mem.model = model; _mem.gen = gen; return model; }
+  if (d0 === Infinity) { _mem.model = model; _mem.gen = gen; return; }
+  yield;
   const D = model.D = d1 - d0 + 1;
   const said = model.said = new Int32Array(D);          // messages said per day (hidden periods excluded)
   const first = model.first = new Int32Array(D).fill(-1); // first message of the day (any kind)
@@ -118,6 +137,7 @@ function memModel() {
   const perPerson = new Map();     // sender → { n, first, photos, years: Map, replyTo: Map }
   let prevSaidSender = null, prevSaidTs = 0;
   for (let i = 0; i < N; i++) {
+    if ((i & 1023) === 1023) yield;
     const m = msgs[i], day = msgDay[i];
     if (day === -2147483648) continue;
     const k = day - d0;
@@ -209,6 +229,7 @@ function memModel() {
   model.quotable = quotable;
   for (const mon of months) {
     if (mon.busiest < 0) continue;
+    yield;
     const a = Math.max(_memDayNo(mon.y, mon.mo, 1), d0), b = Math.min(_memDayNo(mon.y, mon.mo + 1, 1), d0 + D);
     const days = [];
     for (let n = a; n < b; n++) if (said[n - d0]) days.push(n);
@@ -230,10 +251,10 @@ function memModel() {
     y.said += mon.said; y.photos += mon.photos; y.months.push(mon);
   }
   model.years = [...years.values()];
+  yield;
   model.bursts = memBursts(said, hid, mute, d0);
   memLabelBursts(model);
   _mem.model = model; _mem.gen = gen; _mem.modelBaseKey = baseKey;
-  return model;
 }
 
 /* Important days — Kleinberg's burst automaton (2002) over daily counts.

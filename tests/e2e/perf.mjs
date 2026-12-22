@@ -17,6 +17,8 @@
          change when it is ready — for every kind of card
      P6  the counts, laughs and numbers equal a plain re-computation
      P7  switching the language keeps the page being read
+     P8  what runs after a chat is read works in slices with the same result:
+         the day model behind the time river, the fingerprints
 
    Usage: node tests/e2e/perf.mjs     (exit 1 on any failure)
    ============================================================ */
@@ -266,6 +268,29 @@ console.log('\nP7  the language, switched while Memories is open');
     setLanguage(was); await new Promise(r => setTimeout(r, 500)); return out;
   });
   check('P7 Days stays Days, in the other language', r.page === 'days' && r.cal && r.zh, JSON.stringify(r));
+}
+
+console.log('\nP8  after a chat is read');
+{
+  const r = await page.evaluate(async () => {
+    const pick = m => JSON.stringify([m.total, [...m.said], [...m.first], m.firsts, m.milestones, m.bursts, m.months, m.people.map(p => [p.name, p.n, [...p.replyTo], [...p.years]])]);
+    const forget = () => Object.assign(_mem, { model: null, gen: -1, modelBaseKey: '', modelJob: null });
+    if (typeof memModelStep !== 'function') return { none: true };
+    forget(); const whole = pick(memModel());
+    forget(); let steps = 1; while (!memModelStep(0)) steps++; const sliced = pick(_mem.model);
+    forget(); memModelStep(0); memModelStep(0); const half = pick(memModel());     // asked for in the middle
+    forget(); memModelStep(0); state.derivedGen = (state.derivedGen | 0) + 1; const fresh = pick(memModel()) === whole && _mem.gen === dataGen();
+    // Fingerprints: hashes with a Map, as they always were (saved bookmarks and corrections depend on them).
+    const old = msgs => { const seen = new Map(); return msgs.map(m => {
+      const body = (m.raw != null ? m.raw : (m.text || '')).replace(/[\u200E\u200F\u202A-\u202E]/g, '');
+      const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${body}\u0001${m.attachment || ''}`), n = seen.get(h) || 0;
+      seen.set(h, n + 1); return n ? cyrb53(h.toString(36) + '#' + n) : h; }).join(); };
+    const twice = state.messages.concat(state.messages.slice(0, 3000), state.messages.slice(0, 3000));   // the same line three times
+    const want = old(twice);
+    return { steps, same: whole === sliced && whole === half && fresh, fps: Array.from(await assignFingerprints(twice)).join() === want, empty: (await assignFingerprints([])).length };
+  });
+  check('P8 the day model in many small steps, or finished on demand, is the same model', r.same && r.steps > 20, JSON.stringify(r));
+  check('P8 fingerprints: exactly as before', r.fps && r.empty === 0, JSON.stringify(r));
 }
 check('no network, no page error', net.length === 0 && errors.length === 0, JSON.stringify({ net: net.slice(0, 3), errors: errors.slice(0, 3) }));
 

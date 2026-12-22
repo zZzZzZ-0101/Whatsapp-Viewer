@@ -270,7 +270,7 @@ console.log('\nRC2  different chats are refused');
     const parsed = [];
     for (const f of files) {
       const q = await parseChatText(f.text);
-      q.fps = assignFingerprints(q.messages); q.media = new Map(); q.src = { label: f.name };
+      q.fps = await assignFingerprints(q.messages); q.media = new Map(); q.src = { label: f.name };
       q.first = q.messages.length ? wallMs(q.messages[0], q.dateOrder) : Infinity;
       parsed.push(q);
     }
@@ -428,7 +428,7 @@ console.log('\nF1  123k + 60k messages');
     for (const f of files) {
       const text = new TextDecoder().decode(Uint8Array.from(atob(f.b64), c => c.charCodeAt(0)));
       const q = await parseChatText(text);
-      q.fps = assignFingerprints(q.messages); q.media = new Map(); q.src = { label: f.name };
+      q.fps = await assignFingerprints(q.messages); q.media = new Map(); q.src = { label: f.name };
       q.first = q.messages.length ? wallMs(q.messages[0], q.dateOrder) : Infinity;
       parsed.push(q);
     }
