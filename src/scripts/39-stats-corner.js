@@ -75,9 +75,8 @@ function statsPrefill() {
   if (_stPrefillGen === state.loadGen) return;
   _stPrefillGen = state.loadGen;
   const gen = state.loadGen;
-  const later = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200));
-  const step = () => { if (gen === state.loadGen && !numbersStep(8)) later(step); };
-  later(step);
+  const step = () => { if (gen === state.loadGen && !numbersStep(8)) memIdle(step); };
+  memIdle(step);
 }
 
 /* The tiles' own counts, fed one message at a time by the Numbers pass (_numCount). */

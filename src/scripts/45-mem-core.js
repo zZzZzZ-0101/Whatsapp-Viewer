@@ -158,6 +158,15 @@ function mcLaughCount(tx) {
   return n;
 }
 
+/* Words that never say what a day, a month or a chapter was about: time words, and replies
+   (they say that something was answered, not what). Read by the engine (notTopic) and by the
+   simple labels shown before it is ready (memLabelBursts). The most-said list keeps them. */
+const WORD_LABEL_SRC = {
+  time: '今天 明天 昨天 后天 前天 今晚 明晚 昨晚 现在 刚才 刚刚 等下 待会 早上 上午 中午 下午 晚上 傍晚 凌晨 今早 明早 等一下 一会 一会儿 待会儿 马上 ' +
+    'today tomorrow tonight yesterday now morning afternoon evening later soon tmr tmrw',
+  reply: '好了 好的 好吧 好啊 好呀 好滴 嗯嗯 行 可以 没事 没问题 收到 ok okay okk yes yeah yep sure alright noted',
+};
+const _wordLabelSet = new Set((WORD_LABEL_SRC.time + ' ' + WORD_LABEL_SRC.reply).split(' '));
 /* What you say most leaves out grammar words — and only those (2026-12-14,
    Lai: Q4 / Q11). A short list anyone can read, not a learnt one, so a word
    the reader says often never vanishes without a reason: pronouns,
@@ -2585,12 +2594,8 @@ function _memCoreRun(input, onProgress) {
   // 2026-12-16 (R3's walk-through): the same words never title a day, a month or a chapter
   // (notTopic) — 刚才 / 下午 / 晚上 were "a word a month" and 好了 a busy Valentine's topic.
   // Times of day added; the most-said list keeps them all (only grammar words leave it).
-  const PH_DEIXIS = new Set(['今天', '明天', '昨天', '后天', '前天', '今晚', '明晚', '昨晚', '现在', '刚才', '刚刚', '等下', '待会',
-    '早上', '上午', '中午', '下午', '晚上', '傍晚', '凌晨', '今早', '明早', '等一下', '一会', '一会儿', '待会儿', '马上',
-    'today', 'tomorrow', 'tonight', 'yesterday', 'now', 'morning', 'afternoon', 'evening', 'later', 'soon', 'tmr', 'tmrw']);
-  // Replies say that something was answered, not what about: labels only (phrases keep them).
-  const LABEL_REPLY = new Set(['好了', '好的', '好吧', '好啊', '好呀', '好滴', '嗯嗯', '行', '可以', '没事', '没问题', '收到',
-    'ok', 'okay', 'okk', 'yes', 'yeah', 'yep', 'sure', 'alright', 'noted']);
+  // Both lists stand beside the grammar list (WORD_LABEL_SRC).
+  const PH_DEIXIS = new Set(input.labels.time.split(' ')), LABEL_REPLY = new Set(input.labels.reply.split(' '));
   const notTopic = id => PH_DEIXIS.has(words[id]) || LABEL_REPLY.has(words[id]);   // O(1)
   const phraseOk = (toks, p) => {
     const first = words[toks[0]], last = words[toks[toks.length - 1]];
@@ -3926,7 +3931,7 @@ async function _mcCollectInput(gen) {
     d0, D, M_months: model.months.length,
     yearsList, peopleNames, names, apartList,
     t2s: t2sCopy, priorText, daySaid, dayHid,
-    grammar: WORD_GRAMMAR_SRC, zhdict: '', zhdict64,
+    grammar: WORD_GRAMMAR_SRC, labels: WORD_LABEL_SRC, zhdict: '', zhdict64,
   };
 }
 
@@ -4631,7 +4636,7 @@ function memCore() {
   if (ready) return Promise.resolve(ready);
   const gen = dataGen(), key = _mcBaseKey();
   if (_mc.job && _mc.jobGen === gen) return _mc.job;
-  _mc.jobGen = gen; _mc.pct = 0;
+  _mc.jobGen = gen; _mc.pct = 0; _mc.errorGen = -1;
   const onPct = p => {
     _mc.pct = p;
     const e1 = document.getElementById('mem-progress');

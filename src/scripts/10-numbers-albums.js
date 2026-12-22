@@ -26,6 +26,7 @@ function openAnalytics(page) {
       renderMemPage();
       if (typeof memAnimatePage === 'function') memAnimatePage($('an-body'));
       $('an-body').scrollTop = _mem.scroll[_mem.page] || 0;
+      memWarm();
     }, 30);
   });
 }

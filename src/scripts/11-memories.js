@@ -333,13 +333,13 @@ function memLabelBursts(model) {
     }
   }
   const okUni = w => {
-    if (!w || WORD_STOP.has(w) || (hidden && hidden.has(w)) || /^\d+$/.test(w)) return false;
+    if (!w || WORD_STOP.has(w) || _wordLabelSet.has(w) || (hidden && hidden.has(w)) || /^\d+$/.test(w)) return false;
     return _MEM_HAN.test(w) ? [...w].length >= 2 : w.length >= 3;
   };
   const okBi = (a, b) => {
     if (!a || !b || _MEM_EDGE_STOP.has(a) || _MEM_EDGE_STOP.has(b) || /^\d+$/.test(a) || /^\d+$/.test(b)) return false;
     if (hidden && (hidden.has(a) || hidden.has(b))) return false;
-    if (WORD_STOP.has(a) && WORD_STOP.has(b)) return false;
+    if ((WORD_STOP.has(a) || _wordLabelSet.has(a)) && (WORD_STOP.has(b) || _wordLabelSet.has(b))) return false;
     const joined = memJoin([a, b]);
     if (hidden && hidden.has(joined)) return false;
     return joined;
@@ -526,6 +526,7 @@ function memWords() {
 }
 async function _memBuildWords(gen) {
   const mc = await memCore();
+  if (!mc && gen === dataGen() && _mc.errorGen === gen) throw new Error('the word engine failed');   // the page offers to try again
   if (!mc || gen !== dataGen()) return null;
   _mem.pct = 100;
   // Upgrade burst topic labels on the current model to unified MemCore topics
@@ -695,6 +696,7 @@ function renderMemPage() {
     return;
   }
   body.dataset.page = p;
+  _memFills = new Map();
   body.innerHTML = p === 'today' ? memPageToday()
     : p === 'story' ? memPageStory()
     : p === 'words' ? memPageWords()
@@ -704,6 +706,7 @@ function renderMemPage() {
     : p === 'numbers' ? renderAnalytics()
     : memPageKeepsake();
   if (p === 'today') setupRewindHandlers();
+  memFillNear();
   memHydrate(p === 'keepsake');
   yrResume();
   memLearnPhotoLooks();
@@ -721,7 +724,18 @@ function memWhenWords(page) {
     body.scrollTop = y;
   });
 }
-function memWordsReady() { return _mem.words && _mem.wordsGen === dataGen() ? _mem.words : null; }
+/* The words if they can be had now, else null. The engine's result is taken at once when it
+   is there (2026-12-22: the page was drawn without them, then all of it again a moment
+   later — Story of a 25-year chat twice, 0.5 s each). */
+function memWordsReady() {
+  const gen = dataGen();
+  if (_mem.words && _mem.wordsGen === gen) return _mem.words;
+  const mc = memCoreReady();
+  if (!mc) return null;
+  if (_mem.model && _mem.gen === gen) memLabelBursts(_mem.model);
+  _mem.wordsGen = gen;
+  return _mem.words = mc.toMemWords('all');
+}
 
 /* Photos load as they scroll into view (zip exports extract on demand). */
 let _memIO = null;
@@ -735,6 +749,42 @@ function _memLoadImg(img) {
   if (!fn || img.getAttribute('src')) return Promise.resolve();
   const full = img.dataset.memFull ? (getMediaUrl(fn) ? Promise.resolve(getMediaUrl(fn)) : getMediaUrlAsync(fn)) : getPreviewUrl(fn);
   return full.then(v => { if (v) img.src = v; else img.classList.add('mem-missing'); });
+}
+/* ---- Drawn when near (2026-12-22) ----
+   25 years are 9,100 squares on Days and 9,000 little bars on Story; laying them all out
+   froze the page 0.25–0.45 s each time it opened, though a screen shows two or three
+   years. A part whose size does not depend on what is in it (a year's grid keeps its
+   viewBox, a month's bars their 28 px) is put down empty with data-mem-fill="key" and
+   filled when it comes within 400 px — what is on the screen before it is painted — so
+   nothing ever moves. Printing fills all; a day jumped to fills its year (memPeek).
+   Opening costs O(what is seen), not O(days). */
+let _memFills = new Map(), _memFillIO = null;
+function memFillEl(el) {
+  const f = _memFills.get(el.dataset.memFill);
+  el.removeAttribute('data-mem-fill');
+  if (f) el.innerHTML = f();
+}
+function memFillAll() { $('an-body').querySelectorAll('[data-mem-fill]').forEach(memFillEl); }
+window.addEventListener('beforeprint', memFillAll);
+function memFillNear() {
+  const body = $('an-body'), els = body.querySelectorAll('[data-mem-fill]');
+  if (_memFillIO) { _memFillIO.disconnect(); _memFillIO = null; }
+  if (!els.length) return;
+  if (typeof IntersectionObserver !== 'function') { memFillAll(); return; }
+  requestAnimationFrame(() => {
+    // Look first, then fill: one layout, not one per part.
+    const box = body.getBoundingClientRect(), now = [];
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (r.top > box.bottom) break;
+      if (r.bottom >= box.top && el.dataset.memFill !== undefined && el.isConnected) now.push(el);
+    }
+    now.forEach(memFillEl);
+  });
+  const io = _memFillIO = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); if (e.target.dataset.memFill !== undefined) memFillEl(e.target); }
+  }, { root: body, rootMargin: '400px 0px' });
+  els.forEach(el => io.observe(el));
 }
 function memHydrate(all) {
   const body = $('an-body');
@@ -886,14 +936,8 @@ function memPageStory() {
   }
   return h;
 }
-function memMonthCard(model, mon, w, burst, pick) {
-  pick = pick || { q: mon.quoteIdx, p: mon.photoIdx, lens: null, pinned: false };
-  const label = memMonthLabel(mon.y, mon.mo);
-  if (!mon.said) {
-    if (mon.hiddenMsgs) return `<div class="mem-month mem-hidden"><div class="mem-month-h">${_ME(label)} <span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
-    return `<div class="mem-month mem-quiet"><div class="mem-month-h">${_ME(label)} <span>—</span></div></div>`;
-  }
-  // Sparkline: one bar per day of the month.
+/* A month's sparkline: one bar per day. */
+function memMonthBars(model, mon) {
   const a = _memDayNo(mon.y, mon.mo, 1), b = _memDayNo(mon.y, mon.mo + 1, 1);
   let max = 1;
   for (let n = a; n < b; n++) { const k = n - model.d0; if (k >= 0 && k < model.D && model.said[k] > max) max = model.said[k]; }
@@ -902,9 +946,19 @@ function memMonthCard(model, mon, w, burst, pick) {
     const k = n - model.d0, v = k >= 0 && k < model.D ? model.said[k] : 0;
     bars += `<i style="height:${v ? Math.max(8, Math.round(v / max * 100)) : 2}%"></i>`;
   }
+  return bars;
+}
+function memMonthCard(model, mon, w, burst, pick) {
+  pick = pick || { q: mon.quoteIdx, p: mon.photoIdx, lens: null, pinned: false };
+  const label = memMonthLabel(mon.y, mon.mo);
+  if (!mon.said) {
+    if (mon.hiddenMsgs) return `<div class="mem-month mem-hidden"><div class="mem-month-h">${_ME(label)} <span>${_ME(t('mem.hiddenByYou'))}</span></div></div>`;
+    return `<div class="mem-month mem-quiet"><div class="mem-month-h">${_ME(label)} <span>—</span></div></div>`;
+  }
+  _memFills.set('m' + mon.k, () => memMonthBars(model, mon));
   const go = pick.q >= 0 ? pick.q : model.first[mon.busiest - model.d0];
   let h = `<div class="mem-month" data-mem-go="${go}"><div class="mem-month-h"><button type="button" class="mem-open" data-mem-go="${go}">${_ME(label)}</button> <span>${mon.said.toLocaleString()}</span></div>`;
-  h += `<div class="mem-spark" aria-hidden="true">${bars}</div>`;
+  h += `<div class="mem-spark" aria-hidden="true" data-mem-fill="m${mon.k}"></div>`;
   const word = w && w.monthWord.get(mon.k);
   if (word) h += `<div class="mem-month-w">${_ME(t('mem.story.word'))} <b>${_ME(word)}</b></div>`;
   if (pick.p >= 0) {
@@ -958,6 +1012,40 @@ function _memToday() { const d = new Date(); return `${d.getFullYear()}-${String
 function _mulberry32(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
+/* A month's five most typical lines from its busy days (the engine's salientMoments; all of
+   them until it is ready). Kept per month and engine result. */
+const _memTypical = new WeakMap();
+function memTypicalLines(mon) {
+  const mc = mon.quotePool.length > 5 ? memCoreReady() : null;
+  if (!mc) return mon.quotePool;
+  let c = _memTypical.get(mon);
+  if (!c || c.raw !== _mc.raw) _memTypical.set(mon, c = { raw: _mc.raw, lines: mc.salientMoments(mon.quotePool, 5) });
+  return c.lines;
+}
+/* Memories is open and its page drawn: the engine reads the chat in its Worker now, while
+   Today is being read, not when Story or Our words is asked for (1.3–2 s of waiting before).
+   Never at chat load: who does not open Memories pays nothing. Then, if today's wall is not
+   chosen yet, the months' typical lines in idle slices of 8 ms. */
+function memWarm() {
+  const gen = dataGen();
+  memIdle(() => {
+    if (gen !== dataGen() || !$('analytics').classList.contains('open') || memCoreReady()) return;
+    memCore().then(mc => { if (mc && gen === dataGen()) memStoryPrepare(); });
+  });
+}
+function memStoryPrepare() {
+  const st = state.chatMeta && state.chatMeta.story;
+  if (settings.storyChanges === false || (st && st.day === _memToday())) return;
+  const model = memModel(), raw = _mc.raw, mons = model.months.filter(m => m.said && m.quotePool.length > 5);
+  let k = 0;
+  const step = () => {
+    if (_mc.raw !== raw || _mem.model !== model) return;
+    for (const t0 = performance.now(); k < mons.length && performance.now() - t0 < 8;) memTypicalLines(mons[k++]);
+    if (k < mons.length) memIdle(step);
+  };
+  memIdle(step);
+}
+function memIdle(f) { if (typeof requestIdleCallback === 'function') requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 200); }
 function memStoryPicks(model) {
   const meta = state.chatMeta;
   const st = (meta && meta.story) || {};
@@ -976,14 +1064,20 @@ function memStoryPicks(model) {
   const dayQuotes = !newDay && !fixed && st.quotes && typeof st.quotes === 'object' ? st.quotes : null;
   const photosToday = {};
   const quotesToday = {};
+  // Where today's kept lines and photos are now (key → index of the first with that
+  // fingerprint): the keys as numbers, one look over the fingerprints, no text made. O(N).
   let byFp = null;
-  if (Object.keys(pins).length || dayPhotos || dayQuotes) { byFp = new Map(); for (let i = 0; i < state.fps.length; i++) { const k = fpKey(i); if (!byFp.has(k)) byFp.set(k, i); } }
+  if (Object.keys(pins).length || dayPhotos || dayQuotes) {
+    const want = new Map();
+    for (const k of [pins, dayPhotos || {}, dayQuotes || {}].flatMap(o => Object.values(o))) if (typeof k === 'string' && k[0] === 'f') want.set(parseInt(k.slice(1), 36), k);
+    byFp = new Map();
+    if (want.size) for (let i = 0; i < state.fps.length; i++) { const k = want.get(state.fps[i]); if (k !== undefined && !byFp.has(k)) byFp.set(k, i); }
+  }
   const choose = (pool, rnd) => {
     const fresh = pool.filter(i => !seenSet.has(fpKey(i)));
     const from = fresh.length ? fresh : pool;
     return from[Math.floor(rnd() * from.length)];
   };
-  const mc = typeof memCoreReady === 'function' ? memCoreReady() : null;
   const out = new Map(), shown = [];
   for (const y of model.years) for (const mon of y.months) {
     if (!mon.said) continue;
@@ -993,8 +1087,7 @@ function memStoryPicks(model) {
     if (!fixed) {
       const rnd = _mulberry32(cyrb53(`${state.chatId}|${today}|${memMonthKey(mon)}`));
       if (!pick.pinned && mon.quotePool.length) {
-        const busyPool = (mc && mon.quotePool.length > 5) ? mc.salientMoments(mon.quotePool, 5) : mon.quotePool;
-        const lenses = [['busy', busyPool, 3]];
+        const lenses = [['busy', null, 3]];             // its lines are looked up only if it is drawn
         // This date in that month (the nearest day with words, ±3).
         const last = new Date(Date.UTC(mon.y, mon.mo + 1, 0)).getUTCDate();
         const want = _memDayNo(mon.y, mon.mo, Math.min(dom, last));
@@ -1013,7 +1106,7 @@ function memStoryPicks(model) {
         pick.lens = lens[0];
         const keptQ = dayQuotes && dayQuotes[memMonthKey(mon)] !== undefined && byFp ? byFp.get(dayQuotes[memMonthKey(mon)]) : undefined;
         if (keptQ !== undefined && model.quotable(keptQ) && lens[0] === 'busy') pick.q = keptQ;
-        else pick.q = choose(lens[1], rnd);
+        else pick.q = choose(lens[1] || memTypicalLines(mon), rnd);
         if (lens[0] === 'first') pick.firstKey = firsts.find(f => f.idx === pick.q).key;
         if (pick.q >= 0) quotesToday[memMonthKey(mon)] = fpKey(pick.q);
       }
@@ -1158,11 +1251,16 @@ function memPeek(n, focusCell) {
   const inMonth = focusCell && document.activeElement && document.activeElement.classList.contains('mem-mcal-d');
   const [y, mo] = _memYMD(n), cal = $('mem-mcal');
   if (cal && _mem.calMonth !== y * 12 + mo) { _mem.calMonth = y * 12 + mo; cal.outerHTML = memMonthCal(model); }
-  for (const r of body.querySelectorAll('[data-mem-peek]:not(.mem-peek-nav)')) {
-    const on = +r.dataset.memPeek === n;
+  const yr = body.querySelector(`[data-mem-fill="y${y}"]`);
+  if (yr) memFillEl(yr);
+  const mark = (r, on) => {
     r.classList.toggle('mem-csel', on);
     if (r.tagName === 'rect' || r.classList.contains('mem-mcal-d')) r.setAttribute('tabindex', on ? '0' : '-1');
-    if (on && focusCell && (r.tagName === 'rect') !== !!inMonth) r.focus();
+  };
+  for (const r of body.querySelectorAll('.mem-csel, [data-mem-peek][tabindex="0"]')) if (!r.classList.contains('mem-peek-nav')) mark(r, false);
+  for (const r of body.querySelectorAll(`[data-mem-peek="${n}"]:not(.mem-peek-nav)`)) {
+    mark(r, true);
+    if (focusCell && (r.tagName === 'rect') !== !!inMonth) r.focus();
   }
   memHydrate();
   if (el.scrollIntoView && !focusCell) el.scrollIntoView({ block: 'nearest' });
@@ -1206,24 +1304,30 @@ function memPageDays() {
     const last = _memDayNo(y, 11, 31);
     const weeks = Math.floor((last - jan1 + off) / 7) + 1;
     const W = X0 + weeks * (C + G), H = Y0 + 7 * (C + G);
-    let cells = '', labels = '';
-    for (let mo = 0; mo < 12; mo++) {
-      const col = Math.floor((_memDayNo(y, mo, 1) - jan1 + off) / 7);
-      labels += `<text x="${X0 + col * (C + G)}" y="11" class="mem-cal-l">${_ME(memMonthLabel(y, mo))}</text>`;
-    }
-    for (let r = 0; r < 7; r++) if (wd[r]) labels += `<text x="${X0 - 6}" y="${Y0 + r * (C + G) + C - 2}" text-anchor="end" class="mem-cal-l">${wd[r]}</text>`;
-    for (let n = Math.max(jan1, model.d0); n <= Math.min(last, model.d1); n++) {
-      const k = n - model.d0, v = model.said[k];
-      const col = Math.floor((n - jan1 + off) / 7), row = (n - jan1 + off) % 7;
-      let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
-      if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
-      const tip = t('mem.dayTip', { day: model.hid[k] ? memDayLabel(n) : memDayLabel(n, true), what: model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v) });   // 中文 colon (2026-12-16)
-      // A day with messages opens its peek below (click, Enter); the arrow keys
-      // walk the days with one tab stop for the whole calendar (roving tabindex).
-      const talk = v && !model.hid[k];
-      cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === focusDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
-    }
-    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="group" aria-label="${_ME(t('mem.days.aria', { y }))}">${labels}${cells}</svg></div>`;
+    const year = () => {
+      let cells = '', labels = '';
+      for (let mo = 0; mo < 12; mo++) {
+        const col = Math.floor((_memDayNo(y, mo, 1) - jan1 + off) / 7);
+        labels += `<text x="${X0 + col * (C + G)}" y="11" class="mem-cal-l">${_ME(memMonthLabel(y, mo))}</text>`;
+      }
+      for (let r = 0; r < 7; r++) if (wd[r]) labels += `<text x="${X0 - 6}" y="${Y0 + r * (C + G) + C - 2}" text-anchor="end" class="mem-cal-l">${wd[r]}</text>`;
+      for (let n = Math.max(jan1, model.d0); n <= Math.min(last, model.d1); n++) {
+        const k = n - model.d0, v = model.said[k];
+        const col = Math.floor((n - jan1 + off) / 7), row = (n - jan1 + off) % 7;
+        let cls = model.hid[k] ? 'mem-ch' : 'mem-c' + (v ? Math.max(1, Math.min(4, Math.ceil(Math.log1p(v) / lmax * 4))) : 0);
+        if (burstDay.has(n) && !model.hid[k]) cls += ' mem-cb';
+        const tip = t('mem.dayTip', { day: model.hid[k] ? memDayLabel(n) : memDayLabel(n, true), what: model.hid[k] ? t('mem.hiddenByYou') : memNMsgs(v) });   // 中文 colon (2026-12-16)
+        // A day with messages opens its peek below (click, Enter); the arrow keys
+        // walk the days with one tab stop for the whole calendar (roving tabindex).
+        const talk = v && !model.hid[k];
+        cells += `<rect x="${X0 + col * (C + G)}" y="${Y0 + row * (C + G)}" width="${C}" height="${C}" rx="2" class="${cls}${n === _mem.peekDay ? ' mem-csel' : ''}"${talk ? ` data-mem-peek="${n}" role="button" tabindex="${n === _mem.peekDay ? 0 : -1}" aria-label="${_ME(tip)}"` : ''}><title>${_ME(tip)}</title></rect>`;
+      }
+      return labels + cells;
+    };
+    // The year of the open day has the calendar's one tab stop: drawn at once.
+    const mine = _mem.peekDay != null && _mem.peekDay >= jan1 && _mem.peekDay <= last;
+    if (!mine) _memFills.set('y' + y, year);
+    h += `<div class="mem-cal-y"><div class="mem-cal-yn">${y}</div><svg viewBox="0 0 ${W} ${H}" class="mem-cal-svg" role="group"${mine ? '' : ` data-mem-fill="y${y}"`} aria-label="${_ME(t('mem.days.aria', { y }))}">${mine ? year() : ''}</svg></div>`;
   }
   h += `<div class="mem-legend"><span>${_ME(t('mem.days.less'))}</span>` + [0, 1, 2, 3, 4].map(k => `<svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c${k}"/></svg>`).join('') +
     `<span>${_ME(t('mem.days.more'))}</span><svg width="12" height="12"><rect width="12" height="12" rx="2" class="mem-c2 mem-cb"/></svg><span>${_ME(t('mem.important'))}</span>` +
