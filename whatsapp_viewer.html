@@ -35023,12 +35023,17 @@ function memPriorReady() {
    atob + a byte loop as one task (10–17 ms; 40–70 ms at 4× CPU throttling, a phone) and then kept
    the 1.32M-character text (≈ 2.6 MB) for the page's life. _mcInflateZhDict is pure: its source is
    also the Worker's (_mcRunInWorker). Without DecompressionStream, or if it fails, MemCore cuts
-   Chinese as before the dictionary (2026-12-14 engine). */
+   Chinese as before the dictionary (2026-12-14 engine) and says so in the console.
+   The bytes are written to the stream directly, not through `new Blob([…]).stream()`: a Worker
+   of a page opened from a file cannot read a Blob in WebKit ("Cannot load blob:null/…"), and
+   Safari had been cutting Chinese without the dictionary (upgrades U17, 2026-12-22). */
 async function _mcInflateZhDict(b64) {
   if (typeof b64 !== 'string' || !b64 || typeof DecompressionStream !== 'function') return '';
   const b = atob(b64), bin = new Uint8Array(b.length);
   for (let i = 0; i < b.length; i++) bin[i] = b.charCodeAt(i);
-  return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(), quiet = () => {};   // damaged data: the reading side throws
+  w.write(bin).catch(quiet); w.close().catch(quiet);
+  return new Response(ds.readable).text();
 }
 /* Only for a run on this thread (no Worker, or it failed): inflated once and kept. */
 let _mcZhDictText = null;
@@ -38663,7 +38668,7 @@ function _memCoreWorkerBoot() {
       const input = e.data;
       // The dictionary arrives as base64 and is inflated here, off the main thread (R1, 2026-12-16).
       if (input && input.zhdict64 && !input.zhdict) {
-        try { input.zhdict = await _mcInflateZhDict(input.zhdict64); } catch (_) { input.zhdict = ''; }
+        try { input.zhdict = await _mcInflateZhDict(input.zhdict64); } catch (e2) { input.zhdict = ''; console.warn('[memcore] Chinese dictionary unavailable:', e2); }
       }
       const res = _memCoreRun(input, pct => self.postMessage({ type: 'progress', pct }));
       const xfer = [];
