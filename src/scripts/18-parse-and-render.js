@@ -9,8 +9,9 @@ async function parseAndRender(text, filename) {
   // Fingerprints are taken from the parsed lines BEFORE any correction, so a
   // correction finds its message again on every load (see CORRECTIONS).
   await yieldToUI();
-  state.fps = await assignFingerprints(messages);
+  const fps = await assignFingerprints(messages);
   await yieldToUI();
+  state.fps = fps;                       // with nothing in between: they belong to these messages
   return renderParsedChat(messages, mediaCount, text, filename);
 }
 

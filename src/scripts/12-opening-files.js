@@ -57,6 +57,7 @@ function resetState() {
   // snapshotted the previous loadGen. They'll detect the bump on their
   // next yield and bail before writing into the new chat's state.
   state.loadGen = (state.loadGen | 0) + 1;
+  state.corrKey = '';
   // Free media URLs
   for (const url of state.urlCache.values()) {
     try { URL.revokeObjectURL(url); } catch (_) { /* some browsers throw on already-detached blobs — safe to ignore */ }

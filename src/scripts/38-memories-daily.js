@@ -36,7 +36,7 @@ function _dailyKey(i) { return 'f' + state.fps[i].toString(36); }
 /* The message a key stands for, if it may still be shown, else -1. O(N). */
 function _dailyIdx(model, key) {
   const fp = parseInt(String(key).slice(1), 36);
-  for (let i = 0; i < model.N; i++) if (state.fps[i] === fp) return _memKeptMsg(model, i) ? i : -1;
+  for (let i = 0; i < model.N; i++) if (state.fps[i] === fp) return _memKeptMsg(model, i) && _memSaid(state.messages[i]) && !state.messages[i].isDeleted ? i : -1;
   return -1;
 }
 /* A busy or an ordinary day's five lines and its topics: chosen once a day. The engine picks
@@ -46,10 +46,10 @@ function _dailyIdx(model, key) {
 function _dailyDay(model, p) {
   const meta = state.chatMeta, cur = meta && meta.story && meta.story.today;
   const mine = cur && typeof cur === 'object' && cur.day === _memToday() && cur.key === p.key ? cur : null;
-  const pool = memDayItems(model, p.day, 30), hid = hiddenWords();
+  const pool = memDayItems(model, p.day, 30), hid = hiddenTextTest(hiddenWords(), _mc.raw);
   if (mine && Array.isArray(mine.lines)) {
     const items = pool.filter(i => mine.lines.includes(_dailyKey(i)));
-    if (items.length) return { items, topics: (mine.topics || []).filter(x => typeof x === 'string' && !(hid && hid.has(x.toLowerCase()))) };
+    if (items.length) return { items, topics: (mine.topics || []).filter(x => !hid.anyWord(x)) };
   }
   const mc = memCoreReady();
   const items = pool.length <= 5 ? pool : mc ? mc.salientMoments(pool, 5).sort((a, b) => a - b) : memDayItems(model, p.day, 5);
@@ -179,10 +179,13 @@ function memDailyPick(model, another) {
   const C = memDailyCandidates(model, now);
   const meta = state.chatMeta, st = (meta && meta.story) || {};
   const cur = st.today && typeof st.today === 'object' ? st.today : null;
+  const save = story => { if (meta) { meta.story = story; dbUpdate(meta.chatId, rec => { rec.story = story; }); } };
+  const saidAs = r => ({ at: _dailyKey(r.idx), since: r.since, ck: state.corrKey });
   const resolve = (lens, cand) => {
     if (lens === 'said') {
-      // The first use and the count as the card first gave them today, wherever they came from.
-      const kept = cur && cur.day === today && cur.key === cand.key && cur.at ? _dailyIdx(model, cur.at) : -1;
+      // The first use and the count as the card first gave them today, wherever they came
+      // from — until a correction changes what is counted.
+      const kept = cur && cur.day === today && cur.key === cand.key && cur.at && cur.ck === state.corrKey ? _dailyIdx(model, cur.at) : -1;
       if (kept >= 0) return { ...cand, idx: kept, day: model.msgDay[kept], since: cur.since || 0 };
       const r = _memFirstSaid(model, cand.phrase);
       return r ? { ...cand, ...r } : null;
@@ -194,10 +197,11 @@ function memDailyPick(model, another) {
     let c = C[cur.lens].find(x => x.key === cur.key);
     // Today's phrase stays today's while the engine is still reading (its list is not there yet).
     if (!c && cur.lens === 'said' && !memWordsReady() && typeof cur.key === 'string') {
-      const phrase = cur.key.slice(2), hid = hiddenWords();
-      if (phrase && !(hid && hid.has(phrase.toLowerCase()))) c = { key: cur.key, phrase };
+      const phrase = cur.key.slice(2);
+      if (phrase && !hiddenTextTest(hiddenWords(), _mc.raw).anyWord(phrase)) c = { key: cur.key, phrase };
     }
     const r = c && resolve(cur.lens, c);
+    if (r && cur.lens === 'said' && cur.ck !== state.corrKey) save({ ...st, today: { ...cur, ...saidAs(r) } });
     if (r) return { lens: cur.lens, ...r };
   }
   // What was on show before (yesterday's, or the one put aside) is the most
@@ -233,10 +237,7 @@ function memDailyPick(model, another) {
     tried.add(lens + best.key);
     const res = resolve(lens, best);
     if (!res) continue;
-    if (meta) {
-      meta.story = { ...(meta.story || {}), seen, today: { day: today, lens, key: best.key, n, ...(lens === 'said' ? { at: _dailyKey(res.idx), since: res.since } : {}) } };
-      dbUpdate(meta.chatId, rec => { rec.story = meta.story; });
-    }
+    save({ ...st, seen, today: { day: today, lens, key: best.key, n, ...(lens === 'said' ? saidAs(res) : {}) } });
     return { lens, ...res };
   }
   return null;

@@ -3912,6 +3912,7 @@
     color: var(--text-dim);
   }
   .hour-bar:nth-child(6n)::after { content: attr(data-h); }
+  #an-body[aria-busy="true"] { opacity: .5; }        /* numbers from before a correction, until the new ones are counted */
   .an-loading { color: var(--text-dim); text-align: center; padding: 48px 20px; font-size: 14px; }
 
   /* ---------- Analytics: "Rewind" random-message memory grid ----------
@@ -11311,6 +11312,7 @@ function setLanguage(lang) {
     // Re-render any rendered deleted-message bubbles + "edited" labels +
     // media-missing notices — these are baked into the DOM at build time.
     refreshTranslatedMessageBits();
+    mcForgetWording();
     // If analytics overlay is open, recompute (titles are translated).
     // The page being read (2026-12-22: it was always replaced by Numbers).
     if ($('analytics') && $('analytics').classList.contains('open')) {
@@ -11400,6 +11402,7 @@ const state = {
   fps: null,              // Float64Array — message fingerprints (corrections)
   corrTouched: [],        // indices whose originals are saved in m._orig
   derivedGen: 0,          // bumps when corrections rebuild the derived model
+  corrKey: '',            // which corrections the messages carry now (_corrKey), set by applyCorrections()
   trigramIndex: null,    // { ids, off, post } — CSR trigram index (buildSearchIndex), null until built
   _indexWorkerUsed: false, // true when the inline Blob Worker built trigramIndex/wordFreq off-thread
   dateIndex: new Map(),  // dateStr -> first message index with that date
@@ -14596,21 +14599,27 @@ function sanitizeChatMeta(raw, report) {
   if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
   // The Story's memory (L-49): which day, what it showed, what was seen, pins.
   if (out.story !== undefined) {
-    const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
+    const s = plain(out.story) ? { ...out.story } : out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
     // Today's memory adds its own keys to the seen list: a kept moment's
     // return ("kw" / "km" / "kq" / "ky3" + its key) and a phrase ("w:…").
     const seenKey = v => fp(v) || (typeof v === 'string' && (/^(?:k(?:w|m|q|y\d{1,3})|a\d{4})f[0-9a-z]{1,12}$/.test(v) || (v.startsWith('w:') && v.length <= 200)));
     const isoDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
     const lensOk = L => plain(L) && Object.entries(L).length <= 20 && Object.entries(L).every(([k, v]) => /^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length <= 4 &&
       v.every((x, j) => (j < 2 ? Number.isInteger(x) && x >= 0 && x < 1e6 : x === 0 || isoDay(x))));
-    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4));
+    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4)) &&
+      // The card as it was first drawn that day (38-memories-daily.js): a busy day's lines and topics; a phrase's first use and count.
+      (d.lines === undefined || (Array.isArray(d.lines) && d.lines.length <= 5 && d.lines.every(fp))) &&
+      (d.topics === undefined || (Array.isArray(d.topics) && d.topics.length <= 5 && d.topics.every(x => typeof x === 'string' && x.length <= 200))) &&
+      (d.at === undefined || fp(d.at)) && (d.since === undefined || (Number.isInteger(d.since) && d.since >= 0 && d.since < 1e9)) &&
+      (d.ck === undefined || (typeof d.ck === 'string' && /^\d{1,12}\|\d{1,20}$/.test(d.ck)));
+    if (plain(s) && s.today !== undefined && !todayOk(s.today)) { delete s.today; bad(); }   // today's card is drawn anew; the pins stay
     if (plain(s) && (s.day === undefined || isoDay(s.day)) &&
         (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
         (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
         (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.photos === undefined || (plain(s.photos) && Object.entries(s.photos).length <= 2000 && Object.entries(s.photos).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.quotes === undefined || (plain(s.quotes) && Object.entries(s.quotes).length <= 2000 && Object.entries(s.quotes).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
-        (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
+        (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
       const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'quotes', 'today', 'lens']);
       for (const f of Object.keys(s)) if (known.has(f) && s[f] !== undefined) out.story[f] = s[f];   // in its own order: a backup reads back the same
@@ -16927,6 +16936,8 @@ const _mem = { gen: -1, model: null, modelJob: null, words: null, wordsGen: -1, 
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   if (typeof resetMemCore === 'function') resetMemCore();
+  _memFills = new Map();                             // its functions hold the old chat's model
+  if (_memFillIO) { _memFillIO.disconnect(); _memFillIO = null; }
   Object.assign(_num, { gen: -1, base: '', job: null, d: null });
   Object.assign(_mem, { gen: -1, model: null, modelJob: null, modelBaseKey: '', words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
     page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
@@ -16990,7 +17001,8 @@ function memModelStep(ms) {
   if (_mem.model && _mem.gen === gen) return true;
   if (!_mem.modelJob || _mem.modelJob.gen !== gen) _mem.modelJob = { gen, it: _memBuildModel(gen) };
   const t0 = performance.now(), it = _mem.modelJob.it;
-  while (!it.next().done) if (performance.now() - t0 >= ms) return false;
+  try { while (!it.next().done) if (performance.now() - t0 >= ms) return false; }
+  catch (e) { _mem.modelJob = null; throw e; }       // a generator that threw calls itself done: the old model would pass for the new
   _mem.modelJob = null;
   return true;
 }
@@ -17623,12 +17635,14 @@ function renderMemPage() {
   if (p === 'numbers' && !numbersStep(16)) {
     // Not counted yet: "computing" (or the page as it is, after a correction) until it is.
     if (body.dataset.page !== p) body.innerHTML = '<div class="an-loading">' + _ME(t('analytics.computing')) + '</div>';
+    else if (!body.querySelector('.an-loading')) body.setAttribute('aria-busy', 'true');   // the old numbers, dimmed
     body.dataset.page = p;
     numbersWhenReady();
     yrResume();
     return;
   }
   body.dataset.page = p;
+  body.removeAttribute('aria-busy');
   _memFills = new Map();
   body.innerHTML = p === 'today' ? memPageToday()
     : p === 'story' ? memPageStory()
@@ -17647,7 +17661,9 @@ function renderMemPage() {
 /* Re-render a page once "Our words" is ready — if the reader is still on it. */
 function memWhenWords(page) {
   const gen = dataGen();
-  if (_mem.waiting === page + gen) return;
+  // Failed for this chat as it is: the page stays without the words. Asking again redrew it,
+  // which asked again, for ever; "try again" on Our words clears the mark.
+  if (_mem.waiting === page + gen || _mem.wordsError === gen) return;
   _mem.waiting = page + gen;
   memWords().then(w => {
     _mem.waiting = '';
@@ -17978,7 +17994,7 @@ function memStoryPrepare() {
   };
   memIdle(step);
 }
-function memIdle(f) { if (typeof requestIdleCallback === 'function') requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 200); }
+function memIdle(f) { if (typeof requestIdleCallback === 'function') requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 50); }
 function memStoryPicks(model) {
   const meta = state.chatMeta;
   const st = (meta && meta.story) || {};
@@ -18805,6 +18821,7 @@ function resetState() {
   // snapshotted the previous loadGen. They'll detect the bump on their
   // next yield and bail before writing into the new chat's state.
   state.loadGen = (state.loadGen | 0) + 1;
+  state.corrKey = '';
   // Free media URLs
   for (const url of state.urlCache.values()) {
     try { URL.revokeObjectURL(url); } catch (_) { /* some browsers throw on already-detached blobs — safe to ignore */ }
@@ -20683,6 +20700,23 @@ function applyCorrections() {
     if (q && m.quotedSender !== who) { _touch(i); m.quotedSender = who; }
   }
   deriveChatModel();
+  state.corrKey = _corrKey();
+}
+/* The corrections that change what is counted, as a short key: all but the words hidden with
+   ✕, and the people who are "not a real participant" (kept beside the corrections). Taken
+   when they are applied, not when they are saved: a second correction saved while the first
+   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22). */
+function _corrKey() {
+  const c = corrStore(false), rest = {};
+  if (c) for (const k of Object.keys(c)) {
+    const v = c[k];
+    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
+    rest[k] = v;
+  }
+  const removed = (state.chatMeta && state.chatMeta.removedSenders) || [];
+  if (removed.length) rest.removed = removed;
+  const s = JSON.stringify(rest);
+  return `${s.length}|${cyrb53(s)}`;
 }
 
 /* Participants, "me", business and counts from the (corrected) messages. */
@@ -22237,8 +22271,9 @@ async function parseAndRender(text, filename) {
   // Fingerprints are taken from the parsed lines BEFORE any correction, so a
   // correction finds its message again on every load (see CORRECTIONS).
   await yieldToUI();
-  state.fps = await assignFingerprints(messages);
+  const fps = await assignFingerprints(messages);
   await yieldToUI();
+  state.fps = fps;                       // with nothing in between: they belong to these messages
   return renderParsedChat(messages, mediaCount, text, filename);
 }
 
@@ -31649,10 +31684,10 @@ function _riverPct(idx) {
 }
 function scheduleRiver() {
   const gen = state.loadGen;
-  const later = () => { if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 300); };
+  const later = wait => { if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, wait || 0); };
   // The day model first, in slices of 8 ms, then the bars.
   const run = () => { if (gen !== state.loadGen) return; if (state.messages.length && state.scrub && !memModelStep(8)) later(); else buildRiver(); };
-  later();
+  later(300);
 }
 function buildRiver() {
   const host = $('tl-river');
@@ -32959,7 +32994,7 @@ function _dailyKey(i) { return 'f' + state.fps[i].toString(36); }
 /* The message a key stands for, if it may still be shown, else -1. O(N). */
 function _dailyIdx(model, key) {
   const fp = parseInt(String(key).slice(1), 36);
-  for (let i = 0; i < model.N; i++) if (state.fps[i] === fp) return _memKeptMsg(model, i) ? i : -1;
+  for (let i = 0; i < model.N; i++) if (state.fps[i] === fp) return _memKeptMsg(model, i) && _memSaid(state.messages[i]) && !state.messages[i].isDeleted ? i : -1;
   return -1;
 }
 /* A busy or an ordinary day's five lines and its topics: chosen once a day. The engine picks
@@ -32969,10 +33004,10 @@ function _dailyIdx(model, key) {
 function _dailyDay(model, p) {
   const meta = state.chatMeta, cur = meta && meta.story && meta.story.today;
   const mine = cur && typeof cur === 'object' && cur.day === _memToday() && cur.key === p.key ? cur : null;
-  const pool = memDayItems(model, p.day, 30), hid = hiddenWords();
+  const pool = memDayItems(model, p.day, 30), hid = hiddenTextTest(hiddenWords(), _mc.raw);
   if (mine && Array.isArray(mine.lines)) {
     const items = pool.filter(i => mine.lines.includes(_dailyKey(i)));
-    if (items.length) return { items, topics: (mine.topics || []).filter(x => typeof x === 'string' && !(hid && hid.has(x.toLowerCase()))) };
+    if (items.length) return { items, topics: (mine.topics || []).filter(x => !hid.anyWord(x)) };
   }
   const mc = memCoreReady();
   const items = pool.length <= 5 ? pool : mc ? mc.salientMoments(pool, 5).sort((a, b) => a - b) : memDayItems(model, p.day, 5);
@@ -33102,10 +33137,13 @@ function memDailyPick(model, another) {
   const C = memDailyCandidates(model, now);
   const meta = state.chatMeta, st = (meta && meta.story) || {};
   const cur = st.today && typeof st.today === 'object' ? st.today : null;
+  const save = story => { if (meta) { meta.story = story; dbUpdate(meta.chatId, rec => { rec.story = story; }); } };
+  const saidAs = r => ({ at: _dailyKey(r.idx), since: r.since, ck: state.corrKey });
   const resolve = (lens, cand) => {
     if (lens === 'said') {
-      // The first use and the count as the card first gave them today, wherever they came from.
-      const kept = cur && cur.day === today && cur.key === cand.key && cur.at ? _dailyIdx(model, cur.at) : -1;
+      // The first use and the count as the card first gave them today, wherever they came
+      // from — until a correction changes what is counted.
+      const kept = cur && cur.day === today && cur.key === cand.key && cur.at && cur.ck === state.corrKey ? _dailyIdx(model, cur.at) : -1;
       if (kept >= 0) return { ...cand, idx: kept, day: model.msgDay[kept], since: cur.since || 0 };
       const r = _memFirstSaid(model, cand.phrase);
       return r ? { ...cand, ...r } : null;
@@ -33117,10 +33155,11 @@ function memDailyPick(model, another) {
     let c = C[cur.lens].find(x => x.key === cur.key);
     // Today's phrase stays today's while the engine is still reading (its list is not there yet).
     if (!c && cur.lens === 'said' && !memWordsReady() && typeof cur.key === 'string') {
-      const phrase = cur.key.slice(2), hid = hiddenWords();
-      if (phrase && !(hid && hid.has(phrase.toLowerCase()))) c = { key: cur.key, phrase };
+      const phrase = cur.key.slice(2);
+      if (phrase && !hiddenTextTest(hiddenWords(), _mc.raw).anyWord(phrase)) c = { key: cur.key, phrase };
     }
     const r = c && resolve(cur.lens, c);
+    if (r && cur.lens === 'said' && cur.ck !== state.corrKey) save({ ...st, today: { ...cur, ...saidAs(r) } });
     if (r) return { lens: cur.lens, ...r };
   }
   // What was on show before (yesterday's, or the one put aside) is the most
@@ -33156,10 +33195,7 @@ function memDailyPick(model, another) {
     tried.add(lens + best.key);
     const res = resolve(lens, best);
     if (!res) continue;
-    if (meta) {
-      meta.story = { ...(meta.story || {}), seen, today: { day: today, lens, key: best.key, n, ...(lens === 'said' ? { at: _dailyKey(res.idx), since: res.since } : {}) } };
-      dbUpdate(meta.chatId, rec => { rec.story = meta.story; });
-    }
+    save({ ...st, seen, today: { day: today, lens, key: best.key, n, ...(lens === 'said' ? saidAs(res) : {}) } });
     return { lens, ...res };
   }
   return null;
@@ -38672,17 +38708,39 @@ function resetMemCore() {
   _mc.raw = null; _mc.rawKey = ''; _mc.view = null; _mc.viewGen = -1; _mc.pct = 0; _mc.errorGen = -1;
 }
 
-/* Base key = chat loadGen + corrections WITHOUT `words` (so ✕ never rebuilds Worker). */
-function _mcBaseKey() {
-  const c = corrStore(false);
-  const rest = {};
-  if (c) for (const k of Object.keys(c)) {
-    const v = c[k];
-    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
-    rest[k] = v;
+/* Base key = the chat + the corrections its messages carry, WITHOUT `words` (so ✕ never
+   rebuilds the Worker's result). See _corrKey. */
+function _mcBaseKey() { return `${state.loadGen}|${state.corrKey}`; }
+/* The interface's language changed: the reasons beside the words are written in it. The
+   engine's result stays. */
+function mcForgetWording() {
+  _mc.view = null; _mc.viewGen = -1;
+  Object.assign(_mem, { words: null, wordsGen: -1, ws: null, wsGen: -1 });
+}
+
+/* Is a text hidden by the ✕ on a word? As a whole, or because a hidden Chinese word is
+   inside it; in simplified or traditional; a verb in any of its forms once the engine knows
+   them (raw). `anyWord` also looks at each word of a line. One rule for the engine's lists
+   and for what Today's card keeps through the day. O(hidden) per text. */
+function hiddenTextTest(hidden, raw) {
+  const set = new Set(), ids = raw && raw._idsMap;
+  const fold = s => (typeof _foldT2S === 'function' ? _foldT2S(s) : s);
+  const head = f => { const id = ids ? ids.get(f) : undefined; return id !== undefined && raw.up.length > id ? raw.words[raw.up[id]] : f; };
+  for (const w of hidden || []) {
+    const lw = String(w).toLowerCase().trim();
+    if (!lw) continue;
+    const f = fold(lw);
+    set.add(lw); set.add(f); set.add(head(f));
   }
-  const s = JSON.stringify(rest);
-  return `${state.loadGen}|${s.length}|${cyrb53(s)}`;
+  const inHan = [...set].filter(h => h.length >= 2 && /\p{Script=Han}/u.test(h));
+  const test = s => {
+    if (!set.size || !s) return false;
+    const low = String(s).toLowerCase().trim(), f = fold(low);
+    return set.has(low) || set.has(f) || inHan.some(h => f.includes(h));
+  };
+  test.anyWord = s => test(s) || (set.size > 0 && String(s || '').toLowerCase().split(/[^\p{L}\p{N}'’]+/u).some(w => w && (test(w) || set.has(head(fold(w))))));
+  test.size = set.size;
+  return test;
 }
 
 /* Collect eligible message payload in ≤ 6 ms slices so main thread never drops a frame. */
@@ -39030,30 +39088,9 @@ function _mcBuildView(raw, hidden) {
     raw._poolById = pb;
   }
   const idsMap = raw._idsMap;
-  const hidSet = new Set();
-  for (const w of hidden || []) {
-    const lw = String(w).toLowerCase().trim();
-    if (!lw) continue;
-    hidSet.add(lw);
-    const folded = typeof _foldT2S === 'function' ? _foldT2S(lw) : lw;
-    hidSet.add(folded);
-    const id = idsMap.get(folded);
-    if (id !== undefined && raw.up.length > id) hidSet.add(raw.words[raw.up[id]]);
-  }
-  const isHiddenStr = s => {
-    if (!hidSet.size || !s) return false;
-    const low = String(s).toLowerCase().trim();
-    if (hidSet.has(low)) return true;
-    const f = typeof _foldT2S === 'function' ? _foldT2S(low) : low;
-    if (hidSet.has(f)) return true;
-    // Substring match for hidden multi-char Chinese tokens/nicknames inside compound items
-    for (const h of hidSet) {
-      if (h.length >= 2 && (f === h || (/\p{Script=Han}/u.test(h) && f.includes(h)))) return true;
-    }
-    return false;
-  };
+  const isHiddenStr = hiddenTextTest(hidden, raw);
   const isHiddenItem = it => {
-    if (!hidSet.size) return false;
+    if (!isHiddenStr.size) return false;
     if (isHiddenStr(it.key) || isHiddenStr(it.head) || isHiddenStr(it.text)) return true;
     if (it.tokWords && it.tokWords.some(tw => isHiddenStr(tw))) return true;
     return false;

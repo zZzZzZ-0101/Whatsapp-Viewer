@@ -274,6 +274,23 @@ function applyCorrections() {
     if (q && m.quotedSender !== who) { _touch(i); m.quotedSender = who; }
   }
   deriveChatModel();
+  state.corrKey = _corrKey();
+}
+/* The corrections that change what is counted, as a short key: all but the words hidden with
+   ✕, and the people who are "not a real participant" (kept beside the corrections). Taken
+   when they are applied, not when they are saved: a second correction saved while the first
+   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22). */
+function _corrKey() {
+  const c = corrStore(false), rest = {};
+  if (c) for (const k of Object.keys(c)) {
+    const v = c[k];
+    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
+    rest[k] = v;
+  }
+  const removed = (state.chatMeta && state.chatMeta.removedSenders) || [];
+  if (removed.length) rest.removed = removed;
+  const s = JSON.stringify(rest);
+  return `${s.length}|${cyrb53(s)}`;
 }
 
 /* Participants, "me", business and counts from the (corrected) messages. */

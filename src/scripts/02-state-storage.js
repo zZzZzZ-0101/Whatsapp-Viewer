@@ -24,6 +24,7 @@ const state = {
   fps: null,              // Float64Array — message fingerprints (corrections)
   corrTouched: [],        // indices whose originals are saved in m._orig
   derivedGen: 0,          // bumps when corrections rebuild the derived model
+  corrKey: '',            // which corrections the messages carry now (_corrKey), set by applyCorrections()
   trigramIndex: null,    // { ids, off, post } — CSR trigram index (buildSearchIndex), null until built
   _indexWorkerUsed: false, // true when the inline Blob Worker built trigramIndex/wordFreq off-thread
   dateIndex: new Map(),  // dateStr -> first message index with that date

@@ -26,10 +26,10 @@ function _riverPct(idx) {
 }
 function scheduleRiver() {
   const gen = state.loadGen;
-  const later = () => { if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 300); };
+  const later = wait => { if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, wait || 0); };
   // The day model first, in slices of 8 ms, then the bars.
   const run = () => { if (gen !== state.loadGen) return; if (state.messages.length && state.scrub && !memModelStep(8)) later(); else buildRiver(); };
-  later();
+  later(300);
 }
 function buildRiver() {
   const host = $('tl-river');

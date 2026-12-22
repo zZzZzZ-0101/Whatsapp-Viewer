@@ -15,6 +15,8 @@ const _mem = { gen: -1, model: null, modelJob: null, words: null, wordsGen: -1, 
 /* A new chat starts Memories afresh (and frees the old chat's tables). */
 function resetMemories() {
   if (typeof resetMemCore === 'function') resetMemCore();
+  _memFills = new Map();                             // its functions hold the old chat's model
+  if (_memFillIO) { _memFillIO.disconnect(); _memFillIO = null; }
   Object.assign(_num, { gen: -1, base: '', job: null, d: null });
   Object.assign(_mem, { gen: -1, model: null, modelJob: null, modelBaseKey: '', words: null, wordsGen: -1, job: null, jobGen: -1, pct: 0, waiting: '',
     page: 'today', scroll: {}, otd: null, wordsTab: 'all', wordsLang: 'all', stLang: 'all', colTab: 'photos', expanded: new Set(), more: {}, wordsError: -1, col: null, dailyC: null, peekDay: null, ws: null, wsGen: -1, wsRaw: null, wsRawKey: '', wsJob: null, wsJobGen: -1, wsPct: 0, firstSaid: null, stTab: 'words', stWho: -1, stApart: null });
@@ -78,7 +80,8 @@ function memModelStep(ms) {
   if (_mem.model && _mem.gen === gen) return true;
   if (!_mem.modelJob || _mem.modelJob.gen !== gen) _mem.modelJob = { gen, it: _memBuildModel(gen) };
   const t0 = performance.now(), it = _mem.modelJob.it;
-  while (!it.next().done) if (performance.now() - t0 >= ms) return false;
+  try { while (!it.next().done) if (performance.now() - t0 >= ms) return false; }
+  catch (e) { _mem.modelJob = null; throw e; }       // a generator that threw calls itself done: the old model would pass for the new
   _mem.modelJob = null;
   return true;
 }
@@ -711,12 +714,14 @@ function renderMemPage() {
   if (p === 'numbers' && !numbersStep(16)) {
     // Not counted yet: "computing" (or the page as it is, after a correction) until it is.
     if (body.dataset.page !== p) body.innerHTML = '<div class="an-loading">' + _ME(t('analytics.computing')) + '</div>';
+    else if (!body.querySelector('.an-loading')) body.setAttribute('aria-busy', 'true');   // the old numbers, dimmed
     body.dataset.page = p;
     numbersWhenReady();
     yrResume();
     return;
   }
   body.dataset.page = p;
+  body.removeAttribute('aria-busy');
   _memFills = new Map();
   body.innerHTML = p === 'today' ? memPageToday()
     : p === 'story' ? memPageStory()
@@ -735,7 +740,9 @@ function renderMemPage() {
 /* Re-render a page once "Our words" is ready — if the reader is still on it. */
 function memWhenWords(page) {
   const gen = dataGen();
-  if (_mem.waiting === page + gen) return;
+  // Failed for this chat as it is: the page stays without the words. Asking again redrew it,
+  // which asked again, for ever; "try again" on Our words clears the mark.
+  if (_mem.waiting === page + gen || _mem.wordsError === gen) return;
   _mem.waiting = page + gen;
   memWords().then(w => {
     _mem.waiting = '';
@@ -1066,7 +1073,7 @@ function memStoryPrepare() {
   };
   memIdle(step);
 }
-function memIdle(f) { if (typeof requestIdleCallback === 'function') requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 200); }
+function memIdle(f) { if (typeof requestIdleCallback === 'function') requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 50); }
 function memStoryPicks(model) {
   const meta = state.chatMeta;
   const st = (meta && meta.story) || {};

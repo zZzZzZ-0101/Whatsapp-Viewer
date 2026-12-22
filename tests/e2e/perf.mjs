@@ -7,18 +7,26 @@
 
      P1  Numbers opened again counts nothing and shows the same page
      P2  the first open cuts no message's words twice, lets the page live
-         while it counts, and draws once; an open during the count, a
-         correction and a new chat never show old or half numbers
+         while it counts, and draws once; after a correction the old numbers
+         are marked as old (aria-busy, dimmed) until the new ones are there;
+         a chat opened in the middle of a count is counted on its own
      P3  Story is drawn once when the engine is ready; 📌 and ✕ show at once
      P4  Days and Story draw what is near the screen only; nothing moves when
          the rest is filled; the arrow keys, Home / End, a jump and printing
          reach every year
      P5  the engine starts while Today is read, and Today's card does not
-         change when it is ready — for every kind of card
+         change when it is ready — for the cards that use its words
      P6  the counts, laughs and numbers equal a plain re-computation
      P7  switching the language keeps the page being read
      P8  what runs after a chat is read works in slices with the same result:
          the day model behind the time river, the fingerprints
+     P9  what the independent review found (2026-12-22): an engine that
+         fails is not started for ever; a removed participant leaves the
+         counts; a hidden word leaves Today's kept card; an error while the
+         day model is built is not swallowed; the river without
+         requestIdleCallback; an odd backup; a kept count after a
+         correction; the last chat is let go; two quick corrections; the
+         reasons in the language being read
 
    Usage: node tests/e2e/perf.mjs     (exit 1 on any failure)
    ============================================================ */
@@ -34,13 +42,14 @@ const LONG = generateLongGold(10).text;
 
 /* Counts calls of the page's own functions (one shared scope, so they can be wrapped). */
 await page.evaluate(() => {
-  window.__n = { cut: 0, story: 0, numbers: 0, longest: 0 };
+  window.__n = { cut: 0, story: 0, numbers: 0, longest: 0, yields: 0 }; window.__onYield = null;
+  const y = yieldToUI; yieldToUI = () => { __n.yields++; if (__onYield) __onYield(); return y(); };
   const cut = _countWords; _countWords = s => { __n.cut++; return cut(s); };
   const story = memPageStory; memPageStory = () => { __n.story++; return story(); };
   const num = renderAnalytics; renderAnalytics = () => { __n.numbers++; return num(); };
   new PerformanceObserver(l => { for (const e of l.getEntries()) __n.longest = Math.max(__n.longest, e.duration); }).observe({ type: 'longtask' });
 });
-const zero = () => page.evaluate(() => { Object.assign(__n, { cut: 0, story: 0, numbers: 0, longest: 0 }); });
+const zero = () => page.evaluate(() => { Object.assign(__n, { cut: 0, story: 0, numbers: 0, longest: 0, yields: 0 }); });
 const counts = () => page.evaluate(() => ({ ...__n }));
 
 console.log('\nP2  Numbers, opened at once on 25 years');
@@ -63,7 +72,7 @@ await zero();
   await settle(page, 500);
   const c = await counts();
   check('P2 no message\'s words are cut twice', c.cut <= r.texts, `${c.cut} cuts for ${r.texts} texts`);
-  check('P2 the page goes on being drawn while it counts (frames under "computing")', r.frames >= 5, `${r.frames} frames`);
+  check('P2 "computing" is on the screen and the count gives way to the reader again and again', r.frames >= 1 && c.yields >= 10, `${r.frames} frames, gave way ${c.yields} times`);
   check('P2 drawn once', c.numbers === 1, `drawn ${c.numbers} times`);
 }
 
@@ -148,23 +157,43 @@ console.log('\nP2  numbers after a correction and in a new chat');
   await go('numbers');
   const r = await page.evaluate(async () => {
     const totalOf = () => _num.d && Object.values(_num.d.senders).reduce((a, b) => a + b, 0);
-    const a = totalOf(), d = state.messages.find(m => m.kind === 'text').date;
-    const day = memModel().d0, iso = n => _memIso(n);
-    corrStore(true).periods = [{ id: 'p1', from: iso(day), to: iso(day + 400) }];
-    state.derivedGen = (state.derivedGen | 0) + 1;
-    refreshAnalyticsBody();
-    for (let k = 0; k < 400 && !(_num.d && _num.gen === dataGen()); k++) await new Promise(r => setTimeout(r, 25));
-    await new Promise(r => setTimeout(r, 100));
-    const b = totalOf(), shown = document.querySelector('#an-body .an-card') !== null, said = memModel().total;
-    corrStore(true).periods = []; state.derivedGen++; refreshAnalyticsBody();
-    for (let k = 0; k < 400 && !(_num.d && _num.gen === dataGen()); k++) await new Promise(r => setTimeout(r, 25));
-    return { a, b, said, shown, back: totalOf(), d };
+    const body = document.getElementById('an-body'), num = () => (body.querySelector('.st-facts .an-stat-num') || {}).textContent;
+    const until = async f => { for (let k = 0; k < 800 && !f(); k++) await new Promise(r => setTimeout(r, 25)); };
+    const a = totalOf(), was = num(), day = memModel().d0;
+    // Whenever the count gives way (the page may be painted): the old numbers only while the page is marked as busy.
+    let old = 0, busy = 0; const gen0 = dataGen();
+    __onYield = () => { if (_num.job && _num.gen === dataGen() && _num.gen !== gen0 && num() === was) { if (body.getAttribute('aria-busy') === 'true') busy++; else old++; } };
+    await changeCorrections(c => { c.periods.push({ id: 'p1', from: _memIso(day), to: _memIso(day + 400) }); });
+    await until(() => num() !== was && _num.d && _num.gen === dataGen()); __onYield = null;
+    const b = totalOf(), said = memModel().total, clear = !body.hasAttribute('aria-busy');
+    await changeCorrections(c => { c.periods.length = 0; });
+    await until(() => num() === was && _num.d && _num.gen === dataGen());
+    return { a, b, said, old, busy, clear, back: totalOf() };
   }).catch(e => ({ error: String(e).slice(0, 200) }));
-  check('P2 a hidden period leaves the counts at once and comes back', r.b < r.a && r.b === r.said && r.back === r.a && r.shown, JSON.stringify(r));
+  check('P2 old numbers are marked as old until the new ones are drawn', r.old === 0 && r.busy > 0 && r.clear, JSON.stringify(r));
+  check('P2 a hidden period leaves the counts at once and comes back', r.b < r.a && r.b === r.said && r.back === r.a, JSON.stringify(r));
 }
 
+console.log('\nP2  another chat in the middle of a count');
+await go('days');
+await page.evaluate(async () => {
+  closeAnalytics(); await new Promise(r => setTimeout(r, 200));
+  Object.assign(_num, { gen: -1, base: '', job: null, d: null });
+  numbersStep(5); window.__mid = !!_num.job; window.__old = new WeakRef(state.messages);
+});
+await open(generateCoupleChat().text);
+{
+  await page.evaluate(() => openAnalytics('numbers')); await drawn('numbers');
+  const r = await page.evaluate(() => ({ mid: __mid, n: Object.values(_num.d.senders).reduce((a, b) => a + b, 0), said: state.saidCount, shown: +document.querySelector('#an-body .st-facts .an-stat-num').textContent.replace(/,/g, '') }));
+  check('P2 the new chat is counted on its own', r.mid && r.n === r.said && r.shown === r.said, JSON.stringify(r));
+  await page.evaluate(() => closeAnalytics()); await settle(page, 800);
+  const kept = await page.evaluate(async () => { if (typeof gc !== 'function') return null; for (let k = 0; k < 6; k++) { gc(); await new Promise(r => setTimeout(r, 150)); } return !!__old.deref(); });
+  check('P9 the chat read before (its Days page was open) is let go', kept === false, `still in memory: ${kept}`);
+}
+await page.reload();                                  // as if Memories had never been opened
+await page.waitForFunction(() => typeof openAnalytics === 'function');
+
 console.log('\nP5  the engine starts while Today is read');
-await page.evaluate(() => closeAnalytics());
 await open(generateCoupleChat().text);
 {
   const before = await page.evaluate(() => !!_mc.raw);
@@ -291,6 +320,119 @@ console.log('\nP8  after a chat is read');
   });
   check('P8 the day model in many small steps, or finished on demand, is the same model', r.same && r.steps > 20, JSON.stringify(r));
   check('P8 fingerprints: exactly as before', r.fps && r.empty === 0, JSON.stringify(r));
+}
+
+console.log('\nP9  what the review found');
+{
+  // One of today's kept lines is hidden: it leaves, the others stay.
+  const r = await page.evaluate(async () => {
+    openAnalytics('today'); await new Promise(r => setTimeout(r, 300));
+    const w0 = { ..._DAILY_W }, lines = () => [...document.querySelectorAll('#an-body .mem-daily .mem-bubbles > *')].map(e => e.textContent);
+    for (const l in _DAILY_W) _DAILY_W[l] = l === 'quiet' ? 1e9 : 0; state.chatMeta.story = {}; renderMemPage();
+    const a = lines(), td = state.chatMeta.story.today, at = td.lines.findIndex(k => k !== td.key), key = td.lines[at].slice(1);   // (the day goes by its first line)
+    await changeCorrections(c => { c.msgs[key] = { at: 1, rewind: 'hidden' }; }); renderMemPage();
+    const b = lines();
+    await changeCorrections(c => { delete c.msgs[key]; });
+    // Two corrections, the second while the first is still being taken in.
+    Object.assign(_DAILY_W, w0); closeAnalytics(); await new Promise(r => setTimeout(r, 200));
+    const said = () => state.messages.filter(m => _memSaid(m)).length; let wrong = 0;
+    const ids = state.messages.map((m, i) => i).filter(i => state.messages[i].kind === 'text' && state.messages[i].text);
+    for (let k = 0; k < 6; k++) {
+      await changeCorrections(c => { c.msgs[fpOf(ids[0])] = { at: 1, kind: { k: 'notice' } }; });
+      const second = changeCorrections(c => { c.msgs[fpOf(ids[1])] = { at: 1, kind: { k: 'notice' } }; });
+      memModel(); await second;                                // the model asked for in between
+      if (memModel().total !== said()) wrong++;
+      await changeCorrections(c => { delete c.msgs[fpOf(ids[0])]; delete c.msgs[fpOf(ids[1])]; });
+    }
+    return { a: a.length, b: b.length, rest: b.every(x => a.includes(x)), first: b.includes(a[at]), wrong };
+  });
+  check('P9 a line of today\'s card, hidden, leaves it; the others stay', r.a > 1 && r.b === r.a - 1 && r.rest && !r.first, JSON.stringify(r));
+  check('P9 two quick corrections: the day model has both', r.wrong === 0, `${r.wrong} of 6 stale`);
+}
+{
+  // A calm chat of 300 days with one busy day about a Kyoto trip, two weeks of "reached home".
+  const L = [], p2 = n => String(n).padStart(2, '0'); let sd = 7; const rnd = n => (sd = Math.imul(sd, 48271) >>> 0) % n;
+  const calm = ['the train was late again', 'did you eat already', 'see you at the station', 'my meeting ran long', 'call me when free', 'the rain stopped finally', 'bought some milk and eggs', 'good night sleep well', 'reached home'];
+  for (let d = 0; d < 300; d++) {
+    const dt = new Date(Date.UTC(2023, 0, 5 + d)), D = `${p2(dt.getUTCDate())}/${p2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`, busy = d === 150;
+    for (let k = 0; k < (busy ? 60 : 5); k++) L.push(`[${D}, ${p2(8 + Math.floor(k / 6))}:${p2((k * 7) % 60)}:${p2(k % 60)}] ${k % 2 ? 'Ann' : 'Ben'}: ${busy && k % 3 !== 2 ? ['kyoto trip photos are ready', 'our kyoto trip was lovely', 'when is the next kyoto trip'][rnd(3)] + ' ' + k : calm[rnd(calm.length)]}`);
+  }
+  await open(L.join('\n'));
+  const r = await page.evaluate(async () => {
+    const out = {}, w0 = { ..._DAILY_W }, card = () => { renderMemPage(); const c = document.querySelector('#an-body .mem-daily'); return c ? c.textContent : ''; };
+    const only = lens => { for (const l in _DAILY_W) _DAILY_W[l] = l === lens ? 1e9 : 0; state.chatMeta.story = {}; };
+    const forget = () => { resetMemCore(); Object.assign(_mem, { words: null, wordsGen: -1, job: null, model: null, gen: -1, dailyC: null, firstSaid: null, modelBaseKey: '' }); };
+    const head = () => (document.querySelector('#an-body .mem-daily > .mem-daily-x') || {}).textContent || '';
+    openAnalytics('today'); await new Promise(r => setTimeout(r, 300)); only('burst'); forget(); card(); out.topics = head();
+    await changeCorrections(c => { c.words.kyoto = 1; }); card(); out.hidden = head(); await memCore(); card(); out.hiddenReady = head();
+    await changeCorrections(c => { delete c.words.kyoto; });
+    // A phrase, then one of its words hidden, and Memories opened again the same day.
+    only('said'); await memCore();
+    state.chatMeta.story = { seen: memDailyCandidates(memModel(), new Date()).said.map(x => x.key).filter(k => k !== 'w:reached home') };   // the one never shown comes
+    out.said = /reached home/.test(card()); const keep = JSON.parse(JSON.stringify(state.chatMeta.story));
+    await changeCorrections(c => { c.words.reached = 1; }); state.chatMeta.story = keep; forget(); out.saidHidden = /reached/i.test(card().split('·')[0]);
+    await changeCorrections(c => { delete c.words.reached; });
+    // Its count after most of the chat was hidden.
+    state.chatMeta.story = JSON.parse(JSON.stringify(keep)); await memCore(); card(); const m = memModel();
+    out.since0 = state.chatMeta.story.today.since;
+    await changeCorrections(c => { c.periods.push({ id: 'p', from: _memIso(m.d0 + 60), to: _memIso(m.d1) }); });
+    out.now = _memFirstSaidScan(memModel(), 'reached home').since; out.shown = card().includes(t('mem.daily.saidSince', { n: out.now.toLocaleString() })); out.since1 = state.chatMeta.story.today.since;
+    await changeCorrections(c => { c.periods.length = 0; }); Object.assign(_DAILY_W, w0);
+    // A backup whose "today" was damaged or edited by hand; and one that is fine.
+    const fine = { day: _memToday(), lens: 'burst', key: 'f1a', n: 0, lines: ['f1a', 'f2b'], topics: ['kyoto trip'] }, saidOk = { ...keep.today };
+    const tryIt = td => { const rep = {}, c = sanitizeChatMeta({ ...JSON.parse(JSON.stringify(state.chatMeta)), story: { pins: { '2023-05': 'f1a' }, today: td } }, rep); return [rep.dropped || 0, !!(c.story && c.story.today), !!(c.story && c.story.pins)].join(); };
+    out.odd = [{ topics: 'x' }, { topics: [1] }, { topics: ['x'.repeat(300)] }, { lines: {} }, { lines: ['no'] }, { at: 5 }, { since: {} }, { since: -1 }].map(x => tryIt({ ...fine, ...x }));
+    out.fine = [tryIt(fine), tryIt(saidOk)];
+    // An error while the day model is built: said every time, and never the model from before.
+    const mb = memBursts, said0 = memModel().total; let threw = 0, stale = 0;
+    memBursts = () => { throw new Error('test'); };
+    corrStore(true).periods = [{ id: 'p', from: _memIso(m.d0), to: _memIso(m.d0 + 60) }]; state.derivedGen++; applyCorrections();
+    for (let k = 0; k < 4; k++) try { const x = memModel(); if (!x || x.total === said0) stale++; } catch (_) { threw++; }
+    memBursts = mb; out.model = { threw, stale, after: memModel().total < said0 };
+    corrStore(true).periods = []; state.derivedGen++; applyCorrections();
+    closeAnalytics(); return out;
+  });
+  check('P9 a hidden word leaves the topics of today\'s card, before and after the engine', /kyoto/i.test(r.topics) && !/kyoto/i.test(r.hidden + r.hiddenReady), JSON.stringify([r.topics, r.hidden, r.hiddenReady]));
+  check('P9 today\'s phrase with a hidden word in it goes, also when Memories is opened again', r.said && !r.saidHidden, JSON.stringify([r.said, r.saidHidden]));
+  check('P9 "said N more times" follows a hidden period', r.since0 > r.now && r.shown && r.since1 === r.now, JSON.stringify([r.since0, r.now, r.since1, r.shown]));
+  check('P9 a damaged "today" in a backup is dropped and counted; a good one is kept, and the 📌 pins always', r.odd.every(x => x === '1,false,true') && r.fine.every(x => x === '0,true,true'), JSON.stringify([r.odd, r.fine]));
+  check('P9 an error while the day model is built is thrown every time, never an old model', r.model.threw === 4 && r.model.stale === 0 && r.model.after, JSON.stringify(r.model));
+}
+{
+  await open(generatePlantedGroupChat().text);
+  const r = await page.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, n = () => Object.values(_num.d.senders).reduce((a, b) => a + b, 0);
+    const said = () => state.messages.filter(m => _memSaid(m)).length;
+    openAnalytics('numbers'); await wait(300); numbersStep(Infinity); const who = state.senders[state.senders.length - 1]; memModel();
+    out.before = [n(), said()]; closeAnalytics(); await wait(200);
+    await removeSenderAsParticipant(who); openAnalytics('numbers'); await wait(300); numbersStep(Infinity);
+    out.gone = [n(), said(), memModel().total, who in _num.d.senders];
+    await restoreSenderAsParticipant(who); await wait(300); numbersStep(Infinity); out.back = [n(), said(), memModel().total];
+    // The other language: the reasons too.
+    await memWords(); const was = CURRENT_LANG; memShowPage('words'); const read = () => document.getElementById('an-body').innerText; out.lang = [];
+    for (const l of [was === 'zh' ? 'en' : 'zh', was]) {
+      setLanguage(l); await wait(500); const a = read(); _mc.view = null; _mc.viewGen = -1; Object.assign(_mem, { words: null, wordsGen: -1, ws: null, wsGen: -1 }); renderMemPage(); out.lang.push(a === read() && a.length > 200);
+    }
+    // The engine fails for good, in the Worker and on the page.
+    const run = _mcRunInWorker, here = typeof _mcRunHere === 'function' ? _mcRunHere : null, draw = renderMemPage, err = console.error; let runs = 0, draws = 0; out.fail = {};
+    console.error = () => {}; _mcRunInWorker = async () => { runs++; throw new Error('test'); }; renderMemPage = () => { draws++; return draw(); };
+    for (const p of ['story', 'people', 'words']) {
+      resetMemCore(); Object.assign(_mem, { words: null, wordsGen: -1, job: null, wordsError: -1, waiting: '' }); runs = draws = 0;
+      memShowPage(p); await wait(900); out.fail[p] = [runs, draws];
+    }
+    _mcRunInWorker = run; if (here) _mcRunHere = here; renderMemPage = draw; console.error = err; resetMemCore(); _mem.wordsError = -1; closeAnalytics();
+    return out;
+  });
+  check('P9 a participant removed leaves Numbers and the day model, and comes back', r.gone[0] === r.gone[1] && r.gone[0] === r.gone[2] && !r.gone[3] && r.gone[0] < r.before[0] && r.back.every(x => x === r.before[0]), JSON.stringify(r));
+  check('P9 after a language switch Our words gives its reasons in that language', r.lang.every(Boolean), JSON.stringify(r.lang));
+  check('P9 an engine that fails runs once per page, not for ever', Object.values(r.fail).every(([a, b]) => a <= 2 && b <= 4), JSON.stringify(r.fail));
+}
+{
+  // A browser without requestIdleCallback (Safari was one for years): the river still comes soon.
+  await page.evaluate(() => { window.requestIdleCallback = undefined; });
+  await open(LONG);
+  const ms = await page.evaluate(async () => { const t0 = performance.now(); while (!document.querySelector('#tl-river .tl-bar') && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 20)); return Math.round(performance.now() - t0); });
+  check('P9 without requestIdleCallback the river is there soon after the chat', ms < 1000, `${ms} ms`);
 }
 check('no network, no page error', net.length === 0 && errors.length === 0, JSON.stringify({ net: net.slice(0, 3), errors: errors.slice(0, 3) }));
 

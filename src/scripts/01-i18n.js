@@ -2638,6 +2638,7 @@ function setLanguage(lang) {
     // Re-render any rendered deleted-message bubbles + "edited" labels +
     // media-missing notices — these are baked into the DOM at build time.
     refreshTranslatedMessageBits();
+    mcForgetWording();
     // If analytics overlay is open, recompute (titles are translated).
     // The page being read (2026-12-22: it was always replaced by Numbers).
     if ($('analytics') && $('analytics').classList.contains('open')) {

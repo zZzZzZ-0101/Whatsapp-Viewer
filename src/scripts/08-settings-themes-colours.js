@@ -345,21 +345,27 @@ function sanitizeChatMeta(raw, report) {
   if (out.copyScan !== undefined && !(plain(out.copyScan) && Number.isFinite(out.copyScan.at) && Number.isFinite(out.copyScan.n))) { delete out.copyScan; bad(); }
   // The Story's memory (L-49): which day, what it showed, what was seen, pins.
   if (out.story !== undefined) {
-    const s = out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
+    const s = plain(out.story) ? { ...out.story } : out.story, fp = v => typeof v === 'string' && /^f[0-9a-z]{1,12}$/.test(v);
     // Today's memory adds its own keys to the seen list: a kept moment's
     // return ("kw" / "km" / "kq" / "ky3" + its key) and a phrase ("w:…").
     const seenKey = v => fp(v) || (typeof v === 'string' && (/^(?:k(?:w|m|q|y\d{1,3})|a\d{4})f[0-9a-z]{1,12}$/.test(v) || (v.startsWith('w:') && v.length <= 200)));
     const isoDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
     const lensOk = L => plain(L) && Object.entries(L).length <= 20 && Object.entries(L).every(([k, v]) => /^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length <= 4 &&
       v.every((x, j) => (j < 2 ? Number.isInteger(x) && x >= 0 && x < 1e6 : x === 0 || isoDay(x))));
-    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4));
+    const todayOk = d => plain(d) && isoDay(d.day) && typeof d.lens === 'string' && /^[a-z]{2,12}$/.test(d.lens) && seenKey(d.key) && (d.n === undefined || (Number.isInteger(d.n) && d.n >= 0 && d.n < 1e4)) &&
+      // The card as it was first drawn that day (38-memories-daily.js): a busy day's lines and topics; a phrase's first use and count.
+      (d.lines === undefined || (Array.isArray(d.lines) && d.lines.length <= 5 && d.lines.every(fp))) &&
+      (d.topics === undefined || (Array.isArray(d.topics) && d.topics.length <= 5 && d.topics.every(x => typeof x === 'string' && x.length <= 200))) &&
+      (d.at === undefined || fp(d.at)) && (d.since === undefined || (Number.isInteger(d.since) && d.since >= 0 && d.since < 1e9)) &&
+      (d.ck === undefined || (typeof d.ck === 'string' && /^\d{1,12}\|\d{1,20}$/.test(d.ck)));
+    if (plain(s) && s.today !== undefined && !todayOk(s.today)) { delete s.today; bad(); }   // today's card is drawn anew; the pins stay
     if (plain(s) && (s.day === undefined || isoDay(s.day)) &&
         (s.shown === undefined || (Array.isArray(s.shown) && s.shown.length <= 2000 && s.shown.every(fp))) &&
         (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 2000 && s.seen.every(seenKey))) &&
         (s.pins === undefined || (plain(s.pins) && Object.entries(s.pins).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.photos === undefined || (plain(s.photos) && Object.entries(s.photos).length <= 2000 && Object.entries(s.photos).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
         (s.quotes === undefined || (plain(s.quotes) && Object.entries(s.quotes).length <= 2000 && Object.entries(s.quotes).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && fp(v)))) &&
-        (s.today === undefined || todayOk(s.today)) && (s.lens === undefined || lensOk(s.lens))) {
+        (s.lens === undefined || lensOk(s.lens))) {
       out.story = {};
       const known = new Set(['day', 'shown', 'seen', 'pins', 'photos', 'quotes', 'today', 'lens']);
       for (const f of Object.keys(s)) if (known.has(f) && s[f] !== undefined) out.story[f] = s[f];   // in its own order: a backup reads back the same

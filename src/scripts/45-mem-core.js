@@ -3811,17 +3811,39 @@ function resetMemCore() {
   _mc.raw = null; _mc.rawKey = ''; _mc.view = null; _mc.viewGen = -1; _mc.pct = 0; _mc.errorGen = -1;
 }
 
-/* Base key = chat loadGen + corrections WITHOUT `words` (so ✕ never rebuilds Worker). */
-function _mcBaseKey() {
-  const c = corrStore(false);
-  const rest = {};
-  if (c) for (const k of Object.keys(c)) {
-    const v = c[k];
-    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
-    rest[k] = v;
+/* Base key = the chat + the corrections its messages carry, WITHOUT `words` (so ✕ never
+   rebuilds the Worker's result). See _corrKey. */
+function _mcBaseKey() { return `${state.loadGen}|${state.corrKey}`; }
+/* The interface's language changed: the reasons beside the words are written in it. The
+   engine's result stays. */
+function mcForgetWording() {
+  _mc.view = null; _mc.viewGen = -1;
+  Object.assign(_mem, { words: null, wordsGen: -1, ws: null, wsGen: -1 });
+}
+
+/* Is a text hidden by the ✕ on a word? As a whole, or because a hidden Chinese word is
+   inside it; in simplified or traditional; a verb in any of its forms once the engine knows
+   them (raw). `anyWord` also looks at each word of a line. One rule for the engine's lists
+   and for what Today's card keeps through the day. O(hidden) per text. */
+function hiddenTextTest(hidden, raw) {
+  const set = new Set(), ids = raw && raw._idsMap;
+  const fold = s => (typeof _foldT2S === 'function' ? _foldT2S(s) : s);
+  const head = f => { const id = ids ? ids.get(f) : undefined; return id !== undefined && raw.up.length > id ? raw.words[raw.up[id]] : f; };
+  for (const w of hidden || []) {
+    const lw = String(w).toLowerCase().trim();
+    if (!lw) continue;
+    const f = fold(lw);
+    set.add(lw); set.add(f); set.add(head(f));
   }
-  const s = JSON.stringify(rest);
-  return `${state.loadGen}|${s.length}|${cyrb53(s)}`;
+  const inHan = [...set].filter(h => h.length >= 2 && /\p{Script=Han}/u.test(h));
+  const test = s => {
+    if (!set.size || !s) return false;
+    const low = String(s).toLowerCase().trim(), f = fold(low);
+    return set.has(low) || set.has(f) || inHan.some(h => f.includes(h));
+  };
+  test.anyWord = s => test(s) || (set.size > 0 && String(s || '').toLowerCase().split(/[^\p{L}\p{N}'’]+/u).some(w => w && (test(w) || set.has(head(fold(w))))));
+  test.size = set.size;
+  return test;
 }
 
 /* Collect eligible message payload in ≤ 6 ms slices so main thread never drops a frame. */
@@ -4169,30 +4191,9 @@ function _mcBuildView(raw, hidden) {
     raw._poolById = pb;
   }
   const idsMap = raw._idsMap;
-  const hidSet = new Set();
-  for (const w of hidden || []) {
-    const lw = String(w).toLowerCase().trim();
-    if (!lw) continue;
-    hidSet.add(lw);
-    const folded = typeof _foldT2S === 'function' ? _foldT2S(lw) : lw;
-    hidSet.add(folded);
-    const id = idsMap.get(folded);
-    if (id !== undefined && raw.up.length > id) hidSet.add(raw.words[raw.up[id]]);
-  }
-  const isHiddenStr = s => {
-    if (!hidSet.size || !s) return false;
-    const low = String(s).toLowerCase().trim();
-    if (hidSet.has(low)) return true;
-    const f = typeof _foldT2S === 'function' ? _foldT2S(low) : low;
-    if (hidSet.has(f)) return true;
-    // Substring match for hidden multi-char Chinese tokens/nicknames inside compound items
-    for (const h of hidSet) {
-      if (h.length >= 2 && (f === h || (/\p{Script=Han}/u.test(h) && f.includes(h)))) return true;
-    }
-    return false;
-  };
+  const isHiddenStr = hiddenTextTest(hidden, raw);
   const isHiddenItem = it => {
-    if (!hidSet.size) return false;
+    if (!isHiddenStr.size) return false;
     if (isHiddenStr(it.key) || isHiddenStr(it.head) || isHiddenStr(it.text)) return true;
     if (it.tokWords && it.tokWords.some(tw => isHiddenStr(tw))) return true;
     return false;
