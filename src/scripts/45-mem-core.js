@@ -885,7 +885,31 @@ function _memCoreRun(input, onProgress) {
       }
       return false;
     };
-    const zdChatOk = w => ZD.freq.has(w) || (zdNoPart(w) && (!CLOSED_ZH.has(w[0]) || !zdCrosses(w)));
+    // 2026-12-16 (R3, E1): nor a grammar word inside, where the dictionary cuts it — 等下要开
+    // ("等下要开 meeting" ×25) is 等下 + 要 + 开, not a word, though the chat only says it whole.
+    // Inner parts only (first / last are zdNoPart's and zdCrosses' rules). The dictionary's own
+    // cut, not viterbiCut: hanSegCache may hold the chat model's cut of w (EM below). O(|w|·4).
+    const GRAM_INNER = new Set([...'的地得了着过在是要会能把被给和跟与就都也还又再才很太更最']);
+    const gramMemo = new Map();
+    const zdGramInside = w => {
+      if (w.length < 3) return false;
+      let r = gramMemo.get(w);
+      if (r !== undefined) return r;
+      const L = w.length, best = new Float64Array(L + 1), from = new Int32Array(L + 1);
+      for (let e = 1; e <= L; e++) {
+        best[e] = -Infinity;
+        for (let k = 1; k <= e && k <= ZD.maxLen; k++) {
+          let p = ZD.logp.get(w.slice(e - k, e));
+          if (p === undefined) { if (k > 1) continue; p = ZD.unk; }
+          if (best[e - k] + p > best[e]) { best[e] = best[e - k] + p; from[e] = e - k; }
+        }
+      }
+      r = false;
+      for (let e = from[L]; e > 0 && !r; e = from[e]) r = e - from[e] === 1 && GRAM_INNER.has(w[e - 1]);
+      gramMemo.set(w, r);
+      return r;
+    };
+    const zdChatOk = w => ZD.freq.has(w) || (zdNoPart(w) && (!CLOSED_ZH.has(w[0]) || !zdCrosses(w)) && !zdGramInside(w));
     const learnt = new Map();
     for (const [w, f] of cnt) {
       if (w.length < 2 || f < WM_MINF || particleCut(w) || pronCut(w)) continue;   // 查了 is 查 + 了 (2026-12-14), 我知道 is 我 + 知道 (2026-12-15)
@@ -1184,7 +1208,8 @@ function _memCoreRun(input, onProgress) {
         for (let k = 1; k < a.length; k++) coh = Math.min(coh, Math.log(P(g) / (P(a.slice(0, k).join('')) * P(a.slice(k).join('')))));
         const inner = a.length === 2 ? Math.min(innerR(a[0]), innerL(a[1])) : 0;
         const free = Math.min(ent(gL.get(g), gLe.get(g) || 0), ent(gR.get(g), gRe.get(g) || 0));
-        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c && !PRON1.has(g[0])) merge.set(g, c);
+        if (coh >= 3 && free >= 1 && inner < 2 && (sup.get(g) || 0) < KEEP * c && !PRON1.has(g[0])
+          && !a.slice(1, -1).some(ch => GRAM_INNER.has(ch))) merge.set(g, c);   // 等|下|要|开 (2026-12-16)
       }
       const inFound = new Set(found.map(x => x[0]));
       // only words everyday Chinese does not know are the chat's own (这周,
@@ -1308,6 +1333,7 @@ function _memCoreRun(input, onProgress) {
   const RE_HAN_EXPR = /[哈呵嘻嘿嘎呜嘤呃额]|笑[死哭]|(\p{Script=Han})\1\1/u;
   const RE_URL_FAST = /https?:\/\/\S+|www\.\S+/gi;
 
+  const caseVotes = new Map();   // lower case → Map(form as typed → votes); see noteCase
   function runL1Tok() {
     let st = stream, sst = sstream, ln = len;
     const pushL = (v, sv) => {
@@ -1373,7 +1399,56 @@ function _memCoreRun(input, onProgress) {
       if (tokCache.size < 16384) tokCache.set(w0, info);
       return info;
     };
+    // Casing as typed (2026-12-16, R3): every word is counted in lower case, so a head was
+    // "i'll finish later" / "marina bay". A Latin word written with a capital inside a sentence
+    // votes for that casing; at a sentence's start a phone capitalises it for you, so it says
+    // nothing (the pronoun I and its contractions vote everywhere). A message with no lower-case
+    // letter is shouting and does not vote. Read before lower-casing: one scan for capitals, then
+    // only the words that hold one. O(characters) of the messages that hold a capital at all
+    // (123k messages, each opened with a capital: 38 ms in Node; 68 ms for a word-by-word regex).
+    const RE_CASEUP = /[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u024F\u1E00-\u1EFF]/g, RE_LATC = /\p{Script=Latin}/u;
+    const RE_CASE_STOP = /[\p{L}\p{N},;:]/u, RE_CASE_END = /[\u3002\uFF01\uFF1F\u2026]/;
+    const RE_PRON_I = /^I(?:['\u2019](?:m|ll|ve|d|s|re|M|LL|VE|D|S|RE))?$/;
+    const latAt = (t, i) => { const c = t.charCodeAt(i); return c < 128 ? (c | 32) >= 97 && (c | 32) <= 122 : c >= 0xC0 && RE_LATC.test(t[i]); };
+    const apoAt = (t, i) => { const c = t.charCodeAt(i); return c === 39 || c === 0x2019; };
+    const insideAt = (t, k) => {   // is what ends at k part of the same sentence?
+      for (; k >= 0; k--) {
+        const c = t.charCodeAt(k);
+        if (c < 128) {
+          if (c === 46 || c === 33 || c === 63 || c === 10) return false;
+          if ((c >= 48 && c <= 57) || ((c | 32) >= 97 && (c | 32) <= 122) || c === 44 || c === 59 || c === 58) return true;
+        } else if (RE_CASE_END.test(t[k])) return false;
+        else if (RE_CASE_STOP.test(t[k])) return true;
+      }
+      return false;
+    };
+    const noteCase = t => {
+      if (!/[a-z]/.test(t)) return;
+      if (t.indexOf('http') >= 0 || t.indexOf('www.') >= 0) t = t.replace(RE_URL_FAST, ' ');
+      RE_CASEUP.lastIndex = 0;
+      const L = t.length;
+      let m;
+      while ((m = RE_CASEUP.exec(t))) {
+        const p = m.index;
+        if (t.charCodeAt(p) > 127 && t[p] === t[p].toLowerCase()) continue;
+        let a = p, b = p + 1;
+        while (a > 0 && (latAt(t, a - 1) || (a > 1 && apoAt(t, a - 1) && latAt(t, a - 2)))) a--;
+        while (b < L && (latAt(t, b) || (b + 1 < L && apoAt(t, b) && latAt(t, b + 1)))) b++;
+        RE_CASEUP.lastIndex = b;
+        if (!insideAt(t, a - 1) && !(t.charCodeAt(a) === 73 && (b - a === 1 || apoAt(t, a + 1)) && RE_PRON_I.test(t.slice(a, b)))) continue;
+        let form = t.slice(a, b);
+        if (form.indexOf('\u2019') >= 0) form = form.replace(/\u2019/g, "'");
+        const low = form.toLowerCase();
+        let mp = caseVotes.get(low);
+        if (!mp) caseVotes.set(low, mp = new Map());
+        mp.set(form, (mp.get(form) || 0) + 1);
+      }
+    };
+    // A doubled grammar particle (太热了了) is a slip, not an expression said again and again
+    // (2026-12-16, R3: "了 了 7"); 嗯嗯 / 哦哦 / 对对 / 好的 好的 stay. O(1).
+    const GRAM_DOUBLE = '了的着过地得吗呢吧';
     const recordRep = (g, prev, reps) => {
+      if (prev.length === 1 && GRAM_DOUBLE.includes(prev)) return;
       addCtr(repeats, g, reps >= 3 ? prev + ' ' + prev + ' ' + prev : prev + ' ' + prev);
     };
 
@@ -1432,7 +1507,9 @@ function _memCoreRun(input, onProgress) {
       }
 
       const short = s.length <= 30 && s.indexOf('http') < 0 && s.indexOf('www.') < 0;
-      s = s.toLowerCase();
+      const lower = s.toLowerCase();
+      if (lower !== s) noteCase(s);
+      s = lower;
       if (s.indexOf('@') >= 0) {
         for (let ni = 0; ni < names.length; ni++) {
           const nm = names[ni];
@@ -1451,7 +1528,7 @@ function _memCoreRun(input, onProgress) {
           s = s.replace(RE_HANLAUGH, m => { laughAt(g, m); return ' , '; });
           s = s.replace(RE_HANCRY, m => { cryAt(g, m); return ' , '; });
           s = s.replace(RE_HANFILL, ' , ');
-          s = s.replace(/(\p{Script=Han})\1{2,}/gu, (m, c) => { addCtr(repeats, g, c + c + c); return ' , '; });
+          s = s.replace(/(\p{Script=Han})\1{2,}/gu, (m, c) => { if (!GRAM_DOUBLE.includes(c)) addCtr(repeats, g, c + c + c); return ' , '; });
         }
         sT = foldT2S(s);
       }
@@ -2484,8 +2561,16 @@ function _memCoreRun(input, onProgress) {
   // (2026-12-15, verifier V1: 我们今天 515, 你今天 482, 我今天 482 took 3 of the 15 "keeps
   // coming back" slots and the top 3 of Numbers → phrases). 今天 stays a word of its own
   // (KEEP_WORDS); only as a phrase's sole content does it not count. O(1) per token.
+  // 2026-12-16 (R3's walk-through): the same words never title a day, a month or a chapter
+  // (notTopic) — 刚才 / 下午 / 晚上 were "a word a month" and 好了 a busy Valentine's topic.
+  // Times of day added; the most-said list keeps them all (only grammar words leave it).
   const PH_DEIXIS = new Set(['今天', '明天', '昨天', '后天', '前天', '今晚', '明晚', '昨晚', '现在', '刚才', '刚刚', '等下', '待会',
-    'today', 'tomorrow', 'tonight', 'yesterday', 'now']);
+    '早上', '上午', '中午', '下午', '晚上', '傍晚', '凌晨', '今早', '明早', '等一下', '一会', '一会儿', '待会儿', '马上',
+    'today', 'tomorrow', 'tonight', 'yesterday', 'now', 'morning', 'afternoon', 'evening', 'later', 'soon', 'tmr', 'tmrw']);
+  // Replies say that something was answered, not what about: labels only (phrases keep them).
+  const LABEL_REPLY = new Set(['好了', '好的', '好吧', '好啊', '好呀', '好滴', '嗯嗯', '行', '可以', '没事', '没问题', '收到',
+    'ok', 'okay', 'okk', 'yes', 'yeah', 'yep', 'sure', 'alright', 'noted']);
+  const notTopic = id => PH_DEIXIS.has(words[id]) || LABEL_REPLY.has(words[id]);   // O(1)
   const phraseOk = (toks, p) => {
     const first = words[toks[0]], last = words[toks[toks.length - 1]];
     // Structural repeat rejection (e.g. "t t", "wait wait")
@@ -2684,6 +2769,27 @@ function _memCoreRun(input, onProgress) {
     if (x.vs) for (const v of x.vs.values()) other += v[0];
     x.show = headOf(x.key, x.n[0] - other, x.vs);
     x.lang = langOf(x.key);
+  }
+  // The casing a word is typed in most (see noteCase): a form wins when its votes outnumber all
+  // its other uses (lower case, or capitalised only at a sentence's start — a name said mostly
+  // there stays lower case: a missed capital, never a wrong one). Only shown heads change —
+  // keys, counting, matching and ✕ stay lower case. O(distinct capitalised forms + heads).
+  const caseOf = new Map();
+  for (const [low, mp] of caseVotes) {
+    const id = ids.get(low);
+    let votes = 0, best = '', bestV = 0;
+    for (const [form, v] of mp) { votes += v; if (v > bestV) { best = form; bestV = v; } }
+    if (bestV > Math.max(0, (id === undefined ? 0 : uses0[id]) - votes)) caseOf.set(low, best);
+  }
+  const RE_TCASE = /\p{Script=Latin}+(?:'\p{Script=Latin}+)*/gu;
+  const tcase = str => (caseOf.size && /\p{Script=Latin}/u.test(str) ? str.replace(RE_TCASE, w => caseOf.get(w) || w) : str);
+  if (caseOf.size) {
+    for (const sh of wShow.values()) sh.head = tcase(sh.head);
+    for (const low of caseOf.keys()) {
+      const id = ids.get(low);
+      if (id !== undefined && root(id) === id && !wShow.has(id)) wShow.set(id, { head: caseOf.get(low), vars: null, apart: null });
+    }
+    for (const x of ph) x.show.head = tcase(x.show.head);
   }
 
   // ---- Per-year, per-person, and per-month counts (single pass over stream!) ----
@@ -3145,7 +3251,7 @@ function _memCoreRun(input, onProgress) {
           const aw = 500 * tfAll[id] / Math.max(1, tokTotal);
           const delta = Math.log((a + aw) / Math.max(1, tp + 500 - a - aw)) - Math.log((b + aw) / Math.max(1, tr + 500 - b - aw));
           const z = delta / Math.sqrt(1 / (a + aw) + 1 / (b + aw));
-          if (z >= 2.0) {
+          if (z >= 2.0 && !notTopic(id)) {
             const sh = wShow.get(id);
             scored.push({ key: words[id], text: sh ? sh.head : words[id], lang: langOfId[id], z });
           }
@@ -3236,7 +3342,7 @@ function _memCoreRun(input, onProgress) {
     wordPool.push({
       id, key: w, head, lang: lg,
       df: listOk[id] ? [dfList[id], dfListBy3[0][id], dfListBy3[1][id], dfListBy3[2][id]] : [0, 0, 0, 0],
-      dfW: [dfAll[id], dfBy3[0][id], dfBy3[1][id], dfBy3[2][id]], ok: !!okWord[id],
+      dfW: [dfAll[id], dfBy3[0][id], dfBy3[1][id], dfBy3[2][id]], ok: !!okWord[id], nt: notTopic(id) ? 1 : 0,
       months: monthsSeen[id], firstMsg: firstMsg[id],
       even: ev, rankScore: listOk[id] ? dfList[id] : dfAll[id],
       z, lift, rare, coined: coinedSet.has(w),
@@ -3427,6 +3533,7 @@ function _memCoreRun(input, onProgress) {
     if (a < 3) continue;
     const mo = Math.floor(mk / activeU.length), su = mk - mo * activeU.length;
     const id = activeU[su];
+    if (notTopic(id)) continue;
     const tp = monthTok[mo], tr = tokTotal - tp, b = Math.max(0, tfAll[id] - a);
     if (!tp || !tr || a / tp <= b / tr) continue;
     const g = llr(a, b, Math.max(0, tp - a), Math.max(0, tr - b));
@@ -3495,7 +3602,7 @@ function _memCoreRun(input, onProgress) {
       const arr = [];
       for (const [k, n] of map) if (n >= MIN) {
         const sh = sShow.get(k);
-        const head = sh ? sh.head : k;
+        const head = tcase(sh ? sh.head : k);
         arr.push({ key: k, head, n, vars: sh ? sh.vars : null, apart: sh ? sh.apart : null, q: queryOf(head, sh && sh.vars) });
       }
       arr.sort((a, b) => b.n - a.n || (a.key < b.key ? -1 : 1));
@@ -4188,7 +4295,7 @@ function _mcBuildView(raw, hidden) {
     for (const [id, a] of cur) {
       if (a < 2) continue;
       const wp = raw._poolById.get(id);
-      if (!wp || !wp.ok || isHiddenItem(wp)) continue;
+      if (!wp || !wp.ok || wp.nt || isHiddenItem(wp)) continue;   // nt: a time word or a reply (2026-12-16)
       const b = Math.max(0, raw.tfAll[id] - a);
       if (a / curTok <= 1.3 * (b / tr)) continue;
       // α0 = 1000, as the year / person parts use (2026-12-15, verifier V1): with 200 the prior

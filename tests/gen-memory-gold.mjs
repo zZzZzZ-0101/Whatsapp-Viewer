@@ -1227,6 +1227,92 @@ export function generateNestedPartChat(seed = 1613) {
   return { name: 'nested-part', text: lines.join('\n') + '\n', people: ['Ann Lee', 'Ben Tan'], truth: { who: 'Ann Lee', word: 'morning' } };
 }
 
+/* V2's Chinese + English couple chat (2026-12-15, verifier V2; byte for byte, its names
+   prefixed): three years from slot grammars, 14 Feb busy every year. M27 reads its labels:
+   a word a month, the busy days' topics, repeats, and the case English heads are typed in.
+   Reseeds on every call. */
+let cpSeed = 20261215;
+const cpRnd = () => (cpSeed = (cpSeed * 16807) % 2147483647) / 2147483647;
+const cpPick = a => a[Math.floor(cpRnd() * a.length)];
+const cpMaybe = (p, s) => (cpRnd() < p ? s : '');
+const CP_A = 'Mei Lin', CP_B = 'Alex Tan';
+
+const CP_TIME = ['今天', '明天', '昨天', '刚才', '周末', '晚上', '下午', '早上', '等一下', '这周'];
+const CP_WHO = ['我', '你', '我们', '我们俩'];
+const CP_VERB_OBJ = ['去吃饭', '喝咖啡', '去跑步', '上班', '开会', '看电影', '买菜', '做饭', '去健身房', '洗澡', '睡觉', '加班', '打游戏', '逛街', '去超市', '煮红糖姜茶', '喝奶茶', '吃火锅', '吃拉面', '遛狗'];
+const CP_PART = ['了', '吗', '吧', '呢', '啊', '哦', '～', '', '', ''];
+const CP_ADJ = ['好累', '好开心', '好饿', '好困', '很忙', '还好', '超级好吃', '有点冷', '太热了'];
+const CP_PET = ['胖胖', '宝宝', '阿胖'];
+const CP_EN = [
+  'omw', 'on my way', 'finished my work', 'finishing up now', "I'll finish later", 'just finished the report',
+  'did you eat?', 'good night', 'Coffee?', 'coffee later?', 'need coffee', "I don't know", 'dont worry',
+  'sooo tired', 'yesss', 'ok', 'okay', 'love you', 'miss you', 'running late', 'ran 5km today', 'running tomorrow morning',
+  'cooking dinner', 'cooked pasta', 'I cook tonight', 'the meeting got cancelled', 'two meetings today', 'meeting at 3',
+  'home now', 'reached home', 'call me when free', 'calling you later', 'watching a movie', 'watched it already',
+];
+const CP_CODESWITCH = ['今天去 gym 了', '等下要开 meeting', 'deadline 到了好累', '好 tired 啊', '我在 office', '下班 call 你', '这个 project 好难', '明天 presentation 好紧张', '我 finish 了', '帮我 check 一下'];
+const CP_EMOJI = ['😂', '❤️', '🙏', '👍', '😘', '🥺', '😭', ''];
+
+function cpZhLine() {
+  const r = cpRnd();
+  if (r < 0.06) return cpPick(['晚安胖胖', '晚安胖胖', '晚安胖胖💤', '晚安', '晚安宝宝']);
+  if (r < 0.09) return cpPick(['早安胖胖', '早啊', '早安']);
+  if (r < 0.11) return cpPick(['好久不见', '好久不见啊', '好久不见了']);
+  if (r < 0.15) return `不好意思${cpPick(['我刚看到', '我迟到了', '刚才在忙', '我忘了'])}`;
+  if (r < 0.22) return `谢谢${cpPick(['', '你', '你们', '宝宝', '胖胖', '啦', '了'])}${cpMaybe(0.3, '🙏')}`;
+  if (r < 0.26) return `${cpPick(CP_PET)}${cpPick(['你在干嘛', '在吗', '吃饭了吗', '你好可爱', '想你了', '睡了吗'])}`;
+  if (r < 0.30) return `${cpPick(['我知道了', '你知道吗', '我觉得', '我觉得可以', '你要不要', '我去洗澡了', '你在哪'])}${cpPick(CP_PART)}`;
+  if (r < 0.34) return `${cpPick(['再问问', '我看看', '你想想', '试试看', '等等我'])}${cpPick(CP_PART)}`;
+  if (r < 0.37) return `红糖姜茶${cpPick(['煮好了', '喝了吗', '好暖', '我帮你煮'])}`;
+  if (r < 0.40) return cpPick(['没关系', '差不多了', '没问题', '好的好的', '哈哈哈哈', '哈哈哈', '嗯嗯']);
+  if (r < 0.48) return cpPick(CP_CODESWITCH);
+  if (r < 0.62) return `${cpPick(CP_TIME)}${cpPick(CP_WHO)}${cpPick(CP_VERB_OBJ)}${cpPick(CP_PART)}`;
+  if (r < 0.70) return `${cpPick(CP_TIME)}${cpPick(CP_ADJ)}${cpPick(CP_PART)}`;
+  if (r < 0.75) return `记得${cpPick(['喝水', '吃药', '带伞', '吃早餐', '早点睡'])}${cpPick(CP_PART)}`;
+  if (r < 0.78) return `${cpPick(['3点', '5km', '十点', '7点半'])}${cpPick(['见', '出发', '开会'])}`;
+  return null;
+}
+const cpMedia = [];
+function cpLine() {
+  const r = cpRnd();
+  if (r < 0.03) { const nm = `${String(1000 + cpMedia.length).padStart(8, '0')}-PHOTO-2024-01-01-10-00-00.jpg`; cpMedia.push(nm); return `‎<attached: ${nm}>`; }
+  if (r < 0.04) return cpPick(['‎Voice call, ‎12 min', '‎Missed voice call', '‎Video call, ‎3 min']);
+  if (r < 0.05) return '‎This message was deleted.';
+  if (r < 0.055) return `https://example.com/${Math.floor(cpRnd() * 999)}`;
+  if (r < 0.40) return cpPick(CP_EN) + cpMaybe(0.25, ' ' + cpPick(CP_EMOJI));
+  return (cpZhLine() || cpPick(CP_EN)) + cpMaybe(0.15, cpPick(CP_EMOJI));
+}
+export function generateCoupleChat() {
+  cpSeed = 20261215; cpMedia.length = 0;
+  const out = [];
+  const start = new Date(2023, 9, 1, 8, 0, 0), end = new Date(2026, 9, 1, 8, 0, 0);
+  for (let d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
+    const n = cpRnd() < 0.08 ? 0 : 2 + Math.floor(cpRnd() * 9) + (d.getMonth() === 1 && d.getDate() === 14 ? 60 : 0);
+    for (let k = 0; k < n; k++) {
+      const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8 + Math.floor((k / Math.max(1, n)) * 15), Math.floor(cpRnd() * 60), Math.floor(cpRnd() * 60));
+      const ts = `${t.getDate()}/${t.getMonth() + 1}/${t.getFullYear()}, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`;
+      out.push(`[${ts}] ${cpRnd() < 0.5 ? CP_A : CP_B}: ${cpLine()}`);
+    }
+  }
+  return { name: 'couple-zh-en', text: out.join('\n') + '\n', messageCount: out.length, media: cpMedia.slice() };
+}
+
+/* Casing (M27, 2026-12-16): heads keep the case people type. "I'll" / "I'm" are typed capital
+   (and "i'll" a few times); "coffee" is lower case inside sentences although many messages
+   open with "Coffee?"; "Marina Bay" is typed capital inside sentences (a place; 5 × lower). */
+export function generateCaseChat(seed = 2616) {
+  const rnd = mulberry32(seed);
+  const pool = [
+    ...Array(40).fill("I'll call you later"), ...Array(6).fill("i'll call you later"),
+    ...Array(30).fill("ok I'm home now"), ...Array(30).fill('Coffee? need coffee now'),
+    ...Array(45).fill('want some coffee later'), ...Array(35).fill('meet at Marina Bay tonight'),
+    ...Array(5).fill('marina bay again'),
+  ];
+  const lines = [];
+  for (let k = 0; k < 600; k++) lines.push(lineAt(k, k % 2 ? 'Ann Lee' : 'Ben Tan', k < pool.length * 2 && k % 2 ? pool[(k - 1) / 2 % pool.length] : FILLER_EN[Math.floor(rnd() * FILLER_EN.length)]));
+  return { name: 'case-chat', text: lines.join('\n') + '\n', truth: { phrase: "ok I'm home now", word: 'coffee', place: ['Marina', 'Bay'] } };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = generatePrimaryGold();
   console.log(`Generated ${g.name}: ${g.messageCount} messages, ${(g.text.length / 1024).toFixed(1)} KB`);
