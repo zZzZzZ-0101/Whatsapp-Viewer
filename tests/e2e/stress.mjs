@@ -15,7 +15,7 @@
      search    type a query, press Enter several times (next match), maybe
                click a result card in the side panel, maybe clear
      date      pick a random date in the date picker
-     memories  open Memories → Days → click a day → "Back to Memories"
+     memories  open Memories → Days → click a day → "Open this day" → "Back to Memories"
                → close → drag at once;  or Today → a Rewind card → drag
      gallery   open the media gallery → a photo → Esc → Esc → drag
      panel     bookmarks panel open/close, settings open/close
@@ -65,7 +65,8 @@ await page.evaluate(() => {
       .observe({ type: 'longtask', buffered: false });
   } catch (_) { /* no long-task API */ }
 });
-const heap = () => page.evaluate(() => { try { if (window.gc) gc(); } catch (_) {} return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; });
+// The collection asked for here is ours, not a stall of the viewer: the heartbeat starts again after it.
+const heap = () => page.evaluate(() => { try { if (window.gc) gc(); } catch (_) {} window.__stress.last = performance.now(); return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; });
 const heap0 = await heap();
 
 const ROW_CAP = 5500;
@@ -123,8 +124,11 @@ async function memories() {
   if (rnd() < 0.5) {
     await page.click('[data-mem-page="days"]');
     await page.waitForSelector('.mem-cal-svg', { timeout: 30000 });
-    const cells = await page.$$('rect[data-mem-day]');
+    // A day opens beside the calendar first, then in the chat (since 2026-12-04; this looked for the
+    // old cells until 2026-12-22 and never got as far as the chat).
+    const cells = await page.$$('rect[data-mem-peek]');
     await cells[Math.floor(rnd() * cells.length)].click();
+    await page.click('#mem-peek [data-mem-day]');
   } else {
     await page.click('[data-mem-page="today"]');
     await page.waitForSelector('.an-rewind-card', { timeout: 30000 });
@@ -176,12 +180,14 @@ const chooseOp = () => { let r = rnd() * total; for (const o of OPS_LIST) { if (
 
 let worstAnswer = 0, stuck = 0, frozen = 0, badInv = 0, blank = 0, maxRows = 0, firstFail = '';
 const counts = {};
-const fail = s => { if (!firstFail) firstFail = s; };
+const fail = s => { if (!firstFail) firstFail = s; console.log('  ! ' + s); };      // said at once: a run that is cut short must not look clean
+const heaps = [];
 for (let k = 0; k < OPS; k++) {
   const [name, fn] = chooseOp();
   counts[name] = (counts[name] || 0) + 1;
   await label(`#${k} ${name}`);
   try { await fn(); } catch (e) { fail(`#${k} ${name} threw: ${String(e.message || e).slice(0, 160)}`); errors.push(`op ${name}: ${e.message}`); await closeAll().catch(() => {}); }
+  if (k % 25 === 24) heaps.push(Math.round(await heap()));
   const a = await answer();
   if (a < 0) { frozen++; fail(`#${k} ${name}: page did not answer within 5 s`); continue; }
   worstAnswer = Math.max(worstAnswer, a);
@@ -212,7 +218,7 @@ const heap1 = await heap();
 
 console.log(`  ops: ${JSON.stringify(counts)}`);
 console.log(`  longest main-thread stall ${Math.round(mon.maxGap)} ms (at ${mon.gapAt}); long tasks ${mon.long}, longest ${Math.round(mon.longMax)} ms, >500 ms: ${mon.longOver500}`);
-console.log(`  slowest answer ${worstAnswer} ms; max rows in DOM ${maxRows}; heap ${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB`);
+console.log(`  slowest answer ${worstAnswer} ms; max rows in DOM ${maxRows}; heap ${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB; every 25 operations: ${heaps.join(' ')}`);
 check(`X1 ${OPS} operations: the page always answered (no freeze)`, frozen === 0, firstFail);
 check('X2 the DOM queue always drained (nothing stuck)', stuck === 0, firstFail);
 check('X3 render-window invariant after every checked step', badInv === 0, firstFail);

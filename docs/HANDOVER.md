@@ -46,7 +46,12 @@ alone perf 52, scrub 42, steady 25, glitch 47, chaos 9; check, lint; CI green in
 Firefox and WebKit included. `test:a11y` failed once in the lanes: it read the manual's button while
 the manual was still fading in; it now waits for that, and passes.
 Bench: load 1,839 ms with 7,457 media files (older lines had none: do not compare).
-`test:stress`: 300 of 500 operations without a failure, then the container restarted; to be repeated.
+`test:stress` (500k messages, four sessions of 125 real operations): never frozen, stuck or blank, longest
+stall 1.2 s, both ends reachable. Two checks failed. X9: the suite looked for day cells that have been
+called something else since 12-04, so "Memories → a day → the chat" was never really tried; repaired,
+and failures are now printed at once (an earlier note here said "300 operations without a failure": a
+run cut short could not have shown one). X8: the heap grew by 80 and 83 MB in two sessions (limit 80);
+being compared with the version before the speed work.
 
 **Not verified / for Lai:**
 - **L-112, Lai decides:** in Light and Bright without a skin the grey text of the manual and Settings is
@@ -55,8 +60,8 @@ Bench: load 1,839 ms with 7,457 media files (older lines had none: do not compar
   still the most useful check.
 - Firefox and WebKit are not installed here; CI runs a small set in them (search, zip, smoke,
   upgrades), not the Memories pages.
-- Glitch G1 / G5 failed in some CI runs up to 12-16 (one frame of 150–400 ms with no script running);
-  not in the runs of 12-22, and never here. Not explained.
+- Glitch G1 / G5 fail in some CI runs (one frame of 150–400 ms with no script running), never here. Again
+  on `907f103`, a commit of documents only, whose product passed twice before it. Not explained.
 - Story of 25 years at phone speed still blocks 0.88 s (layout of 300 months). Numbers opened within a
   second of Memories still has to count (≈ 0.6 s; ≈ 3 s at phone speed); the page answers meanwhile.
 - Open questions: (1) keep word-for-word repeated runs learnt as one word in chats of ~100 messages?
