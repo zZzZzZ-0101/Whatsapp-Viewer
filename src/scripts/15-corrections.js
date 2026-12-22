@@ -279,9 +279,11 @@ function applyCorrections() {
 /* The corrections that change what is counted, as a short key: all but the words hidden with
    ✕, and the people who are "not a real participant" (kept beside the corrections). Taken
    when they are applied, not when they are saved: a second correction saved while the first
-   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22). */
+   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22).
+   Read as they will be read when the chat is opened again (same fields, same order), so a
+   key kept with the chat still fits then. O(corrections). */
 function _corrKey() {
-  const c = corrStore(false), rest = {};
+  const raw = corrStore(false), c = raw && sanitizeCorrections(raw, () => {}), rest = {};
   if (c) for (const k of Object.keys(c)) {
     const v = c[k];
     if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;

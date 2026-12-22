@@ -1058,8 +1058,23 @@ function memWarm() {
   const gen = dataGen();
   memIdle(() => {
     if (gen !== dataGen() || !$('analytics').classList.contains('open') || memCoreReady()) return;
-    memCore().then(mc => { if (mc && gen === dataGen()) memStoryPrepare(); });
+    memCore().then(mc => { if (mc && gen === dataGen()) { memWarmed(gen); memStoryPrepare(); } });
   });
+}
+/* The engine is ready behind an open page. The page stays as it is, but for two things: it
+   had failed before (the page has no words), or Today shows a word that is hidden in another
+   form — only the engine knows that "cooked" is "cook". */
+function memWarmed(gen) {
+  const body = $('an-body');
+  if (!$('analytics').classList.contains('open')) return;
+  let old = _mem.wordsError === gen;
+  if (old) _mem.wordsError = -1;
+  else if (_mem.page === 'today' && hiddenWords()) {
+    const card = body.querySelector('.mem-daily'), now = document.createElement('template');
+    now.innerHTML = memDailyCard();
+    old = (card ? card.textContent : '') !== now.content.textContent;
+  }
+  if (old) refreshAnalyticsBody();
 }
 function memStoryPrepare() {
   const st = state.chatMeta && state.chatMeta.story;

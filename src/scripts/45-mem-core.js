@@ -3818,7 +3818,7 @@ function _mcBaseKey() { return `${state.loadGen}|${state.corrKey}`; }
    engine's result stays. */
 function mcForgetWording() {
   _mc.view = null; _mc.viewGen = -1;
-  Object.assign(_mem, { words: null, wordsGen: -1, ws: null, wsGen: -1 });
+  Object.assign(_mem, { words: null, wordsGen: -1, wordsLangView: null, ws: null, wsGen: -1 });
 }
 
 /* Is a text hidden by the ✕ on a word? As a whole, or because a hidden Chinese word is
@@ -3841,7 +3841,7 @@ function hiddenTextTest(hidden, raw) {
     const low = String(s).toLowerCase().trim(), f = fold(low);
     return set.has(low) || set.has(f) || inHan.some(h => f.includes(h));
   };
-  test.anyWord = s => test(s) || (set.size > 0 && String(s || '').toLowerCase().split(/[^\p{L}\p{N}'’]+/u).some(w => w && (test(w) || set.has(head(fold(w))))));
+  test.anyWord = s => test(s) || (set.size > 0 && String(s || '').toLowerCase().split(/[^\p{L}\p{M}\p{N}'’]+/u).some(w => w && (test(w) || set.has(head(fold(w))))));
   test.size = set.size;
   return test;
 }

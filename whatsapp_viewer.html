@@ -17979,8 +17979,23 @@ function memWarm() {
   const gen = dataGen();
   memIdle(() => {
     if (gen !== dataGen() || !$('analytics').classList.contains('open') || memCoreReady()) return;
-    memCore().then(mc => { if (mc && gen === dataGen()) memStoryPrepare(); });
+    memCore().then(mc => { if (mc && gen === dataGen()) { memWarmed(gen); memStoryPrepare(); } });
   });
+}
+/* The engine is ready behind an open page. The page stays as it is, but for two things: it
+   had failed before (the page has no words), or Today shows a word that is hidden in another
+   form — only the engine knows that "cooked" is "cook". */
+function memWarmed(gen) {
+  const body = $('an-body');
+  if (!$('analytics').classList.contains('open')) return;
+  let old = _mem.wordsError === gen;
+  if (old) _mem.wordsError = -1;
+  else if (_mem.page === 'today' && hiddenWords()) {
+    const card = body.querySelector('.mem-daily'), now = document.createElement('template');
+    now.innerHTML = memDailyCard();
+    old = (card ? card.textContent : '') !== now.content.textContent;
+  }
+  if (old) refreshAnalyticsBody();
 }
 function memStoryPrepare() {
   const st = state.chatMeta && state.chatMeta.story;
@@ -20705,9 +20720,11 @@ function applyCorrections() {
 /* The corrections that change what is counted, as a short key: all but the words hidden with
    ✕, and the people who are "not a real participant" (kept beside the corrections). Taken
    when they are applied, not when they are saved: a second correction saved while the first
-   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22). */
+   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22).
+   Read as they will be read when the chat is opened again (same fields, same order), so a
+   key kept with the chat still fits then. O(corrections). */
 function _corrKey() {
-  const c = corrStore(false), rest = {};
+  const raw = corrStore(false), c = raw && sanitizeCorrections(raw, () => {}), rest = {};
   if (c) for (const k of Object.keys(c)) {
     const v = c[k];
     if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
@@ -22783,6 +22800,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   // The user's own corrections (Phase 3): kinds, senders, merges, quotes,
   // albums, group/business/date order. O(N + corrections).
   applyCorrections();
+  // Whatever was counted since the messages were set (Memories asked for in that moment)
+  // was counted without them.
+  state.derivedGen = (state.derivedGen | 0) + 1;
 
   // Update header / stats. Once the contact name reflects the chat (not the
   // generic app title), remove data-i18n so applyTranslations() can't
@@ -38715,7 +38735,7 @@ function _mcBaseKey() { return `${state.loadGen}|${state.corrKey}`; }
    engine's result stays. */
 function mcForgetWording() {
   _mc.view = null; _mc.viewGen = -1;
-  Object.assign(_mem, { words: null, wordsGen: -1, ws: null, wsGen: -1 });
+  Object.assign(_mem, { words: null, wordsGen: -1, wordsLangView: null, ws: null, wsGen: -1 });
 }
 
 /* Is a text hidden by the ✕ on a word? As a whole, or because a hidden Chinese word is
@@ -38738,7 +38758,7 @@ function hiddenTextTest(hidden, raw) {
     const low = String(s).toLowerCase().trim(), f = fold(low);
     return set.has(low) || set.has(f) || inHan.some(h => f.includes(h));
   };
-  test.anyWord = s => test(s) || (set.size > 0 && String(s || '').toLowerCase().split(/[^\p{L}\p{N}'’]+/u).some(w => w && (test(w) || set.has(head(fold(w))))));
+  test.anyWord = s => test(s) || (set.size > 0 && String(s || '').toLowerCase().split(/[^\p{L}\p{M}\p{N}'’]+/u).some(w => w && (test(w) || set.has(head(fold(w))))));
   test.size = set.size;
   return test;
 }

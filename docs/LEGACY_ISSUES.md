@@ -1706,7 +1706,7 @@ Lai asked whether the speed could be better. The engine, opening the page and lo
 healthy; the pages were not: Numbers cut every message's words twice and counted again on every
 open, Story was drawn twice, Days drew 19,000 nodes and made a new number formatter 9,000 times,
 the engine only started when a page asked for it, and the river's day model ran in one go just
-when the reader began to scroll. **Test:** `test:perf` (47, counted, not timed),
+when the reader began to scroll. **Test:** `test:perf` (52, counted, not timed),
 `tests/e2e/mem-freeze.mjs` (paired times), `freezeMs` in the bench history.
 
 ## L-107 A failed engine left "reading 0 %"; a language switch jumped to Numbers — **FIXED 2026-12-22**
@@ -1728,7 +1728,10 @@ An independent review with its own reproductions; the 41 suites had passed.
 - *Older:* a person marked "not a real participant" stayed in the day model and the engine's
   lists; of two quick corrections the first one's counts could stay (now `state.corrKey`, taken
   when corrections are applied); the reasons on Our words stayed in the old language after a
-  switch. **Test:** perf P2, P9 (each failed before its fix).
+  switch; counts asked for in the moment between a chat's messages and its corrections stayed
+  without them. **Test:** perf P2, P9 (each failed before its fix). The fixes were reviewed
+  again: a word with vowel signs or accents (यात्रा, café), another form of a hidden verb, the
+  language with a pill pressed, and a key that changed on reopening were found there.
 
 ## Retracted — do not redo without new evidence
 

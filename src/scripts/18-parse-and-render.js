@@ -521,6 +521,9 @@ async function renderParsedChat(messages, mediaCount, text, filename, opts = {})
   // The user's own corrections (Phase 3): kinds, senders, merges, quotes,
   // albums, group/business/date order. O(N + corrections).
   applyCorrections();
+  // Whatever was counted since the messages were set (Memories asked for in that moment)
+  // was counted without them.
+  state.derivedGen = (state.derivedGen | 0) + 1;
 
   // Update header / stats. Once the contact name reflects the chat (not the
   // generic app title), remove data-i18n so applyTranslations() can't
