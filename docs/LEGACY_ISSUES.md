@@ -1655,6 +1655,81 @@ photo shown by its file name, a chip repeating its phrase, months said twice. **
 
 **Fix:** see DECISIONS 2026-12-15 (parser). **Test:** `test:parser` B7 (0 of 5 kept before).
 
+## L-100 Memories counted wrongly in small ways; a compound listed in pieces — **FIXED 2026-12-16**
+
+Found by the independent review and by 47 odd chats (`test:memstress`): a phrase frame summed its
+members, so a message saying two counted twice ("still thinking about" 500 for 300 messages);
+"who says what" took the same message away twice; 红糖 was listed although it was only ever said
+in 红糖姜茶 (small chats); "mei shi" joined "shiok" as an abbreviation; one message ending in
+"…just left" from a rare speaker was still a grey line. **Test:** memcore M25, memstress S6 / S10,
+parser B7b.
+
+## L-101 Broken exports: "not a chat", or a frozen page — **FIXED 2026-12-16**
+
+GBK / Big5 Android exports and files with one stray NUL were refused; CR-only line ends gave 1
+message of 301; a zip bomb froze the page 5 s; one flipped digit in a year (202 … 3023 AD) froze
+Days 7.4 s and kept the engine busy 156 s. **Fix:** strict legacy decoding after UTF-8 / UTF-16
+fail, a cap on what a zip entry may unpack, time bins that widen, silent years as one line.
+**Test:** `test:fuzz` (71 seeded cases).
+
+## L-102 Hostile browsers: numbers in another script, a skipped day, "reading 0 %" for ever — **FIXED 2026-12-16**
+
+An Arabic or German browser wrote "٣٬٧٩٧" / "3.797" inside English and Chinese text; in Samoa a
+message of 30 Dec 2011 (a day that did not exist there) moved to the 31st; a Worker that never
+answers left Memories waiting. **Fix:** `uiLocale()` for every number and date without a locale;
+days from the typed date parts; the Worker says "alive" within 10 s or the page runs the engine
+itself. **Test:** `test:env` (82).
+
+## L-103 The message being read moved when the chat changed width or a finger scrolled — **FIXED 2026-12-16**
+
+This day opened beside the chat, F, a window resize or a turned phone moved the reader by up to
+7,914 px; on a phone a photo taking its size above the screen jumped 100–300 px under the finger.
+**Fix:** `markReaderPlace` / `restoreReaderPlace` in the chat's ResizeObserver; size changes wait
+until the finger is up. **Test:** `test:steady` F6, F7.
+
+## L-104 "Reading your words… 0 %" for good after fast page switches; Bookmarks cut off on a phone — **FIXED 2026-12-22**
+
+Found by the chaos user (`test:chaos`): a second run of the same data stopped the first Worker,
+whose promise never settled. Now one job per data generation owns one Worker, and a stopped run
+answers at once (`_mcStopWorker`). Bookmarks' Export and Import sat past the right edge below
+700 px. **Test:** `test:chaos` REGRESSIONS, `test:phone` H8.
+
+## L-105 Labels: 刚才 as a month's word, 等下要开 as a word, 太热了了 as an expression, "i'll" — **FIXED 2026-12-22**
+
+**Fix:** one list of time words and replies (`WORD_LABEL_SRC`) that are never a month's word or a
+day's topic (they stay in "What you say most", with their counts); a repeated run with a grammar
+word inside is no word; heads in the case people type. **Test:** memcore M27, perf P5.
+
+## L-106 Memories pages froze the screen — **FIXED 2026-12-22** (numbers: DECISIONS 2026-12-22)
+
+Lai asked whether the speed could be better. The engine, opening the page and loading were
+healthy; the pages were not: Numbers cut every message's words twice and counted again on every
+open, Story was drawn twice, Days drew 19,000 nodes and made a new number formatter 9,000 times,
+the engine only started when a page asked for it, and the river's day model ran in one go just
+when the reader began to scroll. **Test:** `test:perf` (47, counted, not timed),
+`tests/e2e/mem-freeze.mjs` (paired times), `freezeMs` in the bench history.
+
+## L-107 A failed engine left "reading 0 %"; a language switch jumped to Numbers — **FIXED 2026-12-22**
+
+Both older than this work. Nothing read `_mc.errorGen`, so when the engine failed in the Worker
+and on the page, Our words waited for ever: now it says so and offers to try again. Switching
+the language with Memories open always drew Numbers, whatever page was open. **Test:** memories
+MR6, perf P7.
+
+## L-108 What the review of L-106 found: hidden, removed or old things still shown — **FIXED 2026-12-22**
+
+An independent review with its own reproductions; the 41 suites had passed.
+- *New with L-106, never released:* an engine that fails was started again for ever by Story and
+  People; Today's kept card showed a hidden word inside a topic or phrase, and a "said N more
+  times" from before a correction; an error while the day model is built came back as the old
+  model; the river took 20 s without `requestIdleCallback`; a damaged `today` in a backup broke
+  the Today page; the chat read before stayed in memory; old numbers looked current during a
+  recount (now dimmed, `aria-busy`).
+- *Older:* a person marked "not a real participant" stayed in the day model and the engine's
+  lists; of two quick corrections the first one's counts could stay (now `state.corrKey`, taken
+  when corrections are applied); the reasons on Our words stayed in the old language after a
+  switch. **Test:** perf P2, P9 (each failed before its fix).
+
 ## Retracted — do not redo without new evidence
 
 - urlCache LRU (stores strings, no leak) · Worker offload of analytics (cost >

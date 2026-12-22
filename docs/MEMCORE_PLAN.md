@@ -223,3 +223,43 @@ load 1012–1161 ms (was 1165–1334); Memories heap 59.5 → 71.2 MB; file 4.58
 **Left as found:** heads are lower case ("i'll", "coffee"); "chang" (a surname) can join
 "change"; a phrase frame can be ≤ 3 % low (417 for 427); a 123k all-Chinese chat takes about
 11–12 s in the Worker (it did before; +8 %); every chat here is synthetic or public text.
+
+## 9. Counting, labels and speed (2026-12-16 and 2026-12-22)
+
+**Counts (M25):** a phrase frame counts distinct messages (`_mcFrameMsgs`, one O(T) pass per
+frame, cached per raw build); "who says what" takes away only the shortest listed phrases that
+hold a word. **Odd chats:** compounds join from 3 times in every chat; the abbreviation rule never
+takes a whole pinyin syllable (`test:memstress`, 47 shapes).
+
+**Dictionary (M26):** unpacked in the Worker, and only for a chat with Han text.
+
+**Labels (M27):** `WORD_LABEL_SRC` (time words, replies) goes to the Worker as `input.labels` and
+serves the simple labels on the main thread too, so Today's card and the engine agree. Those words
+are never a month's word or a day's topic; in "What you say most" they keep their place and count.
+
+**One job (L-104):** a job owns its Worker; `_mcStopWorker` settles the promise of a stopped run.
+
+**Speed:** the engine was not the slow part (about 135k messages, 82k of them Chinese: 3.1 s in the
+Worker on an idle machine; the 11–12 s in §8 were measured on a busy one). The pages were; see
+DECISIONS 2026-12-22. The engine now starts once Today is drawn (`memWarm`), so its result is
+usually there when another page is opened.
+
+Longest freeze when a page opens, ms, before (`4ab3a8e`) → after (`4dc171d`); medians of 5 pairs
+taking turns, `tests/e2e/mem-freeze.mjs`; 0 = nothing of 50 ms or more:
+
+| | 25 years, computer | 25 years, CPU ÷ 4 | 123k, computer | 123k, CPU ÷ 4 |
+|---|---|---|---|---|
+| Numbers, right after Memories opens | 1,265 → 52 | 5,809 → 210 | 790 → 0 | 3,167 → 119 |
+| Numbers, first open | 547 → 0 | 2,633 → 192 | 370 → 0 | 1,479 → 98 |
+| Numbers, again | 592 → 0 | 3,202 → 224 | 355 → 0 | 1,692 → 65 |
+| Story, first open | 833 → 152 | 5,417 → 883 | 215 → 0 | 795 → 167 |
+| Story, again | 339 → 117 | 1,683 → 567 | 130 → 0 | 573 → 92 |
+| Days, first open | 319 → 0 | 1,893 → 228 | 0 → 0 | 173 → 119 |
+| Days, again | 279 → 0 | 1,825 → 155 | 0 → 0 | 123 → 82 |
+| Our words, first open | 0 → 0 | 180 → 209 | 0 → 0 | 59 → 57 |
+
+Numbers opened within a second of Memories still has to count (0.5–0.7 s on a computer, 2.6–3.8 s at
+÷ 4), but the page answers meanwhile. Heap after all pages: +0.3 MB (25 years); 123k +0.7 MB by
+medians, +3 MB by the paired median at full speed and −3.9 MB at ÷ 4, so it depends on when the
+browser cleans up. Left: Story of 25 years at ÷ 4 (0.88 s), mostly layout of its 300 months.
+

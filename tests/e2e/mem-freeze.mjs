@@ -31,7 +31,7 @@ export async function openFreezeChat(page, chat) {
   await loadFixture(page, dir, { timeout: 120000 });
 }
 
-/* Opens Memories and walks its pages. Two walks: Numbers at once (nothing prepared), then —
+/* Opens Memories and walks its pages. Two walks: Numbers right after Today was drawn (hardly anything prepared), then —
    with the engine ready — Days, Story, Our words and Numbers, each twice. */
 export async function memFreezes(page, rate = 1) {
   const cdp = await page.context().newCDPSession(page);

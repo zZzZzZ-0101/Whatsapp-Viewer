@@ -133,7 +133,7 @@ In plain words, when you drop an export:
    `.zip` is read with a built-in ZIP reader (ZIPs inside ZIPs up to 3 levels
    deep); nothing is unpacked yet. The chat is the `.txt` named like a chat
    (`_chat.txt`, `WhatsApp Chat with …`, `聊天…`), or else the largest `.txt`.
-2. **Reading the text.** UTF-8 and UTF-16 files are both understood. Each line
+2. **Reading the text.** UTF-8 and UTF-16 files are understood, and older Chinese encodings (GBK, Big5). Each line
    is recognised as iPhone (`[date, time] Name: text`) or Android
    (`date, time - Name: text`) format, with any date order, 12- or 24-hour
    clock, and Chinese time words (上午, 下午, 晚上…). Whether dates are written
@@ -1122,7 +1122,7 @@ appears.
 | Chat size | tested with 500,000 messages; 123,000 open in about 2–3 s |
 | Media in an export | WhatsApp includes files for about the last 10,000 messages |
 | ZIP | stored or deflated, ZIP64; ZIPs inside ZIPs up to 3 levels; no encrypted ZIPs |
-| Text files | UTF-8 or UTF-16, iPhone or Android format |
+| Text files | UTF-8, UTF-16, GBK or Big5, iPhone or Android format |
 | WhatsApp's wording | recognised in 104 languages |
 | The viewer's own language | English, Simplified Chinese |
 | Contact / group photo | up to 6 MB, stored as a small square |
@@ -1131,7 +1131,7 @@ appears.
 | Keepsake title / dedication | 120 / 1,000 characters |
 | Save chat as PDF | 2,000 messages per file; a longer chat is saved in parts |
 | Copy for AI | at most 2,000 messages or 200,000 characters at a time |
-| The viewer file itself | about 3.6 MB, of which 2.5 MB is the built-in emoji font |
+| The viewer file itself | about 6.7 MB, of which 2.5 MB is the built-in emoji font and 2.1 MB the Chinese dictionary |
 | Replies and reactions | matched up to 80 messages back |
 | Hidden periods | up to 200 |
 | Rows on screen at once | at most a few thousand (so the browser's Ctrl+F is redirected) |
