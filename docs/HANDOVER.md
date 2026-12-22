@@ -14,7 +14,7 @@ opened or changed by this session's wrap-up). Covers 2026-12-15 to 12-22. Agents
 then the `reviewer` agent twice. Lai: "谢谢 … 直接提取最常用的词", "把engine在各种Edge cases都要考虑一遍",
 "stress testing要想出各种千奇百怪的agents", then "/plan 重新检验，看看，性能有没有升级的可能性" (plan approved).
 
-**Done (LEGACY L-94 … L-110, DECISIONS 2026-12-15 / 16 / 22, MEMCORE_PLAN §8–9):**
+**Done (LEGACY L-94 … L-112, DECISIONS 2026-12-15 / 16 / 22, MEMCORE_PLAN §8–9):**
 - **Words (12-15):** every word listed with its full count; jieba's dictionary built in (whole
   words: 好久不见, 红糖姜茶, 你在干嘛); an inflection veto (good ≠ god); planted-answer checks for
   who-says-what, chapters, bursts, topics (memcore M20–M25).
@@ -41,13 +41,16 @@ then the `reviewer` agent twice. Lai: "谢谢 … 直接提取最常用的词", 
 again 3,202 → 224, Story 5,417 → 883, Days 1,893 → 228; 123k on a computer: Numbers 370 → 0, Story
 215 → 0 (all rows: MEMCORE_PLAN §9). Loading 123k with media: no change (14 pairs, −0.3 %). Memory
 held after all pages, 123k: 39.4–39.6 MB before and after. Pages compared word for word with the
-old version on 7 chats: identical. Gates, on `54d79c2`: all 41 suites and the five timing ones
-alone (perf 52, scrub 42, steady 14, glitch 47, chaos 9); on the final build again memcore 83,
-memstress 37, env 82, perf 52, memories 63, story 15, copies 65, upgrades 20, steady 17, check, lint.
+old version on 7 chats: identical. Gates, all on the final build (`a6a2e77`): 41 suites in lanes, then
+alone perf 52, scrub 42, steady 25, glitch 47, chaos 9; check, lint; CI green in all nine jobs,
+Firefox and WebKit included. `test:a11y` failed once in the lanes: it read the manual's button while
+the manual was still fading in; it now waits for that, and passes.
 Bench: load 1,839 ms with 7,457 media files (older lines had none: do not compare).
 `test:stress`: 300 of 500 operations without a failure, then the container restarted; to be repeated.
 
 **Not verified / for Lai:**
+- **L-112, Lai decides:** in Light and Bright without a skin the grey text of the manual and Settings is
+  too pale (3.3 and 3.9 : 1; 4.5 asked), on `main` too. Proposal: nearly opaque panels, as in Clean.
 - Real chats: everything here is synthetic or public text. The side-by-side with the old app is
   still the most useful check.
 - Firefox and WebKit are not installed here; CI runs a small set in them (search, zip, smoke,
