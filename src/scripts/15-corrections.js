@@ -42,18 +42,27 @@ function cyrb53(str, seed = 0) {
   h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
-function assignFingerprints(messages) {
+/* In slices of 100 ms, so the progress bar goes on moving (0.35 s in one go at 500k). */
+async function assignFingerprints(messages) {
   const fps = new Float64Array(messages.length);
-  const seen = new Map();                       // hash → times seen
+  // hash → times seen: a table in two typed arrays, half full at most (2026-12-22: a Map of
+  // 500k numbers took as long as the hashing). A slot with count 0 is free.
+  let size = 1024;
+  while (size < messages.length * 2) size *= 2;
+  const mask = size - 1, key = new Float64Array(size), times = new Uint32Array(size);
+  let t0 = performance.now();
   for (let i = 0; i < messages.length; i++) {
+    if ((i & 8191) === 8191 && performance.now() - t0 >= 100) { await yieldToUI(); t0 = performance.now(); }
     const m = messages[i];
     // Direction marks don't count: the text keeps the ones people typed
     // (2026-10-15), and every fingerprint stays what it was before — so
     // bookmarks and corrections saved earlier still find their message.
     const body = (m.raw != null ? m.raw : (m.text || '')).replace(/[\u200E\u200F\u202A-\u202E]/g, '');
     const h = cyrb53(`${m.date}\u0001${m.time}\u0001${m.sender || m.actor || m._wasSender || ''}\u0001${body}\u0001${m.attachment || ''}`);
-    const n = seen.get(h) || 0;
-    seen.set(h, n + 1);
+    let slot = (h >>> 0) & mask;                // the hash's low 32 bits are well mixed
+    while (times[slot] && key[slot] !== h) slot = (slot + 1) & mask;
+    const n = times[slot]++;
+    key[slot] = h;
     fps[i] = n ? cyrb53(h.toString(36) + '#' + n) : h;
   }
   return fps;
@@ -265,6 +274,25 @@ function applyCorrections() {
     if (q && m.quotedSender !== who) { _touch(i); m.quotedSender = who; }
   }
   deriveChatModel();
+  state.corrKey = _corrKey();
+}
+/* The corrections that change what is counted, as a short key: all but the words hidden with
+   ✕, and the people who are "not a real participant" (kept beside the corrections). Taken
+   when they are applied, not when they are saved: a second correction saved while the first
+   was being taken in gave the first one's counts its own key, and they stayed (2026-12-22).
+   Read as they will be read when the chat is opened again (same fields, same order), so a
+   key kept with the chat still fits then. O(corrections). */
+function _corrKey() {
+  const raw = corrStore(false), c = raw && sanitizeCorrections(raw, () => {}), rest = {};
+  if (c) for (const k of Object.keys(c)) {
+    const v = c[k];
+    if (k === 'words' || k === 'v' || (v && typeof v === 'object' && !Object.keys(v).length)) continue;
+    rest[k] = v;
+  }
+  const removed = (state.chatMeta && state.chatMeta.removedSenders) || [];
+  if (removed.length) rest.removed = removed;
+  const s = JSON.stringify(rest);
+  return `${s.length}|${cyrb53(s)}`;
 }
 
 /* Participants, "me", business and counts from the (corrected) messages. */

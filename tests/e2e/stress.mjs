@@ -15,7 +15,7 @@
      search    type a query, press Enter several times (next match), maybe
                click a result card in the side panel, maybe clear
      date      pick a random date in the date picker
-     memories  open Memories → Days → click a day → "Back to Memories"
+     memories  open Memories → Days → click a day → "Open this day" → "Back to Memories"
                → close → drag at once;  or Today → a Rewind card → drag
      gallery   open the media gallery → a photo → Esc → Esc → drag
      panel     bookmarks panel open/close, settings open/close
@@ -58,15 +58,37 @@ await page.evaluate(() => { const b = document.querySelector('.who-note .who-btn
 
 /* Freeze monitor: heartbeat gaps + long tasks, inside the page. */
 await page.evaluate(() => {
-  const m = window.__stress = { maxGap: 0, gapAt: '', long: 0, longMax: 0, longOver500: 0, last: performance.now(), label: '' };
-  setInterval(() => { const now = performance.now(), g = now - m.last; if (g > m.maxGap) { m.maxGap = g; m.gapAt = m.label; } m.last = now; }, 50);
+  const m = window.__stress = { maxGap: 0, gapAt: '', long: 0, longMax: 0, longOver500: 0, last: performance.now(), label: '', ours: false, from: 0 };
+  setInterval(() => { const now = performance.now(), g = m.ours ? 0 : now - m.last; if (g > m.maxGap) { m.maxGap = g; m.gapAt = m.label; } m.last = now; }, 50);
   try {
-    new PerformanceObserver(l => { for (const e of l.getEntries()) { m.long++; if (e.duration > m.longMax) m.longMax = e.duration; if (e.duration > 500) m.longOver500++; } })
+    new PerformanceObserver(l => { for (const e of l.getEntries()) { if (e.startTime < m.from) continue; m.long++; if (e.duration > m.longMax) m.longMax = e.duration; if (e.duration > 500) m.longOver500++; } })
       .observe({ type: 'longtask', buffered: false });
   } catch (_) { /* no long-task API */ }
 });
-const heap = () => page.evaluate(() => { try { if (window.gc) gc(); } catch (_) {} return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; });
+/* What is really held: a full collection through the browser, twice. The page's own gc() left up to
+   110 MB of garbage in the number (2026-12-22: 234 "MB" for 123 held), and where that number started
+   depended on how far the idle work had come, so X8 failed or passed by chance at the same product.
+   Everything that is built once and kept (Memories, the search index) is opened before the start,
+   so from there on only a leak can make it grow. The heartbeat rests during a collection: that
+   stall is ours, not the viewer's. */
+const cdp = await page.context().newCDPSession(page);
+const heap = async () => {
+  await page.evaluate(() => { window.__stress.ours = true; });
+  for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+  const mb = (await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576;
+  await page.evaluate(() => new Promise(done => setTimeout(() => { window.__stress.last = performance.now(); window.__stress.ours = false; done(); }, 60)));
+  return mb;
+};
+for (const p of ['today', 'numbers', 'story', 'words', 'days', 'collections', 'keepsake']) {
+  await page.evaluate(p => openAnalytics(p), p);
+  await page.waitForFunction(p => document.getElementById('an-body').dataset.page === p && !document.getElementById('mem-progress'), p, { timeout: 60000 });
+  await page.waitForTimeout(p === 'today' ? 6000 : 500);
+}
+await page.keyboard.press('Escape');
+await page.fill('#search-input', 'needle42'); await page.waitForTimeout(2500); await page.fill('#search-input', '');
+await settle(page, 1000);
 const heap0 = await heap();
+await page.evaluate(() => { const m = window.__stress; m.maxGap = 0; m.long = m.longMax = m.longOver500 = 0; m.from = performance.now(); });   // stalls are counted from here
 
 const ROW_CAP = 5500;
 const answer = async (ms = 5000) => {
@@ -123,8 +145,11 @@ async function memories() {
   if (rnd() < 0.5) {
     await page.click('[data-mem-page="days"]');
     await page.waitForSelector('.mem-cal-svg', { timeout: 30000 });
-    const cells = await page.$$('rect[data-mem-day]');
+    // A day opens beside the calendar first, then in the chat (since 2026-12-04; this looked for the
+    // old cells until 2026-12-22 and never got as far as the chat).
+    const cells = await page.$$('rect[data-mem-peek]');
     await cells[Math.floor(rnd() * cells.length)].click();
+    await page.click('#mem-peek [data-mem-day]');
   } else {
     await page.click('[data-mem-page="today"]');
     await page.waitForSelector('.an-rewind-card', { timeout: 30000 });
@@ -176,12 +201,14 @@ const chooseOp = () => { let r = rnd() * total; for (const o of OPS_LIST) { if (
 
 let worstAnswer = 0, stuck = 0, frozen = 0, badInv = 0, blank = 0, maxRows = 0, firstFail = '';
 const counts = {};
-const fail = s => { if (!firstFail) firstFail = s; };
+const fail = s => { if (!firstFail) firstFail = s; console.log('  ! ' + s); };      // said at once: a run that is cut short must not look clean
+const heaps = [];
 for (let k = 0; k < OPS; k++) {
   const [name, fn] = chooseOp();
   counts[name] = (counts[name] || 0) + 1;
   await label(`#${k} ${name}`);
   try { await fn(); } catch (e) { fail(`#${k} ${name} threw: ${String(e.message || e).slice(0, 160)}`); errors.push(`op ${name}: ${e.message}`); await closeAll().catch(() => {}); }
+  if (k % 25 === 24) heaps.push(Math.round(await heap()));
   const a = await answer();
   if (a < 0) { frozen++; fail(`#${k} ${name}: page did not answer within 5 s`); continue; }
   worstAnswer = Math.max(worstAnswer, a);
@@ -212,7 +239,7 @@ const heap1 = await heap();
 
 console.log(`  ops: ${JSON.stringify(counts)}`);
 console.log(`  longest main-thread stall ${Math.round(mon.maxGap)} ms (at ${mon.gapAt}); long tasks ${mon.long}, longest ${Math.round(mon.longMax)} ms, >500 ms: ${mon.longOver500}`);
-console.log(`  slowest answer ${worstAnswer} ms; max rows in DOM ${maxRows}; heap ${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB`);
+console.log(`  slowest answer ${worstAnswer} ms; max rows in DOM ${maxRows}; heap ${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB; every 25 operations: ${heaps.join(' ')}`);
 check(`X1 ${OPS} operations: the page always answered (no freeze)`, frozen === 0, firstFail);
 check('X2 the DOM queue always drained (nothing stuck)', stuck === 0, firstFail);
 check('X3 render-window invariant after every checked step', badInv === 0, firstFail);
@@ -220,7 +247,7 @@ check('X4 the chat was never left blank', blank === 0, firstFail);
 check('X5 no main-thread stall over 2.5 s', mon.maxGap < 2500, `${Math.round(mon.maxGap)} ms at ${mon.gapAt}`);
 check('X6 the newest message is reachable at the end', wEnd.end === wEnd.total && wEnd.visible > 0, `end=${wEnd.end}/${wEnd.total} visible=${wEnd.visible}`);
 check('X7 the oldest message is reachable at the end', wStart.start === 0 && wStart.visible > 0, `start=${wStart.start} visible=${wStart.visible}`);
-check('X8 no memory leak (heap grew < 80 MB)', heap1 - heap0 < 80, `${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB`);
+check('X8 no memory leak (held after a full collection, everything opened once before: grew < 25 MB)', heap1 - heap0 < 25, `${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB`);
 check('X9 no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 check('X10 zero network requests', net.length === 0, net.slice(0, 3).join(', '));
 await browser.close();

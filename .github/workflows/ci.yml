@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
-# The suites run in four parallel shards (~30 min one after another → ~10).
+# The suites run in five parallel shards (~30 min one after another → ~10).
 # `verify` is the one check to look at (and the one to require): it is green
 # only when the static job and every shard are. tests/ci-suites.mjs fails if a
 # suite in `npm test` is in no shard, so a new suite is never silently skipped.
@@ -41,6 +41,10 @@ jobs:
             run: combine memories memcore spacing zip media phone steady story extremes
           - shard: 4
             run: audit library river copies torture appearance truth ai cache newer features walk fidelity archive review search upgrades injection
+          # Odd chats, hostile browsers, broken files, a restless reader (2026-12-16) and
+          # Memories without freezing (2026-12-22).
+          - shard: 5
+            run: perf memstress env fuzz chaos
     name: suites (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v5

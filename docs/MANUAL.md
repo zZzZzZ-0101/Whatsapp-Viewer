@@ -86,7 +86,10 @@ with one click, the viewer keeps the chat's text — the export's `.txt` file,
 exactly as it is, **never its photos, videos or files** — in a separate place
 on this device. It is **never in a backup** and never sent anywhere. Removing
 the chat from the list (✕) removes its text too; what you saved (names,
-bookmarks, notes) stays. Settings → Your data shows how many chats are kept
+bookmarks, notes) stays. With the text it keeps a count of how many messages
+hold each of the chat's words and phrases (no messages, a few hundred KB at
+most): **Our words** compares a chat with your other kept chats through these
+counts, and they go with the text (✕). Settings → Your data shows how many chats are kept
 and has **Keep chat text on this device** (on by default; turned off, new
 chats are not kept and the list asks for their export again).
 
@@ -130,7 +133,7 @@ In plain words, when you drop an export:
    `.zip` is read with a built-in ZIP reader (ZIPs inside ZIPs up to 3 levels
    deep); nothing is unpacked yet. The chat is the `.txt` named like a chat
    (`_chat.txt`, `WhatsApp Chat with …`, `聊天…`), or else the largest `.txt`.
-2. **Reading the text.** UTF-8 and UTF-16 files are both understood. Each line
+2. **Reading the text.** UTF-8 and UTF-16 files are understood, and older Chinese encodings (GBK, Big5). Each line
    is recognised as iPhone (`[date, time] Name: text`) or Android
    (`date, time - Name: text`) format, with any date order, 12- or 24-hour
    clock, and Chinese time words (上午, 下午, 晚上…). Whether dates are written
@@ -633,8 +636,11 @@ anywhere else on the card goes to the message.
   emoji, the busiest day, the longest run of days in a row, **the way you
   talk** (night owls, early birds, quick repliers, storytellers… — each with
   the number that earned it), the day that mattered most, **you two** (who
-  starts conversations, who replies faster, who writes longer; a tie says
-  "Even"), photos, the year beside the one before, the last message, and
+  starts conversations, who replies faster, who writes longer; a tie — or
+  less than 5 % between you — says "Even"), photos, the year beside the one
+  before (per day when the chat covers only part of either year — it began
+  in October, or the year is not over — and it says which year is short),
+  the last message, and
   the whole year **on one page** — **Save picture** makes a 1080 × 1350
   image of it on your device. The year wears your theme — its background,
   its cards, your accent where Memories uses it — with your panda or pig and
@@ -648,8 +654,15 @@ anywhere else on the card goes to the message.
 - **Our words** — phrases that keep coming back (ranked against everyday
   English and Chinese so your own phrases and nicknames rise above generic
   small talk), the words of each year, and what each person says more than
-  anyone. Each phrase explains why it is listed (e.g. how much more often you
-  say it than everyday speech, across how many months). In bilingual chats,
+  anyone. Everyday language is known word by word, not phrase by phrase, so
+  when your other chats are kept on this device (with other people, about a
+  thousand messages in all), the phrases are also compared with those: what
+  you say everywhere ("on my way", 我先走了) is left out, and a line under the
+  list says how many chats it was compared with. Each phrase explains why it is
+  listed, and only with what was counted: "hardly ever in your other chats",
+  "3.2× more than in your other chats", who says it most; a word "4.5× more
+  than everyday English" (never above 100× — past that, "over 100×"), or "not
+  among the 5,000 commonest English words". In bilingual chats,
   **All / 中文 / English** pills let you read both languages balanced together
   or one at a time. Worked out off the main thread on your device. Click one
   to search for it; **✕** removes it immediately from every Memories view.
@@ -671,9 +684,17 @@ anywhere else on the card goes to the message.
   **What you say most** shares the same offline engine (**MemCore**) as Our
   words, Chapters, Story, Today, and Year in review — for the whole chat or
   each of the three people who wrote most, with **All / 中文 / English** filter
-  pills when a chat uses both languages:
-  - **Words** — without the little words learnt from the chat itself (both
-    English and Chinese); spellings and abbreviations the chat uses
+  pills when a chat uses both languages. Every list here is in **count
+  order** — the number of messages that say it (said five times in one
+  message, it counts once) — with Chinese and English together in one list,
+  the way you said them; the **中文 / English** pills only leave the other
+  language out:
+  - **Words** — without grammar words (the, and, you, 我们, 这个, 但是 … — a
+    short list written out in the engine, not guessed), laughs, numbers,
+    single letters or single Chinese characters; words of three and four
+    characters stay whole (马拉松, 红糖姜茶), and the forms of an English word
+    are one word, shown the way you said it most ("finished" for finished ·
+    finish · finishing); spellings and abbreviations the chat uses
     interchangeably ("tmr / tmrw / tomorrow", "soooo / so", "tapau / dabao",
     "謝謝 / 谢谢") are merged into one entry with **≠ Not the same word** to
     split any pair back apart.
@@ -1101,7 +1122,7 @@ appears.
 | Chat size | tested with 500,000 messages; 123,000 open in about 2–3 s |
 | Media in an export | WhatsApp includes files for about the last 10,000 messages |
 | ZIP | stored or deflated, ZIP64; ZIPs inside ZIPs up to 3 levels; no encrypted ZIPs |
-| Text files | UTF-8 or UTF-16, iPhone or Android format |
+| Text files | UTF-8, UTF-16, GBK or Big5, iPhone or Android format |
 | WhatsApp's wording | recognised in 104 languages |
 | The viewer's own language | English, Simplified Chinese |
 | Contact / group photo | up to 6 MB, stored as a small square |
@@ -1110,7 +1131,7 @@ appears.
 | Keepsake title / dedication | 120 / 1,000 characters |
 | Save chat as PDF | 2,000 messages per file; a longer chat is saved in parts |
 | Copy for AI | at most 2,000 messages or 200,000 characters at a time |
-| The viewer file itself | about 3.6 MB, of which 2.5 MB is the built-in emoji font |
+| The viewer file itself | about 6.7 MB, of which 2.5 MB is the built-in emoji font and 2.1 MB the Chinese dictionary |
 | Replies and reactions | matched up to 80 messages back |
 | Hidden periods | up to 200 |
 | Rows on screen at once | at most a few thousand (so the browser's Ctrl+F is redirected) |

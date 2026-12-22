@@ -514,9 +514,12 @@ await z.browser.close();
   await v.page.waitForSelector('#copies-modal.open .cp-card');
   const openMs = Date.now() - t1;
   const first = await v.page.evaluate(() => ({ cards: document.querySelectorAll('#cp-list .cp-card').length, more: !!document.querySelector('#cp-list .cp-more'), all: $('cp-filters').textContent }));
-  await v.page.click('#cp-list .cp-more');
-  const after = await v.page.evaluate(() => document.querySelectorAll('#cp-list .cp-card').length);
-  check('P13 the panel draws 40 cards at a time, opens fast, and says how many there are', first.cards === 40 && first.more && after === 80 && first.all.includes('2,500') && openMs < 3000, JSON.stringify({ ...first, after, openMs }));
+  // The button, pressed where it is: a real click scrolls to it first, and coming near it loads
+  // the next 40 by itself (that is the second number), so on a slow machine both happened.
+  const after = await v.page.evaluate(() => { document.querySelector('#cp-list .cp-more').click(); return document.querySelectorAll('#cp-list .cp-card').length; });
+  await v.page.evaluate(() => { const l = document.querySelector('#cp-list'); l.scrollTop = l.scrollHeight; });
+  const near = await v.page.waitForFunction(() => { const n = document.querySelectorAll('#cp-list .cp-card').length; return n > 80 ? n : 0; }, null, { timeout: 15000 }).then(h => h.jsonValue(), () => 0);
+  check('P13 the panel draws 40 cards at a time, opens fast, and says how many there are', first.cards === 40 && first.more && after === 80 && near === 120 && first.all.includes('2,500') && openMs < 3000, JSON.stringify({ ...first, after, near, openMs }));
   await v.page.selectOption('#cp-sort', 'newest');
   const newestFirst = await v.page.evaluate(() => { const c = document.querySelector('#cp-list .cp-card .copy-thumb'); return c && c.dataset.copyName; });
   check('P13 "newest first" puts the last photo first', !!newestFirst && newestFirst.startsWith(String(PAIRS * 2 - 1).padStart(8, '0')) || newestFirst.startsWith(String(PAIRS * 2).padStart(8, '0')), newestFirst);

@@ -26,8 +26,10 @@ function _riverPct(idx) {
 }
 function scheduleRiver() {
   const gen = state.loadGen;
-  const run = () => { if (gen === state.loadGen) buildRiver(); };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 300);
+  const later = wait => { if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, wait || 0); };
+  // The day model first, in slices of 8 ms, then the bars.
+  const run = () => { if (gen !== state.loadGen) return; if (state.messages.length && state.scrub && !memModelStep(8)) later(); else buildRiver(); };
+  later(300);
 }
 function buildRiver() {
   const host = $('tl-river');
@@ -525,7 +527,7 @@ function dayRender(force) {
   // This chat: its numbers and Contact / Group info.
   const s = sec(t(isGroupChat() ? 'day.groupInfo' : 'day.contactInfo'));
   const days = new Set(); for (let j = 0; j < model.D; j++) if (model.said[j]) days.add(j);
-  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), t('day.days', { n: days.size.toLocaleString() }), t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
+  s.appendChild(E('div', 'day-stats', [memNMsgs(state.saidCount), days.size === 1 ? t('day.day1') : t('day.days', { n: days.size.toLocaleString() }), state.mediaCount === 1 ? t('day.media1') : t('day.media', { n: (state.mediaCount || 0).toLocaleString() })].join(' · ')));
   const info = E('button', 'pm-btn day-info-btn', t(isGroupChat() ? 'day.openGroup' : 'day.openContact'));
   info.type = 'button';
   info.addEventListener('click', () => openProfileModal());

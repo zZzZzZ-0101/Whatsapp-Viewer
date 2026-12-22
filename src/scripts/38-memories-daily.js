@@ -33,6 +33,33 @@ const DAILY_LENSES = ['otd', 'week', 'kept', 'burst', 'first', 'photo', 'said', 
 const _DAILY_W = { otd: 4, week: 2, kept: 6, burst: 2, first: 1, photo: 2, said: 2, quiet: 2, reunion: 3, lunar: 3, anniv: 40 };
 const _DAILY_ICON = { otd: 'calendar', week: 'calendar', kept: 'heart', burst: 'sparkle', first: 'star', photo: 'camera', said: 'words', quiet: 'chat', reunion: 'chat', lunar: 'calendar', anniv: 'star' };
 function _dailyKey(i) { return 'f' + state.fps[i].toString(36); }
+/* The message a key stands for, if it may still be shown, else -1. O(N). */
+function _dailyIdx(model, key) {
+  const fp = parseInt(String(key).slice(1), 36);
+  for (let i = 0; i < model.N; i++) if (state.fps[i] === fp) return _memKeptMsg(model, i) && _memSaid(state.messages[i]) && !state.messages[i].isDeleted ? i : -1;
+  return -1;
+}
+/* A busy or an ordinary day's five lines and its topics: chosen once a day. The engine picks
+   better ones when it is ready (salientMoments), but a card that changes while it is being
+   read is worse (2026-12-22: the engine now starts when Memories opens). Kept in the
+   chat's own record beside today's pick; what is hidden since is left out. */
+function _dailyDay(model, p) {
+  const meta = state.chatMeta, cur = meta && meta.story && meta.story.today;
+  const mine = cur && typeof cur === 'object' && cur.day === _memToday() && cur.key === p.key ? cur : null;
+  const pool = memDayItems(model, p.day, 30), hid = hiddenTextTest(hiddenWords(), _mc.raw);
+  if (mine && Array.isArray(mine.lines)) {
+    const items = pool.filter(i => mine.lines.includes(_dailyKey(i)));
+    if (items.length) return { items, topics: (mine.topics || []).filter(x => !hid.anyWord(x)) };
+  }
+  const mc = memCoreReady();
+  const items = pool.length <= 5 ? pool : mc ? mc.salientMoments(pool, 5).sort((a, b) => a - b) : memDayItems(model, p.day, 5);
+  const topics = p.lens === 'burst' && p.burst.topics ? p.burst.topics.slice() : [];
+  if (mine) {
+    meta.story = { ...meta.story, today: { ...mine, lines: items.map(_dailyKey), topics } };
+    dbUpdate(meta.chatId, rec => { rec.story = meta.story; });
+  }
+  return { items, topics };
+}
 /* Is a kept moment due today? About 1 week, 1 month, 3 months, then each
    year after it was kept (windows of a few days, so a reader who skips a
    day still meets it). */
@@ -152,14 +179,29 @@ function memDailyPick(model, another) {
   const C = memDailyCandidates(model, now);
   const meta = state.chatMeta, st = (meta && meta.story) || {};
   const cur = st.today && typeof st.today === 'object' ? st.today : null;
+  const save = story => { if (meta) { meta.story = story; dbUpdate(meta.chatId, rec => { rec.story = story; }); } };
+  const saidAs = r => ({ at: _dailyKey(r.idx), since: r.since, ck: state.corrKey });
   const resolve = (lens, cand) => {
-    if (lens === 'said') { const r = _memFirstSaid(model, cand.phrase); return r ? { ...cand, ...r } : null; }
+    if (lens === 'said') {
+      // The first use and the count as the card first gave them today, wherever they came
+      // from — until a correction changes what is counted.
+      const kept = cur && cur.day === today && cur.key === cand.key && cur.at && cur.ck === state.corrKey ? _dailyIdx(model, cur.at) : -1;
+      if (kept >= 0) return { ...cand, idx: kept, day: model.msgDay[kept], since: cur.since || 0 };
+      const r = _memFirstSaid(model, cand.phrase);
+      return r ? { ...cand, ...r } : null;
+    }
     if (lens === 'quiet' && !_memTwoVoices(model, cand.day)) return null;
     return cand;
   };
   if (cur && cur.day === today && !another && C[cur.lens]) {
-    const c = C[cur.lens].find(x => x.key === cur.key);
+    let c = C[cur.lens].find(x => x.key === cur.key);
+    // Today's phrase stays today's while the engine is still reading (its list is not there yet).
+    if (!c && cur.lens === 'said' && !memWordsReady() && typeof cur.key === 'string') {
+      const phrase = cur.key.slice(2);
+      if (phrase && !hiddenTextTest(hiddenWords(), _mc.raw).anyWord(phrase)) c = { key: cur.key, phrase };
+    }
     const r = c && resolve(cur.lens, c);
+    if (r && cur.lens === 'said' && cur.ck !== state.corrKey) save({ ...st, today: { ...cur, ...saidAs(r) } });
     if (r) return { lens: cur.lens, ...r };
   }
   // What was on show before (yesterday's, or the one put aside) is the most
@@ -195,10 +237,7 @@ function memDailyPick(model, another) {
     tried.add(lens + best.key);
     const res = resolve(lens, best);
     if (!res) continue;
-    if (meta) {
-      meta.story = { ...(meta.story || {}), seen, today: { day: today, lens, key: best.key, n } };
-      dbUpdate(meta.chatId, rec => { rec.story = meta.story; });
-    }
+    save({ ...st, seen, today: { day: today, lens, key: best.key, n, ...(lens === 'said' ? saidAs(res) : {}) } });
     return { lens, ...res };
   }
   return null;
@@ -233,18 +272,9 @@ function memDailyCard() {
   const p = memDailyPick(model, false);
   if (!p) return '';
   const dayLens = p.lens === 'otd' || p.lens === 'week' || p.lens === 'burst' || p.lens === 'quiet' || p.lens === 'lunar';
-  let items;
-  if (dayLens) {
-    const mc = (p.lens === 'burst' || p.lens === 'quiet') && typeof memCoreReady === 'function' ? memCoreReady() : null;
-    if (mc && typeof mc.salientMoments === 'function') {
-      const pool = memDayItems(model, p.day, 30);
-      items = pool.length > 5 ? mc.salientMoments(pool, 5).sort((a, b) => a - b) : pool;
-    } else {
-      items = memDayItems(model, p.day, 5);
-    }
-  } else {
-    items = memAround(model, p.idx, 1, 3);
-  }
+  let items, topics = [];
+  if (p.lens === 'burst' || p.lens === 'quiet') ({ items, topics } = _dailyDay(model, p));
+  else items = dayLens ? memDayItems(model, p.day, 5) : memAround(model, p.idx, 1, 3);
   const k = p.day - model.d0;
   let sub = memDayLabel(p.day, true);
   if (dayLens && k >= 0 && k < model.D) sub += ' · ' + memNMsgs(model.said[k]);
@@ -253,7 +283,7 @@ function memDailyCard() {
   let h = `<section class="an-card mem-daily" data-lens="${p.lens}" aria-labelledby="mem-daily-eye">${hide}` +
     `<div class="mem-daily-eye" id="mem-daily-eye">${icon(_DAILY_ICON[p.lens])} <b>${_ME(memDailyEyebrow(p, model))}</b></div>` +
     `<div class="mem-dim">${_ME(sub)}</div>`;
-  if (p.lens === 'burst' && p.burst.topics && p.burst.topics.length) h += `<div class="mem-daily-x">${_ME(p.burst.topics.join(' · '))}</div>`;
+  if (topics.length) h += `<div class="mem-daily-x">${_ME(topics.join(' · '))}</div>`;
   h += '<div class="mem-bubbles">' + items.map(i => memBubble(i)).join('') + '</div>';
   if (p.lens === 'said' && p.since > 0) h += `<div class="mem-daily-x">${_ME(t('mem.daily.saidSince', { n: p.since.toLocaleString() }))}</div>`;
   if (p.lens === 'quiet') h += `<div class="mem-daily-x">${_ME(t('mem.daily.quietSub'))}</div>`;

@@ -6,7 +6,8 @@
    Records: time to first chat paint (loadMs = app time from the viewer's
    'wa:load' User Timing measure; wallMs = harness wall time), JS heap after load, how
    many message rows exist in memory vs in the DOM, search
-   latency, a far scrubber jump, and analytics open time — and,
+   latency, a far scrubber jump, analytics open time, how long the
+   screen freezes when a Memories page opens — and,
    since Phase 1, the same export opened as a .zip (built-in reader:
    load time, heap, and how many entries were extracted at load).
 
@@ -20,6 +21,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { openViewer, loadFixture, loadZip, settle, dragSlider, windowState } from './harness.mjs';
 import { zipDir } from '../zip-writer.mjs';
+import { memFreezes, openFreezeChat } from './mem-freeze.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const N = arg('messages', '123000'), M = arg('media', '12000'), label = arg('label', 'unlabelled');
@@ -81,6 +83,16 @@ if (!fs.existsSync(zipPath)) fs.writeFileSync(zipPath, zipDir(dir, { prefix: 'Wh
   r.zipHeapMB = await zp.evaluate(() => { try { if (window.gc) gc(); } catch (_) {} return performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null; });
   r.zipExtractedAtLoad = await zp.evaluate(() => zipStats.extracted);
   await zb.close();
+}
+// The longest time the screen stands still when a Memories page opens, first and again,
+// at full speed and at a phone's (CPU ÷ 4); this chat and 25 years (2026-12-22).
+if (N === '123000') for (const chat of ['123k', '25y']) for (const rate of [1, 4]) {
+  const { browser: fb, page: fp } = await openViewer();
+  await openFreezeChat(fp, chat);
+  const f = await memFreezes(fp, rate);
+  delete f.heapMB;
+  (r.freezeMs = r.freezeMs || {})[`${chat}/${rate}x`] = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.max]));
+  await fb.close();
 }
 console.log(JSON.stringify(r, null, 2));
 fs.appendFileSync('tests/bench-history.jsonl', JSON.stringify(r) + '\n');

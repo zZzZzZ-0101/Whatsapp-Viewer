@@ -93,6 +93,15 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
     check(`H6 ${tag} ${name} fits`, (await overflow()) <= 1, `${await overflow()} px too wide`);
     await close(); await page.waitForTimeout(300);
   }
+  // H8 (test:chaos, 2026-12-16): the Bookmarks header held its sort list, Export and
+  // Import in one row wider than a phone — Export / Import sat beyond the right edge.
+  if (await page.isVisible('#bookmarks-btn')) await page.click('#bookmarks-btn'); else await page.evaluate(() => openBookmarks());
+  await page.waitForTimeout(600);
+  const bmOff = await page.evaluate(() => [...document.querySelectorAll('#bookmarks .ov-header button, #bookmarks .ov-header select')]
+    .filter(e => e.offsetParent !== null).map(e => { const b = e.getBoundingClientRect(); return [e.id, Math.round(b.left), Math.round(b.right)]; })
+    .filter(([, l, r]) => l < 0 || r > document.documentElement.clientWidth));
+  check(`H8 ${tag} the Bookmarks header (close, sort, Export, Import) is all on screen`, bmOff.length === 0, JSON.stringify(bmOff));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.fill('#search-input', 'see you');
   await page.waitForTimeout(700);
   await shot('search');

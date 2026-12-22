@@ -93,6 +93,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   pictures can't show this — `test:steady` uses real shapes.
 - O(log n) on scroll-frame paths; yield to the UI every ~10k lines when parsing;
   heavy indexes (word index) in `requestIdleCallback`.
+- **Kept results** (anything cached to be fast) are keyed by `dataGen()` or `_mcBaseKey()`
+  (`state.corrKey`: the corrections the messages carry); text kept longer is checked again with
+  `hiddenTextTest`. What a reader hid or corrected must never come back (L-108).
 - A builder that throws must never silently abort navigation: errors inside a
   DOM op are bugs to surface, not swallow.
 
@@ -122,7 +125,9 @@ Author: Lai (signs `~ Lai`). Bilingual product: English + Simplified Chinese.
   `coverage-report.mjs` (which functions no test runs).
 - `tools/` — `lexicon/` (WhatsApp's own wording → embedded lexicon),
   `prior/` (EN + ZH word-frequency prior → MemCore's `@memprior`, `npm run
-  prior:embed`), `opencc/`, `screenshots.mjs` (README images from a synthetic chat).
+  prior:embed`), `zhdict/` (jieba's Chinese dictionary → `46-mem-zhdict.js`, `npm run
+  zhdict:embed`), `infl/` (AGID inflection veto → `@meminfl`, `npm run infl:embed`),
+  `opencc/`, `screenshots.mjs` (README images from a synthetic chat).
 - `.claude/` — skills (`/handover`, `/phase-gate`, `/whatsapp-format-watch`),
   the `reviewer` agent, hooks (session orientation, static check after edits).
 
@@ -154,11 +159,45 @@ npm run test:memedges # Memories at the edges (2026-12-04): 1 message, 1 day, on
                      #   findings (✕ without re-reading, long laughs, focus at a year's ends); X22 the
                      #   word model; X23 motion on (ghost, count-up, quiz kept, picture, theme circle)
                      #   and the year in the theme's own surfaces (≥ 4.5 : 1 light and dark) (~6 min)
-npm run test:memcore # MemCore gold-standard evaluation (M1–M14): ZH/EN signature phrases,
+npm run test:memcore # MemCore gold-standard evaluation (M1–M27): ZH/EN signature phrases,
                      #   zero junk, generic suppression, bilingual 70/30 balance, variant merging,
                      #   topic-aware chapters (±3d), determinism, <100 ms ✕ propagation; units and
                      #   numbers not words, a failed Worker's fallback, Chinese moments by meaning,
-                     #   the language pill on Our words only (--perf: 123k) (~1 min)
+                     #   the language pill on Our words only; typical moments (M15), topics on the
+                     #   engine's words (M16), "why" only what was measured (M17), everyday phrases
+                     #   the hand list lacks, with another kept chat (M3h), 25 years → ≥ 8 chapters
+                     #   (M18); what you say most on a chat with a known answer: count order, ZH + EN
+                     #   in one list, whole 3–4-character words, no 查了, forms as said most (M19);
+                     #   Lai's 31-sentence chat, every word with its exact count (M20); a natural
+                     #   ZH + EN chat with a known answer (M21); English as typed, good ≠ god (M22);
+                     #   planted who-says-what / chapters / bursts / topics (M23); whole words with
+                     #   the embedded dictionary, 你在干嘛 / 红糖姜茶 (M24); phrase frames count messages,
+                     #   who says what subtracts each message once (M25); the dictionary unpacked in
+                     #   the Worker, only for Chinese (M26); labels: no time word, no 等下要开, heads as
+                     #   typed (M27) (--perf: 123k) (~5 min)
+npm run test:perf    # Memories opens without freezing (2026-12-22): counted, not timed — Numbers counted
+                     #   once and kept, Story drawn once, Days / Story fill what is near, Today's card fixed
+                     #   for the day, counts = a plain re-computation, sliced jobs = the same result, nothing hidden /
+                     #   removed / from before a correction still shown (P9) (~2 min).
+                     #   Times: node tests/e2e/mem-freeze.mjs --a old.html --b new.html [--rate 4]
+npm run test:memstress # the Memories engine on 47 odd chats (2026-12-16): 1 → 100k messages (--full
+                     #   500k), 7 export formats, only media / notices, names that are words, renamed,
+                     #   40 people, a 100k-character message, 5,000 pastes, 繁 + 简, Cantonese, slang,
+                     #   pinyin, full-width, emoji, RTL, HTML-looking text, DST, 29 Feb, 25 years: runs,
+                     #   deterministic, count order, counts = the engine's own tokens, no notice / link /
+                     #   unit / grammar word / piece, whole characters, ~linear; renamed, said twice,
+                     #   one day hidden, other kept chats; every jump to a real message (~6 min)
+npm run test:env     # hostile conditions (2026-12-16): time zones across the date line (Apia's
+                     #   skipped day, +5:45), clock on 29 Feb / New Year / DST, 8 browser locales
+                     #   under en + zh (numbers in the interface's language), reduced motion, forced
+                     #   colours, 200 % zoom, 320 / 3840 px, 11 missing features (Worker silent,
+                     #   no IndexedDB, no Segmenter …), 6× CPU, two tabs, reload mid-build (~4 min)
+npm run test:chaos   # a restless reader (2026-12-16): seeded random clicks, keys, wheel, touch, resizes, new
+                     #   chats while Memories is built; 9 invariants after every burst; a failure is cut
+                     #   down to the fewest steps (--seed N, --long) (~5 min)
+npm run test:fuzz    # broken exports (2026-12-16): 71 seeded mutations (--long 103) — truncated,
+                     #   flipped bytes, GBK / Big5 / UTF-16 / NUL, CR-only lines, impossible and far
+                     #   years, a 5 MB line, zip bombs refused: no hang, no crash, a plain message (~3 min)
 npm run test:media   # real Chromium: every photo/file shown exactly as often as
                      #   the export lists it (iPhone, Android, combined)      (~2 min)
 npm run test:app     # the installable phone app: offline, Share → app, privacy (~1 min)
@@ -171,7 +210,9 @@ npm run test:glitch  # the timeline with the REAL mouse: fast zig-zag drags, wit
                      #   a search result, fast taps — thumb under the pointer, chat
                      #   keeping up, no twitch on release (--messages 500000)  (~5 min)
 npm run test:steady  # scrolling with the real wheel through photos of real shapes:
-                     #   the chat never jumps under the reader (120 & 400 px) (~2 min)
+                     #   the chat never jumps under the reader (120 & 400 px); the message being read
+                     #   stays when the chat changes width (F6) or a finger scrolls, also when photos are
+                     #   ready late (F7); a chat opens at its newest message, under a note (F8) (~4 min)
 npm run test:copies  # photos the export holds twice: found (sure / look-alike),
                      #   asked once, hidden as a correction everywhere, undo,
                      #   menu, .zip without keeping photos                   (~1 min)
@@ -225,11 +266,13 @@ npm run test:injection # text that looks like HTML stays text on every surface (
                      #   Copy for AI…): nothing runs, nothing becomes an element (~1 min)
 npm run test:firefox / test:webkit # a core set in Firefox and WebKit (CI: cross-engine)
 npm run test:emoji   # Noto Color Emoji built in: emoji only, loaded when needed,
-                     #   ZWJ / skin tones / flags, text untouched, file ≤ 4.5 MB (~20 s)
+                     #   ZWJ / skin tones / flags, text untouched, file ≤ 8 MB (~20 s)
 npm run emoji:noto   # re-embeds a newer Noto (network, git, Python fontTools)
-npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze (~1 h, not in CI)
+npm run test:stress  # 500 real drags/searches/jumps on 500k messages: no freeze, no leak (~25 min, not in CI);
+                     #   in parts, two at a time: -- --ops 125 --seed 7 (8, 9, 10) (~7 min each)
 npm run test:corpus -- --strict   # edge-case corpus, every line must pass  (~1 min)
-npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl
+npm run bench        # 123k-message benchmark, appends tests/bench-history.jsonl; freezeMs = the longest
+                     #   freeze per Memories page, first / again, 1× / 4×, 123k and 25 years
                      #   targets: loadMs < 3000, heapMB < 100, rowsInMemory ≤ 6000
 npm run lexicon:embed  # after editing tools/lexicon/wa-lexicon.json (check verifies)
 ```

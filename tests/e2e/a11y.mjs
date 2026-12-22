@@ -30,7 +30,16 @@ if (!fs.existsSync(FX + '/_chat.txt')) execFileSync('node', ['tests/gen-fixture.
 
 const { browser, page, net, errors } = await openViewer();
 await page.addScriptTag({ content: AXE });
+// Judged at rest (2026-12-22): 150 ms after the manual opens it is still fading in (opacity 0.91), and
+// #info-close read 4.27 : 1; when it stands still it is 4.58. Only transitions are waited for (at most
+// 3 s): the mascot's animations never end.
+const still = () => page.evaluate(() => new Promise(done => {
+  const t0 = performance.now();
+  const look = () => document.getAnimations().some(a => a.transitionProperty && a.playState === 'running') && performance.now() - t0 < 3000 ? requestAnimationFrame(look) : done();
+  requestAnimationFrame(() => requestAnimationFrame(look));
+}));
 const audit = async label => {
+  await still();
   const r = await page.evaluate(async () => {
     const res = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
     return res.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length, targets: v.nodes.slice(0, 4).map(n => n.target.join(' ')) }));

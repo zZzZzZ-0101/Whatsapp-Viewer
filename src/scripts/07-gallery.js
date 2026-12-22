@@ -626,6 +626,9 @@ function updateScrollDateIndicator() {
   const divList = dividerCache.list;
   const msgList = messageTopCache.list;
   const scrollTop = chatArea.scrollTop;
+  // Here, before the strip, the river and This day write to the page: its reads
+  // cost nothing now and would force a second layout after them (R2b, profiled).
+  markReaderPlace();
   // Date: last divider with top <= scrollTop + offset (binary search).
   const dateTarget = scrollTop + 40;
   let lo = 0, hi = divList.length - 1, dateIdx = -1;

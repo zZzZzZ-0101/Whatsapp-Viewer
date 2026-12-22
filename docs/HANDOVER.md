@@ -6,6 +6,183 @@ years from now with a different model.
 
 ---
 
+## 2026-12-22 · Memories no longer freezes; whole Chinese words, also in Safari; the engine at its edges
+
+**Who / where:** Claude Code (cloud session), branch `claude/zen-cray-zfj320`, open as PR #24 (not
+opened or changed by this session's wrap-up). Covers 2026-12-15 to 12-22. Agents: measuring forks
+(dictionary, inflection table), three auditors, refinement and stress agents in their own worktrees,
+then the `reviewer` agent twice. Lai: "谢谢 … 直接提取最常用的词", "把engine在各种Edge cases都要考虑一遍",
+"stress testing要想出各种千奇百怪的agents", then "/plan 重新检验，看看，性能有没有升级的可能性" (plan approved).
+
+**Done (LEGACY L-94 … L-113, DECISIONS 2026-12-15 / 16 / 22, MEMCORE_PLAN §8–9):**
+- **Words (12-15):** every word listed with its full count; jieba's dictionary built in (whole
+  words: 好久不见, 红糖姜茶, 你在干嘛); an inflection veto (good ≠ god); planted-answer checks for
+  who-says-what, chapters, bursts, topics (memcore M20–M25).
+- **Edges (12-16):** `test:memstress` (47 odd chats), `test:fuzz` (broken files), `test:env` (time
+  zones, locales, missing features), later `test:chaos` (a random user); the reader keeps the
+  place when the chat changes width or a finger scrolls (steady F6, F7).
+- **Speed (12-22):** the engine was not slow, the pages were. Numbers is counted once, in slices, and
+  kept; Story is drawn once; Days and Story draw what is near; the engine starts when Memories
+  opens; Today's card is fixed for the day; the longest block after loading 500k is 684 → 210 ms.
+  Gate: `test:perf` (52 checks, counted, not timed). Tool: `tests/e2e/mem-freeze.mjs`.
+- **Withdrawn:** a faster `normLine` and an Aho–Corasick root table: quicker alone, nothing in 14
+  paired loads.
+- **Review (L-108):** two rounds, 9 + 7 findings, all fixed, each with a check that failed first: kept
+  results showed what had been hidden, removed or corrected. The rule is now `state.corrKey`.
+- **Safari (L-109):** CI's WebKit job had been red since 12-16 and nobody had read it: the
+  dictionary never reached the engine there. Fixed; WebKit in CI confirms it (upgrades U17).
+- **A chat opens at its newest message (L-111):** "Which one are you?" pushed it 322–378 px below the
+  edge, on `main` too; found while looking into a red CI run.
+- **Tests that raced:** copies P13, perf P4 and steady F7 failed on slow machines without a fault in
+  the viewer; each now checks what is promised. L-110: the phone "jumps" of 12-16 were most likely
+  never visible; what waiting for the finger costs; an idea that would end both.
+
+**Measured:** longest freeze, paired, before → after (5 pairs, medians, ms): 25 years at CPU ÷ 4: Numbers
+again 3,202 → 224, Story 5,417 → 883, Days 1,893 → 228; 123k on a computer: Numbers 370 → 0, Story
+215 → 0 (all rows: MEMCORE_PLAN §9). Loading 123k with media: no change (14 pairs, −0.3 %). Memory
+held after all pages, 123k: 39.4–39.6 MB before and after. Pages compared word for word with the
+old version on 7 chats: identical. Gates, all on the final build (`a6a2e77`): 41 suites in lanes, then
+alone perf 52, scrub 42, steady 25, glitch 47, chaos 9; check, lint; CI green in all nine jobs,
+Firefox and WebKit included. `test:a11y` failed once in the lanes: it read the manual's button while
+the manual was still fading in; it now waits for that, and passes.
+Bench: load 1,839 ms with 7,457 media files (older lines had none: do not compare).
+`test:stress` (500k messages, five sessions of 125 real operations, seeds 7–11): 10/10 each: never frozen,
+stuck or blank, longest stall 1.0 s, both ends reachable; memory held 118.6 → 126 MB, flat from the 50th
+operation on. The suite itself had to be repaired first (L-113). After every page was opened once: 123.5 MB,
+123.4 before the speed work.
+
+**Not verified / for Lai:**
+- **L-112, Lai decides:** in Light and Bright without a skin the grey text of the manual and Settings is
+  too pale (3.3 and 3.9 : 1; 4.5 asked), on `main` too. Proposal: nearly opaque panels, as in Clean.
+- Real chats: everything here is synthetic or public text. The side-by-side with the old app is
+  still the most useful check.
+- Firefox and WebKit are not installed here; CI runs a small set in them (search, zip, smoke,
+  upgrades), not the Memories pages.
+- Glitch G1 / G5 fail in some CI runs (one frame of 150–400 ms with no script running), never here. Again
+  on `907f103`, a commit of documents only, whose product passed twice before it. Not explained.
+- Story of 25 years at phone speed still blocks 0.88 s (layout of 300 months). Numbers opened within a
+  second of Memories still has to count (≈ 0.6 s; ≈ 3 s at phone speed); the page answers meanwhile.
+- Open questions: (1) keep word-for-word repeated runs learnt as one word in chats of ~100 messages?
+  (2) should "Hide from Memories" on one message also drop its words? (3) the same chat in two tabs
+  overwrites annotations: sync, a notice, or leave it? (4) US number and date formats for every
+  reader of the English interface? (5) refuse unlikely years? (6) does WhatsApp ever write
+  Arabic / Persian digits in timestamps?
+
+**Next:** Lai opens one real chat and compares; then L-110 (read a photo's shape from its first bytes)
+if photos growing late is noticed on a phone.
+
+---
+
+## 2026-12-14 · What you say most: count order, Chinese + English in one list, a measured word engine
+
+**Who / where:** Claude Code (cloud session) with five agents (two measuring forks, three
+porting forks in their own worktrees, merged here; then the `reviewer` agent), branch
+`claude/zen-cray-zfj320` (after `a766540`). Lai showed an Android stats app Lai had used before:
+its "commonly used words" were one list, Chinese and English mixed, by count — "你做的没有它好".
+A grill-me round settled the design (Q1 one list by count · Q2 count = messages · Q3 no single
+Chinese characters · Q4/Q11 a visible grammar list only · Q6 Our words unchanged · Q9 3–4-character
+words in the same list); then "查找最优的方法", "全部按照你最推荐的方法来做 然后使用agents",
+"全面升级所有的engine", "运行 3/4 个agents".
+
+**Done (LEGACY L-91 … L-93, DECISIONS three 2026-12-14 rows, MEMCORE_PLAN §7):**
+- **Count order everywhere (L-91):** words, frequent phrases, a person's and a year's words by
+  the number of messages that say them; one list; the 中文 / English pills only filter. Our
+  words keeps its language balance (it ranks what is distinctive, not counts).
+- **Chinese (L-92), chosen by measurement:** six methods on People's Daily (gold segmentation),
+  15k real reviews (vs jieba) and the gold chat. Lai's 1–4-character n-gram idea, made rigorous
+  (cohesion + freedom + keep longest), looked right on a top-60 list but scored F1 0.572 against
+  L0's 0.740; TopWORDS 0.547. Shipped: L0 + single-character merges + particle split (`hanCut`):
+  F1 0.754, verb + 了 in the gold top 60 7 → 0, coinages 10/10, no pieces.
+- **English (L-93):** visible grammar list `WORD_GRAMMAR_SRC` (315 EN / 113 ZH words, passed to
+  the Worker; `wordGrammarSet` on the main thread); `listOk` + `dfList` are the list's own words
+  and counts, so Our words / phrases / topics keep their inputs; inflection rules + 95 irregular
+  forms (P 99.2 %, R 90.7 % vs lemminflect), shown in the form said most (finished, cooking);
+  mom's → mom; "omw" adds no message to "way".
+- **Fallback** `computeTopWords` (only if the engine fails): same rules, same grammar list.
+- **Review (reviewer agent), fixed:** ≠ on a possessive, stems ≥ 3 letters (fred ≠ fr), unsaid-word
+  grouping only for verb forms (tires ≠ tired), everyday merges not called "your chat's own",
+  a year's words in the list's unit, the word pool kept as two sets (M15 had drifted 46.8 → 50.7;
+  now 46.6), 不得了 / 活着 / 来着.
+- **Tests:** `tests/gen-memory-gold.mjs` `generateWordTruth` (a chat with a known answer);
+  `test:memcore` M19 (8 checks) + M19g, M4 reshaped to count order; memedges X21 expects "ok".
+
+**Measured (all on the final build):** check + lint clean (i18n 1,216 each, no new strings).
+memcore 41/41 (--perf: 123k build ≤ 584 ms, longest frame 19 ms, heap 70.9 MB), memedges 178,
+memories 63, story 15, upgrades 19, injection 7, truth 23, extremes 35, review 24, library 20,
+search 7, river 27, smoke 43, zip 57, scrub 42, parser 35, corpus 102 (--strict), chars 7,
+props 9, torture 18, personas 13, features 22, walk 36, newer 23, cache 11, combine 44,
+fidelity 38, archive 9, spacing 53, phone 36, a11y 3 — all pass. Bench 123k: load 999 ms
+(1,087), heap 47.6 MB, words 51 ms (59), Memories heap 59.1 MB (59.5); fixture without media.
+
+**Not verified / for Lai:**
+- Real chats: every chat here is synthetic or public text. Lai should open one real chat next
+  to the old app and compare the top 30.
+- "ok", "yeah", "没有", "知道" now appear (they are not grammar words — Q4). If "ok" at the top
+  is unwanted, it is one word added to `WORD_GRAMMAR_SRC`.
+- 问问 is still cut 再问|问; a browser without `Intl.Segmenter` keeps L0's own discovery.
+- Not run: glitch, steady, copies, media, app, firefox/webkit, stress (no word code on their paths).
+
+**Next:** Lai's side-by-side on a real chat; then, if wanted, the same "known answer" test for
+Our words.
+
+---
+
+## 2026-12-12 · MemCore refined: honest "why", other chats as background, PELT chapters, typical moments
+
+**Who / where:** Claude Code (cloud session), branch `claude/zen-cray-zfj320` from `main`
+(`3581d3d`). Lai: "全面检查 the engine of the memories and propose refinements", then "现在开始，
+一次性全部做完" and "抓取最新的最高级的算法". Review with probes → proposals R1–R8 → all done in
+one go; every refinement has a `test:memcore` check that failed on the old code first.
+
+**Done (LEGACY L-86 … L-90, DECISIONS 2026-12-12 rows, MEMCORE_PLAN §6):**
+- **R3 / L-86** the "why" lines say only what was measured: a word's multiple is per token
+  against an exact prior entry, < 100× (past that "over 100×"); outside the prior "not among
+  the 5,000 commonest … words"; phrases never "more than everyday"; years "only in 2024" /
+  "almost only in 2024", the ×-column "×100+"; phrase totals per year now in occurrences
+  (same unit as the per-year counts). Chinese "是日常中文的 3.2 倍". M17.
+- **R4 / L-87** the reader's other kept chats are a measured background: a count sketch
+  (messages per word / phrase / whole message, ≤ 18,000 keys, ≤ ~300 KB) is kept in a new
+  `counts` store (IndexedDB `wa-viewer-texts-v1` version 3) beside the kept text, removed with
+  it (✕); Monroe log-odds vs other chats of other people (each ≥ 300 msgs, ≥ 1,000 in all),
+  salience = min(z vs language, z vs other chats); a line under the list says so. M3h:
+  everyday phrases 5 → 0 in the top 15, signatures 10 → 12; ✕ removes the counts.
+- **R5 / L-88** chapters: PELT once + the best ≤ 10 over its cuts (segment neighbourhood);
+  merged chapters sum their centroids. 25 years: 2 → 10 chapters, 9/9 cuts within ±7 days,
+  L5 645 → 132 ms (M18); M6 unchanged (3/3, 0 days).
+- **R2 / L-89** the Worker returns each message's word ids (CSR); `topics()` and
+  `salientMoments()` use them (no second segmenter, token units both sides). M16.
+- **R1 / L-90** moments: SIF vectors + facility-location greedy (no λ). M15 61.7 → 46.8.
+- **R7** removed the emoji emotion probe and `similar()` (never shown).
+- **R6 retracted** (DECISIONS): the pre-MemCore fallbacks drew no different chapter list in
+  four chats; they are first paint / failure / hidden-message paths. MEMCORE_PLAN §4 corrected
+  (it said they were deleted).
+- Docs: MANUAL + 使用手册 (Our words, kept counts), Settings "kept" line (EN/ZH), CLAUDE.md
+  test:memcore line, ARCHITECTURE, the 45 header (q = 1, V_vec 1,600, 57 acronym groups, the
+  phrase list is hand-written), `tools/prior/embed.mjs` comment (not "empirically calibrated").
+
+**Measured:** check + lint clean (i18n 1,216 each, +10 keys). memcore 29/29 (--perf: 123k build
+484 ms, longest frame 18 ms, heap 70.9 MB vs 68.1 — the per-message ids), memedges 178/178,
+memories 63/63, story 15/15, upgrades 19/19, injection 7/7, truth 23/23, library 20/20, review
+24/24, extremes 35/35, smoke 43/43, zip 57/57, parser 35/35, scrub 42/42, corpus 102/102
+(--strict), chars 7/7, a11y 3/3, props 9/9; earlier in the session also newer 23, features 22,
+personas 13, torture 18, walk 36, cache 11, combine 44 (all pass). Bench 123k: load 1,087 ms
+(1,470), heap 47.6 MB (47), words 59 ms (55), Memories heap 59.5 MB (66.7) — this run's fixture
+had no media files (0 vs 7,457 last time), so load is not like-for-like.
+
+**Not verified / for Lai:**
+- Real chats: the gold chats are synthetic. Whether "hardly ever in your other chats" on every
+  row reads as noise on a real list is a taste question — it is the reason the row is there.
+- A chat with no other kept chat still cannot tell its everyday phrases from its own
+  (`m3h_alone` reported: 5 of 15). Only more kept chats, or a measured phrase corpus (a
+  download / large embed, not taken), would change that.
+- Ten chapters is a cap: on 25 years the 9 cuts kept are the strongest of 39 planted shifts.
+- Not run this session: glitch, steady, copies, media, app, phone, spacing, firefox/webkit.
+
+**Next:** Lai reads Our words on a real chat with one or two other kept chats; if the
+repeated "why" is too much, show it only for numbers (keep the note under the list).
+
+---
+
 ## 2026-12-12 · Review of MemCore after merge, clean-up, v2.4.0
 
 **Who / where:** Claude Code (cloud session), branch `claude/nifty-volta-wd4t9e` from `main` (`1decd56`).

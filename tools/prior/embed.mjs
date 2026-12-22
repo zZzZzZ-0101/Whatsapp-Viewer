@@ -85,9 +85,11 @@ function parseFreqFile(filePath, filterFn, transformFn, maxItems) {
   return { sorted, fullTotal };
 }
 
-/* Everyday conversational phrases (EN + ZH) with empirically calibrated
-   conversational document-probability priors (1e-4 to 3e-3). Kept compact
-   and strictly limited to ubiquitous everyday dialogue idioms. */
+/* Everyday conversational phrases (EN + ZH), written by hand, each with a
+   hand-set per-message probability (1e-4 to 3e-3). Neither the list nor the
+   numbers were measured from a corpus (2026-12-12 review): MemCore uses them
+   only to rank phrases, never as a "× more than everyday" number, and the
+   reader's other kept chats are the measured comparison (45, R4). */
 const COMMON_PHRASES_EN = [
   ['on my way', 0.0022], ['see you', 0.0030], ['good morning', 0.0030], ['good night', 0.0028],
   ['sounds good', 0.0024], ['let me know', 0.0026], ['how are you', 0.0025], ['makes sense', 0.0018],

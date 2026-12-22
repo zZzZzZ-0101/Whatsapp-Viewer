@@ -1532,9 +1532,274 @@ M11 (8 of 14 top words were units or numbers → 0).
 building restarts the build (wasted work, no stale data; the old promises never settle and
 hold nothing); emoji combos are not filtered by a hidden emoji (as before MemCore); results can
 differ in browsers without `Intl.Segmenter` (Firefox < 125); `similar`, `canonicalOf`,
-`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown;
+`salientWords`, `expressions` and the emotion probe are computed or exposed but not yet shown
+(`similar` and the emotion probe removed in L-90);
 `_mem.wsRaw` exists only for `test:memedges`; Numbers' word cloud uses the old regex counts
 until MemCore is ready.
+
+## L-86 "× more than everyday" numbers were not measurements — **FIXED 2026-12-12**
+
+Our words read "晚安胖胖 — 5,611× more than everyday Chinese", "我先走了 — 7,088×", "updated —
+22,347×". The multiple divided a per-message rate by a per-word probability, used a floor
+(1.5 × 10⁻⁶) for every word outside the prior's 5,000, and for phrases a hand-set
+probability × 10. **Fix (MemCore R3):** a word's multiple is its share of the chat's tokens in
+its language over its share in the prior, only for an exact prior entry, shown below 100×;
+past 100× "over 100× more than everyday …"; a word the prior does not hold "not among the
+5,000 commonest … words"; phrases are never compared with everyday language. Year / person
+parts: "only in 2024" when never said in other years, "almost only in 2024" past 100×, the
+×-column "×100+". Chinese wording "是日常中文的 3.2 倍" (多说 3.2 倍 reads as 4.2). **Test:**
+`test:memcore` M17 (gold: 107 multiples above 100 and 25 phrases "more than everyday" → 0;
+held-out the same).
+
+## L-87 Everyday phrases the hand list did not know ranked as the chat's own — **FIXED 2026-12-12 (with other kept chats)**
+
+With ten everyday phrases outside the 293 hand-written ones (我先走了, 路上小心, "be there
+soon"…), 5 of Our words' top 15 were everyday phrases and 10 signatures were left. The prior
+knows words, not a person's everyday phrases. **Fix (R4):** each kept chat also keeps a sketch
+of its counts (messages per word, phrase and whole message; ≤ 18,000 keys) beside its text,
+removed with it (✕); Our words compares the open chat with the reader's other kept chats of
+other people (each ≥ 300 messages, ≥ 1,000 in all) — Monroe log-odds, salience the smaller of
+the two z-scores — and says so under the list. **Test:** `test:memcore` M3h: 5 → 0 everyday
+phrases, signatures 10 → 12. **Not fixed:** a chat with no other kept chat still cannot tell
+(reported as `m3h_alone`, not gated).
+
+## L-88 Long chats were cut into two chapters — **FIXED 2026-12-12**
+
+Chapters raised the penalty ×1.25 until at most 9 cuts remained; on 25 years with 39 planted
+topic shifts the optimum collapsed to one cut (a first chapter of 24 years), in 645 ms. A merged
+chapter also kept the first part's topic centroid, so its words came from that part only.
+**Fix (R5):** PELT (Killick, Fearnhead & Eckley 2012) once with ½·log W (+ topic term), then the
+best ≤ 10 chapters among PELT's cut points by a segment-neighbourhood DP (exact for that set);
+merged chapters sum their centroids. **Test:** `test:memcore` M18: 10 chapters, 9/9 cuts within
+±7 days of a planted shift, L5 132 ms; M6 (3/3, 0-day error) unchanged.
+
+## L-89 Topics of a stretch of days were counted with another segmenter, in mixed units — **FIXED 2026-12-12**
+
+`topics()` (burst days, important days) re-cut messages with the browser's segmenter — 红糖姜茶
+became 红糖 | 姜 | 茶, 24 of the top 200 Chinese words could not be reached — and compared a
+token count in the range with a message count overall. **Fix (R2):** the Worker returns every
+message's canonical word ids (CSR, 4 bytes a token); `topics()` and `salientMoments()` read
+those, token counts on both sides. **Test:** `test:memcore` M16 (红糖姜茶 named for 2024).
+
+## L-90 Representative moments 3–5 were not representative; unused engine parts — **FIXED 2026-12-12**
+
+LexRank + MMR (λ = 0.7, a guess) chose picks 3–5 at the 56th–90th typicality percentile of
+their month. **Fix (R1):** SIF message vectors (Arora, Liang & Ma 2017) and facility-location
+greedy selection (Lin & Bilmes 2011, within 1 − 1/e of the best set, no λ). **Test:**
+`test:memcore` M15: mean percentile of picks 2–5, 61.7 → 46.8. **Also removed (R7):** the emoji
+emotion probe and `similar()` — computed on every build, shown nowhere.
+
+## L-91 What you say most was not in count order — **FIXED 2026-12-14**
+
+Lai (comparing an Android stats app used before): "它没有分开英文和中文，但是完美地识别了最
+commonly used word". Ours interleaved Chinese and English by their share of the chat and
+discounted unevenly used words: 明天 501 · check 350 · 刚才 436 · 今天 406 · finished 255 …
+**Fix:** words, frequent phrases, a person's and a year's words in plain count order (messages
+that say them), one list; the 中文 / English pills only filter. Our words keeps its balance
+(DECISIONS). **Test:** `test:memcore` M19 (a chat with a known answer: top 20 = truth, counts
+exact, pills, per person) and M4 (count order at four language mixes).
+
+## L-92 Chinese most-said words: 查了 / 问了 as words, everyday words in pieces — **FIXED 2026-12-14**
+
+The gold chat's top 60 held 查了 问了 看了 洗了 买了 去了 换了; single characters L0 left (这|周,
+记|下) were never counted as the word. **Fix:** L0 + single-character merge + particle split,
+chosen by measurement over six methods (MEMCORE_PLAN §7: PD F1 0.740 → 0.754; pure n-gram
+discovery 0.572, TopWORDS 0.547). **Test:** M19g (verb + 了 7 → 0, no pieces, count order),
+M19 (马拉松 / 红糖姜茶 / 晚安胖胖 / 小土豆 whole). **Left:** 问问 (cut 再问|问).
+
+## L-93 English forms counted apart or shown in a form nobody typed — **FIXED 2026-12-14**
+
+"check 350" for a chat that says "checked" 323 times; "mom's" apart from "mom"; "omw" adding to
+"way"; ok / 没有 / 知道 hidden as "little words" the engine learnt. **Fix:** a visible grammar
+list (`WORD_GRAMMAR_SRC`), inflection rules + irregulars joined only onto forms the chat says
+(P 99.2 %, R 90.7 %), the form said most shown, possessives to the word (≠ keeps one apart),
+expansions not counted in the list. **Test:** M19 (finished / cooking shown, no grammar words),
+memedges X21 ("ok" listed). **Review findings fixed the same day:** fred ≠ fr, tires ≠ tired,
+≠ on a possessive, a year's words in the list's unit, Our words' word pool kept apart (M15).
+
+## L-94 What you say most hid most words; pronoun + verb listed as words — **FIXED 2026-12-15**
+
+Lai's 31-sentence chat (shown 2026-12-15): only 12 words listed; 觉得, 咖啡, 下班, 周末, 晚安 and
+22 more were counted but hidden because they were said mostly inside one recurring phrase
+(`wordIn`); 我知道 / 你要 / 我去 / 你在 listed as words. **Fix:** the list no longer applies
+`wordIn`; `hanCut` cuts a personal pronoun off the front of a token unless the whole is a word.
+**Test:** `test:memcore` M20 (that chat byte for byte: every word with its exact count), M21.
+
+## L-95 Chinese whole words broken: 好久不见, 红糖姜茶, 你在干嘛 — **FIXED 2026-12-15**
+
+Small chats cut 红糖姜茶 as 红糖 | 姜茶 and, after the pronoun split, 你在干嘛 as 你在干. **Fix:**
+jieba's dictionary embedded as the prior (DECISIONS 2026-12-15; F1 Weibo .723 → .824, MSR
+.805 → .874); file 4.58 → 6.59 MB. **Test:** M24 (6 checks, 6/6 failed before), M20, M21.
+**Note:** a chat this small now shows 爱你 rather than 我爱你 (memedges X20, the approved split).
+
+## L-96 English forms merged wrongly: good → god, soon → son — **FIXED 2026-12-15**
+
+**Fix:** AGID-checked inflections, 73 irregular forms, stretch rules (DECISIONS). **Test:** M22
+(13 wrong rows → 0; 17 contractions listed → 0; yesss / sooo tired shown as typed).
+**Left:** a head is shown in lower case ("i'll", "coffee") — capitals are not kept.
+
+## L-97 Memories engine: chance "own" phrases, 今天 as a chapter word, burst artefacts — **FIXED 2026-12-15**
+
+An agent (V1) planted known answers in a pair chat, a group and a concert chat and found
+11 problems; 9 fixed (DECISIONS "Who says what"), 2 were right as they were. **Test:** M23
+(9 checks, 9/9 failed before). **Left:** a frame's count can be ≤ 3 % low (417 for 427): members
+below the pool minimum are not counted.
+
+## L-98 Memories pages: "1 messages", 8时, a link as a month's moment — **FIXED 2026-12-15**
+
+An agent (V2) walked every Memories page in both languages: a count of one in the plural,
+hours as 8时 (now 晚上8点), 一月一月 (now 逐月看), a link or file name as a month's moment, a
+photo shown by its file name, a chip repeating its phrase, months said twice. **Test:** memedges X24.
+
+## L-99 "just left" / "turn left" became grey event lines — **FIXED 2026-12-15**
+
+**Fix:** see DECISIONS 2026-12-15 (parser). **Test:** `test:parser` B7 (0 of 5 kept before).
+
+## L-100 Memories counted wrongly in small ways; a compound listed in pieces — **FIXED 2026-12-16**
+
+Found by the independent review and by 47 odd chats (`test:memstress`): a phrase frame summed its
+members, so a message saying two counted twice ("still thinking about" 500 for 300 messages);
+"who says what" took the same message away twice; 红糖 was listed although it was only ever said
+in 红糖姜茶 (small chats); "mei shi" joined "shiok" as an abbreviation; one message ending in
+"…just left" from a rare speaker was still a grey line. **Test:** memcore M25, memstress S6 / S10,
+parser B7b.
+
+## L-101 Broken exports: "not a chat", or a frozen page — **FIXED 2026-12-16**
+
+GBK / Big5 Android exports and files with one stray NUL were refused; CR-only line ends gave 1
+message of 301; a zip bomb froze the page 5 s; one flipped digit in a year (202 … 3023 AD) froze
+Days 7.4 s and kept the engine busy 156 s. **Fix:** strict legacy decoding after UTF-8 / UTF-16
+fail, a cap on what a zip entry may unpack, time bins that widen, silent years as one line.
+**Test:** `test:fuzz` (71 seeded cases).
+
+## L-102 Hostile browsers: numbers in another script, a skipped day, "reading 0 %" for ever — **FIXED 2026-12-16**
+
+An Arabic or German browser wrote "٣٬٧٩٧" / "3.797" inside English and Chinese text; in Samoa a
+message of 30 Dec 2011 (a day that did not exist there) moved to the 31st; a Worker that never
+answers left Memories waiting. **Fix:** `uiLocale()` for every number and date without a locale;
+days from the typed date parts; the Worker says "alive" within 10 s or the page runs the engine
+itself. **Test:** `test:env` (82).
+
+## L-103 The message being read moved when the chat changed width or a finger scrolled — **FIXED 2026-12-16**
+
+This day opened beside the chat, F, a window resize or a turned phone moved the reader by up to
+7,914 px; on a phone a photo taking its size above the screen jumped 100–300 px under the finger.
+**Fix:** `markReaderPlace` / `restoreReaderPlace` in the chat's ResizeObserver; size changes wait
+until the finger is up. **Test:** `test:steady` F6, F7.
+
+## L-104 "Reading your words… 0 %" for good after fast page switches; Bookmarks cut off on a phone — **FIXED 2026-12-22**
+
+Found by the chaos user (`test:chaos`): a second run of the same data stopped the first Worker,
+whose promise never settled. Now one job per data generation owns one Worker, and a stopped run
+answers at once (`_mcStopWorker`). Bookmarks' Export and Import sat past the right edge below
+700 px. **Test:** `test:chaos` REGRESSIONS, `test:phone` H8.
+
+## L-105 Labels: 刚才 as a month's word, 等下要开 as a word, 太热了了 as an expression, "i'll" — **FIXED 2026-12-22**
+
+**Fix:** one list of time words and replies (`WORD_LABEL_SRC`) that are never a month's word or a
+day's topic (they stay in "What you say most", with their counts); a repeated run with a grammar
+word inside is no word; heads in the case people type. **Test:** memcore M27, perf P5.
+
+## L-106 Memories pages froze the screen — **FIXED 2026-12-22** (numbers: DECISIONS 2026-12-22)
+
+Lai asked whether the speed could be better. The engine, opening the page and loading were
+healthy; the pages were not: Numbers cut every message's words twice and counted again on every
+open, Story was drawn twice, Days drew 19,000 nodes and made a new number formatter 9,000 times,
+the engine only started when a page asked for it, and the river's day model ran in one go just
+when the reader began to scroll. **Test:** `test:perf` (52, counted, not timed),
+`tests/e2e/mem-freeze.mjs` (paired times), `freezeMs` in the bench history.
+
+## L-107 A failed engine left "reading 0 %"; a language switch jumped to Numbers — **FIXED 2026-12-22**
+
+Both older than this work. Nothing read `_mc.errorGen`, so when the engine failed in the Worker
+and on the page, Our words waited for ever: now it says so and offers to try again. Switching
+the language with Memories open always drew Numbers, whatever page was open. **Test:** memories
+MR6, perf P7.
+
+## L-108 What the review of L-106 found: hidden, removed or old things still shown — **FIXED 2026-12-22**
+
+An independent review with its own reproductions; the 41 suites had passed.
+- *New with L-106, never released:* an engine that fails was started again for ever by Story and
+  People; Today's kept card showed a hidden word inside a topic or phrase, and a "said N more
+  times" from before a correction; an error while the day model is built came back as the old
+  model; the river took 20 s without `requestIdleCallback`; a damaged `today` in a backup broke
+  the Today page; the chat read before stayed in memory; old numbers looked current during a
+  recount (now dimmed, `aria-busy`).
+- *Older:* a person marked "not a real participant" stayed in the day model and the engine's
+  lists; of two quick corrections the first one's counts could stay (now `state.corrKey`, taken
+  when corrections are applied); the reasons on Our words stayed in the old language after a
+  switch; counts asked for in the moment between a chat's messages and its corrections stayed
+  without them. **Test:** perf P2, P9 (each failed before its fix). The fixes were reviewed
+  again: a word with vowel signs or accents (यात्रा, café), another form of a hidden verb, the
+  language with a pill pressed, and a key that changed on reopening were found there.
+
+## L-109 Safari cut Chinese without the built-in dictionary, and said nothing — **FIXED 2026-12-22**
+
+Since `f38473b` (2026-12-16, never on `main`) the Worker unpacked the dictionary through
+`new Blob([bytes]).stream()`. In WebKit a Worker of a page opened from a file cannot read a
+Blob ("Cannot load blob:null/…"); the error was swallowed and 红糖姜茶 was listed as 红糖. CI's
+WebKit job had been red over that message since then, and nobody had looked. Now the bytes go
+straight into the `DecompressionStream`, and a dictionary that cannot be unpacked is said in the
+console. **Test:** upgrades U17 (Chromium here; Firefox and WebKit in CI): the Worker has the
+dictionary and gives the same words as the page. It failed in WebKit before the fix
+(`dict: false`). **Lesson:** after a push, read CI, all of it: the browsers that are not
+installed here are only tested there.
+
+## L-110 Photos and a finger: the reported "jumps" cannot be seen; what waiting costs — **OPEN (a question for a real phone)**
+
+`test:steady` F7 failed in 5 of 11 CI runs and never here (2026-12-22). Two causes, neither a
+fault of the viewer:
+- a slow machine has photos ready only when they are on the screen, where a photo has to grow
+  somewhere (upward above the middle, downward below it). The row being read moves 0 px;
+- around a touch, Chromium's layout-shift entries leave out a scroll set in script. The version
+  before 2026-12-16, filmed frame by frame, moved smoothly by the finger's 37 px at the very
+  moments 170 and 272 px were reported. So **the phone jump of L-103 was, in Chromium, most
+  likely never visible** (frames 16–60 ms apart: a flash shorter than that cannot be excluded).
+
+F7 now asks the causes: no photo takes its size while a finger or its fling moves the chat, and
+the row being read stays (≤ 2 px), with photos ready at once, 1.5 s and 3.5 s late. The version
+before 12-16 fails it on every machine.
+**Kept:** photos wait until the finger and its fling have stopped. On an iPhone, setting the scroll
+during a fling is known to be delicate, and there is no iPhone here. **The cost:** in one long
+fling the photos stay placeholders until it ends. If Lai notices that on a phone, first try letting
+them in at once in Chromium. **Idea, not done:** a picture's width and height stand in the first
+bytes of its file; read there, the placeholder has the right shape, nothing grows, and nothing
+has to wait.
+
+## L-111 A chat opened above its newest message — **FIXED 2026-12-22**
+
+Older than this work, also on `main`; found while looking into L-110. "Which one are you?" (or the
+note about missing media) is put above the chat after the chat was scrolled to its end. The chat got
+163–190 px shorter and nothing followed; photos taking their size then no longer counted as "at the
+end" and pushed it on: the newest message was 322 px (phone) and 378 px (computer) below the edge.
+The same when the window got shorter. Now a change of height at the newest message stays at the
+newest message (`_chatWidthObserver`, before paint, O(1)); anywhere else it moves nothing. What
+counts is the end with the height last looked after (`_readerH`), because the note is already there
+when the place is marked. **Test:** steady F8 (phone and computer, photos late, window shorter), which
+failed before the fix.
+
+## L-112 The manual and Settings are too pale in Light and Bright without a skin — **OPEN (Lai decides the look)**
+
+Found 2026-12-22, older than this work (the same pixels on `main`). The two panels are glass, 75 % (Light)
+and 85 % (Bright) white, over a darkened page, so the paper turns grey: the grey text (`#5c6c75`) stands
+at 3.3 : 1 in Light and 3.9 : 1 in Bright, read from a screenshot; WCAG AA asks 4.5. Headings in the accent
+colour are below it too. Clean, Dark, and the panda and pig skins on Light and Dark are fine; the panda
+skin on Bright is not. `test:a11y` never saw it: it opens the manual and Settings only in
+`light/panda/bamboo` and `dark/none/default`.
+**Proposal, not done:** make these two panels nearly opaque in Light and Bright (as Clean is), then let
+`test:a11y` open them in every look; that check fails today.
+
+## L-113 The stress suite did not test what it said — **FIXED 2026-12-22**
+
+- "Memories → Days → a day → the chat" looked for `rect[data-mem-day]`; since 2026-12-04 a day opens beside
+  the calendar first (`data-mem-peek`, then "Open this day"). The step threw every time and never
+  reached the chat. The viewer was fine; the way is walked now.
+- Failures were printed only at the end, so a run cut short by a restart looked clean, and was reported as
+  "300 operations without a failure". Each is printed at once now.
+- "No memory leak" read the page's own `gc()`, which left up to 110 MB of garbage in the number and started
+  wherever the idle work had got to: the same product passed or failed by chance (+70 … +83, limit 80).
+  Now a full collection through the browser, after everything kept was opened once; limit 25 MB, real
+  growth 7.6–7.8 MB. A copy that leaks 0.8 MB per operation fails it (+45 MB in 50 operations).
 
 ## Retracted — do not redo without new evidence
 

@@ -444,13 +444,15 @@ console.log('\nMR  regression scenarios from the independent review');
   check('MR5 hiding a nearby day does not bring another nearby day', otd.length === before - 1 && !otd.some(x => /2024/.test(x)), otd.join(' | '));
   await page.evaluate(() => changeCorrections(c => { c.days = Object.create(null); }));
   // MR6 if Our words fails, the page says so and can try again.
-  await page.evaluate(() => { window.__realBuild = _memBuildWords; _memBuildWords = async () => { throw new Error('test'); }; _mem.words = null; _mem.wordsGen = -1; _mem.job = null; });
+  // The engine itself fails (2026-12-22: only a helper around it was broken here before, and a
+  // real failure left the page at "reading 0 %" for good).
+  await page.evaluate(() => { window.__realRun = _mcRunInWorker; _mcRunInWorker = async () => { throw new Error('test'); }; resetMemCore(); _mem.words = null; _mem.wordsGen = -1; _mem.job = null; });
   await page.evaluate(() => { console.error = () => {}; });
   await page.evaluate(() => changeCorrections(c => { c.words.zzzz = Date.now(); }));
   await memOpen(page, 'words').catch(() => {});
   await page.waitForSelector('[data-mem-retry]', { timeout: 15000 }).catch(() => {});
   const failed = await page.evaluate(() => !!document.querySelector('[data-mem-retry]'));
-  await page.evaluate(() => { _memBuildWords = window.__realBuild; });
+  await page.evaluate(() => { _mcRunInWorker = window.__realRun; });
   if (failed) { await page.click('[data-mem-retry]'); await page.waitForSelector('.mem-words', { timeout: 60000 }).catch(() => {}); }
   const back = await page.evaluate(() => !!document.querySelector('.mem-words'));
   check('MR6 a failure shows "try again", and trying again works', failed && back, JSON.stringify({ failed, back }));

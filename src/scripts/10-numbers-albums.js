@@ -26,6 +26,7 @@ function openAnalytics(page) {
       renderMemPage();
       if (typeof memAnimatePage === 'function') memAnimatePage($('an-body'));
       $('an-body').scrollTop = _mem.scroll[_mem.page] || 0;
+      memWarm();
     }, 30);
   });
 }
@@ -92,7 +93,7 @@ function openBundleGallery(bundle) {
 function closeBundleGallery() { releaseFocusFrom($('bundle-gallery')); $('bundle-gallery').classList.remove('open'); }
 $('bg-close').addEventListener('click', closeBundleGallery);
 
-/* CJK-aware word count for Numbers analytics.
+/* CJK-aware word count for Numbers.
    Latin/space-delimited text uses fast whitespace splitting; messages with
    Han characters use Intl.Segmenter('zh', { granularity: 'word' }) (reusing
    _memSegmenter() from 11-memories.js), falling back to Han-char + Latin-word
@@ -114,195 +115,177 @@ function _countWords(text) {
   return s.split(/\s+/).filter(Boolean).length;
 }
 
-function renderAnalytics() {
-  // Messages people said — system lines, calls, notices and pins excluded
-  // (they used to inflate the total and skew the averages/percentages).
-  // Periods the user chose to hide (Phase 3) are left out of every card.
+/* ---- What the Numbers page counts: one resumable pass, kept (2026-12-22) ----
+   Opening Numbers froze the screen (0.4–1.1 s at 123k messages, 1.3–2.7 s on a phone,
+   2.4 s at 500k), every time: the counts were never kept, every message's words were cut
+   twice (here and for the tiles, _stTextOf), and all of it ran in one go. Now one pass
+   feeds both the charts and the tiles, stops when its time is up and goes on where it
+   was, and its result is kept until the chat or a correction changes (the ✕ on a word
+   does not count again: _mcBaseKey). Memories reads ahead in idle time (statsPrefill);
+   a reader who is faster sees "computing" with a live page, not a frozen one.
+   O(characters) once, then O(1). */
+const _num = { gen: -1, base: '', job: null, d: null, waiting: false };
+function _numJob() {
+  const gen = dataGen();
+  if (_num.gen === gen && (_num.d || _num.job)) return _num.job;
+  const base = _mcBaseKey();
+  if (_num.base === base && (_num.d || _num.job)) { _num.gen = gen; return _num.job; }
   const periods = hiddenPeriodsMs();
-  let total = state.saidCount || 0;
-  if (periods) {
-    total = 0;
-    for (const m of state.messages) if (!m.isSystem && !isEventKind(m) && !inHiddenPeriod(m, periods)) total++;
+  _num.gen = gen; _num.base = base; _num.d = null;
+  return _num.job = {
+    i: 0, msgs: state.messages, periods,
+    total: periods ? 0 : state.saidCount || 0,
+    senders: {}, dayCounts: {}, hourCounts: new Array(24).fill(0), dowCounts: new Array(7).fill(0),
+    heatmapCounts: new Array(7).fill(0).map(() => new Array(24).fill(0)), monthCounts: {},
+    emojiCounts: new Map(), senderEmojiCounts: {}, msgTypes: { text: 0, media: 0, link: 0, deleted: 0 },
+    totalLen: 0, mediaCount: 0, totalWords: 0, linksShared: 0, domainMap: {}, socialStats: {}, responseDeltas: new Map(),
+    prevSender: null, prevTs: 0, date: null, dow: -1, month: '',
+    corner: statsCornerStart(),
+  };
+}
+/* Goes on counting for at most `ms` (the clock is read every 64 messages). true = done. */
+function numbersStep(ms) {
+  const J = _numJob();
+  if (!J) return true;
+  const t0 = performance.now(), N = J.msgs.length;
+  while (J.i < N) {
+    for (const end = Math.min(N, J.i + 64); J.i < end; J.i++) _numCount(J, J.msgs[J.i], J.i);
+    if (performance.now() - t0 >= ms) break;
   }
-  const senders = {};
-  const dayCounts = {};
-  const hourCounts = new Array(24).fill(0);
-  const dowCounts = new Array(7).fill(0);
-  const heatmapCounts = new Array(7).fill(0).map(() => new Array(24).fill(0));
-  const monthCounts = {};
-  const emojiCounts = new Map();
-  const senderEmojiCounts = {};
-  const msgTypes = { text: 0, media: 0, link: 0, deleted: 0 };
-  // No mood scoring (Phase 4): a word list called "I miss you" negative.
-  let totalLen = 0, mediaCount = 0;
-  let totalWords = 0;
-  let linksShared = 0;
-  const urlRe = /(https?:\/\/[^\s]+)/g;
-
-  /* ---- Fused-pass aggregators ----------------------------------------
-     Previously three separate full-message scans (links dashboard, social
-     dynamics, response times) each ran after this main loop. They've been
-     folded in here — same per-message work, but one trip through the
-     messages array instead of four. On a 123k-message chat that saves
-     ~3 × (loop overhead + cache miss cost) ≈ several hundred ms on
-     Analytics-open.
-
-     Pass 5 (response times) was also algorithm-rewritten: the original
-     used a nested back-walk for each message to find the previous
-     cross-sender reply. The forward-walk below maintains a running
-     `_prevMsgSender` / `_prevMsgTs` and detects the same edge condition
-     at the moment the *next* msg arrives — equivalent result, no inner
-     loop, guaranteed O(n). */
-  // Pass 2: link domain dashboard. URLs extracted once per message via
-  // `urlRe` (the same regex run is reused for msgTypes.link and the
-  // domain extraction — was previously called .match() THREE times on
-  // the same text per message).
-  const domainMap = {};
-  // Pass 4: social-dynamics windows (initiation gap = 24h, double-text
-  // gap = 10m). Same constants the original computeSocialDynamics used.
-  const GAP_INITIATIVE_MS = 24 * 3600 * 1000;
-  const GAP_DOUBLE_MS = 10 * 60 * 1000;
-  const socialStats = {};
-  // Pass 5: response-time deltas, bucketed by sender of the reply.
-  const RT_WINDOW_MS = 6 * 3600 * 1000;
-  const responseDeltas = new Map();
-  // Shared "last non-system message" state — drives both pass 4 and pass 5.
-  let _prevMsgSender = null;
-  let _prevMsgTs = 0;
-
-  for (let i = 0; i < state.messages.length; i++) {
-    const m = state.messages[i];
-    if (m.isSystem || isEventKind(m) || m.hiddenCopy) continue;   // calls, pins, notices: not "said"; a hidden copy: said once
-    if (periods && inHiddenPeriod(m, periods)) continue;
-    const sender = m.sender || '?';
-    senders[sender] = (senders[sender] || 0) + 1;
-    dayCounts[m.date] = (dayCounts[m.date] || 0) + 1;
-    // Month key (e.g. 2026-05) from parsed timestamp
-    const ts = parseDateMs(m.date);
-    if (ts) {
-      const d = new Date(ts);
-      dowCounts[d.getDay()]++;
-      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-      monthCounts[key] = (monthCounts[key] || 0) + 1;
-    }
-    // Hour: parse hour from time string. Look for Chinese prefix.
-    let hour = parseHour(m.time);
-    if (hour !== null) {
-      hourCounts[hour]++;
-      if (ts) {
-        heatmapCounts[new Date(ts).getDay()][hour]++;
-      }
-    }
-
-    // ---- Fused passes 4 + 5: social dynamics + response times ----
-    // Both gates: m must have a real sender. (The old standalone passes
-    // bailed on senderless messages with `if (!m.sender) continue` —
-    // here we just skip this block but keep the rest of the main pass.)
-    if (m.sender) {
-      const tNow = _msgTimestampMs(m);
-      if (!socialStats[m.sender]) {
-        socialStats[m.sender] = { initiations: 0, doubleTexts: 0, ghostMaxMs: 0 };
-      }
-      if (_prevMsgSender !== null) {
-        const dt = tNow - _prevMsgTs;
-        if (dt >= 0) {
-          if (m.sender === _prevMsgSender) {
-            // Same sender chain — possible double-text (only counts in
-            // the band between "rapid reply" and "fresh conversation").
-            if (dt > GAP_DOUBLE_MS && dt < GAP_INITIATIVE_MS) {
-              socialStats[m.sender].doubleTexts++;
-            }
-          } else {
-            // Cross-sender hop.
-            if (dt > GAP_INITIATIVE_MS) socialStats[m.sender].initiations++;
-            if (dt > socialStats[_prevMsgSender].ghostMaxMs) {
-              socialStats[_prevMsgSender].ghostMaxMs = dt;
-            }
-            // Response-time pass: record dt as our reply latency,
-            // provided we're inside the response window. Forward-walk
-            // equivalent of the original back-walk: the previous
-            // non-system message IS the most recent cross-sender msg
-            // (any same-sender chain in between just keeps updating
-            // _prevMsgSender to the same value, so when we get here
-            // dt is measured from the most recent OTHER sender).
-            if (dt <= RT_WINDOW_MS) {
-              let bucket = responseDeltas.get(m.sender);
-              if (!bucket) { bucket = []; responseDeltas.set(m.sender, bucket); }
-              bucket.push(dt);
-            }
-          }
-        }
-      } else {
-        // First non-system msg from this sender in the chat ≡ initiation.
-        socialStats[m.sender].initiations++;
-      }
-      _prevMsgSender = m.sender;
-      _prevMsgTs = tNow;
-    }
-
-    // Skip text/emoji/length analysis for deleted messages — their stored
-    // text is the "X deleted this message" placeholder, not original content.
-    if (m.isDeleted) {
-      msgTypes.deleted++;
-      continue;
-    }
-    const text = m.text || '';
-    // Single .match(urlRe) call — reused for msgTypes.link classification,
-    // linksShared counter, AND pass-2 domain extraction. Was previously
-    // three separate matches against the same text.
-    const links = (text.length ? text.match(urlRe) : null);
-
-    if (m.attachment) {
-      mediaCount++;
-      msgTypes.media++;
-    } else if (links) {
-      msgTypes.link++;
-    } else {
-      msgTypes.text++;
-    }
-
-    if (text.length) {
-      totalLen += text.length;
-
-      totalWords += _countWords(text);
-
-      if (links) {
-        linksShared += links.length;
-        // ---- Fused pass 2: domain extraction ----
-        for (let url of links) {
-          url = url.replace(/[.,;:!?)\]}>'"`]+$/, '');
-          try {
-            const u = new URL(url);
-            const domain = u.hostname.replace(/^www\./, '');
-            if (!domainMap[domain]) domainMap[domain] = new Set();
-            domainMap[domain].add(url);
-          } catch (_) { /* malformed URL → skip */ }
-        }
-      }
-
-      // Emoji
-      const emojis = text.match(EMOJI_RE);
-      if (emojis) {
-        if (!senderEmojiCounts[sender]) senderEmojiCounts[sender] = new Map();
-        for (const e of emojis) {
-          emojiCounts.set(e, (emojiCounts.get(e) || 0) + 1);
-          senderEmojiCounts[sender].set(e, (senderEmojiCounts[sender].get(e) || 0) + 1);
-        }
-      }
-    }
-  }
-
-  // ---- Post-process fused pass 5 ----
-  // Match the shape the response-time card expects: sorted by median asc,
-  // filtered to senders with ≥3 samples (so the median has any meaning).
-  const responseStatsFused = [];
-  for (const [sender, deltas] of responseDeltas) {
+  if (J.i < N) return false;
+  // Reply times: each person's median, quickest first — from 3 replies on.
+  J.responseStats = [];
+  for (const [sender, deltas] of J.responseDeltas) {
     if (deltas.length < 3) continue;
     deltas.sort((a, b) => a - b);
-    const median = deltas[Math.floor(deltas.length / 2)];
-    responseStatsFused.push({ sender, medianMs: median, sampleSize: deltas.length });
+    J.responseStats.push({ sender, medianMs: deltas[Math.floor(deltas.length / 2)], sampleSize: deltas.length });
   }
-  responseStatsFused.sort((a, b) => a.medianMs - b.medianMs);
+  J.responseStats.sort((a, b) => a.medianMs - b.medianMs);
+  J.responseDeltas = null;
+  J.corner = statsCornerEnd(J.corner, J);
+  _num.d = J; _num.job = null; J.msgs = null;
+  return true;
+}
+/* Numbers was opened before the counts were ready: count on in slices, letting clicks and
+   painting in between (yieldToUI — one slice per frame took half as long again on a slow
+   phone), then draw the page once, if the reader is still on it. */
+async function numbersWhenReady() {
+  if (_num.waiting) return;
+  _num.waiting = true;
+  const here = () => _mem.page === 'numbers' && $('analytics').classList.contains('open');
+  try {
+    await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 60); });   // "computing" is painted first
+    while (here() && !numbersStep(12)) await yieldToUI();
+  } finally { _num.waiting = false; }
+  if (!here()) return;
+  const body = $('an-body'), fresh = !!body.querySelector('.an-loading'), y = body.scrollTop;
+  renderMemPage();
+  if (fresh) memAnimatePage(body);
+  body.scrollTop = fresh ? _mem.scroll.numbers || 0 : y;
+}
+
+// Social dynamics: a silence of 24 h makes the next message an initiation; the same
+// sender again after 10 minutes is a double text. A reply counts within 6 h.
+const _NUM_INITIATIVE_MS = 24 * 3600 * 1000, _NUM_DOUBLE_MS = 10 * 60 * 1000, _NUM_REPLY_MS = 6 * 3600 * 1000;
+const _NUM_URL_RE = /(https?:\/\/[^\s]+)/g;
+/* One message into the counts. Messages people said — system lines, calls, notices and
+   pins are not "said" (they used to inflate the total and skew the averages), a hidden
+   copy is said once, and the periods the user chose to hide (Phase 3) are left out of
+   every card. No mood scoring (Phase 4): a word list called "I miss you" negative. */
+function _numCount(J, m, i) {
+  statsCornerAdd(J.corner, m, i, J.periods);
+  if (m.isSystem || isEventKind(m)) return;
+  if (J.periods) { if (inHiddenPeriod(m, J.periods)) return; J.total++; }
+  if (m.hiddenCopy) return;
+  const sender = m.sender || '?';
+  J.senders[sender] = (J.senders[sender] || 0) + 1;
+  J.dayCounts[m.date] = (J.dayCounts[m.date] || 0) + 1;
+  // Weekday and month (e.g. 2026-05), once per run of messages of one date
+  if (m.date !== J.date) {
+    J.date = m.date;
+    const ts = parseDateMs(m.date), d = ts ? new Date(ts) : null;
+    J.dow = d ? d.getDay() : -1;
+    J.month = d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : '';
+  }
+  if (J.dow >= 0) {
+    J.dowCounts[J.dow]++;
+    J.monthCounts[J.month] = (J.monthCounts[J.month] || 0) + 1;
+  }
+  // Hour: parse hour from time string. Look for Chinese prefix.
+  const hour = parseHour(m.time);
+  if (hour !== null) {
+    J.hourCounts[hour]++;
+    if (J.dow >= 0) J.heatmapCounts[J.dow][hour]++;
+  }
+
+  // Who starts, who writes twice, who answers how fast: against the previous message
+  // someone said (its sender and time are kept), so no walk back. O(1) per message.
+  if (m.sender) {
+    const tNow = _msgTimestampMs(m), S = J.socialStats, prev = J.prevSender;
+    if (!S[m.sender]) S[m.sender] = { initiations: 0, doubleTexts: 0, ghostMaxMs: 0 };
+    if (prev !== null) {
+      const dt = tNow - J.prevTs;
+      if (dt >= 0) {
+        if (m.sender === prev) {
+          if (dt > _NUM_DOUBLE_MS && dt < _NUM_INITIATIVE_MS) S[m.sender].doubleTexts++;
+        } else {
+          if (dt > _NUM_INITIATIVE_MS) S[m.sender].initiations++;
+          if (dt > S[prev].ghostMaxMs) S[prev].ghostMaxMs = dt;
+          if (dt <= _NUM_REPLY_MS) {
+            const bucket = J.responseDeltas.get(m.sender);
+            if (bucket) bucket.push(dt); else J.responseDeltas.set(m.sender, [dt]);
+          }
+        }
+      }
+    } else {
+      S[m.sender].initiations++;                 // the chat's first message starts it
+    }
+    J.prevSender = m.sender;
+    J.prevTs = tNow;
+  }
+
+  // No text/emoji/length analysis for deleted messages — their stored text is the
+  // "X deleted this message" placeholder, not original content.
+  if (m.isDeleted) { J.msgTypes.deleted++; return; }
+  const text = m.text || '';
+  const links = text.indexOf('http') >= 0 ? text.match(_NUM_URL_RE) : null;
+  if (m.attachment) { J.mediaCount++; J.msgTypes.media++; }
+  else if (links) J.msgTypes.link++;
+  else J.msgTypes.text++;
+  if (!text.length) return;
+
+  J.totalLen += text.length;
+  // The words and emoji already counted for the tiles; a text that is only the file's
+  // name has none of its own (memOwnText) and is counted here, as before.
+  const own = _stTextOf(m);
+  J.totalWords += own ? own.w : _countWords(text);
+  if (links) {
+    J.linksShared += links.length;
+    for (let url of links) {
+      url = url.replace(/[.,;:!?)\]}>'"`]+$/, '');
+      try {
+        const domain = new URL(url).hostname.replace(/^www\./, '');
+        if (!J.domainMap[domain]) J.domainMap[domain] = new Set();
+        J.domainMap[domain].add(url);
+      } catch (_) { /* malformed URL → skip */ }
+    }
+  }
+  const emojis = own && !own.e ? null : text.match(EMOJI_RE);
+  if (emojis) {
+    const mine = J.senderEmojiCounts[sender] || (J.senderEmojiCounts[sender] = new Map());
+    for (const e of emojis) {
+      J.emojiCounts.set(e, (J.emojiCounts.get(e) || 0) + 1);
+      mine.set(e, (mine.get(e) || 0) + 1);
+    }
+  }
+}
+
+/* The Numbers page. What is not counted yet is counted now (callers that cannot wait);
+   renderMemPage asks for it only when numbersStep says the counts are ready. */
+function renderAnalytics() {
+  numbersStep(Infinity);
+  const { total, senders, dayCounts, hourCounts, dowCounts, heatmapCounts, monthCounts, emojiCounts, senderEmojiCounts,
+    msgTypes, totalLen, mediaCount, totalWords, linksShared, domainMap, socialStats, responseStats, corner } = _num.d;
 
   const avgLen = total > 0 ? (totalLen / Math.max(1, total - mediaCount)).toFixed(1) : 0;
   const avgWords = total > 0 ? (totalWords / Math.max(1, total - mediaCount)).toFixed(1) : 0;
@@ -350,7 +333,7 @@ function renderAnalytics() {
   const maxHour = Math.max(...hourCounts);
 
   // The chat in numbers, friendly and clickable, above the detailed charts (39-stats-corner.js).
-  let html = statsCorner({ hourCounts, dowCounts, responseStats: responseStatsFused, emojiList, senderEmojiCounts });
+  let html = statsCorner(corner);
   // Distribution Bar
   const totalTypes = msgTypes.text + msgTypes.media + msgTypes.link + msgTypes.deleted;
   if (totalTypes > 0) {
@@ -368,10 +351,10 @@ function renderAnalytics() {
     html += `</div>`;
     
     html += `<div style="display:flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; padding: 0 4px;">
-      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('analytics.msgText'))} (${Math.round(pText)}%)</div>` : ''}
-      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('analytics.msgMedia'))} (${Math.round(pMedia)}%)</div>` : ''}
-      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('analytics.msgLinks'))} (${Math.round(pLink)}%)</div>` : ''}
-      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('analytics.msgDeleted'))} (${Math.round(pDel)}%)</div>` : ''}
+      ${pText>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgText'), p: Math.round(pText) }))}</div>` : ''}
+      ${pMedia>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3498db; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgMedia'), p: Math.round(pMedia) }))}</div>` : ''}
+      ${pLink>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#e67e22; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgLinks'), p: Math.round(pLink) }))}</div>` : ''}
+      ${pDel>0? `<div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#95a5a6; margin-right:4px;"></span>${escapeHtml(t('an.labelPct', { label: t('analytics.msgDeleted'), p: Math.round(pDel) }))}</div>` : ''}
     </div></div>`;
   }
 
@@ -399,8 +382,7 @@ function renderAnalytics() {
   }
   html += '</div>';
 
-  // Response-time analytics — uses the fused-pass result computed above.
-  const responseStats = responseStatsFused;
+  // Response times
   if (responseStats.length) {
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.responseTimes'))}</h4>`;
     html += `<div class="an-card-sub">${escapeHtml(t('analytics.responseTimesSub'))}</div>`;
@@ -417,7 +399,7 @@ function renderAnalytics() {
 
   // Social Dynamics
   if (state.senders.length > 1) {
-    const dynamics = socialStats;     // computed above in the fused main pass
+    const dynamics = socialStats;
     html += `<div class="an-card"><h4>${escapeHtml(t('analytics.dynamics'))}</h4>`;
     
     const renderMetric = (key, labelKey, isTime) => {
@@ -441,7 +423,7 @@ function renderAnalytics() {
     html += '</div>';
   }
 
-  // Links Dashboard — domainMap was populated during the fused main pass.
+  // Links Dashboard
   const sortedDomains = Object.entries(domainMap).map(([d, urls]) => ({ domain: d, count: urls.size, urls: Array.from(urls) })).sort((a,b) => b.count - a.count);
   
   if (sortedDomains.length > 0) {
@@ -625,12 +607,12 @@ function anWordCloud(topWords) {
   return html;
 }
 
-/* Compute top-N words across the chat, with stopword filtering.
-   Words include English tokens (≥3 chars) and Chinese bigrams.
-   Returns [[word, count], …] sorted desc. */
-/* Compact multilingual stopword lists. Not exhaustive — focused on the
-   tokens that would dominate the cloud without contributing meaning.
-   Shared by the word cloud and "Our words". */
+/* Top-N words across the chat: MemCore's list when it is ready; before it
+   (and if its Worker failed) a plain count by the same rules (2026-12-14).
+   Returns [[word, count], …] in count order. */
+/* Compact multilingual stopword list: the stop words of the burst labels'
+   fallback (memLabelBursts, 11-memories.js). The most-said lists use
+   MemCore's visible grammar list (wordGrammarSet) instead. */
 const WORD_STOP = new Set([
   // English
   'the','a','an','and','or','but','if','of','at','by','for','with','to','in','on','is','are','was','were','be','been','being','do','does','did','have','has','had','i','you','he','she','it','we','they','me','him','her','us','them','my','your','his','its','our','their','this','that','these','those','what','which','who','whom','where','when','why','how','all','any','both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','can','will','just','dont','don','should','now','am','ok','okay','yes','no','yeah','yep','nope','hi','hey','hello','bye','lol','haha','hahaha','lmao','omg','wtf','idk','tho','tbh','imo','rn','smh','also','then','as','from','up','down','out','off','about','into','over','after','before','again','really','very','well','one','two','three','four','five','six','seven','eight','nine','ten','say','said','says','get','got','getting','go','goes','went','going','come','came','coming','see','saw','seeing','know','knows','knew','think','thought','want','wanted','take','took','make','made','use','used','find','found','give','gave','tell','told','need','needed','let','lets','still','even','way','thing','things',
@@ -649,42 +631,58 @@ function computeTopWords(n, who) {
   }
   const ws = who === undefined && typeof wordStatsReady === 'function' ? wordStatsReady() : null;
   if (ws) return ws.all.words.slice(0, n);
-  const STOP = new Set(WORD_STOP);
+  // The plain count follows the engine's rules: messages that say each word
+  // (a word said five times in one message counts once), strictly by count,
+  // Chinese and English in one list; grammar words, laughs, numbers and
+  // single letters left out; Chinese words of two or more characters cut by
+  // the browser's Intl.Segmenter (overlapping pairs only where it is
+  // missing — those pairs are pieces of words, 性价 / 价比). O(text).
+  // MemCore's visible grammar list (WORD_GRAMMAR_SRC, 45-mem-core.js).
+  const STOP = new Set([...wordGrammarSet('en'), ...wordGrammarSet('zh')]);
   const freq = new Map();
-  const LATIN_RE = /[a-z][a-z0-9'\u2019]{2,24}/g;
+  const LATIN_RE = /[a-z][a-z0-9'\u2019]{1,24}/g;
   const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]{2,}/g;
+  const LAUGH = typeof _MC_LAUGH_RE !== 'undefined' ? _MC_LAUGH_RE : /^(?:ha){2,}h?$/;
+  const HAN_LAUGH = /[哈呵嘻嘿]{2,}|嘎{2,}|笑死|笑哭/g;
+  const seg = typeof _memSegmenter === 'function' ? _memSegmenter() : null;
   const hidden = hiddenWords(), periods = hiddenPeriodsMs();   // the user's choices
   if (hidden) for (const w of hidden) STOP.add(w);
+  const seen = new Set();
+  const add = w => { if (!seen.has(w)) { seen.add(w); freq.set(w, (freq.get(w) || 0) + 1); } };
   for (let i = 0; i < state.messages.length; i++) {
     const m = state.messages[i];
     if (m.isSystem || m.isDeleted || isEventKind(m) || !m.text || m.hiddenCopy) continue;
     if (who !== undefined && m.sender !== who) continue;     // one person's words (the stats corner)
     if (periods && inHiddenPeriod(m, periods)) continue;
-    const t = m.text;
-    const low = t.toLowerCase();
+    seen.clear();
+    let low = m.text.toLowerCase();
+    if (low.indexOf('http') >= 0 || low.indexOf('www.') >= 0) low = low.replace(/https?:\/\/\S+|www\.\S+/g, ' ');
     LATIN_RE.lastIndex = 0;
     let lm;
     while ((lm = LATIN_RE.exec(low)) !== null) {
-      const w = lm[0];
-      if (w.length < 3 || STOP.has(w)) continue;
-      freq.set(w, (freq.get(w) || 0) + 1);
+      let w = lm[0].replace(/\u2019/g, "'").replace(/'+$/, '');
+      if (w.endsWith("'s") && !STOP.has(w)) w = w.slice(0, -2);           // mom's → mom
+      if (w.length < 2 || STOP.has(w) || LAUGH.test(w)) continue;
+      add(w);
     }
+    const han = low.replace(HAN_LAUGH, ' ');
     CJK_RE.lastIndex = 0;
     let cm;
-    while ((cm = CJK_RE.exec(t)) !== null) {
+    while ((cm = CJK_RE.exec(han)) !== null) {
       const run = cm[0];
-      // Take bigrams from runs ≥ 2 chars
+      if (seg) {
+        for (const g of seg.segment(run)) if (g.isWordLike && g.segment.length >= 2 && !STOP.has(g.segment)) add(g.segment);
+        continue;
+      }
       for (let k = 0; k + 1 < run.length; k++) {
         const bg = run.substr(k, 2);
-        if (STOP.has(bg)) continue;
-        freq.set(bg, (freq.get(bg) || 0) + 1);
+        if (!STOP.has(bg)) add(bg);
       }
     }
   }
-  // Filter low-frequency
   const arr = [];
   for (const [w, c] of freq) if (c >= 3) arr.push([w, c]);
-  arr.sort((a, b) => b[1] - a[1]);
+  arr.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   return arr.slice(0, n);
 }
 
@@ -713,28 +711,22 @@ function _msgTimestampMs(m) {
   return m._tsCache;
 }
 
-/* computeSocialDynamics and computeResponseTimes used to live here as
-   standalone full-message-scan helpers called by renderAnalytics. Their
-   per-message work is now fused into the main aggregation pass inside
-   renderAnalytics itself (search for "Fused-pass aggregators") — saving
-   two extra passes over the messages array. Pass 5 in particular was
-   also algorithm-rewritten from O(n × inner-back-walk) to a single
-   forward walk maintaining the previous non-system message. */
-
 /* Format a duration in ms as a short human string: "12s", "4m", "2h 15m",
    "1d 3h". Used by the response-time card. */
+/* In the reader's language (2026-12-16: 中文 read "1h 59m" beside "6 小时"):
+   English keeps its short "2h 5m"; Chinese says 2 小时 5 分钟. */
 function humaniseDuration(ms) {
   if (!ms || ms < 0) return '—';
   const sec = Math.floor(ms / 1000);
-  if (sec < 60) return sec + 's';
+  if (sec < 60) return t('dur.s', { n: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return min + 'm';
+  if (min < 60) return t('dur.m', { n: min });
   const hr = Math.floor(min / 60);
   const remMin = min % 60;
-  if (hr < 24) return remMin ? `${hr}h ${remMin}m` : `${hr}h`;
+  if (hr < 24) return remMin ? t('dur.hm', { h: hr, m: remMin }) : t('dur.h', { h: hr });
   const d = Math.floor(hr / 24);
   const remHr = hr % 24;
-  return remHr ? `${d}d ${remHr}h` : `${d}d`;
+  return remHr ? t('dur.dh', { d, h: remHr }) : t('dur.d', { d });
 }
 
 /* Build a reply matrix for group chats. Each entry counts how often

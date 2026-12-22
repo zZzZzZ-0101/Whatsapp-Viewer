@@ -93,9 +93,36 @@ async function mountAlbumTile(tile) {
    scroll can bring a photo into view before it is decoded). The row at the
    middle itself grows downward, as pictures do. O(1) per change
    (one layout read before and after). */
+/* While a finger moves the chat (or its fling carries on), the scroll belongs to the
+   compositor: the scroll keepReaderPlace adds in the same task still showed on a phone
+   as a jump of 100–300 px when a photo above the screen took its size (2026-12-16, R2b;
+   test:steady F7). Such changes wait until the touch and its fling have ended — the
+   chat's "scrollend" after the finger is up; 150 ms after a touch that did not scroll;
+   a 1 s watchdog after the last scroll (no scrollend in the browser, a lost touchend) —
+   then are applied one by one, each with its own scroll, in one task. A wheel or a
+   scrollbar never holds anything. O(1) per touch or scroll event; held changes O(k) once. */
+let _finger = false, _touchMoved = false, _holdTimer = 0, _held = [];
+function _releaseHeld() {
+  clearTimeout(_holdTimer);
+  _holdTimer = 0; _finger = false;
+  const held = _held; _held = [];
+  for (const [el, change] of held) keepReaderPlace(el, change);
+}
+function _armTouchHold(ms) { clearTimeout(_holdTimer); _holdTimer = setTimeout(_releaseHeld, ms); }
+document.addEventListener('touchstart', e => {
+  const ca = state.chatArea;
+  if (ca && e.target instanceof Node && ca.contains(e.target)) { _finger = true; _touchMoved = false; _armTouchHold(1000); }
+}, { capture: true, passive: true });
+const _fingerUp = () => { if (_finger) { _finger = false; _armTouchHold(_touchMoved ? 1000 : 150); } };
+document.addEventListener('touchend', _fingerUp, { capture: true, passive: true });
+document.addEventListener('touchcancel', _fingerUp, { capture: true, passive: true });
+document.addEventListener('scroll', e => { if (_holdTimer && e.target === state.chatArea) { _touchMoved = true; _armTouchHold(1000); } }, { capture: true, passive: true });
+document.addEventListener('scrollend', e => { if (_holdTimer && !_finger && e.target === state.chatArea) _releaseHeld(); }, { capture: true, passive: true });
+
 function keepReaderPlace(el, change) {
   const ca = state.chatArea;
   if (!ca || !el || !el.isConnected) { change(); return; }
+  if (_holdTimer) { _held.push([el, change]); return; }
   const r = ca.getBoundingClientRect();
   const line = r.top + ca.clientHeight / 2;
   const before = el.getBoundingClientRect();

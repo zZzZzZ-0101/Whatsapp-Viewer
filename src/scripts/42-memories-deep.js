@@ -275,9 +275,11 @@ function memChaptersHTML() {
     `<p class="mem-lead">${_ME(t('mem.ch.lead'))}</p><ol class="mem-ch-list">`;
   ch.forEach((c, k) => {
     const range = t('mem.range', { from: memDayLabel(c.from), to: memDayLabel(c.to) });
-    const rate = c.perDay >= 1 ? Math.round(c.perDay).toLocaleString() : c.perDay.toFixed(1);
+    // A chapter with no day of talk (a long silence) has no rate to tell — not "about 0.0" (2026-12-15).
+    const rate = c.perDay >= 1 ? Math.round(c.perDay) : 0;
+    const rateTxt = rate ? (rate === 1 ? t('mem.ch.rate1') : t('mem.ch.rate', { n: rate.toLocaleString() })) : '';
     h += `<li class="an-card mem-chap" data-rhythm="${c.rhythm}"><div class="mem-ch-head"><div class="mem-ch-n" aria-hidden="true">${k + 1}</div>` +
-      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b><span class="mem-ch-rate mem-dim">${_ME(t('mem.ch.rate', { n: rate }))}</span></div></div>` +
+      `<div class="mem-ch-r"><b>${_ME(t(_CH_KEY[c.rhythm]))}</b>${rateTxt ? `<span class="mem-ch-rate mem-dim">${_ME(rateTxt)}</span>` : ''}</div></div>` +
       `<div class="mem-ch-body"><div class="mem-ch-range mem-dim">${_ME(range)}</div>` +
       (c.gap >= 7 ? `<div class="mem-ch-gap mem-dim">${_ME(t('mem.ch.gap', { n: c.gap.toLocaleString() }))}</div>` : '') +
       (c.words.length ? `<div class="mem-ch-w">${c.words.map(x => `<button type="button" class="mem-chip" data-mem-search="${_ME(x)}">${_ME(x)}</button>`).join('')}</div>` : '') +
@@ -301,6 +303,8 @@ function memLunar(n) {
   return M && D ? [M, D, leap] : null;
 }
 const _FEST_KEY = { spring: 'mem.fest.spring', eve: 'mem.fest.eve', lantern: 'mem.fest.lantern', dragon: 'mem.fest.dragon', qixi: 'mem.fest.qixi', midautumn: 'mem.fest.midautumn', double9: 'mem.fest.double9' };
+/* The same names, short enough for a day's square of the calendar. */
+const _FEST_SHORT = { spring: 'mem.festS.spring', eve: 'mem.festS.eve', lantern: 'mem.festS.lantern', dragon: 'mem.festS.dragon', qixi: 'mem.festS.qixi', midautumn: 'mem.festS.midautumn', double9: 'mem.festS.double9' };
 const _LUNAR_FEST = { '1/1': 'spring', '1/15': 'lantern', '5/5': 'dragon', '7/7': 'qixi', '8/15': 'midautumn', '9/9': 'double9' };
 /* The festival of a day number ('eve' for 除夕, the day before 春节), or ''. */
 function memFestival(n) {
@@ -348,7 +352,14 @@ function memLunarDays(model, now) {
   const fest = memFestival(todayNo);
   const [yFirst] = _memYMD(model.d0);
   const out = [];
+  // Only years with talk near the date: a day found in a silent year is never
+  // shown, and a damaged date once put the chat's start 1,800 years back —
+  // 180,000 lunar look-ups, 6 s on opening Memories (test:fuzz). O(D) + O(years
+  // with talk · 101).
+  const talked = new Set();
+  for (let k = 0; k < model.D; k++) if (model.said[k]) talked.add(_memYMD(model.d0 + k)[0]);
   for (let y = now.getFullYear() - 1; y >= yFirst; y--) {
+    if (!talked.has(y) && !talked.has(y - 1) && !talked.has(y + 1)) continue;
     const g = _memDayNo(y, now.getMonth(), now.getDate());
     // The same lunar date is within ~50 days of the same Gregorian one.
     let hit = -1;
@@ -551,7 +562,7 @@ function memMonthCal(model) {
     let sub = '';
     if (zh) {
       const l = memLunar(n), f = memFestival(n);
-      if (f) sub = `<span class="mem-mcal-f">${_ME(t(_FEST_KEY[f]))}</span>`;
+      if (f) sub = `<span class="mem-mcal-f">${_ME(t(_FEST_SHORT[f]))}</span>`;
       else if (l) sub = `<span class="mem-mcal-l${l[1] === 1 ? ' mem-mcal-l1' : ''}">${_ME(l[1] === 1 ? memLunarLabel(l, true).replace(/初一$/, '') : memLunarLabel(l, true).replace(/^.*月/, ''))}</span>`;
     }
     const a = memAnnivOn(n, ann);
